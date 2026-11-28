@@ -702,16 +702,21 @@ def trousers(denim, bright, dark, stitches):
         for z, cy, rx, ry in DENIM:
             blend = max(0, min(1,(z-.85)/2.15))
             cx = basex*(1-blend)+side*.217*blend
-            points.append((cx, cy+basey*(1-blend), z, rx, ry))
+            # Nest the thigh cap inside the seat so the two pieces share
+            # a continuous outer contour above the pocket opening.
+            overlap = smooth_range(z,2.99,3.22)
+            points.append((cx-side*.052*overlap, cy+basey*(1-blend), z,
+                           rx-.025*overlap, ry-.047*overlap))
         pieces.append(rings("Tapered denim with knee ease", stitched_rows(points,.057), denim,
                             count=38, smooth=1, sculpt=knee_fold))
         for offset, tint, width in [(0,dark,.011),(-.028,stitches,.004)]:
             strand("Outseam", [(cx+(rx-.010)*side, cy+offset, z) for cx,cy,z,rx,ry in points[:-1]], width, tint)
         cuff = [(x,y,z+.015+k,rx+.009,ry+.006) for k,(x,y,z,rx,ry) in zip((0,.04),points[:2])]
         turned_hems.append(rings("Turned denim hem for low shoes", cuff, bright, cap=False))
-    pieces.append(rings("Denim seat", [(0,.075,2.79,.407,.214),
-        (0,.07,2.99,.440,.241),(0,.07,3.17,.418,.229),
-        (0,.068,3.27,.405,.218),(0,.058,3.35,.361,.199)],denim))
+    seat_rows = [(0,.075,2.79,.407,.214),(0,.070,2.99,.440,.241),
+                 (0,.069,3.10,.431,.239),(0,.066,3.20,.415,.232),
+                 (0,.063,3.28,.396,.220),(0,.058,3.35,.376,.210)]
+    pieces.append(rings("Denim seat",seat_rows,denim))
     # Fuse the overlapping hip and leg pattern pieces into one fabric surface.
     bpy.ops.object.select_all(action="DESELECT")
     for piece in pieces:
@@ -746,6 +751,18 @@ def trousers(denim, bright, dark, stitches):
     links.new(diffuse.links[0].from_socket, multiply.inputs[1])
     links.new(pigment.outputs["Color"], multiply.inputs[2])
     links.new(multiply.outputs[0], diffuse)
+    # The waistband is sewn around the same seat pattern as the pockets.
+    # Its two turned edges lie just outside the denim shell.
+    seat_profile = [(z,cy,w,d) for _,cy,z,w,d in seat_rows]
+    band = []
+    for z,allowance in ((3.216,.003),(3.222,.011),(3.236,.012),
+                        (3.300,.010),(3.309,.009),(3.314,.003)):
+        cy,w,d = interpolate(seat_profile,z)
+        band.append((0,cy,z,w+allowance,d+allowance))
+    rings("Contoured denim waistband",band,dark,cap=False,smooth=1)
+    for _,cy,z,w,d in (band[2],band[-2]):
+        strand("Waistband topstitch",[(w*sin(a),cy-(d+.002)*cos(a),z)
+               for a in (-1.64+i*.082 for i in range(41))],.0028,bright)
     front = garment_front(pants)
     for side in (-1,1):
         pattern = [(.143,3.235),(.172,3.181),(.216,3.145),(.267,3.131),(.311,3.146)]
@@ -1180,8 +1197,22 @@ def fit_pose():
         is_head = any(group.name.startswith(("Peach complexion", "Hair |"))
                       for group in obj.users_collection)
 
+        fits_waist = obj.get("studio_region") != "arm"
+        hoodie_panel = any(c.name == "Mint hoodie" for c in obj.users_collection)
+
         def moved(co):
             x,y,z = world @ co
+            if fits_waist and 2.98 < z < 3.75:
+                waist = smooth_range(z,2.98,3.13)*(1-smooth_range(z,3.43,3.75))
+                front = smooth_range(-y,-.05,.24)
+                # The waistband, pockets and top share the tilt of the pelvis.
+                z -= waist*(.113*x+.014*front)
+                if hoodie_panel:
+                    # Let the ribbing hang over the waistband, with extra
+                    # ease around the hips and a softer dip at centre front.
+                    x *= 1+.095*waist
+                    y = .05+(y-.05)*(1+.085*waist)
+                    z -= waist*(.104+.030*front)
             if is_head:
                 # Slight tilt at the neck, with the hat rigged to the hair.
                 tx, tz = x*.91, (z-4.60)*.96

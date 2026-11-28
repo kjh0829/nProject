@@ -62,13 +62,31 @@ const engine = process.env.AVATAR_BROWSER || 'chromium';
           };
           // At hip level the arms are separate islands. Follow only the
           // opaque garment or denim crossing the centre of the fixed camera.
+          const nearSide = y => {
+            let x = 340;
+            while (x>0 && opaque(x-1,y)) x--;
+            return x;
+          };
           const hipWidth = y => {
-            let left = 340, right = 340;
-            while (left>0 && opaque(left-1,y)) left--;
+            const left = nearSide(y);
+            let right = 340;
             while (right<canvas.width-1 && opaque(right+1,y)) right++;
             return right-left;
           };
-          return {pixels, data, wave: average([209,215,221],width),
+          // Follow the first continuous strip of blue below the hem.
+          const denimY = x => {
+            let run = 0;
+            for (let y=432; y<=530; y++) {
+              const i = (y*canvas.width+x)*4;
+              const blue = data[i+2];
+              run = opaque(x,y) && blue>data[i]+9 && blue>data[i+1]+3 ? run+1 : 0;
+              if (run === 4) return y-3;
+            }
+            return null;
+          };
+          const sideStep = Math.max(...Array.from({length:51}, (_,i) =>
+            Math.abs(nearSide(471+i)-nearSide(467+i))));
+          return {pixels, data, sideStep, nearHem: denimY(300), frontHem: denimY(375), wave: average([209,215,221],width),
             shoulders: average([290,300,310],width), hips: average([530,537,545,552,560],hipWidth),
             // Track the entire upper and lower turn. A pointed front can
             // still have the same maximum extent as the reference.
@@ -112,7 +130,8 @@ const engine = process.env.AVATAR_BROWSER || 'chromium';
         return {hash: Array.from(hash).join(','), newPixels: rendered.pixels, oldPixels: reference.pixels,
           waveRatio: rendered.wave/reference.wave, shoulderRatio: rendered.shoulders/reference.shoulders,
           inset, roundedSpan, contourError, hips: rendered.hips, artworkHips: reference.hips, chestArcError: Math.abs(rendered.chestArc-reference.chestArc),
-          coatHem, nearFringe, openBrow, exposedEar, jawGap, neckWidth, studyBeret: hasBeret(study), artworkBeret: hasBeret(current)};
+          sideStep: rendered.sideStep, nearHem: rendered.nearHem, frontHem: rendered.frontHem,
+          artworkFrontHem: reference.frontHem, coatHem, nearFringe, openBrow, exposedEar, jawGap, neckWidth, studyBeret: hasBeret(study), artworkBeret: hasBeret(current)};
       });
       assert(result.newPixels > 60_000 && result.oldPixels > 60_000);
       assert(Math.abs(result.waveRatio-1) < .10, `${top}/${hair}: wave width differs from the artwork`);
@@ -122,6 +141,13 @@ const engine = process.env.AVATAR_BROWSER || 'chromium';
       const hipGuide = top === 'hoodie' ? result.artworkHips : 208;
       assert(result.hips >= hipGuide*.83 && result.hips <= hipGuide*.92,
         `${top}/${hair}: hip width outside the slimmer fit (${result.hips.toFixed(1)}px)`);
+      if (top === 'hoodie') {
+        assert(result.sideStep <= 4, `denim forms a step below the ribbing (${result.sideStep}px)`);
+        assert(result.nearHem !== null && result.frontHem !== null && result.artworkFrontHem !== null);
+        const drop = result.frontHem-result.nearHem;
+        assert(drop >= 4 && drop <= 16 && Math.abs(result.frontHem-result.artworkFrontHem) < 23,
+          `hoodie hem misses the fitted waistband (${result.nearHem}, ${result.frontHem})`);
+      }
       if (top === 'coat') assert(result.coatHem > .86, `${top}/${hair}: denim shows through the far coat hem`);
       assert(result.inset >= 5 && result.inset <= 14,
         `${top}/${hair}: expected a shallower bodice front (${result.inset}px inset)`);
