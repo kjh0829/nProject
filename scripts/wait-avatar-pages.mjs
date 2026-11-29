@@ -10,9 +10,19 @@ const paths=['avatar-wardrobe-renderer.mjs',...wardrobeImages,'index.html','avat
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 const expected=await Promise.all(paths.map(async path=>digest(await readFile('docs/'+path))));
 const revision=process.env.GITHUB_SHA||digest(expected.join(''));
-const deadline=Date.now()+180_000;let matches=[];
+const deadline=Date.now()+180_000;const matches=paths.map(()=>false);
 while(Date.now()<deadline){
- matches=await Promise.all(paths.map(async(path,i)=>{try{const url=new URL(path+'?deployment='+revision,base);const response=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(10_000)});return response.ok&&digest(Buffer.from(await response.arrayBuffer()))===expected[i];}catch{return false;}}));
+ const pending=paths.map((_,i)=>i).filter(i=>!matches[i]);
+ // Check the selected commit's many small outfit photos in bounded batches.
+ for(let start=0;start<pending.length;start+=8){
+  await Promise.all(pending.slice(start,start+8).map(async i=>{
+   try{
+    const url=new URL(paths[i]+'?deployment='+revision,base);
+    const response=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(10_000)});
+    matches[i]=response.ok&&digest(Buffer.from(await response.arrayBuffer()))===expected[i];
+   }catch{matches[i]=false;}
+  }));
+ }
  if(matches.every(Boolean)){console.log('Public Pages renderer, studio page and outfit image hashes match this checkout PASS');process.exit(0);}
  await new Promise(resolve=>setTimeout(resolve,5000));
 }

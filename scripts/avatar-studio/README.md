@@ -25,7 +25,7 @@ python scripts/avatar-studio/pack.py /tmp/alchankki-renders docs/assets/avatar-s
 
 ## 게임 옷장의 출력
 
-게임은 같은 고정 카메라의 투명 WebP 시트를 불러온다. 얼굴·손·팔다리·일반 헤어와 모자 쓴 헤어·상의·하의·신발·소품을 각각 잘라 화면 좌표와 함께 저장한다. 옷감의 무늬는 기존 의상 패턴을 새 몸판에 맞춰 투영한다. 모자·가방 같은 장식과 묶음머리는 원화 윤곽을 살린 얕은 입체 표현을 쓴다. 멜빵 가슴판과 열린 코트 안쪽은 따로 합성한다.
+게임은 같은 고정 카메라에서 출력한 투명 WebP를 불러온다. 상·하의 착장 사진은 조합별 파일로 저장해 화면에 필요한 사진만 내려받는다. 상의와 하의는 같은 Blender 장면에 입힌 뒤 고정 카메라로 함께 촬영한다. 웹에서는 해당 착장의 투명 사진 위아래로 피부·헤어·모자·신발·소품을 조립한다. 옷감의 무늬는 기존 의상 패턴을 새 몸판에 맞춰 투영한다. 모자·가방 같은 장식과 묶음머리는 원화 윤곽을 살린 얕은 입체 표현을 쓴다. 멜빵 가슴판은 몸판에 올리고 코트의 앞판·안감·안쪽 니트는 같은 장면에 둔다. 치마 아래 맨다리는 실제 다리 모델로 앞뒤 가림을 계산해 피부색을 바꿀 공간을 남긴다. 하의 선택 카드는 개별 의상을 보여준다.
 
 아래 명령은 위에서 만든 같은 해상도의 Blender 장면을 사용한다. 로컬 사이트를 8000번 포트에서 제공하고 Playwright Chromium, Python의 Pillow·NumPy·SciPy를 준비한다. 패커 출력은 빈 임시 폴더에서 확인한 후 manifest와 해시가 붙은 시트를 함께 배포한다.
 
@@ -34,7 +34,11 @@ node scripts/avatar-studio/wardrobe_sources.cjs /tmp/wardrobe/patterns http://lo
 blender -b /tmp/alchankki.blend --python-exit-code 1 --python scripts/avatar-studio/wardrobe_native.py -- /tmp/wardrobe/native
 blender -b /tmp/alchankki.blend --python-exit-code 1 --python scripts/avatar-studio/wardrobe_forms.py -- /tmp/wardrobe/native
 python scripts/avatar-studio/wardrobe_pack.py /tmp/wardrobe/patterns /tmp/wardrobe/native /tmp/wardrobe/output
+blender -b /tmp/alchankki.blend --python-exit-code 1 --python scripts/avatar-studio/wardrobe_forms.py -- /tmp/wardrobe/native --library /tmp/wardrobe/forms.blend
+python scripts/avatar-studio/wardrobe_outfits.py prepare /tmp/wardrobe/patterns /tmp/wardrobe/native /tmp/wardrobe/prints
+blender -b /tmp/alchankki.blend --python-exit-code 1 --python scripts/avatar-studio/wardrobe_photograph.py -- /tmp/wardrobe/forms.blend /tmp/wardrobe/prints /tmp/wardrobe/photos
+python scripts/avatar-studio/wardrobe_outfits.py pack /tmp/wardrobe/photos /tmp/wardrobe/prints /tmp/wardrobe/output
 node tests/avatar-wardrobe-browser.cjs
 ```
 
-새 아이템은 카탈로그와 원화 피팅을 등록한 뒤 해당 부위의 모델 또는 출력 패턴을 지정한다. 같은 부위의 아이템, 모든 헤어·모자 조합, 12가지 피부·표정이 실제로 서로 다른 픽셀을 그리는지 브라우저 검사가 확인한다.
+새 아이템은 카탈로그와 원화 피팅을 등록한 뒤 해당 부위의 모델 또는 출력 패턴을 지정한다. 상의·하의 전체 조합의 허리와 코트 앞섶을 실제 출력 픽셀로 검사한다. 같은 부위의 아이템, 모든 헤어·모자 조합, 12가지 피부·표정이 실제로 서로 다른 픽셀을 그리는지 브라우저 검사가 확인한다.

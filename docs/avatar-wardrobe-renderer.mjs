@@ -1,4 +1,4 @@
-// Transparent orthographic studio renders, composed in one small Canvas 2D surface.
+// Assembled garment photographs and interchangeable studio details on one Canvas 2D surface.
 import {starterOutfit, itemById, skins, faces} from './avatar-data.mjs';
 
 const root = new URL('./assets/studio-wardrobe/', import.meta.url);
@@ -8,10 +8,14 @@ let manifest, texturePixels = 0, queued = 0, working = 0, purge = false;
 let queue = Promise.resolve();
 
 function catalog() {
-  manifest ??= fetch(new URL('manifest.json?v=1', root)).then(response => {
+  const load = async name => {
+    const response = await fetch(new URL(name, root));
     if (!response.ok) throw Error('옷장 이미지 목록을 열 수 없어요.');
     return response.json();
-  }).catch(error => { manifest = undefined; throw error; });
+  };
+  manifest ??= Promise.all([load('manifest.json?v=1'), load('outfits-v1.json')])
+    .then(([parts, outfits]) => ({...parts,...outfits}))
+    .catch(error => { manifest = undefined; throw error; });
   return manifest;
 }
 
@@ -83,15 +87,18 @@ function framing(options, outfit, layers) {
   return framing({},outfit,layers);
 }
 
-function costume(outfit, skin, expression) {
+function costume(outfit, skin, expression, options) {
   const {top, bottom, hair, hat, shoes, accessory} = outfit;
-  const legs = ['skirt', 'shorts'].includes(itemById(bottom).style);
+  // The picker shows the garment itself so a long coat cannot obscure a skirt's print.
+  if (options.framing === 'slot' && options.focusSlot === 'bottom') {
+    return bottom === 'bottom-overall' ? [bottom,'overall-bib'] : [bottom];
+  }
+  const bareLegs = ['skirt', 'shorts'].includes(itemById(bottom).style);
   const lowShoe = !['boots','star'].includes(itemById(shoes).style);
   return [
-    legs && skin+'-legs', top === 'top-stripe' && skin+'-arms', skin+'-hands',
-    skin+'-face-'+expression, bottom, bottom === 'bottom-denim' && lowShoe && 'denim-cuffs', shoes,
-    top === 'top-night' && 'coat-knit', top !== 'top-night' && top,
-    bottom === 'bottom-overall' && 'overall-bib', top === 'top-night' && top,
+    bareLegs && skin+'-legs', top === 'top-stripe' && skin+'-arms', skin+'-hands',
+    skin+'-face-'+expression, top+'_'+bottom,
+    bottom === 'bottom-denim' && lowShoe && 'denim-cuffs', shoes,
     accessory, hair+(hat ? '-capped' : ''), hat,
   ].filter(Boolean);
 }
@@ -115,20 +122,13 @@ async function paint(value, options) {
     const ctx = canvas.getContext('2d');
     if (!ctx) throw Error('캐릭터를 그릴 수 없어요.');
     ctx.setTransform(canvas.width/w,0,0,canvas.height/h,-x*canvas.width/w,-y*canvas.height/h);
-    for (const key of costume(outfit, skin, face)) {
+    for (const key of costume(outfit, skin, face, options)) {
       const [sheet, left, top, sx, sy, width, height] = layers[key];
       if (left+width <= x || left >= x+w || top+height <= y || top >= y+h) continue;
       current();
       const bitmap = await texture(sheet);
       current();
-      ctx.save();
-      if (outfit.bottom === 'bottom-overall' && key === outfit.top && key !== 'top-night') {
-        // The bib waistband covers the tucked body panel. The sleeve cuffs hang freely.
-        const tuck = new Path2D('M0 0H680V1060H0Z M269 516L280 458Q342 446 426 467L433 516Z');
-        ctx.clip(tuck, 'evenodd');
-      }
       ctx.drawImage(bitmap, sx,sy,width,height, left,top,width,height);
-      ctx.restore();
     }
     Object.assign(canvas.dataset, {avatarRenderer:'studio-canvas-v1', avatarStyle:'studio-v22',
       avatarFrame:(options.frame || (!['portrait','slot'].includes(options.framing) ? fullFrame :

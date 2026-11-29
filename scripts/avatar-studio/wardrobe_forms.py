@@ -1,4 +1,5 @@
 """Additional dress forms and exposed limbs, in the same rig as the studio study."""
+import argparse
 import sys
 from math import cos
 from pathlib import Path
@@ -8,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import render as rig
 
 
-def build_forms(output):
+def build_forms(output, library=None):
     scene = bpy.context.scene
     # Start with the camera, environment and finished cel materials.
     for obj in list(scene.objects):
@@ -78,6 +79,17 @@ def build_forms(output):
     capture("skirt",skirt)
     rig.fit_pose()
     rig.fit_reference_pose(scene)
+    if library:
+        # The clothing photographer links these already fitted meshes into the native rig.
+        for name, objects in groups.items():
+            collection = bpy.data.collections.new("Wardrobe form | "+name)
+            scene.collection.children.link(collection)
+            for obj in objects:
+                for owner in list(obj.users_collection):
+                    owner.objects.unlink(obj)
+                collection.objects.link(obj)
+        bpy.ops.wm.save_as_mainfile(filepath=str(library.resolve()))
+        return
     scene.render.use_border=False
     scene.eevee.taa_render_samples=10
     for name, visible in groups.items():
@@ -89,4 +101,8 @@ def build_forms(output):
 
 
 if __name__=="__main__":
-    build_forms(Path(sys.argv[-1]))
+    parser=argparse.ArgumentParser()
+    parser.add_argument("output",type=Path)
+    parser.add_argument("--library",type=Path)
+    args=parser.parse_args(sys.argv[sys.argv.index("--")+1:])
+    build_forms(args.output,args.library)

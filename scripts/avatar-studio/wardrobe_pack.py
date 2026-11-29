@@ -140,6 +140,14 @@ def toned(source, tone, face):
     return image(rgba)
 
 
+def save_webp(directory, key, artwork):
+    temp=directory/(key+".webp")
+    artwork.save(temp,quality=94,method=6,exact=True)
+    name=key+"-"+hashlib.sha256(temp.read_bytes()).hexdigest()[:10]+".webp"
+    temp.rename(directory/name)
+    return name
+
+
 def pack(directory, groups):
     directory.mkdir(parents=True,exist_ok=True)
     registry={}
@@ -158,17 +166,14 @@ def pack(directory, groups):
         sheet=Image.new("RGBA",(max(sx+im.width for _,im,_,sx,_ in layout),y+row))
         for key,im,pos,sx,sy in layout:
             sheet.paste(im,(sx,sy))
-        temp=directory/(group+".webp")
-        sheet.save(temp,quality=94,method=6,exact=True)
-        name=group+"-"+hashlib.sha256(temp.read_bytes()).hexdigest()[:10]+".webp"
-        temp.rename(directory/name)
+        name=save_webp(directory,group,sheet)
         for key,im,pos,sx,sy in layout:
             registry[key]=[name,*pos,sx,sy,*im.size]
     (directory/"manifest.json").write_text(json.dumps(registry,ensure_ascii=False,
             sort_keys=True,indent=None,separators=(",",":")).replace('],','],\n')+"\n")
 
 
-def prepare(patterns,native,target):
+def build_layers(patterns,native):
     def model(key):
         return Image.open(native/(key+".png")).convert("RGBA")
 
@@ -233,7 +238,7 @@ def prepare(patterns,native,target):
             cap=(model("hair-lilac-capped") if style=="wave" else
                  warp(rendered,X, np.interp(Y,[0,109,161,1060],[0,86,161,1060])))
             add(slot,key+"-capped",cap)
-    pack(target,groups)
+    return groups
 
 
 if __name__=="__main__":
@@ -241,4 +246,4 @@ if __name__=="__main__":
     for arg in ("patterns","native","target"):
         cli.add_argument(arg,type=Path)
     args=cli.parse_args()
-    prepare(args.patterns,args.native,args.target)
+    pack(args.target,build_layers(args.patterns,args.native))
