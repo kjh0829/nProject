@@ -22,3 +22,19 @@ python scripts/avatar-studio/pack.py /tmp/alchankki-renders docs/assets/avatar-s
 `Wardrobe layered hair` 재질은 셀 명암, 뿌리와 골의 그림자, 반사광과 잔결을 순서대로 합성한다. `Lilac pigments`는 바탕색이다. `Hair paint masks`의 빨강은 그림자, 초록은 반사광 띠, 파랑은 잔결의 강도를 지정한다. `Hair stroke UV`는 가닥을 따라 잔결이 흐르게 한다. 각 레이어를 Blender 노드 그룹에서 조절하고 합성한 결과를 투명 이미지로 출력한다.
 
 [2D 애니메이션풍 제작과 검사 기준](STYLE-GUIDE.md)에서 머리와 각 의상의 기준을 확인한다.
+
+## 게임 옷장의 출력
+
+게임은 같은 고정 카메라의 투명 WebP 시트를 불러온다. 얼굴·손·팔다리·일반 헤어와 모자 쓴 헤어·상의·하의·신발·소품을 각각 잘라 화면 좌표와 함께 저장한다. 옷감의 무늬는 기존 의상 패턴을 새 몸판에 맞춰 투영한다. 모자·가방 같은 장식과 묶음머리는 원화 윤곽을 살린 얕은 입체 표현을 쓴다. 멜빵 가슴판과 열린 코트 안쪽은 따로 합성한다.
+
+아래 명령은 위에서 만든 같은 해상도의 Blender 장면을 사용한다. 로컬 사이트를 8000번 포트에서 제공하고 Playwright Chromium, Python의 Pillow·NumPy·SciPy를 준비한다. 패커 출력은 빈 임시 폴더에서 확인한 후 manifest와 해시가 붙은 시트를 함께 배포한다.
+
+```bash
+node scripts/avatar-studio/wardrobe_sources.cjs /tmp/wardrobe/patterns http://localhost:8000/
+blender -b /tmp/alchankki.blend --python-exit-code 1 --python scripts/avatar-studio/wardrobe_native.py -- /tmp/wardrobe/native
+blender -b /tmp/alchankki.blend --python-exit-code 1 --python scripts/avatar-studio/wardrobe_forms.py -- /tmp/wardrobe/native
+python scripts/avatar-studio/wardrobe_pack.py /tmp/wardrobe/patterns /tmp/wardrobe/native /tmp/wardrobe/output
+node tests/avatar-wardrobe-browser.cjs
+```
+
+새 아이템은 카탈로그와 원화 피팅을 등록한 뒤 해당 부위의 모델 또는 출력 패턴을 지정한다. 같은 부위의 아이템, 모든 헤어·모자 조합, 12가지 피부·표정이 실제로 서로 다른 픽셀을 그리는지 브라우저 검사가 확인한다.

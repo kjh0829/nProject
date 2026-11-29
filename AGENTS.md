@@ -105,7 +105,7 @@
 
 - 제품의 아바타 렌더링은 `avatar-runtime.mjs`의 선택적 비동기 경계를 사용한다. 렌더러 실패가 메뉴·게임·보상 저장을 막지 않게 하고 숨겨진 옷장의 SVG를 미리 그리지 않는다. 캐시된 이전 등록의 누락 필드는 런타임에서 호환하되 신규 의상 QA의 필수 필드는 완화하지 않는다. `tests/avatar-recovery-browser.cjs`로 실패/지연 로드·기록 보존·실제 보상을 검사한다. [진입 복구 기준](team/briefs/AVATAR-RECOVERY.md).
 
-- iOS 반복 종료 대응 이후 제품 아바타는 `avatar-canvas.mjs`의 Canvas 2D만 사용한다. 재귀 SVG 메시/필터를 제품 DOM이나 PNG 내보내기에 되돌리지 않는다. 원본 PNG와 공유 피팅 수학은 유지하며 캐시/표면 픽셀 예산, 직렬 작업, 숨은 화면/pagehide 시 버퍼 해제를 지킨다. Chromium만으로 iPhone 복구를 완료했다고 보고하지 않는다. `avatar-runtime-check.yml`의 WebKit/Chromium 결과와 현재 962개 양쪽 렌더러 검사·전체 집계를 확인한다. [iOS 렌더링 기준](team/briefs/AVATAR-IOS-CANVAS.md).
+- 제품 옷장은 `avatar-wardrobe-renderer.mjs`가 스튜디오 WebP를 Canvas 2D로 합성한다. `avatar-canvas.mjs`는 원화 비교와 등록 검사에 사용한다. 재귀 SVG 메시/필터를 제품 DOM이나 PNG 내보내기에 되돌리지 않는다. 원본 PNG와 공유 피팅 수학은 유지하며 캐시/표면 픽셀 예산, 직렬 작업, 숨은 화면/pagehide 시 버퍼 해제를 지킨다. Chromium만으로 iPhone 복구를 완료했다고 보고하지 않는다. `avatar-runtime-check.yml`의 WebKit/Chromium 결과와 현재 962개 양쪽 렌더러 검사·전체 집계를 확인한다. [iOS 렌더링 기준](team/briefs/AVATAR-IOS-CANVAS.md).
 
 - 낮은 신발은 `avatar-shoe-fit.mjs`와 registry의 필수 `footFit`으로 좌우 뒤축과 입구를 맞춘다. 실제 발/바짓단은 입구 안에만 복원하고 앞쪽 혀와 테두리, 접촉 그림자를 유지한다. 원본 PNG를 편집하지 않는다. 부츠/발목 회귀와 252개 운동화·하의·피부 조합을 WebKit/Chromium에서 검사하며, 전체 QA는 v3/962개/16분할이다. [신발 피팅 기준](team/briefs/AVATAR-SHOE-FIT.md).
 

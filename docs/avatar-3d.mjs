@@ -76,7 +76,7 @@ async function update() {
       try {
         if (revision !== request) return;
         draw(original, source, [0, 0, source.width, source.height], width, height);
-        original.setAttribute('aria-label', `현재 옷장 · ${description}`);
+        original.setAttribute('aria-label', `옷장 원화 · ${description}`);
       } finally {
         source.width = source.height = 0;
       }
