@@ -24,11 +24,15 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   assert.equal((await read()).equipped.hat,'hat-beret');assert.equal((await read()).equipped.top,'top-mint');
   await page.locator('.collection-looks>summary').click();await page.locator('#collection-look-name').fill('산책 코디');
   await page.locator('[data-save-look="0"]').click();await page.waitForFunction(()=>JSON.parse(localStorage.getItem('teum-avatar-v1')).collection.looks[0]?.name==='산책 코디');
-  await page.locator('#avatar-remove').click();assert.equal((await read()).equipped.hat,null);
-  await page.locator('[data-load-look="0"]').click();assert.equal((await read()).equipped.hat,'hat-beret');assert.equal((await read()).spent,120);
+  await page.locator('#avatar-remove').click();
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('teum-avatar-v1')).equipped.hat===null);
+  await page.waitForFunction(()=>document.querySelector('#avatar-stage canvas')&&!document.querySelector('#avatar-stage [data-item="hat-beret"]'));
+  await page.locator('[data-load-look="0"]').click();
+  await page.waitForSelector('#avatar-stage [data-item="hat-beret"]',{state:'attached'});
+  assert.equal((await read()).equipped.hat,'hat-beret');assert.equal((await read()).spent,120);
   await page.reload();await page.waitForSelector('.avatar-item');assert.equal((await read()).collection.looks[0].name,'산책 코디');
   await page.locator('[data-avatar-slot="hair"]').click();await page.locator('[data-avatar-item="hair-silver"]').click();await page.locator('#avatar-wish').click();
-  assert.equal((await read()).collection.wish,'hair-silver');
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('teum-avatar-v1')).collection.wish==='hair-silver');
   await page.locator('.collection-prizes>summary').click();assert.equal(await page.locator('[data-background="citrus-lane"]').isDisabled(),true);
   await page.locator('header nav a[href="#home"]').click();
   assert.match(await page.locator('#home [data-wish-target]').innerText(),/60 P/);
@@ -69,7 +73,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await page.locator('.collection-prizes>summary').click();
  for(const id of ['citrus-lane','glass-garden','starlight-station','prism-workshop']){
   await page.locator('[data-background="'+id+'"]').click();
-  assert.equal(await page.locator('.avatar-room').getAttribute('data-collection-background'),id);
+  await page.waitForFunction(id=>document.querySelector('.avatar-room')?.dataset.collectionBackground===id,id);
   assert.equal(await page.locator('.avatar-room .collection-room-prop').isVisible(),true);
  }
  await page.locator('header nav a[href="#home"]').click();
