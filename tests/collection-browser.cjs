@@ -23,7 +23,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   await page.locator('#avatar-item-action').click();await page.waitForFunction(()=>JSON.parse(localStorage.getItem('teum-avatar-v1')).spent===120);
   assert.equal((await read()).equipped.hat,'hat-beret');assert.equal((await read()).equipped.top,'top-mint');
   await page.locator('.collection-looks>summary').click();await page.locator('#collection-look-name').fill('산책 코디');
-  await page.locator('[data-save-look="0"]').click();await page.waitForFunction(()=>JSON.parse(localStorage.getItem('teum-avatar-v1')).collection.looks[0]?.name==='산책 코디');
+  await page.locator('[data-save-look="0"]').click();await page.waitForFunction(()=>JSON.parse(localStorage.getItem('teum-avatar-v1')).collection?.looks?.[0]?.name==='산책 코디');
   await page.locator('#avatar-remove').click();
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('teum-avatar-v1')).equipped.hat===null);
   await page.waitForFunction(()=>document.querySelector('#avatar-stage canvas')&&!document.querySelector('#avatar-stage [data-item="hat-beret"]'));
