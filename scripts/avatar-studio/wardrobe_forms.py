@@ -52,6 +52,7 @@ def build_forms(output, library=None):
         rows = [(x,y,z-.085 if z<3.32 else z,w,d) for x,y,z,w,d in rig.TORSO]
         bodice = rig.rings("Jersey bodice",rig.stitched_rows(rows),cotton,count=60,smooth=1,
                            cap=False,sculpt=rig.tailored_fold)
+        bodice["studio_neck_segments"] = 60
         rig.paint_fabric_turn(bodice)
         if short:
             for side in (-1,1):

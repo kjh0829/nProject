@@ -45,7 +45,7 @@ def cloth_uv(dst, src, anchors):
     return [RectBivariateSpline(gy,gx,uv[:,:,i])(Y[:,0],X[0]) for i in (0,1)]
 
 
-def fit_print(pattern, form, strength=.65, garment=None):
+def fit_print(pattern, form, strength=.65, garment=None, collar_margin=False):
     source,target=pixels(pattern),pixels(form)
     inside=source[:,:,3]>140
     outline=target[:,:,3]>90
@@ -78,6 +78,14 @@ def fit_print(pattern, form, strength=.65, garment=None):
     result=target.copy()
     light=target[:,:,:3].astype(float) @ [.27,.59,.14]
     factor=np.clip(1+strength*(light/np.percentile(light[outline],73)-1),.46,1.10)
+    if collar_margin:
+        # The raised and scooped edges are sewn to individual patterns after
+        # projection. Keep the pigment around the neck for those new surfaces.
+        margin=(X>285)&(X<380)&(Y>221)&(Y<282)&~outline
+        cloth=ndimage.binary_erosion(outline,iterations=4)
+        edge=ndimage.distance_transform_edt(~cloth,return_distances=False,return_indices=True)
+        factor[margin]=np.clip(factor[tuple(edge)][margin],.88,1.04)
+        result[margin,3]=255
     for c in range(3):
         colour=ndimage.map_coordinates(pigment[:,:,c],[v,u],order=1,mode="nearest")
         result[:,:,c]=np.clip(colour*factor,0,255)
@@ -173,7 +181,7 @@ def pack(directory, groups):
             sort_keys=True,indent=None,separators=(",",":")).replace('],','],\n')+"\n")
 
 
-def build_layers(patterns,native):
+def build_layers(patterns,native,collar_margin=False):
     def model(key):
         return Image.open(native/(key+".png")).convert("RGBA")
 
@@ -193,7 +201,7 @@ def build_layers(patterns,native):
         if (native/(key+".png")).exists():
             rendered=model(key)
         elif slot=="top":
-            rendered=fit_print(source,model("tee" if style=="stripe" else "pullover"),garment=style)
+            rendered=fit_print(source,model("tee" if style=="stripe" else "pullover"),garment=style,collar_margin=collar_margin)
         elif style=="skirt":
             rendered=fit_print(source,model("skirt"))
         elif style=="shorts":

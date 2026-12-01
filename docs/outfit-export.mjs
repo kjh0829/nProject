@@ -1,5 +1,5 @@
 import {readAvatar} from './avatar-store.mjs';
-import {createAvatarImage} from './avatar-runtime.mjs?canvas=studio-outfits-v2';
+import {createAvatarImage} from './avatar-runtime.mjs?canvas=studio-collars-v3';
 import {collectionOf,unlockedPrizes} from './collection-core.mjs';
 import {readJourney} from './journey-saves.mjs';
 

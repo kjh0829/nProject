@@ -6,6 +6,9 @@ from pathlib import Path
 import bpy
 from mathutils import Vector
 
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from wardrobe_collar import seat_neck
+
 FRAME = (680, 1060)
 
 
@@ -49,7 +52,7 @@ def bake_native(output, only=None):
         bpy.ops.render.render(write_still=True)
 
     head = group("Peach complexion and facial features")
-    neck = {o for o in parts if o.name.startswith("Taper from jaw")}
+    neck = {seat_neck(scene)}
     hands = {o for o in parts if o.name.startswith(("Wrist and palm", "Relaxed finger", "Curved thumb"))}
     general = parts - set().union(*(set(c.objects) for c in bpy.data.collections))
     jeans = {o for o in general if o.get("studio_region") == "leg"}

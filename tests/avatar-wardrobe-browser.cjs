@@ -11,7 +11,7 @@ const assert = require('node:assert/strict');
     const report = await page.evaluate(async () => {
       const {buildAvatarQaPlan} = await import('./avatar-qa.mjs');
       const {avatarItems, skins, faces, starterOutfit} = await import('./avatar-data.mjs');
-      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=2');
+      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=3');
       const plan = buildAvatarQaPlan();
       const slots = new Map(), headshots = new Set(), capped = new Set();
       async function pixels(look, outfit, extra) {
@@ -61,17 +61,52 @@ const assert = require('node:assert/strict');
       const bottoms=avatarItems.filter(i=>i.slot==='bottom');
       const waist=[355,510,25,36], lapel=[290,510,14,20];
       const coat={...starterOutfit,top:'top-night',bottom:'bottom-denim'};
-      // Reference is the original Blender study, photographed with denim already on.
-      const reference=new Image();
-      reference.src=new URL('./assets/avatar-studio/coat.webp',location.href);
-      await reference.decode();
-      const referenceCanvas=document.createElement('canvas');
-      referenceCanvas.width=waist[2]; referenceCanvas.height=waist[3];
-      const context=referenceCanvas.getContext('2d');
-      context.drawImage(reference,...waist,0,0,waist[2],waist[3]);
-      const originalDenim=context.getImageData(0,0,waist[2],waist[3]).data;
-      if(distance(originalDenim,await patch(coat,waist))>12)
+      async function originalStudy(name,box) {
+        const image=new Image();
+        image.src=new URL('./assets/avatar-studio/'+name+'.webp',location.href);
+        await image.decode();
+        const canvas=document.createElement('canvas');
+        canvas.width=box[2]; canvas.height=box[3];
+        const ctx=canvas.getContext('2d');
+        ctx.drawImage(image,...box,0,0,canvas.width,canvas.height);
+        return ctx.getImageData(0,0,canvas.width,canvas.height).data;
+      }
+      // The original studies include the body and whole outfit in one exposure.
+      if(distance(await originalStudy('coat',waist),await patch(coat,waist))>12)
         throw Error('The assembled coat opening no longer shows the reference denim');
+      const throat=[316,228,30,27];
+      for(const [top,study,tolerance] of [['top-mint','hoodie',9],['top-night','coat',7]]) {
+        const error=distance(await originalStudy(study,throat),await patch({...coat,top},throat));
+        if(error>tolerance) throw Error(top+' neckline differs from the dressed model by '+error);
+      }
+      // Approved front rims in the studio camera at x=316, 328 and 344.
+      // Compare the same pixel across skin selections on each side of the rim.
+      const rims={
+        'top-stripe':[263,262,258], 'top-coral':[265,266,265],
+        'top-coast':[256,258,258], 'top-blossom':[258,260,259],
+        'top-forest':[248,251,251], 'top-starlit':[246,249,249],
+        'top-cafe':[249,251,250], 'top-mint':[244,247,247], 'top-night':[235,236,235]
+      };
+      const neckBox=[314,224,33,51];
+      function neckPixel(data,x,y) {
+        const index=((y-neckBox[1])*neckBox[2]+x-neckBox[0])*4;
+        return data.subarray(index,index+4);
+      }
+      let necklines=0;
+      for(const {id:top} of tops) for(const bottom of ['bottom-denim','bottom-overall']) {
+        const outfit={...starterOutfit,top,bottom};
+        const baseline=await patch(outfit,neckBox);
+        for(const {id:skin} of skins) {
+          const actual=skin==='peach' ? baseline : await patch(outfit,neckBox,false,skin);
+          for(const [i,x] of [316,328,344].entries()) {
+            const edge=rims[top][i];
+            const compare=y=>distance(neckPixel(actual,x,y),neckPixel(baseline,x,y));
+            if((skin!=='peach' && compare(edge-4)<3) || compare(edge+4)>2)
+              throw Error([top,bottom,skin].join('/')+' lost the neck or front collar at x='+x);
+          }
+          necklines++;
+        }
+      }
       const coatFront=await patch(coat,lapel);
       let garments=0;
       for(const bottom of bottoms) {
@@ -87,10 +122,11 @@ const assert = require('node:assert/strict');
       const opening=[373,606,6,8], skirt={...coat,bottom:'bottom-check'};
       if(distance(await patch(skirt,opening),await patch(skirt,opening,false,'cocoa'))<20)
         throw Error('Coat back covered the visible leg below the skirt');
-      return {checked:plan.cases.length, garments, expectedGarments:tops.length*bottoms.length, distinct:[...slots.values()].reduce((sum,s)=>sum+s.size,0),
+      return {checked:plan.cases.length, necklines, expectedNecklines:tops.length*2*skins.length, garments, expectedGarments:tops.length*bottoms.length, distinct:[...slots.values()].reduce((sum,s)=>sum+s.size,0),
         items:avatarItems.length, faces:headshots.size, hats:capped.size, expectedHats:cuts.length*hats.length};
     });
     assert.equal(report.garments,report.expectedGarments);
+    assert.equal(report.necklines,report.expectedNecklines);
     assert.equal(report.distinct,report.items);
     assert.equal(report.faces,12);
     assert.equal(report.hats,report.expectedHats);

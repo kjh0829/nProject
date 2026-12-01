@@ -10,7 +10,8 @@ from scipy import ndimage
 from wardrobe_pack import build_layers, save_webp, SIZE
 
 def prepare(patterns, native, target):
-    layers = build_layers(patterns, native)
+    layers = build_layers(patterns, native, collar_margin=True)
+    layers["skin-peach"]["peach-face-smile"].getchannel("A").save(target/"neck-silhouette.png")
     items = json.loads((patterns/"items.json").read_text())
     clothes = [item for item in items if item["slot"] in ("top","bottom")]
     (target/"catalog.json").write_text(json.dumps(clothes,ensure_ascii=False))

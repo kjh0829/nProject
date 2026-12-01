@@ -7,6 +7,9 @@ from pathlib import Path
 import bpy
 from mathutils import Vector
 
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from wardrobe_collar import fit_printed_collar, mask_neck_ink, seat_neck
+
 
 def projected_material(folder, name, cutout=False):
     """Fixed-camera pattern coordinates on the actual sleeve, bodice, or leg mesh."""
@@ -96,6 +99,10 @@ def photograph(library, prints, destination, only_top, only_bottom):
     def form(name):
         return group("Wardrobe form | "+name)
 
+    neck = group("Peach complexion and facial features") | {seat_neck(scene)}
+    mask_neck_ink(scene,prints)
+    for obj in neck:
+        obj.is_holdout = True
     legs = form("legs")
     for leg in legs:
         leg.is_holdout = True
@@ -109,16 +116,24 @@ def photograph(library, prints, destination, only_top, only_bottom):
     mats = {i["id"]:projected_material(prints,i["id"],i["style"]=="shorts")
             for i in upper+lower if i["id"] not in ("bottom-denim","top-mint","top-night")}
     bib_material = projected_material(prints,"overall-bib",True)
-    tucked, bibs = {}, {}
-    for style, objects in tops.items():
+    fitted, tucked, bibs = {}, {}, {}
+    for top in upper:
+        key, style = top["id"], top["style"]
+        objects = tops[style]
         # Use the inner sweater as the support for the bib under an open coat.
         panel = next(o for o in objects if o.name.startswith(
             ("Jersey bodice","Mint fleece with diagonal","Cream knit with pressed")))
+        if style in ("stripe","knit"):
+            original_panel = panel
+            panel = duplicate(panel,scene)
+            fit_printed_collar(panel,key,scene)
+            objects = (objects-{original_panel})|{panel}
+        fitted[key] = objects
         bib = duplicate(panel,scene)
         bib.location += camera.matrix_world.to_quaternion() @ Vector((0,0,.028))
         set_material([bib],bib_material)
-        bibs[style] = bib
-        tucked[style] = {tuck(o,camera,scene) if o.get("studio_region")!="arm" and
+        bibs[key] = bib
+        tucked[key] = {tuck(o,camera,scene) if o.get("studio_region")!="arm" and
                         (style!="coat" or o==panel) else o for o in objects}
 
     parts = {o for o in scene.objects if o.type in ("MESH","CURVE")}
@@ -129,8 +144,8 @@ def photograph(library, prints, destination, only_top, only_bottom):
     destination.mkdir(parents=True,exist_ok=True)
     visible = set()
     for top in upper:
-        style = top["style"]
-        set_material(tops[style]|tucked[style],mats.get(top["id"]))
+        key = top["id"]
+        set_material(fitted[key]|tucked[key],mats.get(key))
         for bottom in lower:
             cut = bottom["style"]
             garment = bottoms[cut]
@@ -142,7 +157,7 @@ def photograph(library, prints, destination, only_top, only_bottom):
                 set_material(garment,mats[bottom["id"]])
             # Hold out skin only where the actual bare leg is closer than the
             # coat lining. The client can then place any skin tone in that opening.
-            dressed = garment | (tucked[style]|{bibs[style]} if cut=="overall" else tops[style])
+            dressed = neck | garment | (tucked[key]|{bibs[key]} if cut=="overall" else fitted[key])
             if cut in ("shorts","skirt"):
                 dressed |= legs
             for obj in visible-dressed:

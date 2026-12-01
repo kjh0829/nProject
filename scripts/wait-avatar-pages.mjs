@@ -5,7 +5,13 @@ if(!base?.startsWith('https://kjh0829.github.io/nProject/'))throw Error('Expecte
 const studio='assets/avatar-studio/';
 const studioImages=(await readdir('docs/'+studio)).filter(path=>path.endsWith('.webp')).map(path=>studio+path);
 const wardrobe='assets/studio-wardrobe/';
-const wardrobeImages=(await readdir('docs/'+wardrobe)).map(path=>wardrobe+path);
+const catalogs=['manifest.json','outfits-v1.json'];
+const activeFiles=new Set(catalogs);
+for(const catalog of catalogs){
+ const entries=JSON.parse(await readFile('docs/'+wardrobe+catalog,'utf8'));
+ for(const [file] of Object.values(entries)) activeFiles.add(file);
+}
+const wardrobeImages=[...activeFiles].map(path=>wardrobe+path);
 const paths=['avatar-wardrobe-renderer.mjs',...wardrobeImages,'index.html','avatar-runtime.mjs','avatar-canvas.mjs','avatar-shoe-fit.mjs','avatar-head-fit.mjs','avatar-layers.mjs','avatar-dressing.mjs','avatar-mesh.mjs','avatar-neckline.mjs','avatar-waist.mjs','avatar-art.mjs','avatar-qa-render.mjs','avatar-3d.html','avatar-3d.mjs',...studioImages];
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 const expected=await Promise.all(paths.map(async path=>digest(await readFile('docs/'+path))));
