@@ -1,10 +1,10 @@
 {
-  "attemptedAt": "2026-11-30T02:51:00.969102+00:00",
+  "attemptedAt": "2026-12-01T10:05:17.873055+00:00",
   "sources": {
     "fire": {
       "name": "Google 뉴스 · FIRE/경제적 자유",
       "feedUrl": "https://news.google.com/rss/search?q=FIRE%20%EA%B2%BD%EC%A0%9C%EC%A0%81%EC%9E%90%EC%9C%A0%20when%3A30d&hl=ko&gl=KR&ceid=KR:ko",
-      "updatedAt": "2026-11-30T02:51:00.969102+00:00",
+      "updatedAt": "2026-12-01T10:05:17.873055+00:00",
       "stale": false,
       "items": [
         {
@@ -30,14 +30,14 @@
     "discovery": {
       "name": "NASA · Image of the Day (영문)",
       "feedUrl": "https://www.nasa.gov/feeds/iotd-feed/",
-      "updatedAt": "2026-11-30T02:51:00.969102+00:00",
+      "updatedAt": "2026-12-01T10:05:17.873055+00:00",
       "stale": false,
       "items": [
         {
-          "title": "Artemis III Astronaut Andre Douglas Visits VAB",
-          "url": "https://www.nasa.gov/image-detail/afs-8-101-1328/",
+          "title": "Hubble Studies Galaxy Similar to Milky Way",
+          "url": "https://www.nasa.gov/image-detail/new-view-of-ngc-4394-raises-the-bar/",
           "publisher": "NASA Image of the Day",
-          "published": "Fri, 27 Nov 2026 15:02 GMT"
+          "published": "Mon, 30 Nov 2026 16:17 GMT"
         }
       ]
     }
