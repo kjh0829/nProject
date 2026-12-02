@@ -1362,7 +1362,7 @@ def fit_reference_pose(scene):
 
     def refit(point, region, side):
         x,y,depth = screen(point)
-        if region in ("head", "hairstyle"):
+        if region in ("head", "hairstyle", "far_curl"):
             x_fit = 340+(x-340)*.731
             y_fit = 97+(y-97)*.710
             # Tuck the outer volume around the portrait. The eye line and
@@ -1372,10 +1372,15 @@ def fit_reference_pose(scene):
             outer = smooth_range(abs(offset),inner,inner+29)
             side_taper = .16-.075*smooth_range(y_fit,225,268)
             x_fit -= offset*outer*side_taper
-            if region == "hairstyle":
+            if region != "head":
                 # Carry the bend down to the sloping shoulder, leaving the
                 # fringe seated. The nape moves less than the outside locks.
                 y_fit += 22*smooth_range(y_fit,174,246)*(.42+.58*outer)
+                if region == "far_curl":
+                    # The far shoulder curls grow behind the cheekbone. Seat
+                    # their lower lengths back from the temple before making
+                    # shorter cuts, which lift those same tips to eye level.
+                    depth -= .52*smooth_range(y_fit,130,164)
             return view @ Vector((left+x_fit/px,top-y_fit/py,depth))
         y_fit, shift, width = body(y)
         x_fit = 340+(x-340)*width+shift
@@ -1452,7 +1457,7 @@ def fit_reference_pose(scene):
         world = obj.matrix_world.copy()
         local = world.inverted()
         if any(group.name.startswith("Hair |") for group in obj.users_collection):
-            region = "hairstyle"
+            region = "far_curl" if obj.name.startswith("Far shoulder |") else "hairstyle"
         elif any(group.name.startswith("Peach complexion") for group in obj.users_collection):
             region = "head"
         else:

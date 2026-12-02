@@ -137,6 +137,18 @@ def relief(pattern, x, y, amount=.09):
     return image(rgba)
 
 
+def tuck_tied_hair(hair, face):
+    # This style comes from a painted pattern. Keep the near tendril in
+    # front and pass the far return behind the actual projected cheek.
+    # The part crosses the temple above the outer eye, where its depth turns.
+    side=np.clip((X-347)/10,0,1)
+    temple=np.clip((Y-144)/18,0,1)
+    behind=side*temple**2*(3-2*temple)
+    rgba=np.array(hair)
+    rgba[:,:,3]=np.rint(rgba[:,:,3]*(1-behind*np.asarray(face.getchannel("A"))/255))
+    return Image.fromarray(rgba)
+
+
 def toned(source, tone, face):
     rgba=pixels(source).astype(float)
     rgb=rgba[:,:,:3]
@@ -227,9 +239,13 @@ def build_layers(patterns,native,collar_margin=False):
                 head=dyed_hair(key,source,form,bool(suffix))
                 add(slot,key+suffix,head)
             continue
-        elif slot=="hair":
+        elif slot=="hair" and style=="ponytail":
             # Tied style keeps the exposed forehead, ribbon and gathered tail.
             rendered=relief(source,336+(X-334)/.94,160+(Y-156)/.96)
+            capped=warp(rendered,X,np.interp(Y,[0,109,161,1060],[0,86,161,1060]))
+            for suffix, fitted in (("",rendered),("-capped",capped)):
+                add(slot,key+suffix,tuck_tied_hair(fitted,model("face-smile")))
+            continue
         elif slot=="hat":
             rendered=relief(source,335+(X-330)/.94,153+(Y-148)/.96)
         elif style=="glasses":
@@ -243,9 +259,7 @@ def build_layers(patterns,native,collar_margin=False):
             raise ValueError(f"Missing studio pattern for {key} ({slot}/{style})")
         add(slot,key,rendered)
         if slot=="hair":
-            cap=(model("hair-lilac-capped") if style=="wave" else
-                 warp(rendered,X, np.interp(Y,[0,109,161,1060],[0,86,161,1060])))
-            add(slot,key+"-capped",cap)
+            add(slot,key+"-capped",model(key+"-capped"))
     return groups
 
 

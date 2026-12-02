@@ -57,6 +57,41 @@ const assert = require('node:assert/strict');
         }
         return total/(a.length*.75);
       }
+      // Compare the far eye and cheek with the photographed bare face. The
+      // bonnet has its own trim here, so include the chosen hat in the control.
+      const assets=new URL('./assets/studio-wardrobe/',location.href);
+      const atlas=await (await fetch(new URL('manifest.json',assets))).json();
+      const sheets=new Map();
+      async function facePatch(box,skin,hat) {
+        const c=document.createElement('canvas');
+        c.width=box[2]; c.height=box[3];
+        const ctx=c.getContext('2d');
+        for(const id of [skin+'-face-smile',hat].filter(Boolean)) {
+          const [file,x,y,sx,sy,w,h]=atlas[id];
+          if(!sheets.has(file)) {
+            const image=new Image();
+            image.src=new URL(file,assets);
+            await image.decode();
+            sheets.set(file,image);
+          }
+          ctx.drawImage(sheets.get(file),sx,sy,w,h,x-box[0],y-box[1],w,h);
+        }
+        return ctx.getImageData(0,0,c.width,c.height).data;
+      }
+      const cheek=[365,173,9,22], fringe=[314,132,9,9];
+      const forehead=await facePatch(fringe,'peach',null);
+      let cheekFits=0;
+      for(const skin of ['peach','cocoa']) for(const hat of hats) {
+        const exposed=await facePatch(cheek,skin,hat);
+        for(const {id:hair} of cuts) {
+          const outfit={...starterOutfit,hair,hat};
+          const error=distance(exposed,await patch(outfit,cheek,false,skin));
+          if(error>5) throw Error(hair+'/'+hat+'/'+skin+' covered the far eye or cheek: '+error);
+          if(!hat && skin==='peach' && distance(forehead,await patch(outfit,fringe))<15)
+            throw Error(hair+' lost the foreground fringe');
+          cheekFits++;
+        }
+      }
       const tops=avatarItems.filter(i=>i.slot==='top');
       const bottoms=avatarItems.filter(i=>i.slot==='bottom');
       const waist=[355,510,25,36], lapel=[290,510,14,20];
@@ -122,11 +157,12 @@ const assert = require('node:assert/strict');
       const opening=[373,606,6,8], skirt={...coat,bottom:'bottom-check'};
       if(distance(await patch(skirt,opening),await patch(skirt,opening,false,'cocoa'))<20)
         throw Error('Coat back covered the visible leg below the skirt');
-      return {checked:plan.cases.length, necklines, expectedNecklines:tops.length*2*skins.length, garments, expectedGarments:tops.length*bottoms.length, distinct:[...slots.values()].reduce((sum,s)=>sum+s.size,0),
+      return {checked:plan.cases.length, cheekFits, necklines, expectedNecklines:tops.length*2*skins.length, garments, expectedGarments:tops.length*bottoms.length, distinct:[...slots.values()].reduce((sum,s)=>sum+s.size,0),
         items:avatarItems.length, faces:headshots.size, hats:capped.size, expectedHats:cuts.length*hats.length};
     });
     assert.equal(report.garments,report.expectedGarments);
     assert.equal(report.necklines,report.expectedNecklines);
+    assert.equal(report.cheekFits,2*report.expectedHats);
     assert.equal(report.distinct,report.items);
     assert.equal(report.faces,12);
     assert.equal(report.hats,report.expectedHats);
