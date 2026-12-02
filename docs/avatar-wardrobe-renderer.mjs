@@ -13,7 +13,7 @@ function catalog() {
     if (!response.ok) throw Error('옷장 이미지 목록을 열 수 없어요.');
     return response.json();
   };
-  manifest ??= Promise.all([load('manifest.json?v=3'), load('outfits-v1.json?v=3')])
+  manifest ??= Promise.all([load('manifest.json?v=4'), load('outfits-v1.json?v=3')])
     .then(([parts, outfits]) => ({...parts,...outfits}))
     .catch(error => { manifest = undefined; throw error; });
   return manifest;
@@ -95,12 +95,42 @@ function costume(outfit, skin, expression, options) {
   }
   const bareLegs = ['skirt', 'shorts'].includes(itemById(bottom).style);
   const lowShoe = !['boots','star'].includes(itemById(shoes).style);
+  const perched = itemById(accessory)?.style === 'bird';
   return [
     bareLegs && skin+'-legs', top === 'top-stripe' && skin+'-arms', skin+'-hands',
     skin+'-face-'+expression, top+'_'+bottom,
     bottom === 'bottom-denim' && lowShoe && 'denim-cuffs', shoes,
-    accessory, hair+(hat ? '-capped' : ''), hat,
+    !perched && accessory, hair+(hat ? '-capped' : ''), perched && accessory, hat,
   ].filter(Boolean);
+}
+
+async function drawShoulderAccessory(ctx, bitmap, sprite, surface, perched) {
+  const [,x,y,sx,sy,w,h] = sprite;
+  const [sheet,px,py,tx,ty,pw,ph] = surface;
+  const cut = document.createElement('canvas');
+  cut.width=w; cut.height=h;
+  try {
+    const c=cut.getContext('2d');
+    c.drawImage(bitmap,sx,sy,w,h,0,0,w,h);
+    c.beginPath();
+    if (perched) {
+      // The near foot grips the front of the sleeve. A long curl can pass
+      // over the far toes where they turn back under the belly.
+      c.moveTo(267-x,265-y);
+      c.quadraticCurveTo(273-x,268-y,280-x,264-y);
+      c.lineTo(280-x,h);
+      c.lineTo(268-x,h);
+      c.closePath();
+    } else {
+      // Only the strap return wraps behind the shirt. Keep the hanging
+      // satchel whole even where it extends past the hip silhouette.
+      c.rect(0,0,w,278-y);
+    }
+    c.clip();
+    c.globalCompositeOperation=perched ? 'destination-out' : 'destination-in';
+    c.drawImage(await texture(sheet),tx,ty,pw,ph,px-x,py-y,pw,ph);
+    ctx.drawImage(cut,x,y);
+  } finally { cut.width=cut.height=0; }
 }
 
 async function paint(value, options) {
@@ -128,7 +158,15 @@ async function paint(value, options) {
       current();
       const bitmap = await texture(sheet);
       current();
-      ctx.drawImage(bitmap, sx,sy,width,height, left,top,width,height);
+      const propStyle=key===outfit.accessory && itemById(key).style;
+      if (propStyle==='bag' || propStyle==='bird') {
+        const perched=propStyle==='bird';
+        const surface=perched ? outfit.hair+(outfit.hat ? '-capped' : '') : outfit.top+'_'+outfit.bottom;
+        await drawShoulderAccessory(ctx, bitmap, layers[key], layers[surface], perched);
+        current();
+      } else {
+        ctx.drawImage(bitmap, sx,sy,width,height, left,top,width,height);
+      }
     }
     Object.assign(canvas.dataset, {avatarRenderer:'studio-canvas-v1', avatarStyle:'studio-v22',
       avatarFrame:(options.frame || (!['portrait','slot'].includes(options.framing) ? fullFrame :

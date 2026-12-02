@@ -11,7 +11,7 @@ const assert = require('node:assert/strict');
     const report = await page.evaluate(async () => {
       const {buildAvatarQaPlan} = await import('./avatar-qa.mjs');
       const {avatarItems, skins, faces, starterOutfit} = await import('./avatar-data.mjs');
-      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=3');
+      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=4');
       const plan = buildAvatarQaPlan();
       const slots = new Map(), headshots = new Set(), capped = new Set();
       async function pixels(look, outfit, extra) {
@@ -41,9 +41,9 @@ const assert = require('node:assert/strict');
         {...starterOutfit,hair:hair.id,hat},{framing:'portrait'}));
       // Look through the coat opening. Changing the jeans below the coat hem
       // would also change a full-body hash without ever revealing the waist.
-      async function patch(outfit, box, picker=false, skin='peach') {
+      async function patch(outfit, box, picker=false, skin='peach', face='smile') {
         const [x,y,w,h] = box, scale=.6183;
-        const c=await renderAvatarCanvas({skin},{outfit, frame:[528+(x-340)/scale,
+        const c=await renderAvatarCanvas({skin,face},{outfit, frame:[528+(x-340)/scale,
           1508+(y-1015)/scale,w/scale,h/scale],width:w,height:h,
           ...(picker ? {framing:'slot',focusSlot:'bottom'} : {})});
         try { return c.getContext('2d').getImageData(0,0,c.width,c.height).data; }
@@ -62,11 +62,11 @@ const assert = require('node:assert/strict');
       const assets=new URL('./assets/studio-wardrobe/',location.href);
       const atlas=await (await fetch(new URL('manifest.json',assets))).json();
       const sheets=new Map();
-      async function facePatch(box,skin,hat) {
+      async function layerPatch(box,ids) {
         const c=document.createElement('canvas');
         c.width=box[2]; c.height=box[3];
         const ctx=c.getContext('2d');
-        for(const id of [skin+'-face-smile',hat].filter(Boolean)) {
+        for(const id of ids.filter(Boolean)) {
           const [file,x,y,sx,sy,w,h]=atlas[id];
           if(!sheets.has(file)) {
             const image=new Image();
@@ -79,10 +79,10 @@ const assert = require('node:assert/strict');
         return ctx.getImageData(0,0,c.width,c.height).data;
       }
       const cheek=[365,173,9,22], fringe=[314,132,9,9];
-      const forehead=await facePatch(fringe,'peach',null);
+      const forehead=await layerPatch(fringe,['peach-face-smile']);
       let cheekFits=0;
       for(const skin of ['peach','cocoa']) for(const hat of hats) {
-        const exposed=await facePatch(cheek,skin,hat);
+        const exposed=await layerPatch(cheek,[skin+'-face-smile',hat]);
         for(const {id:hair} of cuts) {
           const outfit={...starterOutfit,hair,hat};
           const error=distance(exposed,await patch(outfit,cheek,false,skin));
@@ -94,6 +94,60 @@ const assert = require('node:assert/strict');
       }
       const tops=avatarItems.filter(i=>i.slot==='top');
       const bottoms=avatarItems.filter(i=>i.slot==='bottom');
+      function sample(data,box,x,y) {
+        const offset=4*((y-box[1])*box[2]+x-box[0]);
+        return data.subarray(offset,offset+4);
+      }
+      const eyewear=[301,165,71,26], birdHead=[268,228,8,7];
+      const plumage=await layerPatch(birdHead,['acc-bird']);
+      let portraits=0, strapFits=0;
+      for(const {id:hair} of cuts) for(const hat of hats) {
+        const outfit={...starterOutfit,hair,hat};
+        const skin=skins[portraits%skins.length].id, face=faces[portraits%faces.length].id;
+        const bare=await patch(outfit,eyewear,false,skin,face);
+        const worn=await patch({...outfit,accessory:'acc-glasses'},eyewear,false,skin,face);
+        const change=(x,y)=>distance(sample(bare,eyewear,x,y),sample(worn,eyewear,x,y));
+        if(change(327,171)>2 || change(366,176)>2 ||
+           change(350,170)<9 || change(354,176)<9 || change(327,187)<9)
+          throw Error(hair+'/'+hat+' lost the bridge, eyewire or clear view of a pupil');
+        if(!hat && ((hair==='hair-cocoa' && change(304,168)>3) ||
+                    (hair==='hair-silver' && change(304,168)<12)))
+          throw Error(hair+' did not seat the visible temple arm against the side of the head');
+        if(distance(plumage,await patch({...outfit,accessory:'acc-bird'},birdHead))>7)
+          throw Error(hair+'/'+hat+' obscured the perched bird');
+        portraits++;
+      }
+      const shoulder=[370,234,22,46], feet=[260,266,17,8];
+      const toes=await layerPatch(feet,['acc-bird']);
+      for(const {id:top} of tops) {
+        const outfit={...starterOutfit,top};
+        const sleeve=await patch(outfit,feet);
+        const bird=await patch({...outfit,accessory:'acc-bird'},feet);
+        for(const x of [264,273]) {
+          if(sample(sleeve,feet,x,270)[3]<245 ||
+             distance(sample(toes,feet,x,270),sample(bird,feet,x,270))>12)
+            throw Error('Bird feet lost contact with '+top);
+        }
+        for(const bottom of ['bottom-denim','bottom-overall']) {
+          const look={...outfit,bottom}, bare=await patch(look,shoulder);
+          for(const bag of avatarItems.filter(i=>i.slot==='accessory' && i.style==='bag')) {
+            const worn=await patch({...look,accessory:bag.id},shoulder);
+            let seated=0;
+            for(let x=377;x<=383;x++) {
+              let edge;
+              for(let y=shoulder[1];y<shoulder[1]+shoulder[3];y++) {
+                const shirt=sample(bare,shoulder,x,y), strap=sample(worn,shoulder,x,y);
+                if(shirt[3]<8 && strap[3]>16) throw Error(bag.id+' floated above '+top);
+                if(edge===undefined && shirt[3]>246) edge=y;
+              }
+              if(edge===undefined) throw Error('Missing shoulder on '+top);
+              if(distance(sample(bare,shoulder,x,edge+1),sample(worn,shoulder,x,edge+1))>8) seated++;
+            }
+            if(seated<3) throw Error(bag.id+' stopped short of the shoulder on '+top);
+            strapFits++;
+          }
+        }
+      }
       const waist=[355,510,25,36], lapel=[290,510,14,20];
       const coat={...starterOutfit,top:'top-night',bottom:'bottom-denim'};
       async function originalStudy(name,box) {
@@ -157,7 +211,7 @@ const assert = require('node:assert/strict');
       const opening=[373,606,6,8], skirt={...coat,bottom:'bottom-check'};
       if(distance(await patch(skirt,opening),await patch(skirt,opening,false,'cocoa'))<20)
         throw Error('Coat back covered the visible leg below the skirt');
-      return {checked:plan.cases.length, cheekFits, necklines, expectedNecklines:tops.length*2*skins.length, garments, expectedGarments:tops.length*bottoms.length, distinct:[...slots.values()].reduce((sum,s)=>sum+s.size,0),
+      return {checked:plan.cases.length, accessoryPortraits:portraits, strapFits, cheekFits, necklines, expectedNecklines:tops.length*2*skins.length, garments, expectedGarments:tops.length*bottoms.length, distinct:[...slots.values()].reduce((sum,s)=>sum+s.size,0),
         items:avatarItems.length, faces:headshots.size, hats:capped.size, expectedHats:cuts.length*hats.length};
     });
     assert.equal(report.garments,report.expectedGarments);

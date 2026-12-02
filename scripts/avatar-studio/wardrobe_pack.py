@@ -137,6 +137,22 @@ def relief(pattern, x, y, amount=.09):
     return image(rgba)
 
 
+def bag_on_shoulder(pattern):
+    # The isolated pattern ends at the original shirt's sloping edge. Carry
+    # an intact section of leather back over the new far shoulder. The outfit
+    # photo trims the return to the selected collar and sleeve when displayed.
+    rise=np.clip((278-Y)/40,0,1)
+    rise=rise*rise*(3-2*rise)
+    upper=Y<278
+    sample_y=np.where(upper,278+(278-Y)*.46,Y)
+    sample_x=X-7.5*rise+np.where(upper,(sample_y-278)*.11,0)
+    bag=relief(pattern,337+(sample_x-336)/.94,238+(sample_y-244)/.94)
+    rgba=np.array(bag)
+    rgba[:,:,:3]=np.rint(rgba[:,:,:3]*(1-.14*rise[:,:,None]))
+    rgba[Y<231,3]=0
+    return Image.fromarray(rgba)
+
+
 def tuck_tied_hair(hair, face):
     # This style comes from a painted pattern. Keep the near tendril in
     # front and pass the far return behind the actual projected cheek.
@@ -249,12 +265,12 @@ def build_layers(patterns,native,collar_margin=False):
         elif slot=="hat":
             rendered=relief(source,335+(X-330)/.94,153+(Y-148)/.96)
         elif style=="glasses":
-            rendered=relief(source,346+(X-345)/.94,175+(Y-167)/.92)
+            raise ValueError("Missing fitted studio eyewear photograph for "+key)
         elif style=="bird":
-            rendered=relief(source,X-4,Y+1)
+            # Place the toes on the near shoulder crest.
+            rendered=relief(source,266+(X-264)/.91,280+(Y-270)/.91)
         elif slot=="accessory" and style=="bag":
-            # Move the shoulder loop with the new narrower far shoulder.
-            rendered=relief(source,337+(X-336)/.94,238+(Y-244)/.94)
+            rendered=bag_on_shoulder(source)
         else:
             raise ValueError(f"Missing studio pattern for {key} ({slot}/{style})")
         add(slot,key,rendered)
