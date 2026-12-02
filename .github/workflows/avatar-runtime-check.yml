@@ -21,6 +21,9 @@ permissions:
 jobs:
   native-runtime:
     runs-on: ubuntu-24.04
+    container:
+      image: mcr.microsoft.com/playwright:v1.56.1-noble
+      options: --ipc=host
     timeout-minutes: 10
     strategy:
       fail-fast: false
@@ -31,10 +34,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Install native engine
-        run: |
-          npm install --prefix "$RUNNER_TEMP/avatar-native" --no-package-lock playwright@1.56.1
-          "$RUNNER_TEMP/avatar-native/node_modules/.bin/playwright" install --with-deps ${{ matrix.engine }}
+      - name: Install Playwright client for the bundled browsers
+        run: npm install --prefix "$RUNNER_TEMP/avatar-native" --no-package-lock playwright@1.56.1
       - name: Exercise real Canvas previews and route lifetimes
         env:
           AVATAR_BROWSER: ${{ matrix.engine }}
@@ -51,7 +52,7 @@ jobs:
         if: github.ref == 'refs/heads/master'
         env:
           AVATAR_BROWSER: ${{ matrix.engine }}
-          AVATAR_BASE_URL: 'https://kjh0829.github.io/nProject/?v=studio-collars-v3'
+          AVATAR_BASE_URL: 'https://kjh0829.github.io/nProject/?v=${{ github.sha }}'
         run: |
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/avatar-runtime-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/avatar-wardrobe-browser.cjs
