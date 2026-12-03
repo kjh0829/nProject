@@ -20,11 +20,11 @@ def prepare(patterns, native, target):
         visible = rgba[:,:,3] > 110
         nearest = ndimage.distance_transform_edt(~visible,return_distances=False,return_indices=True)
         # Blender samples just outside the antialiased silhouette. Extend the
-        # printed colour there while keeping the real bib/shorts cutout alpha.
+        # printed colour there while keeping the bib cutout alpha.
         rgb = rgba[tuple(nearest)][:,:,:3]
         colour = Image.fromarray(rgb)
         colour.save(target/(key+".png"))
-        if key in ("overall-bib","bottom-lilac"):
+        if key=="overall-bib":
             im.getchannel("A").save(target/(key+"-mask.png"))
 
 

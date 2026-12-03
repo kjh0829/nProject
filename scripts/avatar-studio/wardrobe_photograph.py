@@ -108,12 +108,12 @@ def photograph(library, prints, destination, only_top, only_bottom):
         leg.is_holdout = True
     tops = {"stripe":form("tee"), "knit":form("pullover"), "coat":group("Night coat"),
             "hoodie":group("Mint hoodie")}
-    bottoms = {"pants":jeans, "shorts":jeans, "overall":jeans, "skirt":form("skirt")}
+    bottoms = {"pants":jeans, "shorts":form("shorts"), "overall":jeans|form("overall-rise")}
     original_mats = {o:[(s.link,s.material) for s in o.material_slots] for o in jeans}
     catalog = json.loads((prints/"catalog.json").read_text())
     upper = [i for i in catalog if i["slot"]=="top" and (not only_top or i["id"] in only_top)]
     lower = [i for i in catalog if i["slot"]=="bottom" and (not only_bottom or i["id"] in only_bottom)]
-    mats = {i["id"]:projected_material(prints,i["id"],i["style"]=="shorts")
+    mats = {i["id"]:projected_material(prints,i["id"])
             for i in upper+lower if i["id"] not in ("bottom-denim","top-mint","top-night")}
     bib_material = projected_material(prints,"overall-bib",True)
     fitted, tucked, bibs = {}, {}, {}
@@ -129,7 +129,7 @@ def photograph(library, prints, destination, only_top, only_bottom):
             fit_printed_collar(panel,key,scene)
             objects = (objects-{original_panel})|{panel}
         fitted[key] = objects
-        bib = duplicate(panel,scene)
+        bib = tuck(panel,camera,scene)
         bib.location += camera.matrix_world.to_quaternion() @ Vector((0,0,.028))
         set_material([bib],bib_material)
         bibs[key] = bib
@@ -148,7 +148,8 @@ def photograph(library, prints, destination, only_top, only_bottom):
         set_material(fitted[key]|tucked[key],mats.get(key))
         for bottom in lower:
             cut = bottom["style"]
-            garment = bottoms[cut]
+            garment = (form("skirt-"+bottom["id"].removeprefix("bottom-"))
+                       if cut=="skirt" else bottoms[cut])
             if bottom["id"]=="bottom-denim":
                 for obj,saved in original_mats.items():
                     for slot,(link,material) in zip(obj.material_slots,saved):

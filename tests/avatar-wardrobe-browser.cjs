@@ -11,7 +11,7 @@ const assert = require('node:assert/strict');
     const report = await page.evaluate(async () => {
       const {buildAvatarQaPlan} = await import('./avatar-qa.mjs');
       const {avatarItems, skins, faces, starterOutfit} = await import('./avatar-data.mjs');
-      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=4');
+      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=5');
       const plan = buildAvatarQaPlan();
       const slots = new Map(), headshots = new Set(), capped = new Set();
       async function pixels(look, outfit, extra) {
@@ -208,12 +208,48 @@ const assert = require('node:assert/strict');
         }
         if(distance(coatFront,await patch(outfit,lapel))>6) throw Error('Bottom obscured coat front');
       }
+      // For each open hem, check the fabric just above and the actual bare leg
+      // just below it. Sample both thighs in the normal dressed view.
+      const hemHeights = {
+        'bottom-check':[599,599], 'bottom-blossom':[613,608], 'bottom-coast':[596,594],
+        'bottom-starlit':[619,616], 'bottom-forest':[623,621], 'bottom-cafe':[600,597],
+        'bottom-lilac':[612,606]
+      };
+      let hemFits=0;
+      for(const [bottom,edges] of Object.entries(hemHeights)) {
+        const outfit={...starterOutfit,top:'top-stripe',bottom};
+        for(const [i,x] of [310,383].entries()) {
+          const y=edges[i], inside=[x-1,y-5,3,2], outside=[x-1,y+5,3,2];
+          const peach=await patch(outfit,inside);
+          for(const {id:skin} of skins) {
+            if(distance(peach,await patch(outfit,inside,false,skin))>2)
+              throw Error(bottom+' thigh breaks through its hem at '+x);
+            if(distance(await layerPatch(outside,[skin+'-legs']),await patch(outfit,outside,false,skin))>5)
+              throw Error(bottom+' hem hides the exposed '+skin+' thigh at '+x);
+            hemFits++;
+          }
+        }
+      }
+      const shorts={...starterOutfit,top:'top-stripe',bottom:'bottom-lilac'};
+      if((await patch(shorts,[345,603,2,2])).some((v,i)=>i%4===3 && v>20))
+        throw Error('Rolled cuffs are joined across the gap between the thighs');
+      // Follow the outer seam from the bib over the hip. A cut-off bib on top
+      // of the seat produced a four-pixel inward ledge at the waistband.
+      const bib=await patch({...starterOutfit,top:'top-stripe',bottom:'bottom-overall'},[402,451,29,18]);
+      let widest=0;
+      for(let y=0;y<18;y++) {
+        let edge=28;
+        while(edge>=0 && bib[(y*29+edge)*4+3]<160) edge--;
+        if(edge<0 || widest-edge>2) throw Error('Dungaree waistband breaks the outer hip seam');
+        widest=Math.max(widest,edge);
+      }
       const opening=[373,606,6,8], skirt={...coat,bottom:'bottom-check'};
       if(distance(await patch(skirt,opening),await patch(skirt,opening,false,'cocoa'))<20)
         throw Error('Coat back covered the visible leg below the skirt');
-      return {checked:plan.cases.length, accessoryPortraits:portraits, strapFits, cheekFits, necklines, expectedNecklines:tops.length*2*skins.length, garments, expectedGarments:tops.length*bottoms.length, distinct:[...slots.values()].reduce((sum,s)=>sum+s.size,0),
+      return {checked:plan.cases.length, hemFits, accessoryPortraits:portraits, strapFits, cheekFits, necklines, expectedNecklines:tops.length*2*skins.length, garments, expectedGarments:tops.length*bottoms.length, distinct:[...slots.values()].reduce((sum,s)=>sum+s.size,0),
         items:avatarItems.length, faces:headshots.size, hats:capped.size, expectedHats:cuts.length*hats.length};
     });
+    assert.equal(report.hemFits,56);
     assert.equal(report.garments,report.expectedGarments);
     assert.equal(report.necklines,report.expectedNecklines);
     assert.equal(report.cheekFits,2*report.expectedHats);

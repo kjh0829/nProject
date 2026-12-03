@@ -45,6 +45,76 @@ def cloth_uv(dst, src, anchors):
     return [RectBivariateSpline(gy,gx,uv[:,:,i])(Y[:,0],X[0]) for i in (0,1)]
 
 
+def hem_coordinates(mask):
+    """Trace both side seams and the curved top and hem in this camera view."""
+    ys,xs = np.where(mask)
+    top,bottom = ys.min(),ys.max()
+    # Join the upper curve to the side seams just below the waistband.
+    waist = round(top+.12*(bottom-top))
+    waist_x = np.flatnonzero(mask[waist])
+    left,right = xs.min()+1,xs.max()-1
+    u = np.linspace(0,1,257)
+    def edge_at(columns, last):
+        columns = np.rint(columns).astype(int)
+        columns = np.clip(columns,xs.min(),xs.max())
+        rows = mask[:,columns]
+        return len(mask)-1-rows[::-1].argmax(0) if last else rows.argmax(0)
+    waistline = edge_at(np.linspace(waist_x[0],waist_x[-1],len(u)),False)
+    hemline = edge_at(left+(right-left)*u,True)
+    def side(start,end,last):
+        rows = np.rint(start+u*(end-start)).astype(int)
+        band = mask[rows]
+        return mask.shape[1]-1-band[:,::-1].argmax(1) if last else band.argmax(1)
+    return u,waistline,hemline,side(waistline[0],hemline[0],False),side(waistline[-1],hemline[-1],True)
+
+
+def fit_hem(pattern, form, shorts=False):
+    source,target = pixels(pattern),pixels(form)
+    ink,cloth = source[:,:,3]>140,target[:,:,3]>125
+    if shorts:
+        # The flat pattern shows the empty interior of the near cuff. On the
+        # model the thigh occupies it. Project only the cloth up to the front lip.
+        front = np.interp(X,[211,235,252,270,291,310,325,341,349],
+                           [602,600,600,602,605,609,613,619,622])
+        ink = ink & ((X>=349)|(Y<=front))
+    crop = form.getchannel("A").getbbox()
+    box = np.s_[crop[1]:crop[3],crop[0]:crop[2]]
+    x,y = X[box],Y[box]
+    tx,ty = np.zeros(x.shape),np.zeros(y.shape)
+    regions = [(ink,cloth)] if not shorts else [
+        (ink & (X<349), cloth & (X<346)),
+        (ink & (X>=349),cloth & (X>=346))]
+    for src,dst in regions:
+        u,top,hem,left,right = hem_coordinates(dst)
+        # Solve the two curved axes together. Hems and waistbands may tilt
+        # independently, and neither has to fit into a flat rectangle.
+        v = np.clip((y-top.mean())/(hem.mean()-top.mean()),0,1)
+        for _ in range(6):
+            l,r = np.interp(v,u,left),np.interp(v,u,right)
+            t = np.clip((x-l)/np.maximum(1,r-l),0,1)
+            a,b = np.interp(t,u,top),np.interp(t,u,hem)
+            v = np.clip((y-a)/np.maximum(1,b-a),0,1)
+        _,top,hem,left,right = hem_coordinates(src)
+        l,r = np.interp(v,u,left),np.interp(v,u,right)
+        a,b = np.interp(t,u,top),np.interp(t,u,hem)
+        select = dst[box]
+        tx[select] = (l+t*(r-l))[select]
+        ty[select] = (a+v*(b-a))[select]
+    # Sample the registered pattern inside its last coloured pixel. Preserve
+    # the antialiased silhouette and studio lighting of the turned 3D surface.
+    nearest = ndimage.distance_transform_edt(~ink,return_distances=False,return_indices=True)
+    pigment = source[tuple(nearest)]
+    nearest_dst = ndimage.distance_transform_edt(~cloth[box],return_distances=False,return_indices=True)
+    uv = (ty[tuple(nearest_dst)],tx[tuple(nearest_dst)])
+    light = target[box][:,:,:3] @ np.array([.27,.59,.14])
+    factor = np.clip(1+.43*(light/np.percentile(light[cloth[box]],73)-1),.63,1.09)
+    result = target.copy()
+    for c in range(3):
+        colour = ndimage.map_coordinates(pigment[:,:,c],uv,order=1,mode="nearest")
+        result[box][:,:,c] = np.clip(colour*factor,0,255)
+    return image(result)
+
+
 def fit_print(pattern, form, strength=.65, garment=None, collar_margin=False):
     source,target=pixels(pattern),pixels(form)
     inside=source[:,:,3]>140
@@ -135,6 +205,52 @@ def relief(pattern, x, y, amount=.09):
     light=np.clip(1+amount*(.72*dx+.52*dy),.87,1.12)
     rgba[:,:,:3]*=light[:,:,None]
     return image(rgba)
+
+
+def fit_dungarees(source, jeans, rise):
+    """Register the bib, waistband and fly as one continuous printed panel."""
+    ink,shape = pixels(source),pixels(Image.alpha_composite(rise,jeans))
+    cloth = ink[:,:,3]>135
+    denim = shape[:,:,3]>115
+    # Reuse the original shoulder fit. Carry its single waistband over the
+    # posed seat and put the fork and ankles at their respective trouser seams.
+    v = np.interp(Y,[0,415,450,478,520,590,947,1059],
+                  [234-251/.90,234+(415-251)/.90,455,487,535,601,929,1041])
+    def sides(mask, heights):
+        rows = mask[np.clip(np.rint(heights).astype(int),0,1059)]
+        return rows.argmax(1)[:,None],679-rows[:,::-1].argmax(1)[:,None]
+    sl,sr = sides(cloth,v[:,0])
+    dl,dr = sides(denim,np.maximum(Y[:,0],480))
+    seat_u = sl+(X-dl)*(sr-sl)/np.maximum(1,dr-dl)
+    ease = np.clip((Y-413)/66,0,1)
+    ease = ease**2*(3-2*ease)
+    u = (340+(X-340)/.87)*(1-ease)+seat_u*ease
+    # Below the split, map each trouser leg between its own inseam and
+    # outseam. This keeps the original folds off the gap between the ankles.
+    for mask in [X<344,X>=344]:
+        sl,sr = sides(cloth & mask,v[:,0])
+        dl,dr = sides(denim & mask,Y[:,0])
+        leg_u = sl+(X-dl)*(sr-sl)/np.maximum(1,dr-dl)
+        blend = np.clip((Y-589)/25,0,1)*mask
+        u = u*(1-blend)+leg_u*blend
+    bib = relief(source,u,v)
+    bib_rgba = np.array(bib)
+    join = np.clip((479-Y)/22,0,1)
+    # The last section of the bib sits inside the cut of the trouser seat.
+    bib_rgba[:,:,3] = np.rint(bib_rgba[:,:,3]*join)
+    nearest = ndimage.distance_transform_edt(~cloth,return_distances=False,return_indices=True)
+    pigment = ink[tuple(nearest)]
+    result = shape.copy()
+    # The illustration already carries the fly and pocket shading. Only add
+    # the broad turn of the denim. Its photographed waistband has its own seams.
+    light = shape[:,:,:3] @ np.array([.27,.59,.14])
+    shades = ndimage.gaussian_filter(light*denim,5)/np.maximum(.001,ndimage.gaussian_filter(denim.astype(float),5))
+    factor = np.clip(1+.32*(shades/np.percentile(shades[denim],73)-1),.83,1.07)
+    factor = 1+(factor-1)*np.clip((Y-453)/40,0,1)
+    for c in range(3):
+        colour = ndimage.map_coordinates(pigment[:,:,c],[v,u],order=1,mode="nearest")
+        result[:,:,c] = np.clip(colour*factor,0,255)
+    return Image.fromarray(bib_rgba),image(result)
 
 
 def bag_on_shoulder(pattern):
@@ -231,22 +347,12 @@ def build_layers(patterns,native,collar_margin=False):
         elif slot=="top":
             rendered=fit_print(source,model("tee" if style=="stripe" else "pullover"),garment=style,collar_margin=collar_margin)
         elif style=="skirt":
-            rendered=fit_print(source,model("skirt"))
+            rendered=fit_hem(source,model("skirt-"+key.removeprefix("bottom-")))
         elif style=="shorts":
-            # Follow the two fitted thighs and stop at the rolled hems.
-            shape=model("bottom-denim")
-            a=np.asarray(shape).copy()
-            a[:,:,3]=np.where(Y<598+.07*(X-335),a[:,:,3],0)
-            rendered=fit_print(source,image(a),.54)
+            rendered=fit_hem(source,model("shorts"),shorts=True)
         elif style=="overall":
-            top=source.copy()
-            top.paste((0,0,0,0),(0,467,680,1060))
-            # Taper the two straps and bib with the upper dress form.
-            bib=relief(top,340+(X-340)/.87,234+(Y-251)/.90)
+            bib,rendered=fit_dungarees(source,model("bottom-denim"),model("overall-rise"))
             add("bottom","overall-bib",bib)
-            trousers=source.copy()
-            trousers.paste((0,0,0,0),(0,0,680,461))
-            rendered=fit_print(trousers,model("bottom-denim"),.5)
         elif slot=="shoes":
             rendered=fit_print(source,model("shoes-star" if style=="boots" else "shoes-canvas"),.47,garment="shoes")
         elif slot=="hair" and style in ("short","bob"):

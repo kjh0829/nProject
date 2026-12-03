@@ -1,22 +1,24 @@
 """Additional dress forms and exposed limbs, in the same rig as the studio study."""
 import argparse
 import sys
-from math import cos
 from pathlib import Path
 import bpy
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import render as rig
+from wardrobe_hems import SKIRTS, pleated_skirt, tailored_shorts
 
 
-def build_forms(output, library=None):
+def build_forms(output, library=None, only=None):
     scene = bpy.context.scene
     # Start with the camera, environment and finished cel materials.
-    for obj in list(scene.objects):
+    cotton = bpy.data.materials["Cream bodice knit"]
+    originals = list(scene.objects)
+    shorts = tailored_shorts(scene,cotton)
+    for obj in originals:
         if obj.type in {"MESH", "CURVE"}:
             bpy.data.objects.remove(obj, do_unlink=True)
     skin = bpy.data.materials["Peach skin"]
-    cotton = bpy.data.materials["Cream bodice knit"]
     groups = {}
 
     def capture(name, builder):
@@ -64,22 +66,24 @@ def build_forms(output, library=None):
         else:
             rig.sleeves(cotton,cotton)
 
-    def skirt():
-        rows = [(0,.06,z,w,d) for z,w,d in [(2.31,.63,.36),(2.33,.63,.36),(2.7,.55,.32),
-                                              (3.04,.46,.26),(3.20,.415,.241),(3.35,.378,.218)]]
-        def pleat(point,a):
-            x,y,z=point
-            fold=1+.047*cos(15*a)*min(1,(3.35-z)*2)
-            return x*fold,.06+(y-.06)*fold,z
-        rig.rings("Pleated skirt",rig.stitched_rows(rows),cotton,count=120,smooth=1,sculpt=pleat)
-
     capture("legs",lambda:limbs(True))
     capture("arms",lambda:limbs(False))
     capture("tee",lambda:shirt(True))
     capture("pullover",lambda:shirt(False))
-    capture("skirt",skirt)
+    # High-waisted overalls continue above the denim seat into the bib. The
+    # lower ring nests inside the seat so its side seam cannot end in a ledge.
+    rise = [(0,cy,z,w,d) for z,cy,w,d in [
+        (3.08,.068,.419,.226),(3.17,.065,.419,.234),(3.25,.062,.409,.237),
+        (3.33,.058,.394,.234),(3.41,.053,.376,.229),(3.47,.051,.363,.224)]]
+    capture("overall-rise",lambda:rig.rings("Raised dungaree seat",rise,cotton,cap=False,smooth=1))
+    for cut in SKIRTS:
+        capture("skirt-"+cut,lambda:pleated_skirt(cut,cotton))
+    # Shorts were cut from already posed trousers. Refit only the raw forms.
+    scene.collection.objects.unlink(shorts)
     rig.fit_pose()
     rig.fit_reference_pose(scene)
+    scene.collection.objects.link(shorts)
+    groups["shorts"] = {shorts}
     if library:
         # The clothing photographer links these already fitted meshes into the native rig.
         for name, objects in groups.items():
@@ -94,6 +98,8 @@ def build_forms(output, library=None):
     scene.render.use_border=False
     scene.eevee.taa_render_samples=10
     for name, visible in groups.items():
+        if only and name not in only:
+            continue
         for objects in groups.values():
             for obj in objects:
                 obj.hide_render=obj not in visible
@@ -105,5 +111,6 @@ if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("output",type=Path)
     parser.add_argument("--library",type=Path)
+    parser.add_argument("--only",action="append")
     args=parser.parse_args(sys.argv[sys.argv.index("--")+1:])
-    build_forms(args.output,args.library)
+    build_forms(args.output,args.library,args.only)
