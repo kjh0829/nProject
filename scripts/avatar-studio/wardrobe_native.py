@@ -56,7 +56,7 @@ def bake_native(output, only=None):
     if not only or "acc-glasses" in only:
         photograph_glasses(scene,head,output)
     neck = {seat_neck(scene)}
-    hands = {o for o in parts if o.name.startswith(("Wrist and palm", "Relaxed finger", "Curved thumb"))}
+    hands = {o for o in parts if o.name.startswith("Hand from cuff |")}
     general = parts - set().union(*(set(c.objects) for c in bpy.data.collections))
     jeans = {o for o in general if o.get("studio_region") == "leg"}
     bare_hair = group("Hair | Lilac waves")
@@ -73,6 +73,10 @@ def bake_native(output, only=None):
         for cell, base in zip(uv,original_uv):
             cell.uv = (base.x + dx/atlas_width,base.y - dy/atlas_height)
         draw("face-"+expression, head|neck, (232,59,424,292))
+    arms = {o for o in parts if o.name.startswith("Bare arm |")}
+    if len(hands)!=2 or len(arms)!=2:
+        raise ValueError("Rebuild the studio rig with both registered hands and bare arms")
+    draw("arms",arms,(126,280,523,607))
     draw("hands",hands,(128,460,524,659))
     draw("hair-lilac",bare_hair,(170,30,482,335),head|neck)
     draw("hair-lilac-capped",tucked_hair,(170,30,482,335),head|neck)

@@ -13,7 +13,7 @@ function catalog() {
     if (!response.ok) throw Error('옷장 이미지 목록을 열 수 없어요.');
     return response.json();
   };
-  manifest ??= Promise.all([load('manifest.json?v=5'), load('outfits-v1.json?v=4')])
+  manifest ??= Promise.all([load('manifest.json?v=6'), load('outfits-v1.json?v=4')])
     .then(([parts, outfits]) => ({...parts,...outfits}))
     .catch(error => { manifest = undefined; throw error; });
   return manifest;
@@ -97,7 +97,7 @@ function costume(outfit, skin, expression, options) {
   const lowShoe = !['boots','star'].includes(itemById(shoes).style);
   const perched = itemById(accessory)?.style === 'bird';
   return [
-    bareLegs && skin+'-legs', top === 'top-stripe' && skin+'-arms', skin+'-hands',
+    bareLegs && skin+'-legs', skin+(top === 'top-stripe' ? '-arms' : '-hands'),
     skin+'-face-'+expression, top+'_'+bottom,
     bottom === 'bottom-denim' && lowShoe && 'denim-cuffs', shoes,
     !perched && accessory, hair+(hat ? '-capped' : ''), perched && accessory, hat,

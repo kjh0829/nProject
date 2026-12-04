@@ -11,7 +11,7 @@ const assert = require('node:assert/strict');
     const report = await page.evaluate(async () => {
       const {buildAvatarQaPlan} = await import('./avatar-qa.mjs');
       const {avatarItems, skins, faces, starterOutfit} = await import('./avatar-data.mjs');
-      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=5');
+      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=6');
       const plan = buildAvatarQaPlan();
       const slots = new Map(), headshots = new Set(), capped = new Set();
       async function pixels(look, outfit, extra) {
@@ -148,6 +148,37 @@ const assert = require('node:assert/strict');
           }
         }
       }
+      // The original gesture has two separate fingertips beside each open
+      // space. Exercise the actual wardrobe composition with every sleeve.
+      const palms=[[158,567,3,2],[173,567,3,2],[464,562,3,2],[484,562,3,2]];
+      const fingerGaps=[[166,567,2,2],[475,562,3,2]];
+      const joins=[[193,490],[451,484]];
+      let handFits=0;
+      for(const {id:skin} of skins) for(const {id:top} of tops) {
+        const outfit={...starterOutfit,top,bottom:'bottom-denim'};
+        for(const box of palms) {
+          if(distance(await patch(outfit,box,false,skin),await layerPatch(box,[skin+'-hands']))>4)
+            throw Error(top+'/'+skin+' lost a visible fingertip at '+box);
+        }
+        for(const box of fingerGaps) {
+          if((await patch(outfit,box,false,skin)).some((v,i)=>i%4===3 && v>35))
+            throw Error(top+' joined the relaxed fingers at '+box);
+        }
+        for(const [i,[x,y]] of joins.entries()) {
+          const box=[x-10,y-9,22,26];
+          const joined=await patch(outfit,box,false,skin);
+          let previous;
+          for(let row=0;row<26;row++) {
+            const col=10+Math.round((row-9)*(i===0 ? -.54 : .39));
+            const offset=(row*22+col)*4;
+            if(joined[offset+3]<240) throw Error(top+' gap at wrist '+i);
+            if(top==='top-stripe' && previous!==undefined && Math.abs(joined[offset]-previous)>29)
+              throw Error('Ink crosses the bare wrist on side '+i);
+            previous=joined[offset];
+          }
+        }
+        handFits++;
+      }
       const waist=[355,510,25,36], lapel=[290,510,14,20];
       const coat={...starterOutfit,top:'top-night',bottom:'bottom-denim'};
       async function originalStudy(name,box) {
@@ -238,17 +269,20 @@ const assert = require('node:assert/strict');
       const bib=await patch({...starterOutfit,top:'top-stripe',bottom:'bottom-overall'},[402,451,29,18]);
       let widest=0;
       for(let y=0;y<18;y++) {
-        let edge=28;
-        while(edge>=0 && bib[(y*29+edge)*4+3]<160) edge--;
-        if(edge<0 || widest-edge>2) throw Error('Dungaree waistband breaks the outer hip seam');
+        // Trace outward from the garment. The exposed arm can enter the
+        // same crop across a transparent gap on the far side of the hip.
+        let edge=-1;
+        while(edge+1<29 && bib[(y*29+edge+1)*4+3]>=160) edge++;
+        if(edge<0 || edge===28 || widest-edge>2) throw Error('Dungaree waistband breaks the outer hip seam');
         widest=Math.max(widest,edge);
       }
       const opening=[373,606,6,8], skirt={...coat,bottom:'bottom-check'};
       if(distance(await patch(skirt,opening),await patch(skirt,opening,false,'cocoa'))<20)
         throw Error('Coat back covered the visible leg below the skirt');
-      return {checked:plan.cases.length, hemFits, accessoryPortraits:portraits, strapFits, cheekFits, necklines, expectedNecklines:tops.length*2*skins.length, garments, expectedGarments:tops.length*bottoms.length, distinct:[...slots.values()].reduce((sum,s)=>sum+s.size,0),
+      return {checked:plan.cases.length, handFits, hemFits, accessoryPortraits:portraits, strapFits, cheekFits, necklines, expectedNecklines:tops.length*2*skins.length, garments, expectedGarments:tops.length*bottoms.length, distinct:[...slots.values()].reduce((sum,s)=>sum+s.size,0),
         items:avatarItems.length, faces:headshots.size, hats:capped.size, expectedHats:cuts.length*hats.length};
     });
+    assert.equal(report.handFits,36);
     assert.equal(report.hemFits,56);
     assert.equal(report.garments,report.expectedGarments);
     assert.equal(report.necklines,report.expectedNecklines);

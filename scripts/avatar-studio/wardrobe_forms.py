@@ -26,29 +26,18 @@ def build_forms(output, library=None, only=None):
         builder()
         groups[name] = set(scene.objects) - before
 
-    def limbs(legs):
+    def legs():
         for side in (-1, 1):
             before = set(scene.objects)
-            if legs:
-                x, y = rig.low_position(side)
-                rows = []
-                for z, depth, rx, ry in [(.34,.10,.10,.105),(.52,.11,.102,.10), *rig.DENIM]:
-                    t = max(0,min(1,(z-.85)/2.15))
-                    width = rig.interpolate([(.34,.90),(.58,.65),(.94,.69),(1.23,.85),
-                                             (1.53,.86),(1.78,.72),(2.31,.81),(3.22,.80)],z)[0]
-                    rows.append((x*(1-t)+side*.217*t,depth+y*(1-t),z,rx*width,ry*width))
-                rig.rings("Bare leg",rows,skin)
-                rig.mark_region(before,"leg",side)
-            else:
-                x = 1.028 if side<0 else .954
-                y = -.072 if side<0 else -.19
-                z = 3.04 if side<0 else 3.09
-                rows = [(side*.49,.02,4.18,.142,.142),(side*.62,.03,3.99,.136,.13),
-                        (side*.72,.018,3.82,.12,.118),(side*(x-.22),y+.035,3.65,.10,.104),
-                        (side*(x-.18),y+.025,3.50,.108,.101),(side*(x-.07),y,z+.25,.074,.078),
-                        (side*(x-.034),y,z+.14,.063,.065)]
-                rig.tube("Wrist to shoulder",rows,skin)
-                rig.mark_region(before,"arm",side)
+            x, y = rig.low_position(side)
+            rows = []
+            for z, depth, rx, ry in [(.34,.10,.10,.105),(.52,.11,.102,.10), *rig.DENIM]:
+                t = max(0,min(1,(z-.85)/2.15))
+                width = rig.interpolate([(.34,.90),(.58,.65),(.94,.69),(1.23,.85),
+                                         (1.53,.86),(1.78,.72),(2.31,.81),(3.22,.80)],z)[0]
+                rows.append((x*(1-t)+side*.217*t,depth+y*(1-t),z,rx*width,ry*width))
+            rig.rings("Bare leg",rows,skin)
+            rig.mark_region(before,"leg",side)
 
     def shirt(short):
         rows = [(x,y,z-.085 if z<3.32 else z,w,d) for x,y,z,w,d in rig.TORSO]
@@ -66,8 +55,7 @@ def build_forms(output, library=None, only=None):
         else:
             rig.sleeves(cotton,cotton)
 
-    capture("legs",lambda:limbs(True))
-    capture("arms",lambda:limbs(False))
+    capture("legs",legs)
     capture("tee",lambda:shirt(True))
     capture("pullover",lambda:shirt(False))
     # High-waisted overalls continue above the denim seat into the bib. The

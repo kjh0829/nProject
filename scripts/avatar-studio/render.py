@@ -10,6 +10,7 @@ from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from cel_style import add_outline, linear, style_materials
+from wardrobe_hands import make_hands
 
 
 OUTFITS = {
@@ -779,25 +780,7 @@ def trousers(denim, bright, dark, stitches):
     return turned_hems
 
 
-def hands(skin):
-    for side in (-1, 1):
-        before = set(bpy.context.scene.objects)
-        x = side*(1.028 if side < 0 else .954)
-        y = -.072 if side < 0 else -.19
-        z = 3.04 if side < 0 else 3.09
-        wrist = (x-side*.045,y,z+.202)
-        tube("Wrist and palm", [(*wrist,.062,.066),(x,y,z+.033,.092,.064),
-             (x+side*.032,y-.013,z-.025,.083,.054),(x+side*.042,y-.029,z-.076,.055,.041)],skin,2)
-        for i, length in enumerate((.12,.154,.149,.115)):
-            d = (.5-i/3)*.132
-            px=x+side*(.042+d)
-            tube("Relaxed finger", [(px, y-.014, z-.038, .029,.030),
-                  (px+side*.027,y-.040,z-.080,.024,.024),
-                  (px+side*.032,y-.078,z-.052-length,.017,.017),
-                  (px+side*.027,y-.089,z-.062-length,.005,.007)],skin,1)
-        tube("Curved thumb",[(x-side*.045,y-.02,z+.062,.039,.041),(x-side*.075,y-.059,z-.004,.032,.031),
-             (x-side*.067,y-.10,z-.083,.024,.021),(x-side*.051,y-.104,z-.109,.009,.010)],skin,1)
-        mark_region(before, "arm", side)
+def neck(skin):
     neck_mat = skin.copy()
     neck_mat.name = "Skin under the jaw"
     neck_mat["studio_surface"] = "neck"
@@ -1191,8 +1174,7 @@ def fit_pose():
             continue
         world = obj.matrix_world.copy()
         local = world.inverted()
-        is_arm = obj.name.startswith(("Wrist", "Relaxed finger", "Curved thumb",
-                                     "Separately fitted sleeve", "Soft sleeve fold",
+        is_arm = obj.name.startswith(("Separately fitted sleeve", "Soft sleeve fold",
                                      "Finished wrist cuff", "Cuff saddle", "Working sleeve"))
         is_head = any(group.name.startswith(("Peach complexion", "Hair |"))
                       for group in obj.users_collection)
@@ -1504,7 +1486,7 @@ def build():
     lock.node_tree.links.new(pigment.outputs["Color"], shader.inputs["Base Color"])
     violet = (lock,material("Flyaway lilac","7f6794",.51,surface="hair"))
     head = make_variant("Peach complexion and facial features",face,skin,gold)
-    hands(skin)
+    neck(skin)
     hems = trousers(material("Indigo denim", "456385", cloth=True),
                    material("Faded denim cuff", "557696", cloth=True),
                    material("Deep indigo seam", "344960"),material("Canvas topstitch", "b2956f"))
@@ -1549,6 +1531,7 @@ def main():
     add_outline(scene,args.draft)
     fit_pose()
     fit_reference_pose(scene)
+    make_hands(scene)
     select(groups, "hoodie", "beret_hair", "boots")
     if args.blend:
         args.blend.parent.mkdir(parents=True, exist_ok=True)

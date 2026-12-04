@@ -295,11 +295,14 @@ def layered_hair_shader():
 
 
 HAIR_MATTE = "Hair coverage"
+HAND_MATTE = "Painted hand coverage"
 
 
 def style_materials():
     hair_matte = bpy.context.view_layer.aovs.add()
     hair_matte.name, hair_matte.type = HAIR_MATTE, "VALUE"
+    hand_matte = bpy.context.view_layer.aovs.add()
+    hand_matte.name, hand_matte.type = HAND_MATTE, "VALUE"
     group = studio_ink_shader()
     clothing_group = studio_ink_shader(tailored=True)
     hair_group = layered_hair_shader()
@@ -380,10 +383,14 @@ def add_outline(scene, draft):
     # the visible hair its own softer ink while keeping the garment contour.
     hair = render.outputs[HAIR_MATTE]
     solid = matte_math("SUBTRACT",render.outputs["Alpha"],hair,-640,-60)
+    solid = matte_math("SUBTRACT",solid,render.outputs[HAND_MATTE],-525,-135)
     body_ink = expand(solid,1 if draft else 2,-420,-60)
     hair_ink = expand(hair,1,-640,-230)
     soft_ink = matte_math("MULTIPLY",hair_ink,.60,-420,-230)
+    hand_ink = expand(render.outputs[HAND_MATTE],1,-640,-330)
+    fine_ink = matte_math("MULTIPLY",hand_ink,.49,-420,-330)
     outline = matte_math("MAXIMUM",body_ink,soft_ink,-220,-50)
+    outline = matte_math("MAXIMUM",outline,fine_ink,-100,-150)
     stroke = tree.nodes.new("CompositorNodeSetAlpha")
     stroke.mode = "REPLACE_ALPHA"
     stroke.inputs["Image"].default_value = (*linear("473347"),1)
