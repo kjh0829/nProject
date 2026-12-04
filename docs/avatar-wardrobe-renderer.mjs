@@ -13,7 +13,7 @@ function catalog() {
     if (!response.ok) throw Error('옷장 이미지 목록을 열 수 없어요.');
     return response.json();
   };
-  manifest ??= Promise.all([load('manifest.json?v=6'), load('outfits-v1.json?v=4')])
+  manifest ??= Promise.all([load('manifest.json?v=7'), load('outfits-v1.json?v=4')])
     .then(([parts, outfits]) => ({...parts,...outfits}))
     .catch(error => { manifest = undefined; throw error; });
   return manifest;
@@ -68,13 +68,25 @@ function fittedOutfit(input) {
   return outfit;
 }
 
+function wornHair({hair,hat}) {
+  return hat ? hair+'_'+hat : hair;
+}
+
 const fullFrame = [160, -100, 700, 1640];
 function framing(options, outfit, layers) {
   if (options.frame || !['portrait','slot'].includes(options.framing)) {
     const [x, y, w, h] = options.frame || fullFrame;
     return [340 + (x-528)*.6183, 1015 + (y-1508)*.6183, w*.6183, h*.6183];
   }
-  if (options.framing === 'portrait') return [221, 47, 237, 345];
+  if (outfit.hat && (options.framing === 'portrait' || ['hat','hair'].includes(options.focusSlot))) {
+    const [,x,y,,,width,height] = layers[wornHair(outfit)];
+    const top = Math.min(47,y-7);
+    if (options.framing === 'portrait') return [221,top,237,392-top];
+    // Keep the face in the hat card. Hair cards also show the dressed lengths.
+    const bottom = options.focusSlot === 'hat' ? 248 : Math.max(248,y+height);
+    return [x-9,top,width+18,bottom+7-top];
+  }
+  if (options.framing === 'portrait') return [221,47,237,345];
   if (options.framing === 'slot') {
     const id = outfit[options.focusSlot];
     if (id && layers[id]) {
@@ -88,7 +100,7 @@ function framing(options, outfit, layers) {
 }
 
 function costume(outfit, skin, expression, options) {
-  const {top, bottom, hair, hat, shoes, accessory} = outfit;
+  const {top, bottom, shoes, accessory} = outfit;
   // The picker shows the garment itself so a long coat cannot obscure a skirt's print.
   if (options.framing === 'slot' && options.focusSlot === 'bottom') {
     return bottom === 'bottom-overall' ? [bottom,'overall-bib'] : [bottom];
@@ -100,7 +112,7 @@ function costume(outfit, skin, expression, options) {
     bareLegs && skin+'-legs', skin+(top === 'top-stripe' ? '-arms' : '-hands'),
     skin+'-face-'+expression, top+'_'+bottom,
     bottom === 'bottom-denim' && lowShoe && 'denim-cuffs', shoes,
-    !perched && accessory, hair+(hat ? '-capped' : ''), perched && accessory, hat,
+    !perched && accessory, wornHair(outfit), perched && accessory,
   ].filter(Boolean);
 }
 
@@ -161,7 +173,7 @@ async function paint(value, options) {
       const propStyle=key===outfit.accessory && itemById(key).style;
       if (propStyle==='bag' || propStyle==='bird') {
         const perched=propStyle==='bird';
-        const surface=perched ? outfit.hair+(outfit.hat ? '-capped' : '') : outfit.top+'_'+outfit.bottom;
+        const surface=perched ? wornHair(outfit) : outfit.top+'_'+outfit.bottom;
         await drawShoulderAccessory(ctx, bitmap, layers[key], layers[surface], perched);
         current();
       } else {

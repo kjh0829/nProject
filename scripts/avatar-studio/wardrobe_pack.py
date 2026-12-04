@@ -9,6 +9,8 @@ from PIL import Image
 from scipy import ndimage
 from scipy.interpolate import RBFInterpolator, RectBivariateSpline
 
+from wardrobe_hats import hat_sets
+
 SIZE = (680, 1060)
 Y, X = np.indices(SIZE[::-1], dtype=np.float32)
 
@@ -171,7 +173,7 @@ HAIR_DYES={
 }
 
 
-def dyed_hair(key, pattern, form, capped):
+def dyed_hair(key, pattern, form, capped, ornaments=True):
     variant=key.split("-")[1]
     colours=np.array([list(bytes.fromhex(c[1:])) for c in HAIR_DYES[variant]])
     rgba=pixels(form).copy()
@@ -183,7 +185,7 @@ def dyed_hair(key, pattern, form, capped):
     # margin contains a small lock of matching hair under the ornament.
     regions={"blossom":(276,97,319,196),"starlit":(254,115,312,210),
              "forest":(256,111,303,218),"cafe":(267,129,309,174)}
-    if variant in regions:
+    if ornaments and variant in regions:
         x0,y0,x1,y1=regions[variant]
         src=pixels(pattern).copy()
         rx,ry=(x1-x0)/2,(y1-y0)/2
@@ -325,7 +327,7 @@ def pack(directory, groups):
             sort_keys=True,indent=None,separators=(",",":")).replace('],','],\n')+"\n")
 
 
-def build_layers(patterns,native,collar_margin=False):
+def build_layers(patterns,native,collar_margin=False,with_hats=False):
     def model(key):
         return Image.open(native/(key+".png")).convert("RGBA")
 
@@ -339,7 +341,8 @@ def build_layers(patterns,native,collar_margin=False):
             add("skin-"+tone,tone+"-"+part,toned(model(part),mul,part.startswith("face")))
     add("bottom","denim-cuffs",model("denim-cuffs"))
     add("top","coat-knit",model("coat-knit"))
-    for item in json.loads((patterns/"items.json").read_text()):
+    items=json.loads((patterns/"items.json").read_text())
+    for item in items:
         key,slot,style=item["id"],item["slot"],item["style"]
         source=Image.open(patterns/(key+".png")).convert("RGBA")
         if (native/(key+".png")).exists():
@@ -382,6 +385,15 @@ def build_layers(patterns,native,collar_margin=False):
         add(slot,key,rendered)
         if slot=="hair":
             add(slot,key+"-capped",model(key+"-capped"))
+    if with_hats:
+        plain={key:im for key,im in groups["hair"].items() if not key.endswith("-capped")}
+        # The temple clip belongs to the bare hairstyle. Hat ribbons and badges
+        # occupy that fastening point in the dressed view.
+        for item in items:
+            if item["slot"]=="hair" and item["style"]=="bob":
+                key=item["id"]
+                plain[key]=dyed_hair(key,None,model("bob"),False,ornaments=False)
+        hat_sets(items,groups,plain)
     return groups
 
 
@@ -390,4 +402,4 @@ if __name__=="__main__":
     for arg in ("patterns","native","target"):
         cli.add_argument(arg,type=Path)
     args=cli.parse_args()
-    pack(args.target,build_layers(args.patterns,args.native))
+    pack(args.target,build_layers(args.patterns,args.native,with_hats=True))

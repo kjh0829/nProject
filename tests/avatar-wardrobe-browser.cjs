@@ -11,13 +11,21 @@ const assert = require('node:assert/strict');
     const report = await page.evaluate(async () => {
       const {buildAvatarQaPlan} = await import('./avatar-qa.mjs');
       const {avatarItems, skins, faces, starterOutfit} = await import('./avatar-data.mjs');
-      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=6');
+      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=7');
+      const assets=new URL('./assets/studio-wardrobe/',location.href);
+      const atlas=await (await fetch(new URL('manifest.json?v=7',assets))).json();
       const plan = buildAvatarQaPlan();
       const slots = new Map(), headshots = new Set(), capped = new Set();
       async function pixels(look, outfit, extra) {
         const c = await renderAvatarCanvas(look, {outfit, width:176, height:390, ...extra});
         try {
           if (c.dataset.avatarRenderer !== 'studio-canvas-v1') throw Error('Unexpected renderer');
+          if (outfit.hat && (extra?.framing==='portrait' || extra?.focusSlot==='hat' || extra?.focusSlot==='hair')) {
+            const pair=atlas[outfit.hair+'_'+outfit.hat];
+            const [,y,,h]=c.dataset.avatarFrame.split(' ').map(Number);
+            const top=1015+(y-1508)*.6183;
+            if(top>pair[2]-3 || top+h*.6183<226) throw Error('Hat crown or chin cropped: '+outfit.hat);
+          }
           const p = c.getContext('2d').getImageData(0,0,c.width,c.height).data;
           let visible = 0;
           for (let i=3;i<p.length;i+=4) if (p[i]>128) visible++;
@@ -57,10 +65,6 @@ const assert = require('node:assert/strict');
         }
         return total/(a.length*.75);
       }
-      // Compare the far eye and cheek with the photographed bare face. The
-      // bonnet has its own trim here, so include the chosen hat in the control.
-      const assets=new URL('./assets/studio-wardrobe/',location.href);
-      const atlas=await (await fetch(new URL('manifest.json',assets))).json();
       const sheets=new Map();
       async function layerPatch(box,ids) {
         const c=document.createElement('canvas');
@@ -80,15 +84,28 @@ const assert = require('node:assert/strict');
       }
       const cheek=[365,173,9,22], fringe=[314,132,9,9];
       const forehead=await layerPatch(fringe,['peach-face-smile']);
-      let cheekFits=0;
+      const band=[307,121,32,19];
+      let cheekFits=0, hatFits=0;
+
       for(const skin of ['peach','cocoa']) for(const hat of hats) {
-        const exposed=await layerPatch(cheek,[skin+'-face-smile',hat]);
+        const exposed=await layerPatch(cheek,[skin+'-face-smile']);
         for(const {id:hair} of cuts) {
           const outfit={...starterOutfit,hair,hat};
           const error=distance(exposed,await patch(outfit,cheek,false,skin));
           if(error>5) throw Error(hair+'/'+hat+'/'+skin+' covered the far eye or cheek: '+error);
           if(!hat && skin==='peach' && distance(forehead,await patch(outfit,fringe))<15)
             throw Error(hair+' lost the foreground fringe');
+          if(hat && skin==='peach') {
+            // The decorated crown and fringe meet here. A hole exposes skin
+            // and a loose hat drawn over a generic capped cut has different pixels.
+            const reference=await layerPatch(band,[hair+'_'+hat]);
+            if(distance(reference,await patch(outfit,band))>3) throw Error(hair+'/'+hat+' lost its fitted band');
+            if(hair==='hair-silver' && ['hat-sprout','hat-coast','hat-wizard','hat-cafe'].includes(hat)) {
+              const air=await patch(outfit,[256,106,14,12]);
+              if(air.some((v,i)=>i%4===3 && v>12)) throw Error('Ponytail protrudes above '+hat);
+            }
+            hatFits++;
+          }
           cheekFits++;
         }
       }
@@ -279,9 +296,10 @@ const assert = require('node:assert/strict');
       const opening=[373,606,6,8], skirt={...coat,bottom:'bottom-check'};
       if(distance(await patch(skirt,opening),await patch(skirt,opening,false,'cocoa'))<20)
         throw Error('Coat back covered the visible leg below the skirt');
-      return {checked:plan.cases.length, handFits, hemFits, accessoryPortraits:portraits, strapFits, cheekFits, necklines, expectedNecklines:tops.length*2*skins.length, garments, expectedGarments:tops.length*bottoms.length, distinct:[...slots.values()].reduce((sum,s)=>sum+s.size,0),
-        items:avatarItems.length, faces:headshots.size, hats:capped.size, expectedHats:cuts.length*hats.length};
+      return {checked:plan.cases.length, hatFits, handFits, hemFits, accessoryPortraits:portraits, strapFits, cheekFits, necklines, expectedNecklines:tops.length*2*skins.length, garments, expectedGarments:tops.length*bottoms.length, distinct:[...slots.values()].reduce((sum,s)=>sum+s.size,0),
+        bareCuts:cuts.length, items:avatarItems.length, faces:headshots.size, hats:capped.size, expectedHats:cuts.length*hats.length};
     });
+    assert.equal(report.hatFits, report.expectedHats-report.bareCuts);
     assert.equal(report.handFits,36);
     assert.equal(report.hemFits,56);
     assert.equal(report.garments,report.expectedGarments);
