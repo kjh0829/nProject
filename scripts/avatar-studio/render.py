@@ -11,6 +11,7 @@ from mathutils import Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from cel_style import add_outline, linear, style_materials
 from wardrobe_hands import make_hands
+from wardrobe_shoulders import sleeve_cap
 
 
 OUTFITS = {
@@ -121,7 +122,7 @@ def strand(name, points, radius, mat, *, radii=None, bevel=4, handles="AUTO"):
     return put(obj, mat)
 
 
-def tube(name, rows, mat, smooth=2, pleats=False):
+def tube(name, rows, mat, smooth=2, pleats=False, open_end=False):
     """Cross sections perpendicular to the arm or hair flow."""
     vertices = []
     count = 24
@@ -145,7 +146,8 @@ def tube(name, rows, mat, smooth=2, pleats=False):
         for i in range(count):
             k = (i+1) % count
             faces.append(tuple(j*count+n for n in (i, k, k+count, i+count)))
-    faces.append(tuple(range(len(vertices)-count, len(vertices))))
+    if not open_end:
+        faces.append(tuple(range(len(vertices)-count, len(vertices))))
     return mesh(name, vertices, faces, mat, smooth)
 
 
@@ -812,9 +814,7 @@ def sleeves(fabric, cuff, trim=None):
         x = (1.028 if side < 0 else .954)
         dy = -.072 if side < 0 else -.19
         dz = 3.04 if side < 0 else 3.09
-        rows = [(side*.383,.024,4.238,.176,.196),(side*.502,.024,4.192,.182,.193),
-                (side*.568,.029,4.139,.172,.174),(side*.637,.036,4.010,.157,.161),
-                (side*.680,.032,3.918,.155,.149),(side*.724,.023,3.827,.143,.152),
+        rows = sleeve_cap(side) + [(side*.680,.032,3.918,.155,.149),(side*.724,.023,3.827,.143,.152),
                 (side*.76,.013,3.73,.147,.149),(side*(x-.211),dy+.030,3.608,.132,.137),
                 (side*(x-.18),dy+.023,3.503,.121,.126),(side*(x-.125),dy+.014,3.434,.128,.119),
                 (side*(x-.10),dy+.010,dz+.36,.130,.123),(side*(x-.053),dy,dz+.20,.108,.104),

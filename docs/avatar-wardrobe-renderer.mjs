@@ -13,7 +13,7 @@ function catalog() {
     if (!response.ok) throw Error('옷장 이미지 목록을 열 수 없어요.');
     return response.json();
   };
-  manifest ??= Promise.all([load('manifest.json?v=7'), load('outfits-v1.json?v=4')])
+  manifest ??= Promise.all([load('manifest.json?v=8'), load('outfits-v1.json?v=5')])
     .then(([parts, outfits]) => ({...parts,...outfits}))
     .catch(error => { manifest = undefined; throw error; });
   return manifest;
@@ -128,10 +128,10 @@ async function drawShoulderAccessory(ctx, bitmap, sprite, surface, perched) {
     if (perched) {
       // The near foot grips the front of the sleeve. A long curl can pass
       // over the far toes where they turn back under the belly.
-      c.moveTo(267-x,265-y);
-      c.quadraticCurveTo(273-x,268-y,280-x,264-y);
-      c.lineTo(280-x,h);
-      c.lineTo(268-x,h);
+      c.moveTo(275-x,269-y);
+      c.quadraticCurveTo(281-x,270-y,288-x,266-y);
+      c.lineTo(288-x,h);
+      c.lineTo(276-x,h);
       c.closePath();
     } else {
       // Only the strap return wraps behind the shirt. Keep the hanging

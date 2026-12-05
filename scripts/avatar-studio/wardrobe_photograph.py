@@ -103,6 +103,14 @@ def photograph(library, prints, destination, only_top, only_bottom):
     mask_neck_ink(scene,prints)
     for obj in neck:
         obj.is_holdout = True
+    arms = {o for o in original if o.name.startswith("Bare arm |")}
+    if len(arms)!=2:
+        raise ValueError("Both posed arms are required to fit the short sleeves")
+    # The hands' ink AOV would otherwise outline the entire invisible arm.
+    # A plain holdout still supplies the actual interlocking sleeve depth.
+    set_material(arms,bpy.data.materials.new("Bare arm holdout"))
+    for arm in arms:
+        arm.is_holdout = True
     legs = form("legs")
     for leg in legs:
         leg.is_holdout = True
@@ -159,6 +167,8 @@ def photograph(library, prints, destination, only_top, only_bottom):
             # Hold out skin only where the actual bare leg is closer than the
             # coat lining. The client can then place any skin tone in that opening.
             dressed = neck | garment | (tucked[key]|{bibs[key]} if cut=="overall" else fitted[key])
+            if top["style"]=="stripe":
+                dressed |= arms
             if cut in ("shorts","skirt"):
                 dressed |= legs
             for obj in visible-dressed:

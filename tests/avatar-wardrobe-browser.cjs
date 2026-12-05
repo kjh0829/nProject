@@ -11,9 +11,9 @@ const assert = require('node:assert/strict');
     const report = await page.evaluate(async () => {
       const {buildAvatarQaPlan} = await import('./avatar-qa.mjs');
       const {avatarItems, skins, faces, starterOutfit} = await import('./avatar-data.mjs');
-      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=7');
+      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=8');
       const assets=new URL('./assets/studio-wardrobe/',location.href);
-      const atlas=await (await fetch(new URL('manifest.json?v=7',assets))).json();
+      const atlas=await (await fetch(new URL('manifest.json?v=8',assets))).json();
       const plan = buildAvatarQaPlan();
       const slots = new Map(), headshots = new Set(), capped = new Set();
       async function pixels(look, outfit, extra) {
@@ -115,7 +115,7 @@ const assert = require('node:assert/strict');
         const offset=4*((y-box[1])*box[2]+x-box[0]);
         return data.subarray(offset,offset+4);
       }
-      const eyewear=[301,165,71,26], birdHead=[268,228,8,7];
+      const eyewear=[301,165,71,26], birdHead=[276,232,8,7];
       const plumage=await layerPatch(birdHead,['acc-bird']);
       let portraits=0, strapFits=0;
       for(const {id:hair} of cuts) for(const hat of hats) {
@@ -134,15 +134,15 @@ const assert = require('node:assert/strict');
           throw Error(hair+'/'+hat+' obscured the perched bird');
         portraits++;
       }
-      const shoulder=[370,234,22,46], feet=[260,266,17,8];
+      const shoulder=[370,234,22,46], feet=[264,265,22,15];
       const toes=await layerPatch(feet,['acc-bird']);
       for(const {id:top} of tops) {
         const outfit={...starterOutfit,top};
         const sleeve=await patch(outfit,feet);
         const bird=await patch({...outfit,accessory:'acc-bird'},feet);
-        for(const x of [264,273]) {
-          if(sample(sleeve,feet,x,270)[3]<245 ||
-             distance(sample(toes,feet,x,270),sample(bird,feet,x,270))>12)
+        for(const [x,y] of [[272,275],[281,272]]) {
+          if(sample(sleeve,feet,x,y)[3]<245 ||
+             distance(sample(toes,feet,x,y),sample(bird,feet,x,y))>12)
             throw Error('Bird feet lost contact with '+top);
         }
         for(const bottom of ['bottom-denim','bottom-overall']) {
@@ -163,6 +163,33 @@ const assert = require('node:assert/strict');
             if(seated<3) throw Error(bag.id+' stopped short of the shoulder on '+top);
             strapFits++;
           }
+        }
+      }
+      let shoulderFits=0;
+      const capBox=[256,248,140,48];
+      for (const {id:top} of tops) for (const {id:bottom} of bottoms) {
+        const silhouette=await patch({...starterOutfit,top,bottom},capBox);
+        // Trace each outer seam away from the neck. A detached sleeve cap
+        // rises again past the inset, even if the total shoulder width fits.
+        for (const columns of [[279,275,270,265,260],[374,379,385,392]]) {
+          const crest=columns.map(x=>{
+            for(let y=248;y<296;y++) if(sample(silhouette,capBox,x,y)[3]>220) return y;
+            throw Error('Open shoulder on '+top+'/'+bottom);
+          });
+          if(crest.some((y,i)=>i && y<crest[i-1]-1) || crest.at(-1)-crest[0]<9)
+            throw Error('Sleeve rises away from its armhole on '+top+'/'+bottom);
+        }
+        shoulderFits++;
+      }
+      const tee={...starterOutfit,top:'top-stripe'};
+      const hem=[257,340,5,3];
+      const cloth=await patch(tee,hem);
+      for(const {id:skin} of skins) {
+        if(distance(cloth,await patch(tee,hem,false,skin))>2 || cloth[0]<200)
+          throw Error('Empty lining or skin painted on the short sleeve');
+        for(const opening of [[255,352,4,3],[417,374,4,3]]) {
+          if(distance(await patch(tee,opening,false,skin),await layerPatch(opening,[skin+'-arms']))>5)
+            throw Error('Sleeve holdout tinted the exposed '+skin+' arm');
         }
       }
       // The original gesture has two separate fingertips beside each open
@@ -296,10 +323,11 @@ const assert = require('node:assert/strict');
       const opening=[373,606,6,8], skirt={...coat,bottom:'bottom-check'};
       if(distance(await patch(skirt,opening),await patch(skirt,opening,false,'cocoa'))<20)
         throw Error('Coat back covered the visible leg below the skirt');
-      return {checked:plan.cases.length, hatFits, handFits, hemFits, accessoryPortraits:portraits, strapFits, cheekFits, necklines, expectedNecklines:tops.length*2*skins.length, garments, expectedGarments:tops.length*bottoms.length, distinct:[...slots.values()].reduce((sum,s)=>sum+s.size,0),
+      return {checked:plan.cases.length, hatFits, shoulderFits, handFits, hemFits, accessoryPortraits:portraits, strapFits, cheekFits, necklines, expectedNecklines:tops.length*2*skins.length, garments, expectedGarments:tops.length*bottoms.length, distinct:[...slots.values()].reduce((sum,s)=>sum+s.size,0),
         bareCuts:cuts.length, items:avatarItems.length, faces:headshots.size, hats:capped.size, expectedHats:cuts.length*hats.length};
     });
     assert.equal(report.hatFits, report.expectedHats-report.bareCuts);
+    assert.equal(report.shoulderFits,report.expectedGarments);
     assert.equal(report.handFits,36);
     assert.equal(report.hemFits,56);
     assert.equal(report.garments,report.expectedGarments);

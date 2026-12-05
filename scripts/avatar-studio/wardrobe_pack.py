@@ -10,6 +10,7 @@ from scipy import ndimage
 from scipy.interpolate import RBFInterpolator, RectBivariateSpline
 
 from wardrobe_hats import hat_sets
+from wardrobe_shoulders import fit_sleeve_print
 
 SIZE = (680, 1060)
 Y, X = np.indices(SIZE[::-1], dtype=np.float32)
@@ -142,6 +143,8 @@ def fit_print(pattern, form, strength=.65, garment=None, collar_margin=False):
             for u,v in ((.15,.15),(.8,.25),(.16,.84),(.86,.85)):
                 anchors.append(((dx+dw*u,dy+dh*v),(sx+sw*u,sy+sh*v)))
     u,v=cloth_uv(box(outline),box(inside),anchors)
+    if garment == "stripe":
+        u,v=fit_sleeve_print(X,Y,u,v)
     # Sample the pigment inside the cut edge. Extrude colour into the UV margin
     # to avoid transparent seams when a model is slightly wider than its pattern.
     core=ndimage.binary_erosion(inside,iterations=1)
@@ -376,8 +379,10 @@ def build_layers(patterns,native,collar_margin=False,with_hats=False):
         elif style=="glasses":
             raise ValueError("Missing fitted studio eyewear photograph for "+key)
         elif style=="bird":
-            # Place the toes on the near shoulder crest.
-            rendered=relief(source,266+(X-264)/.91,280+(Y-270)/.91)
+            # Move the perch inboard to the new sloping sleeve. Bend only
+            # the last part of the legs so both feet can grip the same seam.
+            toes=np.clip((Y-255)/18,0,1)*np.interp(X,[272,281],[1,-2])
+            rendered=relief(source,266+(X-272)/.91,280+(Y-274-toes)/.91)
         elif slot=="accessory" and style=="bag":
             rendered=bag_on_shoulder(source)
         else:

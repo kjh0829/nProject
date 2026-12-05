@@ -6,6 +6,7 @@ import bpy
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import render as rig
+from wardrobe_shoulders import seat_short_sleeve
 from wardrobe_hems import SKIRTS, pleated_skirt, tailored_shorts
 
 
@@ -48,9 +49,11 @@ def build_forms(output, library=None, only=None):
         if short:
             for side in (-1,1):
                 before = set(scene.objects)
-                rig.tube("Short sleeve",[(side*.38,.024,4.238,.177,.191),
-                         (side*.50,.024,4.192,.183,.192),(side*.568,.029,4.139,.175,.175),
-                         (side*.637,.036,4.010,.160,.166),(side*.643,.036,4.001,.163,.169)],cotton)
+                # Fold the fabric back inside a real opening around the upper arm.
+                rows = rig.sleeve_cap(side) + [(side*.643,.036,4.001,.161,.166),
+                                                (side*.647,.036,3.995,.157,.162)]
+                sleeve = rig.tube("Short sleeve",rows,cotton,open_end=True)
+                sleeve["hem_segments"] = len(sleeve.data.vertices)//len(rows)
                 rig.mark_region(before,"arm",side)
         else:
             rig.sleeves(cotton,cotton)
@@ -70,6 +73,9 @@ def build_forms(output, library=None, only=None):
     scene.collection.objects.unlink(shorts)
     rig.fit_pose()
     rig.fit_reference_pose(scene)
+    for sleeve in groups["tee"]:
+        if "hem_segments" in sleeve:
+            seat_short_sleeve(sleeve, scene)
     scene.collection.objects.link(shorts)
     groups["shorts"] = {shorts}
     if library:
