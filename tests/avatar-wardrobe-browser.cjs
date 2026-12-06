@@ -11,9 +11,9 @@ const assert = require('node:assert/strict');
     const report = await page.evaluate(async () => {
       const {buildAvatarQaPlan} = await import('./avatar-qa.mjs');
       const {avatarItems, skins, faces, starterOutfit} = await import('./avatar-data.mjs');
-      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=9');
+      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=10');
       const assets=new URL('./assets/studio-wardrobe/',location.href);
-      const atlas=await (await fetch(new URL('manifest.json?v=9',assets))).json();
+      const atlas=await (await fetch(new URL('manifest.json?v=10',assets))).json();
       const plan = buildAvatarQaPlan();
       const slots = new Map(), headshots = new Set(), capped = new Set();
       async function pixels(look, outfit, extra) {
@@ -310,15 +310,27 @@ const assert = require('node:assert/strict');
         throw Error('Rolled cuffs are joined across the gap between the thighs');
       // Follow both straps from the shoulder to the buckles on the dressed
       // model. The isolated card supplies the original print at these points.
-      const bibBox=[283,263,109,97];
+      const bibBox=[277,263,159,118];
       const overalls={...starterOutfit,bottom:'bottom-overall'};
       const bibPrint=await patch(overalls,bibBox,true);
+      // On the widest part of the torso the old bib was only 85 pixels wide.
+      // Require a continuous front, then follow it onto both sides when worn.
+      for(const [y,minWidth] of [[332,126],[345,136],[365,124]]) {
+        let width=0, longest=0;
+        for(let x=bibBox[0];x<bibBox[0]+bibBox[2];x++) {
+          width=sample(bibPrint,bibBox,x,y)[3]>=230 ? width+1 : 0;
+          longest=Math.max(longest,width);
+        }
+        if(longest<minWidth) throw Error('Overall side panels stop short at '+y);
+      }
       let bibFits=0;
       for(const {id:top,style} of tops) {
         const worn=await patch({...overalls,top},bibBox);
         const anchors=[[375,349],[386,332]];
-        if(style!=='coat') anchors.push([286,270],[289,275],[297,295],[309,321],
-          [379,266],[383,283],[385,296],[318,340]);
+        if(style!=='coat') anchors.push([286,270],[296,280],[299,295],[305,319],
+          [379,266],[391,282],[396,291],[401,307],
+          [297,332],[415,332],[292,345],[304,345],[414,345],[422,345],
+          [300,365],[416,365]);
         for(const [x,y] of anchors) {
           if(distance(sample(worn,bibBox,x,y),sample(bibPrint,bibBox,x,y))>26)
             throw Error(top+' lost the bib print or its fastening at '+x+','+y);

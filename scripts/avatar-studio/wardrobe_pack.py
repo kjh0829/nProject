@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 from scipy import ndimage
-from scipy.interpolate import RBFInterpolator, RectBivariateSpline
+from scipy.interpolate import PchipInterpolator, RBFInterpolator, RectBivariateSpline
 
 from wardrobe_hats import hat_sets
 from wardrobe_shoulders import fit_sleeve_print
@@ -212,6 +212,71 @@ def relief(pattern, x, y, amount=.09):
     return image(rgba)
 
 
+def cut_wrap_bib(source, u, v):
+    """Cut the bib across the bust and turn its side panels towards the underarms."""
+    # Measured in the fixed fitting camera on the posed shirt and fleece.
+    # Each row gives the new height, the matching print height, and the left
+    # and right cloth edges. The lower two rows blend into the existing seat.
+    cut = np.array([
+        (270,270,283,388), (277,289,286,392), (286,308,289,400),
+        (297,320,292,405), (310,333,297,406), (319,342,297,416),
+        (332,355,289,430), (345,368,285,431), (357,380,285,429),
+        (374,397,297,419), (390,409,301,410), (414,418,295,410),
+        (435,436,284,417), (450,450,281,423),
+    ])
+    rows = Y[:,0]
+    active = (rows>cut[0,0]) & (rows<cut[-1,0])
+    # Interpolate just this panel. The shoulder returns, waistband and legs
+    # retain their original UV coordinates and resolution.
+    scan = PchipInterpolator(cut[:,0],cut[:,1:],axis=0)(rows[active])
+    old_y, left, right = scan.T
+    old_grid = np.broadcast_to(old_y[:,None],X[active].shape)
+    x = X[active]
+
+    def resample(field, x_grid):
+        return ndimage.map_coordinates(field,[old_grid,x_grid],order=1,mode="nearest")
+
+    # Locate the painted outer seams at their matching heights. Ease more of
+    # the added width into the sides so the pocket and buttons keep their size.
+    ink = np.asarray(source.getchannel("A"))
+    opacity = ndimage.map_coordinates(ink,[resample(v,x),resample(u,x)],order=1).astype(float)
+    inside = opacity>128
+    if not inside.any(axis=1).all():
+        raise ValueError("The bib print must span every row from shoulder to waist")
+
+    def edge(alpha, binary):
+        i = binary.argmax(1)
+        row = np.arange(len(i))
+        outside, inner = alpha[row,i-1], alpha[row,i]
+        return i-1 + (128-outside)/(inner-outside)
+
+    left_seam = edge(opacity,inside)
+    right_seam = x.shape[1]-1-edge(opacity[:,::-1],inside[:,::-1])
+    width = right_seam-left_seam
+
+    # Keep both fastenings at their printed scale. Below the placket, keep
+    # the pocket square by spending the extra width in the plain side cloth.
+    # The far fastening is higher in this three-quarter view. Finish each
+    # transition before the pocket stitching reaches that side of the print.
+    def ease_to_pocket(start, end):
+        t = np.clip((old_y-start)/(end-start),0,1)
+        return t*t*(3-2*t)
+
+    near_pocket = ease_to_pocket(342,354)
+    far_pocket = ease_to_pocket(334,343)
+    inner_left = left_seam + (1-near_pocket)*17 + near_pocket*.25*width
+    inner_right = right_seam - (1-far_pocket)*13 - far_pocket*.10*width
+    left_ease = (1-.90*near_pocket)*(left-left_seam)
+    right_ease = (1-.90*far_pocket)*(right-right_seam)
+    x_grid = np.empty_like(x)
+    for i,row in enumerate(x):
+        original = [left_seam[i],inner_left[i],inner_right[i],right_seam[i]]
+        fitted = [left[i],inner_left[i]+left_ease[i],inner_right[i]+right_ease[i],right[i]]
+        x_grid[i] = row + np.interp(row,fitted,np.subtract(original,fitted))
+    u[active],v[active] = resample(u,x_grid),resample(v,x_grid)
+    return relief(source,u,v)
+
+
 def fit_dungarees(source, jeans, rise, shoulder_form=None):
     """Register the bib, waistband and fly as one continuous printed panel."""
     ink,shape = pixels(source),pixels(Image.alpha_composite(rise,jeans))
@@ -249,7 +314,7 @@ def fit_dungarees(source, jeans, rise, shoulder_form=None):
     dx = (1-across)*np.interp(Y,rows,[17,15,13,9,4,0]) + across*np.interp(Y,rows,[-15,-14,-7,2,1,0])
     dy = (1-across)*np.interp(Y,rows,[15,7,-1,-6,-2,0]) + across*np.interp(Y,rows,[26,10,5,6,2,0])
     dx += across*(X-far)*np.interp(Y,rows,[.18,.16,.09,0,0,0])
-    bib = relief(source,u+dx/.87,v+dy/.90)
+    bib = cut_wrap_bib(source,u+dx/.87,v+dy/.90)
     bib_rgba = np.array(bib)
     join = np.clip((479-Y)/22,0,1)
     # The last section of the bib sits inside the cut of the trouser seat.
