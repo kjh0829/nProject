@@ -11,9 +11,9 @@ const assert = require('node:assert/strict');
     const report = await page.evaluate(async () => {
       const {buildAvatarQaPlan} = await import('./avatar-qa.mjs');
       const {avatarItems, skins, faces, starterOutfit} = await import('./avatar-data.mjs');
-      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=8');
+      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=9');
       const assets=new URL('./assets/studio-wardrobe/',location.href);
-      const atlas=await (await fetch(new URL('manifest.json?v=8',assets))).json();
+      const atlas=await (await fetch(new URL('manifest.json?v=9',assets))).json();
       const plan = buildAvatarQaPlan();
       const slots = new Map(), headshots = new Set(), capped = new Set();
       async function pixels(look, outfit, extra) {
@@ -308,6 +308,28 @@ const assert = require('node:assert/strict');
       const shorts={...starterOutfit,top:'top-stripe',bottom:'bottom-lilac'};
       if((await patch(shorts,[345,603,2,2])).some((v,i)=>i%4===3 && v>20))
         throw Error('Rolled cuffs are joined across the gap between the thighs');
+      // Follow both straps from the shoulder to the buckles on the dressed
+      // model. The isolated card supplies the original print at these points.
+      const bibBox=[283,263,109,97];
+      const overalls={...starterOutfit,bottom:'bottom-overall'};
+      const bibPrint=await patch(overalls,bibBox,true);
+      let bibFits=0;
+      for(const {id:top,style} of tops) {
+        const worn=await patch({...overalls,top},bibBox);
+        const anchors=[[375,349],[386,332]];
+        if(style!=='coat') anchors.push([286,270],[289,275],[297,295],[309,321],
+          [379,266],[383,283],[385,296],[318,340]);
+        for(const [x,y] of anchors) {
+          if(distance(sample(worn,bibBox,x,y),sample(bibPrint,bibBox,x,y))>26)
+            throw Error(top+' lost the bib print or its fastening at '+x+','+y);
+        }
+        if(style==='coat') {
+          const outer=[306,270,5,5];
+          if(distance(await patch({...overalls,top},outer),await patch({...starterOutfit,top},outer))>6)
+            throw Error('Overall strap broke through the near coat lapel');
+        }
+        bibFits++;
+      }
       // Follow the outer seam from the bib over the hip. A cut-off bib on top
       // of the seat produced a four-pixel inward ledge at the waistband.
       const bib=await patch({...starterOutfit,top:'top-stripe',bottom:'bottom-overall'},[402,451,29,18]);
@@ -323,11 +345,12 @@ const assert = require('node:assert/strict');
       const opening=[373,606,6,8], skirt={...coat,bottom:'bottom-check'};
       if(distance(await patch(skirt,opening),await patch(skirt,opening,false,'cocoa'))<20)
         throw Error('Coat back covered the visible leg below the skirt');
-      return {checked:plan.cases.length, hatFits, shoulderFits, handFits, hemFits, accessoryPortraits:portraits, strapFits, cheekFits, necklines, expectedNecklines:tops.length*2*skins.length, garments, expectedGarments:tops.length*bottoms.length, distinct:[...slots.values()].reduce((sum,s)=>sum+s.size,0),
+      return {checked:plan.cases.length, hatFits, shoulderFits, bibFits, handFits, hemFits, accessoryPortraits:portraits, strapFits, cheekFits, necklines, expectedNecklines:tops.length*2*skins.length, garments, expectedTops:tops.length, expectedGarments:tops.length*bottoms.length, distinct:[...slots.values()].reduce((sum,s)=>sum+s.size,0),
         bareCuts:cuts.length, items:avatarItems.length, faces:headshots.size, hats:capped.size, expectedHats:cuts.length*hats.length};
     });
     assert.equal(report.hatFits, report.expectedHats-report.bareCuts);
     assert.equal(report.shoulderFits,report.expectedGarments);
+    assert.equal(report.bibFits,report.expectedTops);
     assert.equal(report.handFits,36);
     assert.equal(report.hemFits,56);
     assert.equal(report.garments,report.expectedGarments);

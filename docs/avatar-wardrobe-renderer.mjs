@@ -13,7 +13,7 @@ function catalog() {
     if (!response.ok) throw Error('옷장 이미지 목록을 열 수 없어요.');
     return response.json();
   };
-  manifest ??= Promise.all([load('manifest.json?v=8'), load('outfits-v1.json?v=5')])
+  manifest ??= Promise.all([load('manifest.json?v=9'), load('outfits-v1.json?v=6')])
     .then(([parts, outfits]) => ({...parts,...outfits}))
     .catch(error => { manifest = undefined; throw error; });
   return manifest;

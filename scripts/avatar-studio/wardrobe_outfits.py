@@ -25,7 +25,12 @@ def prepare(patterns, native, target):
         colour = Image.fromarray(rgb)
         colour.save(target/(key+".png"))
         if key=="overall-bib":
-            im.getchannel("A").save(target/(key+"-mask.png"))
+            mask = im.getchannel("A")
+            mask.save(target/(key+"-mask.png"))
+            # A narrow contact shadow under the edge sits on the shirt only.
+            shadow = ndimage.gaussian_filter(ndimage.shift(np.asarray(mask,dtype=float),
+                    (1.8,1.2),order=1,mode="constant"),1.25)
+            Image.fromarray(np.uint8(np.rint(shadow*.24))).save(target/(key+"-shadow.png"))
 
 
 def publish(photos, materials, target):

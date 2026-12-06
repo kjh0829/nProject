@@ -212,12 +212,12 @@ def relief(pattern, x, y, amount=.09):
     return image(rgba)
 
 
-def fit_dungarees(source, jeans, rise):
+def fit_dungarees(source, jeans, rise, shoulder_form=None):
     """Register the bib, waistband and fly as one continuous printed panel."""
     ink,shape = pixels(source),pixels(Image.alpha_composite(rise,jeans))
     cloth = ink[:,:,3]>135
     denim = shape[:,:,3]>115
-    # Reuse the original shoulder fit. Carry its single waistband over the
+    # Carry the single waistband over the
     # posed seat and put the fork and ankles at their respective trouser seams.
     v = np.interp(Y,[0,415,450,478,520,590,947,1059],
                   [234-251/.90,234+(415-251)/.90,455,487,535,601,929,1041])
@@ -238,11 +238,27 @@ def fit_dungarees(source, jeans, rise):
         leg_u = sl+(X-dl)*(sr-sl)/np.maximum(1,dr-dl)
         blend = np.clip((Y-589)/25,0,1)*mask
         u = u*(1-blend)+leg_u*blend
-    bib = relief(source,u,v)
+    # The near strap crosses the chest on the diagonal. The far strap wraps
+    # over the receding shoulder; the two buckles sit at different heights.
+    # Both sides return to the existing waistband and fly below the pocket.
+    rows = [238, 270, 305, 335, 390, 413]
+    near = np.interp(Y, rows, [282, 286, 301, 318, 315, 303])
+    far = np.interp(Y, rows, [376, 380, 384, 388, 399, 405])
+    across = np.clip((X-near)/(far-near),0,1)
+    across = across*across*(3-2*across)
+    dx = (1-across)*np.interp(Y,rows,[17,15,13,9,4,0]) + across*np.interp(Y,rows,[-15,-14,-7,2,1,0])
+    dy = (1-across)*np.interp(Y,rows,[15,7,-1,-6,-2,0]) + across*np.interp(Y,rows,[26,10,5,6,2,0])
+    dx += across*(X-far)*np.interp(Y,rows,[.18,.16,.09,0,0,0])
+    bib = relief(source,u+dx/.87,v+dy/.90)
     bib_rgba = np.array(bib)
     join = np.clip((479-Y)/22,0,1)
     # The last section of the bib sits inside the cut of the trouser seat.
     bib_rgba[:,:,3] = np.rint(bib_rgba[:,:,3]*join)
+    if shoulder_form is not None:
+        # The isolated shop card shows the turn over the default shoulder.
+        # Worn fabrics use the full print on each garment's own shoulder.
+        shoulder = np.asarray(shoulder_form.getchannel("A"))/255
+        bib_rgba[:,:,3] = np.rint(bib_rgba[:,:,3]*np.where(Y<291,shoulder,1))
     nearest = ndimage.distance_transform_edt(~cloth,return_distances=False,return_indices=True)
     pigment = ink[tuple(nearest)]
     result = shape.copy()
@@ -357,7 +373,8 @@ def build_layers(patterns,native,collar_margin=False,with_hats=False):
         elif style=="shorts":
             rendered=fit_hem(source,model("shorts"),shorts=True)
         elif style=="overall":
-            bib,rendered=fit_dungarees(source,model("bottom-denim"),model("overall-rise"))
+            bib,rendered=fit_dungarees(source,model("bottom-denim"),model("overall-rise"),
+                                       shoulder_form=None if collar_margin else model("tee"))
             add("bottom","overall-bib",bib)
         elif slot=="shoes":
             rendered=fit_print(source,model("shoes-star" if style=="boots" else "shoes-canvas"),.47,garment="shoes")

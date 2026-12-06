@@ -5,40 +5,82 @@ import sys
 from pathlib import Path
 
 import bpy
-from mathutils import Vector
 
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from wardrobe_collar import fit_printed_collar, mask_neck_ink, seat_neck
 
 
-def projected_material(folder, name, cutout=False):
+def print_sample(mat, path, coords, mask=False):
+    texture = mat.node_tree.nodes.new("ShaderNodeTexImage")
+    texture.image = bpy.data.images.load(str(path),check_existing=True)
+    texture.extension = "EXTEND"
+    if mask:
+        texture.image.colorspace_settings.name = "Non-Color"
+    mat.node_tree.links.new(coords,texture.inputs["Vector"])
+    return texture.outputs["Color"]
+
+
+def projected_material(folder, name):
     """Fixed-camera pattern coordinates on the actual sleeve, bodice, or leg mesh."""
     mat = bpy.data.materials.new(name+" studio print")
     mat.use_nodes = True
     nodes, links = mat.node_tree.nodes, mat.node_tree.links
     nodes.clear()
-    window = nodes.new("ShaderNodeTexCoord").outputs["Window"]
-
-    def sample(file):
-        texture = nodes.new("ShaderNodeTexImage")
-        texture.image = bpy.data.images.load(str(folder/file),check_existing=True)
-        texture.extension = "EXTEND"
-        links.new(window,texture.inputs["Vector"])
-        return texture.outputs["Color"]
-
+    coords = nodes.new("ShaderNodeTexCoord").outputs["Window"]
     fabric = nodes.new("ShaderNodeEmission")
-    links.new(sample(name+".png"),fabric.inputs["Color"])
-    surface = fabric.outputs[0]
-    if cutout:
-        mask = sample(name+"-mask.png")
-        mask.node.image.colorspace_settings.name = "Non-Color"
-        mix = nodes.new("ShaderNodeMixShader")
-        transparent = nodes.new("ShaderNodeBsdfTransparent")
-        links.new(mask,mix.inputs[0])
-        links.new(transparent.outputs[0],mix.inputs[1])
-        links.new(surface,mix.inputs[2])
-        surface = mix.outputs[0]
-    links.new(surface,nodes.new("ShaderNodeOutputMaterial").inputs["Surface"])
+    links.new(print_sample(mat,folder/(name+".png"),coords),fabric.inputs["Color"])
+    links.new(fabric.outputs[0],nodes.new("ShaderNodeOutputMaterial").inputs["Surface"])
+    return mat
+
+
+def with_bib(base, prints, surface_role):
+    """Seat the print on the visible cloth. Let hoodie cords pass underneath."""
+    mat = base.copy()
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    surface = next(n for n in nodes if n.type=="OUTPUT_MATERIAL" and n.is_active_output).inputs["Surface"]
+    uncovered = original = surface.links[0].from_socket
+    coords = nodes.new("ShaderNodeTexCoord").outputs["Window"]
+    mask = print_sample(mat,prints/"overall-bib-mask.png",coords,mask=True)
+    if surface_role=="under":
+        cloth = nodes.new("ShaderNodeBsdfTransparent")
+    else:
+        shadow = nodes.new("ShaderNodeMixShader")
+        links.new(print_sample(mat,prints/"overall-bib-shadow.png",coords,mask=True),shadow.inputs[0])
+        links.new(original,shadow.inputs[1])
+        original = shadow.outputs[0]
+        cloth = nodes.new("ShaderNodeEmission")
+        links.new(print_sample(mat,prints/"overall-bib.png",coords),cloth.inputs["Color"])
+        geometry = nodes.new("ShaderNodeNewGeometry")
+        angle = nodes.new("ShaderNodeVectorMath")
+        angle.operation = "DOT_PRODUCT"
+        links.new(geometry.outputs["Normal"],angle.inputs[0])
+        links.new(geometry.outputs["Incoming"],angle.inputs[1])
+        light = nodes.new("ShaderNodeMath")
+        light.operation = "MULTIPLY_ADD"
+        links.new(angle.outputs["Value"],light.inputs[0])
+        light.inputs[1].default_value = .17
+        light.inputs[2].default_value = .84
+        links.new(light.outputs[0],cloth.inputs["Strength"])
+    seam = nodes.new("ShaderNodeMixShader")
+    links.new(mask,seam.inputs[0])
+    links.new(original,seam.inputs[1])
+    links.new(cloth.outputs[0],seam.inputs[2])
+    dressed = seam.outputs[0]
+    if surface_role=="sleeve":
+        # Only the sleeve head supports a strap. A foreground forearm can
+        # overlap the hip in this camera and must keep its own fabric.
+        axes = nodes.new("ShaderNodeSeparateXYZ")
+        links.new(coords,axes.inputs[0])
+        upper = nodes.new("ShaderNodeMath")
+        upper.operation = "GREATER_THAN"
+        links.new(axes.outputs["Y"],upper.inputs[0])
+        upper.inputs[1].default_value = 1-335/1060
+        cap = nodes.new("ShaderNodeMixShader")
+        links.new(upper.outputs[0],cap.inputs[0])
+        links.new(uncovered,cap.inputs[1])
+        links.new(dressed,cap.inputs[2])
+        dressed = cap.outputs[0]
+    links.new(dressed,surface)
     return mat
 
 
@@ -123,12 +165,12 @@ def photograph(library, prints, destination, only_top, only_bottom):
     lower = [i for i in catalog if i["slot"]=="bottom" and (not only_bottom or i["id"] in only_bottom)]
     mats = {i["id"]:projected_material(prints,i["id"])
             for i in upper+lower if i["id"] not in ("bottom-denim","top-mint","top-night")}
-    bib_material = projected_material(prints,"overall-bib",True)
-    fitted, tucked, bibs = {}, {}, {}
+    include_bib = any(item["style"]=="overall" for item in lower)
+    fitted, tucked = {}, {}
+    bib_materials = {}
     for top in upper:
         key, style = top["id"], top["style"]
         objects = tops[style]
-        # Use the inner sweater as the support for the bib under an open coat.
         panel = next(o for o in objects if o.name.startswith(
             ("Jersey bodice","Mint fleece with diagonal","Cream knit with pressed")))
         if style in ("stripe","knit"):
@@ -137,12 +179,35 @@ def photograph(library, prints, destination, only_top, only_bottom):
             fit_printed_collar(panel,key,scene)
             objects = (objects-{original_panel})|{panel}
         fitted[key] = objects
-        bib = tuck(panel,camera,scene)
-        bib.location += camera.matrix_world.to_quaternion() @ Vector((0,0,.028))
-        set_material([bib],bib_material)
-        bibs[key] = bib
-        tucked[key] = {tuck(o,camera,scene) if o.get("studio_region")!="arm" and
-                        (style!="coat" or o==panel) else o for o in objects}
+        if not include_bib:
+            continue
+        tucked[key] = set()
+        for obj in objects:
+            # Keep coat fronts and lapels in front of the bib at every angle.
+            if style=="coat" and obj!=panel:
+                tucked[key].add(obj)
+                continue
+            if obj.get("studio_region")=="arm":
+                piece = obj.copy()
+                scene.collection.objects.link(piece)
+            else:
+                piece = tuck(obj,camera,scene)
+            tucked[key].add(piece)
+            if obj.name.startswith(("Folded hood","Bound hood edge")):
+                continue
+            # Mask raised hoodie details where the bib physically covers them.
+            role = "front"
+            if obj.get("studio_region")=="arm":
+                role = "sleeve"
+            elif style=="hoodie" and obj!=panel:
+                role = "under"
+            for slot in piece.material_slots:
+                base = mats.get(key) or slot.material
+                cache_key = (base,role)
+                if cache_key not in bib_materials:
+                    bib_materials[cache_key] = with_bib(base,prints,role)
+                slot.link = "OBJECT"
+                slot.material = bib_materials[cache_key]
 
     parts = {o for o in scene.objects if o.type in ("MESH","CURVE")}
     for obj in parts:
@@ -153,7 +218,7 @@ def photograph(library, prints, destination, only_top, only_bottom):
     visible = set()
     for top in upper:
         key = top["id"]
-        set_material(fitted[key]|tucked[key],mats.get(key))
+        set_material(fitted[key],mats.get(key))
         for bottom in lower:
             cut = bottom["style"]
             garment = (form("skirt-"+bottom["id"].removeprefix("bottom-"))
@@ -166,7 +231,7 @@ def photograph(library, prints, destination, only_top, only_bottom):
                 set_material(garment,mats[bottom["id"]])
             # Hold out skin only where the actual bare leg is closer than the
             # coat lining. The client can then place any skin tone in that opening.
-            dressed = neck | garment | (tucked[key]|{bibs[key]} if cut=="overall" else fitted[key])
+            dressed = neck | garment | (tucked[key] if cut=="overall" else fitted[key])
             if top["style"]=="stripe":
                 dressed |= arms
             if cut in ("shorts","skirt"):
