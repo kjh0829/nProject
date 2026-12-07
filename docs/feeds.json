@@ -1,18 +1,12 @@
 {
-  "attemptedAt": "2026-12-06T02:32:49.005739+00:00",
+  "attemptedAt": "2026-12-07T02:45:41.285460+00:00",
   "sources": {
     "fire": {
       "name": "Google 뉴스 · FIRE/경제적 자유",
       "feedUrl": "https://news.google.com/rss/search?q=FIRE%20%EA%B2%BD%EC%A0%9C%EC%A0%81%EC%9E%90%EC%9C%A0%20when%3A30d&hl=ko&gl=KR&ceid=KR:ko",
-      "updatedAt": "2026-12-06T02:32:49.005739+00:00",
+      "updatedAt": "2026-12-07T02:45:41.285460+00:00",
       "stale": false,
       "items": [
-        {
-          "title": "\"13억 모았다\" 아내와 동반 퇴사 뒤...연봉 '절반'에 재취업, 왜 - 머니투데이",
-          "url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE4zM3BIZmc4STVMZk5ueWJfMVhOZ2Mwa1lxeHN0RXZYN2duTW1rVjFha1IyZUN0NjUyWkduN3ZzYlVJY0RjQThqZ0I3WGlCUEFCaXN1YkhnS3RtdU8yRmU2cmhKTFdGNUxf0gFuQVVfeXFMTWNhV21rMzBhbUVnMjhNb3E2ZnkzdzVXUVRfQW02RENXaDhNTjNqNFQtbms2OUVHLWFETm9scDdZUk1WVTZfWkxUSmQ2Tm42OGJuTko0SkZiY3V5Q2ZLSDFOQ1JCNG9nUHNoSVMwS3c?oc=5",
-          "publisher": "머니투데이",
-          "published": "Thu, 03 Dec 2026 21:00:00 GMT"
-        },
         {
           "title": "매년 2500만원 주식 팔아 생활비로…16억 모은 30대의 은퇴 전략 - 머니투데이",
           "url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE5SXzQ1QkZLYkpIb19heGFkbnV2MnpUODhJZFVPamUwMXlUb0Fya0lrUG55OUM1UDB5Y2RNUnItTjRDX3ktQVR2LUFTY2pGcEpmSWFHYno3S0QxOXlseHVIY1BqOVJiY3Ew0gFuQVVfeXFMUGdpY3ZiZkJibEg4TVJBQldCT1psNUlYLXluRktQdlNxWFdMdVJBaGwtTjFCZFVpSlBqOEJlU204dUFWVjQ1Mk1uN004eGZFbWNaUkdObVNndWxkeTVLMGVyRmZpME03b05rS0NIOHc?oc=5",
@@ -20,17 +14,23 @@
           "published": "Thu, 19 Nov 2026 08:00:00 GMT"
         },
         {
-          "title": "2000만원→4억 만든 직장인…비결은 \"매달 부업 500만원 몽땅 투자\" - 머니투데이",
-          "url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE84elUtNFdhTVotaUxGbXNBWi1hc1dCY0JxVDdEcnZ3d2tzOWl5c0MtVUdXbTM2OVZaRVdJNk5vd081eGU0WVdmZklEMWM5Qi1FUVp1MEkwRVlTMk1pTTlkNU1ZZFhKbUJv0gFuQVVfeXFMT0twMW9kT3FpU3Nvcng3U2JzY0g5NnUxMElwRk9XeWpFdnQ1Q3RfLXdHR2g3U0Fic0ZmWGQ2SWs3SVJROElIRHZaX2s5REkyZUtNZVFCM0VEdGZ0UTZlOU1LOEZjTXdxdTF5a1dtREE?oc=5",
+          "title": "\"진짜 자산은 금융자산!\" 잠 줄여가며 월 현금흐름 1000만원 만든 40대 직장인[싱글파이어] - 머니투데이",
+          "url": "https://news.google.com/rss/articles/CBMiU0FVX3lxTE9IR2NXUGRvb3RJbmdXT0J1WWFiSDJseXRHM0JfX2pFcVlmdDdpVXJUOEdCSW9TWVNUZm5NVGJHamZMc19oeHROSkNaQ3lJQnhfdzBV?oc=5",
           "publisher": "머니투데이",
-          "published": "Fri, 27 Nov 2026 08:00:00 GMT"
+          "published": "Tue, 01 Dec 2026 00:00:15 GMT"
+        },
+        {
+          "title": "\"13억 모았다\" 아내와 동반 퇴사 뒤...연봉 '절반'에 재취업, 왜 - 머니투데이",
+          "url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE4zM3BIZmc4STVMZk5ueWJfMVhOZ2Mwa1lxeHN0RXZYN2duTW1rVjFha1IyZUN0NjUyWkduN3ZzYlVJY0RjQThqZ0I3WGlCUEFCaXN1YkhnS3RtdU8yRmU2cmhKTFdGNUxf0gFuQVVfeXFMTWNhV21rMzBhbUVnMjhNb3E2ZnkzdzVXUVRfQW02RENXaDhNTjNqNFQtbms2OUVHLWFETm9scDdZUk1WVTZfWkxUSmQ2Tm42OGJuTko0SkZiY3V5Q2ZLSDFOQ1JCNG9nUHNoSVMwS3c?oc=5",
+          "publisher": "머니투데이",
+          "published": "Thu, 03 Dec 2026 21:00:00 GMT"
         }
       ]
     },
     "discovery": {
       "name": "NASA · Image of the Day (영문)",
       "feedUrl": "https://www.nasa.gov/feeds/iotd-feed/",
-      "updatedAt": "2026-12-06T02:32:49.005739+00:00",
+      "updatedAt": "2026-12-07T02:45:41.285460+00:00",
       "stale": false,
       "items": [
         {
