@@ -19,8 +19,16 @@ const engines = require('playwright');
     await page.goto(base+'#home');
     assert.equal(await page.locator('html').getAttribute('lang'),'ko');
     await selectLanguage('en');
-    await page.locator('#home [data-menu-score-action]').click();
-    await page.waitForSelector('.puzzle-tile');
+    const randomRound = page.locator('#home [data-menu-score-action]');
+    await randomRound.click();
+    await page.waitForSelector('#challenge .puzzle-tile').catch(async error => {
+      const state = await page.evaluate(() => ({
+        hash: location.hash, view: document.body.dataset.view,
+        boardHidden: document.querySelector('#challenge').hidden,
+        focused: document.activeElement?.outerHTML.slice(0,220)
+      }));
+      throw new Error(`Opening the random round failed: ${JSON.stringify({state,errors})}`, {cause:error});
+    });
     assert.equal(await page.locator('#puzzle-title').innerText(),'Random round');
     const pair = await page.evaluate(async () => {
       const {bestHint} = await import('./puzzle-core.mjs');
@@ -46,11 +54,15 @@ const engines = require('playwright');
     assert.equal(await page.locator('html').getAttribute('lang'),'en');
     assert.match(await page.locator('#journey').innerText(),/Citrus Lane/);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.goto(base+'#cart');
+    await page.locator('#cart-solve').click();
+    await page.waitForSelector('#cart-results:not([hidden]) h2');
+    assert.equal(await page.locator('#cart-results h2').innerText(),'A basket for your plan');
     await page.goto(new URL('journal/?lang=en',base).href);
     await page.waitForFunction(() => document.querySelector('article p:not([class])')?.textContent.includes('When every invitation'));
     assert.match(await page.locator('article img').first().getAttribute('src'),/images\/en\//);
     assert.ok(await page.locator('article img').first().evaluate(async img => { await img.decode(); return img.naturalWidth > 0; }));
     assert.deepEqual(errors,[]);
-    console.log('Language selection, round and wallet preservation, mobile layout, localized journey and journal passed.');
+    console.log('Language selection, round and wallet preservation, mobile layout, journey, grocery calculation and journal passed.');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode=1; });

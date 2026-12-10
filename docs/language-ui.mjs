@@ -4,8 +4,7 @@ document.documentElement.lang = language;
 if (new URL(location.href).searchParams.get('lang') === language) rememberLanguage(language);
 
 // Translate the document's original markup once, before the app renders saved or user-authored content.
-if (language === 'en') {
-  const articleText = document.querySelector('[data-journal]') ? (await import('./journal/en.mjs')).articles : {};
+function translateDocument(articleText = {}) {
   const translate = key => Object.hasOwn(articleText, key) ? articleText[key] : msg(key);
   const walker = document.createTreeWalker(document.documentElement, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
     acceptNode(node) {
@@ -27,6 +26,14 @@ if (language === 'en') {
         if (original && translate(original) !== original) node.setAttribute(attr, translate(original));
       }
     }
+  }
+}
+
+if (language === 'en') {
+  if (document.querySelector('[data-journal]')) {
+    import('./journal/en.mjs').then(({articles}) => translateDocument(articles));
+  } else {
+    translateDocument();
   }
 }
 

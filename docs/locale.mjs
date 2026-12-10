@@ -1,3 +1,5 @@
+import {english} from './locales/en.mjs';
+
 const preferenceKey = 'alchankki-language';
 const supported = value => value === 'ko' || value === 'en';
 
@@ -12,10 +14,8 @@ function preferredLanguage() {
 export const language = preferredLanguage();
 export const formatLocale = language === 'en' ? 'en-US' : 'ko-KR';
 
-const english = language === 'en' ? (await import('./locales/en.mjs')).english : null;
-
 export function msg(source, ...values) {
-  const text = english && Object.hasOwn(english, source) ? english[source] : source;
+  const text = language === 'en' && Object.hasOwn(english, source) ? english[source] : source;
   return values.length ? text.replace(/\{(\d+)\}/g, (_, i) => String(values[i])) : text;
 }
 
