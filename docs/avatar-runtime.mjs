@@ -1,6 +1,6 @@
 import {msg} from './locale.mjs';
 // A DOM boundary around optional, bounded Canvas artwork. No SVG mesh enters UI.
-let renderer=null,pending=null,failed=false,notified=false;
+let renderer=null,pending=null,failed=false,notified=false,suspended=false;
 const records=new Map();
 const signal=target=>window.dispatchEvent(new CustomEvent('teum-avatar-art-ready',{detail:{target}}));
 function notice(){
@@ -26,6 +26,7 @@ export function ensureAvatarArt(){
 export async function createAvatarImage(value,options={}){try{const module=await ensureAvatarArt();return await module.renderAvatarCanvas(value,options);}catch(error){throw Error(msg('캐릭터 미리보기를 다시 불러온 뒤 시도해 주세요.'),{cause:error});}}
 export const avatarPreviewStats=()=>({activePreviews:records.size,canvasPixels:[...records.values()].reduce((n,r)=>n+(r.canvas?.width||0)*(r.canvas?.height||0),0)});
 export function renderAvatar(target,value={},options={}){
+ if(suspended)return;
  const framing=options.framing||'full';
  const size=framing==='slot'?{width:420,height:420}:framing==='portrait'?{width:400,height:650}:options.zoom?{width:656,height:1536}:{width:560,height:1312};
  const key=JSON.stringify([value.skin,value.face,value.equipped,options.outfit,framing,options.focusSlot,!!options.zoom]);
@@ -44,7 +45,14 @@ export function renderAvatar(target,value={},options={}){
 }
 function releaseHidden(){for(const record of records.values())if(!record.target.isConnected||record.target.closest('[hidden]'))release(record);}
 new MutationObserver(releaseHidden).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden']});
-function suspend(){for(const record of records.values())release(record);renderer?.clearAvatarTextureCache();}
+function suspend(){
+ if(suspended)return;
+ suspended=true;
+ for(const record of records.values())release(record);
+ renderer?.clearAvatarTextureCache();
+}
+function resume(){if(suspended){suspended=false;signal(null);}}
+window.addEventListener('teum-language-changing',suspend);
 window.addEventListener('pagehide',suspend);
-window.addEventListener('pageshow',event=>{if(event.persisted)signal(null);});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();else signal(null);});
+window.addEventListener('pageshow',event=>{if(event.persisted)resume();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();else resume();});

@@ -49,6 +49,7 @@ const engines = require('playwright');
     assert.ok((await page.locator('#avatar').innerText()).includes('우유빛 멜빵'));
     assert.equal(await page.evaluate(() => localStorage.getItem('teum-avatar-v1')),wallet);
     await selectLanguage('en');
+    await page.waitForSelector('#avatar-stage canvas [data-item="bottom-overall"]', {state:'attached'});
     await page.goto(base+'#journey');
     await page.waitForSelector('#journey-region-select');
     assert.equal(await page.locator('html').getAttribute('lang'),'en');

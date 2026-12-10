@@ -12,7 +12,8 @@ for(const catalog of catalogs){
  for(const [file] of Object.values(entries)) activeFiles.add(file);
 }
 const wardrobeImages=[...activeFiles].map(path=>wardrobe+path);
-const paths=['avatar-wardrobe-renderer.mjs',...wardrobeImages,'index.html','avatar-runtime.mjs','avatar-canvas.mjs','avatar-shoe-fit.mjs','avatar-head-fit.mjs','avatar-layers.mjs','avatar-dressing.mjs','avatar-mesh.mjs','avatar-neckline.mjs','avatar-waist.mjs','avatar-art.mjs','avatar-qa-render.mjs','avatar-3d.html','avatar-3d.mjs',...studioImages];
+const languageFiles=['language-ui.mjs','language.css','locale.mjs','locales/en.mjs','journal/index.html','journal/en.mjs'];
+const paths=['avatar-wardrobe-renderer.mjs',...wardrobeImages,'index.html','avatar-runtime.mjs','avatar-canvas.mjs','avatar-shoe-fit.mjs','avatar-head-fit.mjs','avatar-layers.mjs','avatar-dressing.mjs','avatar-mesh.mjs','avatar-neckline.mjs','avatar-waist.mjs','avatar-art.mjs','avatar-qa-render.mjs','avatar-3d.html','avatar-3d.mjs',...studioImages,...languageFiles];
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 const expected=await Promise.all(paths.map(async path=>digest(await readFile('docs/'+path))));
 const revision=process.env.GITHUB_SHA||digest(expected.join(''));
@@ -29,7 +30,7 @@ while(Date.now()<deadline){
    }catch{matches[i]=false;}
   }));
  }
- if(matches.every(Boolean)){console.log('Public Pages renderer, studio page and outfit image hashes match this checkout PASS');process.exit(0);}
+ if(matches.every(Boolean)){console.log('Public Pages wardrobe and language assets match this checkout PASS');process.exit(0);}
  await new Promise(resolve=>setTimeout(resolve,5000));
 }
 console.error('Public Pages assets did not match this checkout:',paths.filter((_,i)=>!matches[i]).join(', '));process.exitCode=1;

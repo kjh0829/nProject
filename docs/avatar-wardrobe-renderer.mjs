@@ -7,10 +7,15 @@ const limits = {texturePixels: 8_000_000, surfacePixels: 1_600_000, dimension: 1
 const sheets = new Map();
 let manifest, texturePixels = 0, queued = 0, working = 0, purge = false;
 let queue = Promise.resolve();
+let requests = new AbortController();
+
+function fetchAsset(name) {
+  return fetch(new URL(name, root), {signal: requests.signal, mode: 'same-origin'});
+}
 
 function catalog() {
   const load = async name => {
-    const response = await fetch(new URL(name, root));
+    const response = await fetchAsset(name);
     if (!response.ok) throw Error(msg('옷장 이미지 목록을 열 수 없어요.'));
     return response.json();
   };
@@ -34,7 +39,7 @@ async function texture(name) {
     sheets.set(name, hit);
     return hit;
   }
-  const response = await fetch(new URL(name, root));
+  const response = await fetchAsset(name);
   if (!response.ok) throw Error(msg('옷장 이미지를 열 수 없어요.'));
   const blob = await response.blob();
   let bitmap;
@@ -54,10 +59,16 @@ async function texture(name) {
   return bitmap;
 }
 
-export function clearAvatarTextureCache() {
-  if (working) { purge = true; return; }
+function releaseSheets() {
   for (const name of sheets.keys()) release(name);
   purge = false;
+}
+
+export function clearAvatarTextureCache() {
+  requests.abort();
+  requests = new AbortController();
+  if (working) purge = true;
+  else releaseSheets();
 }
 export const avatarCanvasStats = () => ({texturePixels, textureCount: sheets.size, working, queued, limits});
 
@@ -202,7 +213,7 @@ export function renderAvatarCanvas(value = {}, options = {}) {
     try { return await paint(value, options); }
     finally {
       working--; queued--;
-      if (purge) clearAvatarTextureCache();
+      if (purge) releaseSheets();
     }
   });
   queue = task.catch(() => {});

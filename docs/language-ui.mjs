@@ -41,6 +41,7 @@ for (const picker of document.querySelectorAll('[data-language]')) {
   picker.value = language;
   picker.addEventListener('change', () => {
     rememberLanguage(picker.value);
+    window.dispatchEvent(new Event('teum-language-changing'));
     location.replace(languageUrl(location.href, picker.value));
   });
 }
