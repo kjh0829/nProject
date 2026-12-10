@@ -1,3 +1,4 @@
+import {msg} from './locale.mjs';
 import {collectionOf} from './collection-core.mjs';
 import {pieceArt} from './soft-graphics.mjs';
 import {createScorePuzzle,applyMove} from './puzzle-core.mjs';
@@ -181,7 +182,7 @@ function refresh() {
 }
 
 function updateControl() {
-  control.textContent = paused ? '시연 재생 ▶' : '시연 일시정지 Ⅱ';
+  control.textContent = paused ? msg('시연 재생 ▶') : msg('시연 일시정지 Ⅱ');
 }
 
 control.addEventListener('click', () => {

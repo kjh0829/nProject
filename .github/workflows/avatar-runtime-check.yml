@@ -9,6 +9,10 @@ on:
       - 'docs/index.html'
       - 'tests/avatar-runtime-browser.cjs'
       - 'tests/avatar-wardrobe-browser.cjs'
+      - 'docs/locale.mjs'
+      - 'docs/locales/**'
+      - 'docs/language*'
+      - 'tests/language-browser.cjs'
       - 'tests/avatar-footwear-browser.cjs'
       - 'tests/avatar-studio-browser.cjs'
       - 'docs/assets/avatar-studio/**'
@@ -41,6 +45,7 @@ jobs:
           AVATAR_BROWSER: ${{ matrix.engine }}
         run: |
           python3 -m http.server 8000 --directory docs > "$RUNNER_TEMP/avatar-native-http.log" 2>&1 &
+          NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/language-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/avatar-runtime-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/avatar-wardrobe-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/avatar-footwear-browser.cjs
@@ -54,6 +59,7 @@ jobs:
           AVATAR_BROWSER: ${{ matrix.engine }}
           AVATAR_BASE_URL: 'https://kjh0829.github.io/nProject/?v=${{ github.sha }}'
         run: |
+          NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/language-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/avatar-runtime-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/avatar-wardrobe-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/avatar-footwear-browser.cjs

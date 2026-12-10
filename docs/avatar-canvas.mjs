@@ -1,3 +1,4 @@
+import {msg} from './locale.mjs';
 import {fittedHatTarget, hatLining, seatedHairParts, lilacRearWaves} from './avatar-head-fit.mjs?detail=3';
 // Bounded Canvas 2D painting. The production page never mounts the SVG mesh,
 // recursive <use> trees, or SVG filters; the original fitting math is shared.
@@ -23,13 +24,13 @@ const bootTuck=rect(0,0,1024,1240)+'M270 1235H415L365 1294 358 1350V1410H302V132
 const alphaTable=[0,.05,.1,.15,.2,.25,.3,.35,.4,.45,.5,.65,.85,1,1,1,1,1,1,1,1];
 const alphaLut=Uint8Array.from({length:256},(_,a)=>{const f=a/255*(alphaTable.length-1),i=Math.min(alphaTable.length-2,Math.floor(f));return Math.round(255*(alphaTable[i]+(alphaTable[i+1]-alphaTable[i])*(f-i)));});
 function canvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
-function context(c){const ctx=c.getContext('2d',{willReadFrequently:true});if(!ctx)throw Error('캐릭터 그리기를 지원하지 않는 브라우저입니다.');return ctx;}
+function context(c){const ctx=c.getContext('2d',{willReadFrequently:true});if(!ctx)throw Error(msg('캐릭터 그리기를 지원하지 않는 브라우저입니다.'));return ctx;}
 const clipped=(ctx,path,draw)=>{ctx.save();ctx.clip(typeof path==='string'?new Path2D(path):path);draw();ctx.restore();};
 function evict(){while(texturePixels>avatarCanvasLimits.texturePixels){const entry=[...textures].find(([key])=>!pins.has(key));if(!entry)break;const[key,value]=entry;textures.delete(key);texturePixels-=value.pixels;value.image.close?.();if(value.image instanceof HTMLCanvasElement)value.image.width=value.image.height=0;}}
 async function texture(name,kind='raw'){
  const key=name+':'+kind;
  if(textures.has(key)){const value=textures.get(key);textures.delete(key);textures.set(key,value);return value.image;}
- const response=await fetch(avatarAssetsRoot+name+'.png');if(!response.ok)throw Error('원화 이미지를 불러오지 못했어요.');
+ const response=await fetch(avatarAssetsRoot+name+'.png');if(!response.ok)throw Error(msg('원화 이미지를 불러오지 못했어요.'));
  const blob=await response.blob();let image;
  if(typeof createImageBitmap==='function')image=await createImageBitmap(blob);
  else{const url=URL.createObjectURL(blob);try{image=new Image();image.src=url;await image.decode();}finally{URL.revokeObjectURL(url);}}

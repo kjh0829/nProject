@@ -1,3 +1,4 @@
+import {msg, formatLocale} from './locale.mjs';
 import {exampleMeals} from './meal-data.mjs';
 export const MEALS_KEY='teum-meals-v1';
 export const roundWon=n=>Math.round(n/10)*10;
@@ -13,6 +14,6 @@ export const emptyMealState=()=>({version:1,posts:[],saved:[],cooked:[]});
 export function normalizeMealState(raw){if(!raw||raw.version!==1||!Array.isArray(raw.posts)||raw.posts.length>20||!raw.posts.every(validMeal)||new Set(raw.posts.map(m=>m.id)).size!==raw.posts.length||!Array.isArray(raw.saved)||!Array.isArray(raw.cooked)||raw.saved.length>100||raw.cooked.length>100)throw Error('Invalid meal data');const ids=new Set([...exampleMeals,...raw.posts].map(m=>m.id));for(const arr of [raw.saved,raw.cooked])if(!arr.every(id=>typeof id==='string'&&id.length<=90))throw Error('Invalid saved IDs');return {version:1,posts:raw.posts,saved:[...new Set(raw.saved.filter(id=>ids.has(id)))],cooked:[...new Set(raw.cooked.filter(id=>ids.has(id)))]};}
 export function readMeals(storage){try{storage=storage??globalThis.localStorage;const raw=storage.getItem(MEALS_KEY);return {state:raw===null?emptyMealState():normalizeMealState(JSON.parse(raw)),writable:true};}catch{return {state:emptyMealState(),writable:false};}}
 export function writeMeals(next,storage){try{storage=storage??globalThis.localStorage;const current=readMeals(storage);if(!current.writable)return false;const normalized=normalizeMealState(next);storage.setItem(MEALS_KEY,JSON.stringify(normalized));return true;}catch{return false;}}
-const searchText=s=>String(s||'').normalize('NFKC').toLowerCase().replaceAll('계란','달걀').replace(/\s+/g,'');
+const searchText=s=>String(s||'').normalize('NFKC').toLowerCase().replaceAll(msg('계란'),msg('달걀')).replace(/\s+/g,'');
 export function filterMeals(meals,{query='',maxCost=Infinity,maxMinutes=Infinity,sort='recommended'}={}){const q=searchText(query);let list=meals.filter(m=>perServingCost(m)<=maxCost&&m.minutes<=maxMinutes&&(!q||searchText([m.title,m.note,m.category,...m.ingredients.map(i=>i.name)].join(' ')).includes(q)));if(sort==='cheap')list.sort((a,b)=>perServingCost(a)-perServingCost(b));if(sort==='quick')list.sort((a,b)=>a.minutes-b.minutes);return list;}
-export function scaledAmount(item,meal,servings){const factor=servings/meal.servings;if(item.kind==='pack')return Number((item.used*factor).toFixed(1)).toLocaleString('ko-KR')+item.unit;return item.amountNote+(factor===1?'':` × ${Number(factor.toFixed(2))}`);}
+export function scaledAmount(item,meal,servings){const factor=servings/meal.servings;if(item.kind==='pack')return Number((item.used*factor).toFixed(1)).toLocaleString(formatLocale)+item.unit;return item.amountNote+(factor===1?'':` × ${Number(factor.toFixed(2))}`);}

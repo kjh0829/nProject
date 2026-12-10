@@ -1,14 +1,15 @@
+import {msg} from './locale.mjs';
 import {missionGain,missionComplete} from './puzzle-missions.mjs';
 import {journeyLevels} from './journey-data.mjs';
 import {specialBirths,resolveSpecials} from './puzzle-specials.mjs';
 export const SIZE=6;
-export const pieces=[{name:'오렌지',icon:'🍊'},{name:'새싹',icon:'🌱'},{name:'포도',icon:'🍇'},{name:'물방울',icon:'💧'},{name:'별',icon:'⭐'}];
+export const pieces=[{name:msg('오렌지'),icon:'🍊'},{name:msg('새싹'),icon:'🌱'},{name:msg('포도'),icon:'🍇'},{name:msg('물방울'),icon:'💧'},{name:msg('별'),icon:'⭐'}];
 export const stages=[
-{id:1,name:'오렌지 급행',subtitle:'가볍게 한 판',color:0,target:9,moves:12,ice:[]},
-{id:2,name:'파란 환승역',subtitle:'번개를 만들어봐요',color:3,target:14,moves:14,ice:[]},
-{id:3,name:'얼음 정류장',subtitle:'수집도, 얼음도',color:2,target:14,moves:18,ice:[8,9,26,27]},
-{id:4,name:'초록빛 우회로',subtitle:'한 번의 선택, 긴 연쇄',color:1,target:18,moves:20,ice:[7,10,14,21,25,28]},
-{id:5,name:'별빛 종착역',subtitle:'마지막 얼음까지',color:4,target:20,moves:22,ice:[7,8,9,10,25,26,27,28]}
+{id:1,name:msg('오렌지 급행'),subtitle:msg('가볍게 한 판'),color:0,target:9,moves:12,ice:[]},
+{id:2,name:msg('파란 환승역'),subtitle:msg('번개를 만들어봐요'),color:3,target:14,moves:14,ice:[]},
+{id:3,name:msg('얼음 정류장'),subtitle:msg('수집도, 얼음도'),color:2,target:14,moves:18,ice:[8,9,26,27]},
+{id:4,name:msg('초록빛 우회로'),subtitle:msg('한 번의 선택, 긴 연쇄'),color:1,target:18,moves:20,ice:[7,10,14,21,25,28]},
+{id:5,name:msg('별빛 종착역'),subtitle:msg('마지막 얼음까지'),color:4,target:20,moves:22,ice:[7,8,9,10,25,26,27,28]}
 ];
 export function hashSeed(text){let h=2166136261;for(const c of String(text)){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0||1;}
 function random(s){let x=s.rng;x^=x<<13;x^=x>>>17;x^=x<<5;s.rng=x>>>0||1;return s.rng/4294967296;}

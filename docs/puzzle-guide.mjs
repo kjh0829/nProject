@@ -1,6 +1,7 @@
+import {msg} from './locale.mjs';
 import {bestHint} from './puzzle-core.mjs';
 const key='teum-puzzle-guide-v1';
-const explanations={row:'가로 번개는 한 줄을 지워요. 옆 조각과 바꿔보세요.',col:'세로 번개는 한 열을 지워요. 옆 조각과 바꿔보세요.',bomb:'폭탄은 주변 3×3을 지워요. 번개와 합치면 더 넓게 터져요.',rainbow:'무지개는 옆 조각과 같은 색을 모두 지워요.'};
+const explanations={row:msg('가로 번개는 한 줄을 지워요. 옆 조각과 바꿔보세요.'),col:msg('세로 번개는 한 열을 지워요. 옆 조각과 바꿔보세요.'),bomb:msg('폭탄은 주변 3×3을 지워요. 번개와 합치면 더 넓게 터져요.'),rainbow:msg('무지개는 옆 조각과 같은 색을 모두 지워요.')};
 export function createPuzzleGuide(board) {
  let learned={move:false,specials:[],off:false};
  try {
@@ -9,7 +10,7 @@ export function createPuzzleGuide(board) {
  }catch{}
  const box=document.createElement('div');box.className='puzzle-guide';box.hidden=true;
  const copy=document.createElement('span');
- const dismiss=document.createElement('button');dismiss.type='button';dismiss.textContent='안내 건너뛰기';
+ const dismiss=document.createElement('button');dismiss.type='button';dismiss.textContent=msg('안내 건너뛰기');
  box.append(copy,dismiss);board.closest('.puzzle-stage').before(box);
  let currentSpecial=null;
  function save(){try{localStorage.setItem(key,JSON.stringify(learned));}catch{}}
@@ -21,13 +22,13 @@ export function createPuzzleGuide(board) {
   let cells=[];
   if(!learned.move){
    cells=bestHint(state)?.pair||[];
-   copy.textContent='빛나는 두 조각을 서로 바꿔보세요. 누르거나 옆으로 밀 수 있어요.';
-   dismiss.textContent='안내 건너뛰기';
+   copy.textContent=msg('빛나는 두 조각을 서로 바꿔보세요. 누르거나 옆으로 밀 수 있어요.');
+   dismiss.textContent=msg('안내 건너뛰기');
   }else {
    const index=state.board.findIndex(tile=>tile.special&&!learned.specials.includes(tile.special));
    if(index<0)return;
    currentSpecial=state.board[index].special;cells=[index];
-   copy.textContent=explanations[currentSpecial];dismiss.textContent='알겠어요';
+   copy.textContent=explanations[currentSpecial];dismiss.textContent=msg('알겠어요');
   }
   box.hidden=false;
   for(const index of cells)board.children[index]?.classList.add('guide-tile');

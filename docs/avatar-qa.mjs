@@ -1,3 +1,4 @@
+import {msg} from './locale.mjs';
 import {avatarWaistRig,fitAvatarWaist,avatarWaistMeshAxes} from './avatar-waist.mjs';
 import {avatarEyeRig} from './avatar-rig.mjs';
 import {avatarWristRig} from './avatar-neckline.mjs';
@@ -67,7 +68,7 @@ export function validateAvatarCatalog(items=avatarItems,layers=avatarLayers,atla
  return errors;
 }
 const hash=s=>{let n=2166136261;for(const c of s)n=Math.imul(n^c.charCodeAt(0),16777619);return(n>>>0).toString(16);};
-export const avatarQaGroups={item:'각 아이템', 'top-bottom':'상의 × 하의','bottom-shoes':'하의 × 신발','hair-hat':'머리 × 모자 × 표정','hair-accessory':'머리 × 소품','top-accessory':'상의 × 소품','top-look':'상의 × 피부 × 표정',look:'피부 × 표정','hair-skin':'머리 × 피부','face-accessory':'안경 × 머리 × 표정','boot-skin':'부츠 × 하의 × 피부','shoe-skin':'운동화 × 하의 × 피부'};
+export const avatarQaGroups={item:msg('각 아이템'), 'top-bottom':msg('상의 × 하의'),'bottom-shoes':msg('하의 × 신발'),'hair-hat':msg('머리 × 모자 × 표정'),'hair-accessory':msg('머리 × 소품'),'top-accessory':msg('상의 × 소품'),'top-look':msg('상의 × 피부 × 표정'),look:msg('피부 × 표정'),'hair-skin':msg('머리 × 피부'),'face-accessory':msg('안경 × 머리 × 표정'),'boot-skin':msg('부츠 × 하의 × 피부'),'shoe-skin':msg('운동화 × 하의 × 피부')};
 export function buildAvatarQaPlan(items=avatarItems,layers=avatarLayers){
  const errors=validateAvatarCatalog(items,layers);if(errors.length)throw Error(errors.join('\n'));
  const by=slot=>items.filter(i=>i.slot===slot),cases=new Map(),collision=new Map(),pairCounts={};

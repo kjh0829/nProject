@@ -1,4 +1,5 @@
-export const specialNames={row:'가로 번개',col:'세로 번개',bomb:'주변 폭탄',rainbow:'무지개 구슬',rocket:'유도 로켓',link:'연결 폭탄',vortex:'회오리',growth:'성장 폭탄'};
+import {msg} from './locale.mjs';
+export const specialNames={row:msg('가로 번개'),col:msg('세로 번개'),bomb:msg('주변 폭탄'),rainbow:msg('무지개 구슬'),rocket:msg('유도 로켓'),link:msg('연결 폭탄'),vortex:msg('회오리'),growth:msg('성장 폭탄')};
 export const specialMarks={row:'↔',col:'↕',bomb:'✦',rainbow:'◎',rocket:'➤',link:'⌁',vortex:'◉',growth:'✹'};
 const line=t=>t==='row'||t==='col';
 function stripe(at,vertical=false){return Array.from({length:6},(_,k)=>vertical?k*6+at%6:(at/6|0)*6+k);}
@@ -14,9 +15,9 @@ export function specialBirths(board,groups,a,b,first,lab=false,combo=1){const pe
 // Mutates only the engine's copied board, so rainbow conversions are visible in the frame.
 function combination(board,a,b,context={}){const x=board[a].special,y=board[b].special;if(!x&&!y)return null;const skip=new Set(),effects=[];let hits=[],name='';
  if(x==='rainbow'||y==='rainbow'){const orb=x==='rainbow'?a:b,other=orb===a?b:a,kind=board[other].special,color=board[other].color;skip.add(orb);
-  if(kind==='rainbow'){skip.add(other);hits=Array.from({length:36},(_,i)=>i);name='무지개 × 무지개';effects.push({type:'nova',at:b,targets:hits});}
-  else{hits=colorHits(board,color).filter(i=>!context.lab||!context.boxes?.[i]);if(line(kind)||kind==='bomb'||context.lab&&['rocket','link','vortex','growth'].includes(kind)){for(const i of hits)if(i!==orb)board[i].special=kind==='bomb'?'bomb':line(kind)?(((i/6|0)+i%6)%2?'row':'col'):kind;name=kind==='bomb'?'무지개 × 폭탄':'무지개 × 번개';}else name='같은 색 모두 제거';if(kind==='growth')for(const i of hits)if(board[i].special==='growth')board[i].power=board[other].power||1;effects.push({type:'color',at:orb,color,targets:[...hits]});}
- }else if(context.lab&&x&&y&&(['rocket','link','vortex','growth'].includes(x)||['rocket','link','vortex','growth'].includes(y))){return null;}else if(x&&y){skip.add(a);skip.add(b);if(line(x)&&line(y)){hits=cross(b);name='십자 번개';effects.push({type:'cross',at:b,targets:hits});}else if(x==='bomb'&&y==='bomb'){hits=area(b,2);name='대형 폭탄';effects.push({type:'mega',at:b,targets:hits});}else{hits=cross(b,1);name='번개 × 폭탄';effects.push({type:'wide-cross',at:b,targets:hits});}}
+  if(kind==='rainbow'){skip.add(other);hits=Array.from({length:36},(_,i)=>i);name=msg('무지개 × 무지개');effects.push({type:'nova',at:b,targets:hits});}
+  else{hits=colorHits(board,color).filter(i=>!context.lab||!context.boxes?.[i]);if(line(kind)||kind==='bomb'||context.lab&&['rocket','link','vortex','growth'].includes(kind)){for(const i of hits)if(i!==orb)board[i].special=kind==='bomb'?'bomb':line(kind)?(((i/6|0)+i%6)%2?'row':'col'):kind;name=kind==='bomb'?msg('무지개 × 폭탄'):msg('무지개 × 번개');}else name=msg('같은 색 모두 제거');if(kind==='growth')for(const i of hits)if(board[i].special==='growth')board[i].power=board[other].power||1;effects.push({type:'color',at:orb,color,targets:[...hits]});}
+ }else if(context.lab&&x&&y&&(['rocket','link','vortex','growth'].includes(x)||['rocket','link','vortex','growth'].includes(y))){return null;}else if(x&&y){skip.add(a);skip.add(b);if(line(x)&&line(y)){hits=cross(b);name=msg('십자 번개');effects.push({type:'cross',at:b,targets:hits});}else if(x==='bomb'&&y==='bomb'){hits=area(b,2);name=msg('대형 폭탄');effects.push({type:'mega',at:b,targets:hits});}else{hits=cross(b,1);name=msg('번개 × 폭탄');effects.push({type:'wide-cross',at:b,targets:hits});}}
  else return null;
  return {hits:[...new Set([...hits,a,b])],skip,effects,name};
 }

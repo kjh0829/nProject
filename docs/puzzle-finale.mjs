@@ -1,3 +1,4 @@
+import {msg} from './locale.mjs';
 // The same result card serves as a modal for a fresh finish and as an inline record.
 export function createPuzzleFinale(section) {
   const card = section.querySelector('#puzzle-result');
@@ -14,10 +15,10 @@ export function createPuzzleFinale(section) {
   tools.className = 'puzzle-finale-tools';
   const skip = document.createElement('button');
   skip.type = 'button';
-  skip.textContent = '연출 건너뛰기';
+  skip.textContent = msg('연출 건너뛰기');
   const close = document.createElement('button');
   close.type = 'button';
-  close.textContent = '닫기';
+  close.textContent = msg('닫기');
   tools.append(skip, close);
 
   function skipAnimation() {

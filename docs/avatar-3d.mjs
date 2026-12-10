@@ -1,3 +1,4 @@
+import {msg} from './locale.mjs';
 import {starterOutfit} from './avatar-data.mjs';
 
 const form = document.querySelector('form');
@@ -56,7 +57,7 @@ async function update() {
   const [, , width, height] = crop;
   const description = [...form.querySelectorAll('input:checked')].map(input => input.nextElementSibling.textContent).join(', ');
   comparison.setAttribute('aria-busy', 'true');
-  status.textContent = '착장을 불러오는 중입니다.';
+  status.textContent = msg('착장을 불러오는 중입니다.');
 
   const jobs = [
     (async () => {
@@ -76,7 +77,7 @@ async function update() {
       try {
         if (revision !== request) return;
         draw(original, source, [0, 0, source.width, source.height], width, height);
-        original.setAttribute('aria-label', `옷장 원화 · ${description}`);
+        original.setAttribute('aria-label', msg("옷장 원화 · {0}", description));
       } finally {
         source.width = source.height = 0;
       }
@@ -92,7 +93,7 @@ async function update() {
       ctx.drawImage(upper, 0, 0);
       ctx.drawImage(lower, 0, upper.height);
       draw(study, copy, crop, width, height);
-      study.setAttribute('aria-label', `3D 모델에서 출력한 착장 · ${description}`);
+      study.setAttribute('aria-label', msg("3D 모델에서 출력한 착장 · {0}", description));
     })(),
   ];
 
@@ -104,7 +105,7 @@ async function update() {
     document.querySelector(`[data-error="${target.id}"]`).hidden = !failed;
   }
   comparison.setAttribute('aria-busy', 'false');
-  status.textContent = results.every(result => result.status === 'fulfilled') ? '' : '일부 착장을 표시할 수 없습니다.';
+  status.textContent = results.every(result => result.status === 'fulfilled') ? '' : msg('일부 착장을 표시할 수 없습니다.');
 }
 
 form.addEventListener('change', update);

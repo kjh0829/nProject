@@ -1,0 +1,56 @@
+const assert = require('node:assert/strict');
+const engines = require('playwright');
+
+(async () => {
+  const browser = await engines[process.env.AVATAR_BROWSER || 'chromium'].launch({headless:true});
+  try {
+    const base = new URL('.', process.env.LANGUAGE_BASE_URL || process.env.AVATAR_BASE_URL || 'http://127.0.0.1:8000/').href;
+    const page = await browser.newPage({viewport:{width:320,height:800},reducedMotion:'reduce'});
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    async function selectLanguage(value) {
+      await Promise.all([
+        page.waitForNavigation(),
+        page.locator('[data-language]').selectOption(value)
+      ]);
+      await page.waitForFunction(value => document.documentElement.lang === value, value);
+    }
+    const progress = () => page.evaluate(() => JSON.parse(localStorage.getItem('teum-puzzle-score-v1')).run);
+    await page.goto(base+'#home');
+    assert.equal(await page.locator('html').getAttribute('lang'),'ko');
+    await selectLanguage('en');
+    await page.locator('#home [data-menu-score-action]').click();
+    await page.waitForSelector('.puzzle-tile');
+    assert.equal(await page.locator('#puzzle-title').innerText(),'Random round');
+    const pair = await page.evaluate(async () => {
+      const {bestHint} = await import('./puzzle-core.mjs');
+      return bestHint(JSON.parse(localStorage.getItem('teum-puzzle-score-v1')).run.state).pair;
+    });
+    for (const i of pair) await page.locator('[data-puzzle-index="'+i+'"]').click();
+    await page.waitForFunction(() => JSON.parse(localStorage.getItem('teum-puzzle-score-v1')).run.state.moves === 19);
+    const before = await progress();
+    await selectLanguage('ko');
+    assert.equal(new URL(page.url()).hash,'#challenge?mode=score');
+    assert.equal(await page.locator('#puzzle-title').innerText(),'랜덤 한 판');
+    assert.deepEqual((await progress()).state,before.state);
+    await page.goto(base+'?lang=en#avatar?item=bottom-overall');
+    await page.waitForFunction(() => document.querySelector('#avatar-title').textContent === 'My wardrobe');
+    assert.ok((await page.locator('#avatar').innerText()).includes('Cream Overalls'));
+    const wallet = await page.evaluate(() => localStorage.getItem('teum-avatar-v1'));
+    await selectLanguage('ko');
+    assert.ok((await page.locator('#avatar').innerText()).includes('우유빛 멜빵'));
+    assert.equal(await page.evaluate(() => localStorage.getItem('teum-avatar-v1')),wallet);
+    await selectLanguage('en');
+    await page.goto(base+'#journey');
+    await page.waitForSelector('#journey-region-select');
+    assert.equal(await page.locator('html').getAttribute('lang'),'en');
+    assert.match(await page.locator('#journey').innerText(),/Citrus Lane/);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.goto(new URL('journal/?lang=en',base).href);
+    await page.waitForFunction(() => document.querySelector('article p:not([class])')?.textContent.includes('When every invitation'));
+    assert.match(await page.locator('article img').first().getAttribute('src'),/images\/en\//);
+    assert.ok(await page.locator('article img').first().evaluate(async img => { await img.decode(); return img.naturalWidth > 0; }));
+    assert.deepEqual(errors,[]);
+    console.log('Language selection, round and wallet preservation, mobile layout, localized journey and journal passed.');
+  } finally { await browser.close(); }
+})().catch(error => { console.error(error); process.exitCode=1; });

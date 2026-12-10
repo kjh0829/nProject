@@ -1,3 +1,4 @@
+import {msg} from './locale.mjs';
 import {specialMarks} from './puzzle-specials.mjs';
 // Presentation only: no changes to puzzle rules, random sequence or saved state.
 export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
@@ -21,7 +22,7 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
 
   function updateSound(value) {
     enabled = value;
-    sound.textContent = enabled ? '효과음 켬' : '효과음 끔';
+    sound.textContent = enabled ? msg('효과음 켬') : msg('효과음 끔');
     sound.setAttribute('aria-pressed', String(enabled));
     if (!enabled && context) void context.suspend().catch(() => {});
   }
@@ -93,7 +94,7 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
   sound.addEventListener('click', () => {
     const next = !enabled;
     if (next && !window.AudioContext && !window.webkitAudioContext) {
-      sound.textContent = '효과음 지원 안 됨';
+      sound.textContent = msg('효과음 지원 안 됨');
       sound.disabled = true;
       return;
     }
@@ -127,7 +128,7 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
   function frame(frame,previous){if(!visible())return;const epoch=++bannerEpoch,effects=frame.effects||[],primary=effects[0]?.type||'';tone(frame.combo,false,primary,frame.clear.length);
     for(const animation of animations)if(animation.effect?.target===banner)animation.cancel();
     const points = frame.score - (previous?.score || 0);
-    const comboText = frame.combo > 1 ? `${frame.combo}연쇄!` : '';
+    const comboText = frame.combo > 1 ? msg("{0}연쇄!", frame.combo) : '';
     const bannerText = mainBoard
       ? frame.combination || (frame.combo >= 3 ? comboText : '')
       : frame.bonus ? `BONUS! +${points}` : frame.combination ||

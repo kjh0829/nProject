@@ -1,3 +1,4 @@
+import {msg} from './locale.mjs';
 // Assembled garment photographs and interchangeable studio details on one Canvas 2D surface.
 import {starterOutfit, itemById, skins, faces} from './avatar-data.mjs';
 
@@ -10,7 +11,7 @@ let queue = Promise.resolve();
 function catalog() {
   const load = async name => {
     const response = await fetch(new URL(name, root));
-    if (!response.ok) throw Error('옷장 이미지 목록을 열 수 없어요.');
+    if (!response.ok) throw Error(msg('옷장 이미지 목록을 열 수 없어요.'));
     return response.json();
   };
   manifest ??= Promise.all([load('manifest.json?v=10'), load('outfits-v1.json?v=7')])
@@ -34,7 +35,7 @@ async function texture(name) {
     return hit;
   }
   const response = await fetch(new URL(name, root));
-  if (!response.ok) throw Error('옷장 이미지를 열 수 없어요.');
+  if (!response.ok) throw Error(msg('옷장 이미지를 열 수 없어요.'));
   const blob = await response.blob();
   let bitmap;
   if (typeof createImageBitmap === 'function') bitmap = await createImageBitmap(blob);
@@ -162,7 +163,7 @@ async function paint(value, options) {
   canvas.height = Math.max(1, Math.round(h*scale));
   try {
     const ctx = canvas.getContext('2d');
-    if (!ctx) throw Error('캐릭터를 그릴 수 없어요.');
+    if (!ctx) throw Error(msg('캐릭터를 그릴 수 없어요.'));
     ctx.setTransform(canvas.width/w,0,0,canvas.height/h,-x*canvas.width/w,-y*canvas.height/h);
     for (const key of costume(outfit, skin, face, options)) {
       const [sheet, left, top, sx, sy, width, height] = layers[key];
