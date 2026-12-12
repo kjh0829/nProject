@@ -7,6 +7,9 @@ const engines = require('playwright');
     const base = new URL('.', process.env.AVATAR_BASE_URL || 'http://127.0.0.1:8000/').href;
     const page = await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce',timezoneId:'Asia/Kathmandu'});
     const errors = [];
+    page.on('framenavigated', frame => {
+      if (frame === page.mainFrame()) console.log('Quest navigation', new URL(frame.url()).hash);
+    });
     page.on('pageerror', e => errors.push(e.message));
     const boundary = Date.parse('2026-12-31T23:00:00Z');
     const hour = 3600000;
