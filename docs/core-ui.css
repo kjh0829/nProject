@@ -533,7 +533,7 @@
 @media (max-width: 700px) {
   #avatar {
     margin-top: 10px;
-    --wardrobe-stage: clamp(132px, 25dvh, 215px);
+    --wardrobe-stage: clamp(132px, 22dvh, 192px);
   }
 
   #avatar .avatar-dressing,
