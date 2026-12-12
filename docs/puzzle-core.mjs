@@ -1,3 +1,4 @@
+import {questIds,questConfig,validHour,questSeed} from './quest-data.mjs';
 import {msg} from './locale.mjs';
 import {missionGain,missionComplete} from './puzzle-missions.mjs';
 import {journeyLevels} from './journey-data.mjs';
@@ -25,11 +26,27 @@ function collapse(s,combo=0){const fresh=[];for(let c=0;c<6;c++){const column=[]
  // Casual score rounds compare three refills in the first two waves. Only newly
  // arriving tiles change; every displayed cascade still requires a real match.
  if(s.feel==='burst-v1'&&combo<=2&&fresh.length){let chosen=copyBoard(s.board),value=matchGroups(chosen).reduce((n,g)=>n+g.length,0);for(let attempt=0;attempt<2;attempt++){const candidate=copyBoard(s.board);for(const i of fresh)candidate[i]=tile(s);const next=matchGroups(candidate).reduce((n,g)=>n+g.length,0);if(next>value){chosen=candidate;value=next;}}s.board=chosen;}}
-export const configFor=s=>s.mode==='journey'?journeyLevels[s.level-1]:stages[s.stage-1];
+export const configFor=s=>s.mode==='quest'?questConfig(s.quest,s.hour):s.mode==='journey'?journeyLevels[s.level-1]:stages[s.stage-1];
+export function createQuestPuzzle(id,hour,variant=0){
+ const config=questConfig(id,hour),seed=questSeed(id,hour,variant);
+ const s=createPuzzle(1,seed);
+ // The last variant uses a verified board for each of the twelve goal patterns.
+ if(variant===32)s.rng=createPuzzle(1,questSeed(id,hour%12,0)).rng;
+ Object.assign(s,{mode:'quest',quest:id,hour,variant,feel:'burst-v1',moves:config.moves});
+ s.board=freshBoard(s);
+ s.ice=s.ice.map((_,i)=>config.ice.includes(i));
+ if(config.mission){
+  s.missionCount=0;
+  s.board[14].special=hour%2?'row':'col';
+  s.board[21].special='bomb';
+ }
+ return s;
+}
 export function createJourneyPuzzle(level){const config=journeyLevels[level-1];if(!config)throw Error('Invalid journey level');const s=createScorePuzzle('journey-v1-'+level);s.mode='journey';s.level=level;if(config.mission)s.missionCount=0;s.moves=config.moves;s.ice=Array.from({length:36},(_,i)=>config.ice.includes(i));return s;}
 export function applyMove(original,a,b){
  if(original.status!=='playing'||!adjacent(a,b))return {valid:false,state:original,frames:[]};
  const s={...original,board:copyBoard(original.board),ice:[...original.ice],turns:[...original.turns]};
+ const config=configFor(s);
  const specialSwap=!!(s.board[a].special||s.board[b].special);[s.board[a],s.board[b]]=[s.board[b],s.board[a]];
  let groups=matchGroups(s.board);if(!specialSwap&&!groups.length)return {valid:false,state:original,frames:[]};
  s.moves--;let forced=specialSwap?[a,b]:[],combo=0;const frames=[];
@@ -39,25 +56,29 @@ export function applyMove(original,a,b){
   // A newly created special survives its creation turn unless another existing special hits it.
   for(const i of births.keys())if(expanded.blast.has(i))births.delete(i);
   const clear=expanded.hits.filter(i=>!births.has(i));
-  for(const i of clear){if(s.board[i]?.color===configFor(s).color)s.collected++;if(s.ice[i]){s.ice[i]=false;s.cleared++;}}
+  for(const i of clear){if(s.board[i]?.color===config.color)s.collected++;if(s.ice[i]){s.ice[i]=false;s.cleared++;}}
   s.score+=clear.length*10*combo+expanded.fired*30;
-  frames.push({board:copyBoard(s.board),ice:[...s.ice],clear,collect:clear.filter(i=>s.board[i]?.color===configFor(s).color),combo,fired:expanded.fired,created:births.size,births:[...births].map(([at,special])=>({at,special})),effects:expanded.effects,combination:expanded.combination,score:s.score,collected:s.collected,cleared:s.cleared});
-  if(configFor(s).mission){s.missionCount+=missionGain(configFor(s).mission,frames.at(-1));frames.at(-1).missionCount=s.missionCount;}
+  frames.push({board:copyBoard(s.board),ice:[...s.ice],clear,collect:clear.filter(i=>s.board[i]?.color===config.color),combo,fired:expanded.fired,created:births.size,births:[...births].map(([at,special])=>({at,special})),effects:expanded.effects,combination:expanded.combination,score:s.score,collected:s.collected,cleared:s.cleared});
+  if(config.mission){s.missionCount+=missionGain(config.mission,frames.at(-1));frames.at(-1).missionCount=s.missionCount;}
   for(const i of clear)s.board[i]=null;for(const [i,special]of births)s.board[i]={...s.board[i],special};
   collapse(s,combo);forced=[];groups=matchGroups(s.board);
   if(combo>=40&&groups.length){s.board=freshBoard(s);groups=[];}
  }
- const config=configFor(s);s.turns.push(combo);if(s.mode==='score'){if(s.moves===0)s.status='won';}else if(s.collected>=config.target&&s.cleared>=config.ice.length&&missionComplete(s,config))s.status='won';else if(s.moves===0)s.status='lost';
+ s.turns.push(combo);if(s.mode==='score'){if(s.moves===0)s.status='won';}else if(s.collected>=config.target&&s.cleared>=config.ice.length&&missionComplete(s,config))s.status='won';else if(s.moves===0)s.status='lost';
  let reshuffled=false;if(s.status==='playing'&&!legalMoves(s.board).length){s.board=freshBoard(s);reshuffled=true;}
  return {valid:true,state:s,frames,reshuffled};
 }
 export function validSnapshot(s){
  if(!s||s.version!==1||!Number.isInteger(s.stage)||s.stage<1||s.stage>5||typeof s.seed!=='string'||s.seed.length>100)return false;
- if(s.mode!==undefined&&!['score','journey'].includes(s.mode))return false;if(s.feel!==undefined&&(!['score','journey'].includes(s.mode)||s.feel!=='burst-v1'))return false;const scoreMode=s.mode==='score';if(scoreMode&&(s.stage!==1||!s.seed.startsWith('score-')))return false;if(s.mode==='journey'&&(!Number.isInteger(s.level)||!journeyLevels[s.level-1]||s.stage!==1||s.seed!=='score-journey-v1-'+s.level||s.feel!=='burst-v1'))return false;const config=configFor(s),total=scoreMode?20:config.moves;if(!Number.isInteger(s.rng)||s.rng<1||s.rng>4294967295||!Number.isInteger(s.moves)||s.moves<0||s.moves>total||!['playing','won','lost'].includes(s.status))return false;
+ if(s.mode!==undefined&&!['score','journey','quest'].includes(s.mode))return false;if(s.feel!==undefined&&(!['score','journey','quest'].includes(s.mode)||s.feel!=='burst-v1'))return false;
+ if(s.mode==='quest'&&(s.stage!==1||s.feel!=='burst-v1'||!questIds.includes(s.quest)||!validHour(s.hour)||
+  !Number.isInteger(s.variant)||s.variant<0||s.variant>32||s.seed!==questSeed(s.quest,s.hour,s.variant)))return false;
+ const scoreMode=s.mode==='score';if(scoreMode&&(s.stage!==1||!s.seed.startsWith('score-')))return false;if(s.mode==='journey'&&(!Number.isInteger(s.level)||!journeyLevels[s.level-1]||s.stage!==1||s.seed!=='score-journey-v1-'+s.level||s.feel!=='burst-v1'))return false;const config=configFor(s),total=scoreMode?20:config.moves;if(!Number.isInteger(s.rng)||s.rng<1||s.rng>4294967295||!Number.isInteger(s.moves)||s.moves<0||s.moves>total||!['playing','won','lost'].includes(s.status))return false;
  if(!['score','collected','cleared'].every(k=>Number.isInteger(s[k])&&s[k]>=0&&s[k]<10000000))return false;
- if(!Array.isArray(s.board)||s.board.length!==36||!s.board.every(t=>t&&Number.isInteger(t.color)&&t.color>=0&&t.color<5&&[null,'row','col','bomb','rainbow'].includes(t.special)))return false;
+ if(!Array.isArray(s.board)||s.board.length!==36||!s.board.every(t=>t&&Number.isInteger(t.color)&&t.color>=0&&t.color<(s.mode==='quest'?4:5)&&[null,'row','col','bomb','rainbow'].includes(t.special)))return false;
  if(!Array.isArray(s.ice)||s.ice.length!==36||!s.ice.every((x,i)=>typeof x==='boolean'&&(!x||config.ice.includes(i)))||s.cleared!==config.ice.length-s.ice.filter(Boolean).length)return false;
  if(!Array.isArray(s.turns)||s.turns.length!==total-s.moves||!s.turns.every(x=>Number.isInteger(x)&&x>=1&&x<=40)||matchGroups(s.board).length)return false;
+ if(s.mode==='quest'&&!s.turns.length&&(s.score||s.collected||s.cleared||s.missionCount))return false;
  if(scoreMode)return s.status==='won'?s.moves===0:s.status==='playing'&&s.moves>0&&legalMoves(s.board).length>0;
  if(config.mission&&(!Number.isInteger(s.missionCount)||s.missionCount<0||s.missionCount>100000))return false;
  const won=s.collected>=config.target&&s.cleared>=config.ice.length&&missionComplete(s,config);

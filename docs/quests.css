@@ -1,0 +1,73 @@
+.soft-theme .quest-panel {
+  margin: 20px 0 12px;
+  text-align: start;
+  color: var(--play-ink);
+  font-variant-numeric: tabular-nums;
+}
+.quest-heading, .quest-heading h2 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 9px;
+}
+.quest-heading { justify-content: space-between; margin: 0 2px 9px; }
+.soft-theme .quest-heading h2 { margin: 0; font-size: 19px; letter-spacing: -.03em; }
+.quest-heading h2 span, .quest-timer, .quest-goal small, .soft-theme .quest-rule {
+  color: var(--play-muted);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+.quest-timer { color: var(--play-accent); font-weight: 700; }
+.quest-list {
+  border: 1px solid var(--play-line);
+  background: var(--play-paper);
+  border-radius: 12px;
+}
+.quest-row {
+  display: grid;
+  grid-template-columns: 40px minmax(0,1fr) auto minmax(72px,auto);
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  min-height: 60px;
+  text-decoration: none;
+  color: inherit;
+  touch-action: manipulation;
+}
+.quest-row + .quest-row { border-top: 1px solid var(--play-line); }
+.quest-row:first-child { border-radius: 11px 11px 0 0; }
+.quest-row:last-child { border-radius: 0 0 11px 11px; }
+a.quest-row:is(:hover,:focus-visible) { background: #f6f0fa; }
+a.quest-row:focus-visible { outline: 3px solid var(--play-accent); outline-offset: 1px; }
+.quest-icon { background: #f8eed5; border-radius: 50%; }
+[data-quest="2"] .quest-icon { background: #e2f2f6; border-radius: 9px; }
+[data-quest="3"] .quest-icon { background: #eee6f6; border-radius: 50% 50% 9px 50%; }
+.quest-icon .piece-art { display: block; width: 100%; height: auto; }
+.quest-goal { display: grid; gap: 2px; }
+.quest-goal strong { font-size: 15px; line-height: 1.3; }
+.quest-pay, .quest-action { font-size: 14px; font-weight: 750; color: #845418; text-align: end; }
+.quest-action { color: var(--play-accent); }
+.quest-row[data-status="paid"] :is(.quest-pay,.quest-action) { color: #316c52; }
+.soft-theme .quest-rule { margin: 8px 2px 0; text-wrap: pretty; }
+@media (max-width: 540px) {
+  .quest-row { grid-template-columns: 34px minmax(0,1fr) auto 61px; padding: 8px 10px; gap: 7px; }
+  .quest-pay, .quest-action { font-size: 13px; }
+  .quest-goal strong { font-size: 14px; }
+  .quest-goal small { font-size: 11px; }
+}
+@media (max-width: 360px) {
+  .quest-row { grid-template-columns: 28px minmax(0,1fr) auto 54px; padding-inline: 7px; gap: 5px; }
+  .quest-pay, .quest-action, .quest-heading h2 span, .quest-timer { font-size: 11px; }
+  .soft-theme .quest-heading h2 { font-size: 16px; }
+}
+@media (min-width: 960px) {
+  .quest-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .quest-row { grid-template-columns: 36px minmax(0, 1fr) auto; gap: 4px 10px; padding: 14px; }
+  .quest-icon, .quest-goal { grid-row: 1 / 3; }
+  .quest-action { grid-column: 3; }
+  .quest-row + .quest-row { border-top: 0; border-inline-start: 1px solid var(--play-line); }
+  .quest-row:first-child { border-radius: 11px 0 0 11px; }
+  .quest-row:last-child { border-radius: 0 11px 11px 0; }
+}

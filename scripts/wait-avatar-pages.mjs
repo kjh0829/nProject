@@ -12,8 +12,9 @@ for(const catalog of catalogs){
  for(const [file] of Object.values(entries)) activeFiles.add(file);
 }
 const wardrobeImages=[...activeFiles].map(path=>wardrobe+path);
+const questFiles=['quest-data.mjs','quest-saves.mjs','quest-ui.mjs','quests.css','puzzle.mjs','puzzle-core.mjs','puzzle-saves.mjs','avatar-core.mjs','avatar-reward-core.mjs'];
 const languageFiles=['core-ui.css','puzzle-guide.mjs','avatar-rewards.mjs','avatar.mjs','language-ui.mjs','language.css','locale.mjs','locales/en.mjs','journal/index.html'];
-const paths=['avatar-wardrobe-renderer.mjs',...wardrobeImages,'index.html','avatar-runtime.mjs','avatar-canvas.mjs','avatar-shoe-fit.mjs','avatar-head-fit.mjs','avatar-layers.mjs','avatar-dressing.mjs','avatar-mesh.mjs','avatar-neckline.mjs','avatar-waist.mjs','avatar-art.mjs','avatar-qa-render.mjs','avatar-3d.html','avatar-3d.mjs',...studioImages,...languageFiles];
+const paths=['avatar-wardrobe-renderer.mjs',...wardrobeImages,'index.html','avatar-runtime.mjs','avatar-canvas.mjs','avatar-shoe-fit.mjs','avatar-head-fit.mjs','avatar-layers.mjs','avatar-dressing.mjs','avatar-mesh.mjs','avatar-neckline.mjs','avatar-waist.mjs','avatar-art.mjs','avatar-qa-render.mjs','avatar-3d.html','avatar-3d.mjs',...studioImages,...languageFiles,...questFiles];
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 const expected=await Promise.all(paths.map(async path=>digest(await readFile('docs/'+path))));
 const revision=process.env.GITHUB_SHA||digest(expected.join(''));

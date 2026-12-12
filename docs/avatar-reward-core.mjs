@@ -1,9 +1,13 @@
+import {questPoints,validClear} from './quest-data.mjs';
 import {validSnapshot} from './puzzle-core.mjs';
 import {validLab} from './puzzle-lab.mjs';
-export function avatarGameReceipt({kind,state:s,date}={}){
+export function avatarGameReceipt({kind,state:s,date,completedAt}={}){
  if(s?.status!=='won')return null;
  if(kind==='lab')return validLab(s)&&s.moves===0&&s.bonusDone?{id:'lab:'+s.seed,kind,amount:50}:null;
  if(!validSnapshot(s))return null;
+ if(kind==='quest'&&s.mode==='quest'&&s.turns.length&&validClear(s.hour,completedAt)){
+  return {id:'quest:'+s.quest,kind,amount:questPoints(s.quest),hour:s.hour,completedAt};
+ }
  if(kind==='score'&&s.mode==='score'&&s.moves===0)return {id:'score:'+s.seed,kind,amount:40+Math.min(40,Math.floor(s.score/1000)*5)};
  if(kind==='journey'&&s.mode==='journey')return {id:'journey:'+s.level,kind,amount:80};
  if(s.mode!==undefined)return null;

@@ -22,6 +22,7 @@ jobs:
         run: |
           node tests/daily.test.mjs
           node tests/puzzle.test.mjs
+          node tests/quests.test.mjs
           node tests/lab.test.mjs
           node tests/puzzle-specials.test.mjs
           node tests/score-mode.test.mjs
