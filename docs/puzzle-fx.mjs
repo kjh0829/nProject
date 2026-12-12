@@ -7,7 +7,8 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
   const layer=document.createElement('div');layer.className='puzzle-fx';layer.setAttribute('aria-hidden','true');stage.append(layer);
   const collection=document.createElement('div');collection.className='puzzle-collect-fx';collection.setAttribute('aria-hidden','true');stage.append(collection);
   const banner=document.createElement('div');banner.className='puzzle-burst';layer.append(banner);
-  const controls=board.closest('section').querySelector('.puzzle-controls');
+  const section = board.closest('section');
+  const controls = section.querySelector('.puzzle-setting-actions') || section.querySelector('.puzzle-controls');
   const sound = document.createElement('button');
   sound.type = 'button';
   sound.id = prefix + 'puzzle-sound';

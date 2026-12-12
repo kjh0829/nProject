@@ -10,8 +10,10 @@ const assert=require('node:assert/strict');
   await page.goto('http://127.0.0.1:8000/#challenge?stage=1');await page.waitForSelector('.puzzle-tile');
   assert.equal(await page.locator('#puzzle-sound').getAttribute('aria-pressed'),'false');
   assert.equal(await page.locator('#puzzle-board').evaluate(el=>getComputedStyle(el).touchAction),'manipulation');
+  if (!await page.locator('#puzzle-sound').isVisible()) await page.locator('#puzzle-settings > summary').click();
   await page.locator('#puzzle-sound').click();assert.equal(await page.locator('#puzzle-sound').getAttribute('aria-pressed'),'true');
   if(width===390){await page.reload();assert.equal(await page.locator('#puzzle-sound').getAttribute('aria-pressed'),'true');}
+  if (!await page.locator('#puzzle-sound').isVisible()) await page.locator('#puzzle-settings > summary').click();
   await page.locator('#puzzle-sound').click();
   // A horizontal drag takes exactly one legal move, with no trailing click selecting a tile.
   const initial=createPuzzle(1),pair=legalMoves(initial.board).find(([a,b])=>Math.abs(a-b)===1);assert(pair);

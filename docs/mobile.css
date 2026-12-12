@@ -3,7 +3,7 @@
 @media(max-width:700px){
  body input,body textarea,body select{font-size:16px!important}
  main{padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
- footer{padding-bottom:calc(95px + env(safe-area-inset-bottom))}
+ footer{padding-bottom:calc(22px + env(safe-area-inset-bottom))}
  .history-days{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
  .history-day{min-height:100px;padding:12px 5px}
  .challenge-history{padding:22px}

@@ -1,5 +1,18 @@
 // Keys are the Korean interface copy. Numbered placeholders preserve dynamic values.
 export const english = {
+  "별빛 배달 퍼즐": "Starlight Puzzles",
+  "퍼즐을 풀고, 모은 포인트로 코디해요.": "Solve puzzles. Earn points for new looks.",
+  "첫 스테이지 +80 P": "First stage +80 P",
+  "새 배치에서 20수 도전": "20 moves on a fresh board",
+  "스테이지 지도 →": "Stage map →",
+  "{0}/{1} 클리어": "{0}/{1} cleared",
+  "내 코디": "My look",
+  "오늘의 퍼즐과 연습": "Daily puzzle and practice",
+  "표시된 두 조각을 눌러 바꿔보세요.": "Tap the two marked tiles to swap.",
+  "설정": "Settings",
+  "상점 열기 →": "Open shop →",
+  "지금 입어볼 수 있는 의상": "Try on an outfit",
+  "검색·필터": "Search and filters",
   "퍼즐을 즐기고, 나만의 코디를 모아요.": "Play puzzles and collect looks for your character.",
   "한 판의 즐거움,": "One more match,",
   "나만의 캐릭터로.": "one more look.",

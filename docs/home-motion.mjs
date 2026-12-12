@@ -167,7 +167,7 @@ function refresh() {
     onHome = true;
     if (!entered && !motion.matches) {
       entered = true;
-      const targets = [...home.querySelectorAll('.soft-game-copy > *, .home-game-paths > a')];
+      const targets = [...home.querySelectorAll('.home-intro > *, .play-mode-card, .home-game-paths > a')];
       targets.forEach((el, index) => void animate(el, [
         {opacity: .3, transform: 'translateY(8px)'},
         {opacity: 1, transform: 'translateY(0)'}

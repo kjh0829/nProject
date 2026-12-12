@@ -62,13 +62,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
    if(width===844)await page.locator('#challenge .focus-enter').click();
    assert.equal(await page.evaluate(()=>document.getElementById('challenge').scrollWidth>document.getElementById('challenge').clientWidth),false);
    // Fresh mission hint must describe the actual mission, and completions must reset on retry.
-   await page.locator('#puzzle-restart').click();await page.locator('#puzzle-hint').click();
+   await page.locator('#puzzle-settings').evaluate(details=>details.open=true);await page.locator('#puzzle-restart').click();await page.locator('#puzzle-hint').click();
    assert.match(await page.locator('#puzzle-live').innerText(),/번개 만들기/);
    const pair=await page.evaluate(async()=>{const{bestHint}=await import('./puzzle-core.mjs');return bestHint(JSON.parse(localStorage.getItem('teum-journey-v1')).slots[16].state).pair;});
    for(const at of pair)await page.locator(`[data-puzzle-index="${at}"]`).click();
    await page.waitForFunction(()=>!document.getElementById('puzzle-hint').disabled);
    assert(await page.locator('#puzzle-mission').evaluate(el=>el.hasAttribute('data-complete')));
-   await page.locator('#puzzle-restart').click();
+   await page.locator('#puzzle-settings').evaluate(details=>details.open=true);await page.locator('#puzzle-restart').click();
    assert.equal(await page.locator('#puzzle-mission').evaluate(el=>el.hasAttribute('data-complete')),false);
    await page.goto('http://127.0.0.1:8000/#challenge?mode=score');await page.waitForSelector('.puzzle-tile');
    assert.equal(await page.locator('#puzzle-collection-goal').evaluate(el=>el.hasAttribute('data-complete')),false);

@@ -38,7 +38,7 @@ function render() {
   if(document.body.dataset.view==='home')renderAvatar(el,value,{decorative:true});else releaseAvatar(el);
  }
  const badge=document.getElementById('home-region-badge');
- badge.textContent=selected?selected.symbol+' '+selected.badge:prizes.length?prizes.at(-1).symbol+' '+prizes.at(-1).badge:msg('나만의 코디');
+ badge.textContent=selected?selected.symbol+' '+selected.badge:prizes.length?prizes.at(-1).symbol+' '+prizes.at(-1).badge:'';
  const wish=itemById(collection.wish);
  for(const target of document.querySelectorAll('[data-wish-target]')) {
   target.replaceChildren();target.hidden=!wish;

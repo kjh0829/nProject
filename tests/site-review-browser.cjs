@@ -7,9 +7,15 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   await page.goto('http://127.0.0.1:8000/');
   await page.waitForFunction(()=>document.querySelector('[data-menu-reward]').textContent.includes('80'));
   const expected=['#home','#arcade','#avatar','#read'];
-  for(const nav of ['header nav','.bottom-nav'])assert.deepEqual(await page.locator(nav+' a').evaluateAll(a=>a.map(x=>x.getAttribute('href'))),expected);
+  assert.deepEqual(await page.locator('header nav a').evaluateAll(a=>a.map(x=>x.getAttribute('href'))),expected);
+  assert.equal(await page.locator('.bottom-nav').count(),0);
   assert.equal(await page.locator('#home .hub-card,#home #meal-feed,#home a[href="#cart"],#home a[href="#fire"]').count(),0);
-  assert.equal(await page.locator('#home .home-game-paths .avatar-entry').count(),1);
+  const homeChoices = page.locator('#home .avatar-entry, #home .play-mode-card');
+  assert.equal(await homeChoices.count(),3);
+  for (const choice of await homeChoices.all()) {
+   const bounds = await choice.boundingBox();
+   assert(bounds && bounds.y >= 0 && bounds.y + bounds.height <= 850, 'Outfit and both game modes should be visible on entry');
+  }
   assert.equal(await page.locator('#home [data-menu-journey-action]').getAttribute('href'),'#challenge?journey=1');
   for(const route of ['home','arcade']){
    assert.deepEqual(await page.locator('#'+route+' .play-mode-card>strong').allTextContents(),['스테이지','랜덤 한 판']);
@@ -18,7 +24,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   }
   assert.equal(await page.locator('#meal-feed-grid .meal-card').count(),0);
   assert.equal(await page.locator('.hero,.strip,.meal-hero-visual,.meal-bottom-banner').count(),0);
-  const nav=width<700?'.bottom-nav':'header nav';
+  const nav='header nav';
   for(const a of await page.locator(nav+' a').all()){const box=await a.boundingBox();assert(box.width>=43.9&&box.height>=43.9);}
   await page.screenshot({path:`test-results/review-home-${width}.png`,fullPage:true});
   for(const route of ['arcade','avatar','read','home']){
@@ -60,7 +66,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await page.evaluate(v=>localStorage.setItem('teum-journey-v1',v),progress);
  await page.reload();await page.waitForFunction(()=>document.querySelector('#home [data-menu-journey-action]').getAttribute('href')==='#challenge?journey=2');
  assert((await page.locator('#home [data-menu-reward]').textContent()).includes('스테이지 2'));
- await page.locator('.bottom-nav a[href="#read"]').click();assert((await page.locator('[data-menu-progress]').textContent()).includes('1개 클리어 · 별 3개'));
+ await page.locator('header nav a[href="#read"]').click();assert((await page.locator('[data-menu-progress]').textContent()).includes('1개 클리어 · 별 3개'));
  assert.equal(await page.evaluate(()=>localStorage.getItem('teum-journey-v1')),progress);
  await page.close();console.log('Returning cleared stage selects next unlocked stage and preserves save PASS');
  }finally{await browser.close();}

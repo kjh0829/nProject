@@ -67,7 +67,39 @@ const engines = require('playwright');
     await page.waitForSelector('#read .record-storage');
     assert.equal(await page.locator('#life-tools,#fire,#fire-life').count(),0);
     assert.doesNotMatch(await page.locator('#read').innerText(),/FIRE|Life tools|Simulate a month/);
+    // First reward recommends only affordable unowned items and opens a draft.
+    await page.locator('header nav a[href="#home"]').click();
+    await page.locator('#home [data-menu-journey-action]').click();
+    await page.waitForSelector('#puzzle-board button');
+    for (let turn = 0; turn < 12 && await page.locator('#puzzle-result').isHidden(); turn++) {
+      const pair = await page.evaluate(async () => {
+        const {bestHint} = await import('./puzzle-core.mjs');
+        const run = JSON.parse(localStorage.getItem('teum-journey-v1')).slots[1].state;
+        return bestHint(run).pair;
+      });
+      for (const index of pair) await page.locator('[data-puzzle-index="'+index+'"]').click();
+      await page.waitForFunction(() => !document.querySelector('#puzzle-hint').disabled || !document.querySelector('#puzzle-result').hidden);
+    }
+    const offers = page.locator('#puzzle-avatar-reward [data-reward-item]');
+    await offers.first().locator('canvas').waitFor();
+    assert.match(await page.locator('#puzzle-avatar-reward').innerText(),/80 P/);
+    assert.equal(await offers.count(),3);
+    const walletBefore = await page.evaluate(() => localStorage.getItem('teum-avatar-v1'));
+    const savedWallet = JSON.parse(walletBefore);
+    const ids = await offers.evaluateAll(links => links.map(link => link.dataset.rewardItem));
+    for (const id of ids) assert.ok(!savedWallet.owned.includes(id));
+    const price = Number.parseInt(await offers.first().locator('small').innerText(),10);
+    assert.ok(price <= savedWallet.welcome + savedWallet.earned - savedWallet.spent);
+    await offers.first().click();
+    await page.waitForSelector('#avatar-stage canvas [data-item="' + ids[0] + '"]', {state:'attached'});
+    assert.equal(await page.evaluate(() => localStorage.getItem('teum-avatar-v1')),walletBefore);
+    assert.equal(await page.locator('[data-avatar-item="'+ids[0]+'"]').getAttribute('aria-pressed'),'true');
+    await page.locator('#avatar-item-action').click();
+    await page.waitForFunction(id => JSON.parse(localStorage.getItem('teum-avatar-v1')).owned.includes(id),ids[0]);
+    const purchased = await page.evaluate(() => JSON.parse(localStorage.getItem('teum-avatar-v1')));
+    assert.equal(purchased.spent - savedWallet.spent,price);
+    assert.ok(Object.values(purchased.equipped).includes(ids[0]));
     assert.deepEqual(errors,[]);
-    console.log('Language selection, round and wallet preservation, mobile layout, journey, grocery calculation and retired journal redirect passed.');
+    console.log('Language selection, round and wallet preservation, mobile layout, journey, grocery calculation and retired journal redirect, first reward and outfit purchase passed.');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode=1; });

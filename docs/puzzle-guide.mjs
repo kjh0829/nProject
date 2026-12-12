@@ -10,11 +10,18 @@ export function createPuzzleGuide(board) {
  }catch{}
  const box=document.createElement('div');box.className='puzzle-guide';box.hidden=true;
  const copy=document.createElement('span');
+ copy.setAttribute('role','status');
  const dismiss=document.createElement('button');dismiss.type='button';dismiss.textContent=msg('안내 건너뛰기');
- box.append(copy,dismiss);board.closest('.puzzle-stage').before(box);
+ box.append(copy,dismiss);board.closest('.puzzle-stage').after(box);
  let currentSpecial=null;
  function save(){try{localStorage.setItem(key,JSON.stringify(learned));}catch{}}
- function clear(){box.hidden=true;board.querySelectorAll('.guide-tile').forEach(el=>el.classList.remove('guide-tile'));}
+ function clear() {
+  box.hidden = true;
+  for (const tile of board.querySelectorAll('.guide-tile')) {
+   tile.classList.remove('guide-tile');
+   delete tile.dataset.guideArrow;
+  }
+ }
  function update(state) {
   clear();currentSpecial=null;
   if(learned.off||state.status!=='playing'||document.body.dataset.view!=='challenge')return;
@@ -22,7 +29,8 @@ export function createPuzzleGuide(board) {
   let cells=[];
   if(!learned.move){
    cells=bestHint(state)?.pair||[];
-   copy.textContent=msg('빛나는 두 조각을 서로 바꿔보세요. 누르거나 옆으로 밀 수 있어요.');
+   if (cells.length === 0) return;
+   copy.textContent=msg('표시된 두 조각을 눌러 바꿔보세요.');
    dismiss.textContent=msg('안내 건너뛰기');
   }else {
    const index=state.board.findIndex(tile=>tile.special&&!learned.specials.includes(tile.special));
@@ -31,7 +39,15 @@ export function createPuzzleGuide(board) {
    copy.textContent=explanations[currentSpecial];dismiss.textContent=msg('알겠어요');
   }
   box.hidden=false;
-  for(const index of cells)board.children[index]?.classList.add('guide-tile');
+  for (const [position, index] of cells.entries()) {
+   const tile = board.children[index];
+   if (!tile) continue;
+   tile.classList.add('guide-tile');
+   if (cells.length === 2) {
+    const adjacent = cells[1 - position] - index;
+    tile.dataset.guideArrow = ({1:'→', '-1':'←', 6:'↓', '-6':'↑'})[adjacent];
+   }
+  }
  }
  dismiss.addEventListener('click',()=>{
   if(currentSpecial)learned.specials.push(currentSpecial);

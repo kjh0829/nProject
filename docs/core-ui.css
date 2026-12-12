@@ -1,0 +1,632 @@
+/* The game and wardrobe use paper, ink and a small set of accent colors. */
+:root {
+  --play-ink: #2b253e;
+  --play-paper: #fffcf6;
+  --play-line: #dcd4c6;
+  --play-muted: #60566e;
+  --play-accent: #634781;
+  --app-mobile-header: 94px;
+}
+
+.soft-theme .bar {
+  min-height: 60px;
+}
+
+@media (max-width: 700px) {
+  .soft-theme .bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 44px 44px;
+    gap: 0 12px;
+    padding: 3px 12px 2px;
+  }
+
+  .soft-theme .bar nav {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    justify-content: space-between;
+    flex-wrap: nowrap;
+  }
+
+  .soft-theme .bar nav a {
+    padding: 4px 8px;
+    white-space: nowrap;
+    border-radius: 0;
+    border-bottom: 2px solid transparent;
+  }
+
+  .soft-theme .bar nav a[aria-current="page"] {
+    background: transparent;
+    color: var(--play-accent);
+    border-bottom-color: currentColor;
+  }
+
+  .soft-theme .bar [data-language] {
+    grid-row: 1;
+    grid-column: 2;
+    min-height: 40px;
+  }
+}
+
+#home .soft-game-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(210px, 32%);
+  gap: 16px 36px;
+  align-items: center;
+  margin: 0;
+  padding: clamp(20px, 4vw, 40px);
+  border-radius: 14px;
+  border: 1px solid var(--play-line);
+  background: var(--play-paper);
+  box-shadow: none;
+  color: var(--play-ink);
+}
+
+#home .soft-game-copy {
+  display: contents;
+}
+
+#home .home-intro,
+#home .play-mode-grid,
+#home .play-mode-map {
+  grid-column: 1;
+}
+
+#home .home-intro {
+  grid-row: 1;
+}
+
+#home .home-intro h1 {
+  margin: 0 0 10px;
+  color: var(--play-ink);
+  font-size: clamp(29px, 5vw, 53px);
+  line-height: 1.08;
+  letter-spacing: -.045em;
+}
+
+#home .home-intro p {
+  margin: 0;
+  color: var(--play-muted);
+}
+
+#home .home-intro .home-reward-note {
+  margin-top: 12px;
+  color: #734911;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+#home .home-game-paths {
+  display: block;
+  grid-column: 2;
+  grid-row: 1 / 4;
+  margin: 0;
+}
+
+#home .avatar-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-items: center;
+  gap: 2px;
+  min-height: 0;
+  margin: 0;
+  padding: 8px 4px 4px;
+  border: 0;
+  border-radius: 10px;
+  color: var(--play-ink);
+  background-color: #ebe4f4;
+  overflow: hidden;
+}
+
+#home .avatar-entry > [data-home-avatar] {
+  display: block;
+  width: 100%;
+  height: clamp(180px, 28vw, 310px);
+}
+
+#home .avatar-entry > .home-outfit-link {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 36px;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+#home .collection-home-badge:empty {
+  display: none;
+}
+
+#home .soft-game-visual {
+  display: flex;
+  justify-content: flex-start;
+  gap: 16px;
+  min-height: 0;
+  margin: 20px 0 0;
+  padding: 0;
+  background: none;
+}
+
+#home .soft-preview {
+  width: 154px;
+  gap: 3px;
+  padding: 5px;
+  transform: none;
+  border-radius: 7px;
+  box-shadow: none;
+  background: var(--play-ink);
+}
+
+#home .home-demo-control {
+  position: static;
+  align-self: center;
+  border: 1px solid #ccc0d3;
+  border-radius: 8px;
+  background: #fcf9f2;
+  color: var(--play-accent);
+}
+
+#home .home-demo-control:hover {
+  background: #eee5f2;
+}
+
+#home .play-mode-grid,
+#arcade .play-mode-grid {
+  gap: 10px;
+  margin: 0;
+}
+
+#home .play-mode-card,
+#arcade .play-mode-card {
+  display: flex;
+  gap: 5px;
+  padding: 14px;
+  border-radius: 9px;
+  box-shadow: none;
+}
+
+#home .play-mode-stage,
+#arcade .play-mode-stage {
+  background: #eae3f1;
+  border-color: #dccfe7;
+}
+
+#home .play-mode-random,
+#arcade .play-mode-random {
+  background: #eeeadd;
+  border-color: #ded4bb;
+}
+
+#home .play-mode-card > strong,
+#arcade .play-mode-card > strong {
+  font-size: clamp(19px, 4vw, 25px);
+}
+
+#home .play-mode-rule,
+#arcade .play-mode-rule {
+  min-height: 0;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+#home .play-mode-status,
+#arcade .play-mode-status {
+  min-height: 0;
+  margin: 0;
+}
+
+.play-mode-status:empty {
+  display: none;
+}
+
+#home .play-mode-action,
+#arcade .play-mode-action {
+  align-self: flex-start;
+  min-height: 0;
+  padding: 7px 0 0;
+  border: 0;
+  background: transparent;
+  text-align: start;
+  font-size: 12px;
+}
+
+#home .play-mode-map,
+#arcade .play-mode-map {
+  margin: 0;
+  color: var(--play-accent);
+}
+
+@media (max-width: 700px) {
+  #home .soft-game-hero {
+    grid-template-columns: minmax(0, 1fr) minmax(94px, 32%);
+    gap: 10px;
+    padding: 11px;
+  }
+
+  #home .home-intro h1 {
+    font-size: clamp(24px, 7vw, 34px);
+    text-wrap: balance;
+  }
+
+  #home .home-intro p {
+    font-size: 12px;
+  }
+
+  #home .home-game-paths {
+    grid-row: 1;
+  }
+
+  #home .avatar-entry > [data-home-avatar] {
+    height: clamp(112px, 34vw, 158px);
+  }
+
+  #home .play-mode-grid,
+  #home .play-mode-map {
+    grid-column: 1 / -1;
+  }
+
+  #home .play-mode-card,
+  #arcade .play-mode-card {
+    padding: 10px;
+  }
+
+  #home .soft-game-visual {
+    margin-top: 22px;
+  }
+}
+
+#challenge .puzzle-box {
+  background: var(--play-ink);
+}
+
+#challenge .puzzle-goals strong {
+  font-size: clamp(22px, 5vw, 30px);
+  font-variant-numeric: tabular-nums;
+  color: #fff8ef;
+}
+
+#challenge .puzzle-goal-label {
+  color: #e8deef;
+}
+
+#challenge .puzzle-guide {
+  background: #40354f;
+  color: #fff5df;
+  margin: 8px 0 2px;
+  padding: 2px 8px;
+}
+
+#challenge .puzzle-guide button {
+  background: transparent;
+  color: #fff5df;
+  border-color: #9b88ac;
+}
+
+#challenge [data-guide-arrow] {
+  outline: 3px solid #fff1a3;
+  outline-offset: -4px;
+}
+
+#challenge [data-guide-arrow]::after {
+  content: attr(data-guide-arrow);
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: #3c304e;
+  color: #fff4ae;
+  font-size: 12px;
+  line-height: 16px;
+  pointer-events: none;
+}
+
+#challenge .puzzle-live {
+  min-height: 20px;
+  margin-block: 6px;
+}
+
+#puzzle-settings {
+  color: #f4e8fb;
+}
+
+#puzzle-settings > summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 9px;
+  color: #f4e8fb;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+#puzzle-settings > summary::after {
+  content: ' ▾';
+  margin-inline-start: 4px;
+}
+
+#puzzle-settings[open] > summary::after {
+  content: ' ▴';
+}
+
+#puzzle-settings button {
+  min-height: 44px;
+  color: #fff5e8;
+  border-color: #998aa9;
+}
+
+.puzzle-setting-actions {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  padding-bottom: 4px;
+}
+
+@media (max-width: 700px) {
+  #challenge:not(.is-game-focused) {
+    margin-top: 8px;
+  }
+
+  #challenge .puzzle-top {
+    margin-bottom: 8px;
+  }
+
+  #challenge .puzzle-top h1 {
+    font-size: clamp(19px, 5vw, 26px);
+  }
+
+  #challenge .puzzle-top p {
+    font-size: 11px;
+  }
+
+  #challenge .puzzle-box .puzzle-goals {
+    margin-bottom: 7px;
+  }
+}
+
+#puzzle-result[data-cleared] #puzzle-result-copy,
+#puzzle-result[data-cleared] #puzzle-result-objectives {
+  display: none;
+}
+
+#challenge .puzzle-finale {
+  border-radius: 14px;
+}
+
+#challenge .puzzle-finale .puzzle-result {
+  background: var(--play-paper);
+}
+
+#challenge .puzzle-finale h2 {
+  margin: 2px 0 5px;
+}
+
+#challenge .puzzle-finale .puzzle-stars {
+  margin: 4px 0 10px;
+  font-size: 23px;
+}
+
+.avatar-game-reward:not([hidden]) {
+  display: grid;
+  gap: 5px;
+  padding: 9px;
+  border-radius: 10px;
+}
+
+.avatar-game-reward > .avatar-reward-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+}
+
+.avatar-reward-header a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: #70491d;
+  font-size: 12px;
+  text-decoration: underline;
+}
+
+.avatar-game-reward > p {
+  margin: 0;
+  font-size: 12px;
+  color: #60462c;
+}
+
+.avatar-game-reward > .avatar-reward-offers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.avatar-reward-offer {
+  display: grid;
+  grid-template-rows: 58px 1fr auto;
+  gap: 2px;
+  min-width: 0;
+  padding: 5px;
+  border: 1px solid #d7bea0;
+  border-radius: 6px;
+  background: #fffdf7;
+  color: #63441f;
+  overflow-wrap: anywhere;
+}
+
+.avatar-reward-offer:hover {
+  border-color: #926726;
+  background: #fff2dc;
+}
+
+.avatar-reward-art {
+  display: block;
+  min-height: 0;
+}
+
+.avatar-reward-offer strong {
+  font-size: 11px;
+  line-height: 1.25;
+}
+
+#avatar .avatar-title-row {
+  margin: 0 0 9px;
+}
+
+#avatar .avatar-wallet {
+  padding: 7px 10px;
+  border-radius: 8px;
+}
+
+#avatar .avatar-wallet strong {
+  font-size: 21px;
+}
+
+#avatar #avatar-title {
+  margin: 5px 0;
+  font-size: clamp(22px, 4.8vw, 35px);
+}
+
+#avatar .avatar-room {
+  border-radius: 12px;
+}
+
+#avatar .avatar-stage-actions {
+  position: absolute;
+  z-index: 2;
+  left: 6px;
+  bottom: 6px;
+  margin: 0;
+  max-width: 30%;
+  gap: 3px;
+}
+
+#avatar .avatar-stage-actions button {
+  min-height: 38px;
+  padding: 3px 6px;
+  font-size: 11px;
+}
+
+#avatar .avatar-shop-filters > summary {
+  display: list-item;
+  min-height: 44px;
+  padding: 11px 0;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+#avatar .avatar-shop-tools {
+  padding: 0;
+}
+
+#avatar #avatar-list-title {
+  margin: 3px 0 6px;
+  font-size: 15px;
+}
+
+#avatar-legacy > .avatar-base-look {
+  margin-top: 18px;
+}
+
+@media (max-width: 700px) {
+  #avatar {
+    margin-top: 10px;
+    --wardrobe-stage: clamp(132px, 25dvh, 215px);
+  }
+
+  #avatar .avatar-dressing,
+  #avatar.avatar-themed .avatar-dressing {
+    position: sticky;
+    top: var(--app-mobile-header);
+    z-index: 4;
+    padding: 3px 0 5px;
+    background: #f5f1e7;
+  }
+
+  #avatar .avatar-room,
+  #avatar.avatar-themed .avatar-room {
+    height: var(--wardrobe-stage);
+  }
+
+  #avatar .avatar-stage:not(.avatar-zoom-stage),
+  #avatar.avatar-themed .avatar-stage:not(.avatar-zoom-stage) {
+    width: 100%;
+    height: calc(var(--wardrobe-stage) - 10px);
+    margin: 0;
+  }
+
+  #avatar .avatar-room::before,
+  #avatar.avatar-themed .avatar-room::before {
+    inset: 10px 26% 13px;
+    height: auto;
+  }
+
+  #avatar .avatar-preview-label,
+  #avatar .avatar-zoom {
+    top: 6px;
+  }
+
+  #avatar .avatar-shopping {
+    margin-top: 1px;
+  }
+
+  #avatar .avatar-tabs,
+  #avatar .avatar-slots {
+    margin-block: 2px;
+  }
+
+  #avatar .avatar-slots {
+    display: grid;
+    grid-template-columns: repeat(6,minmax(0,1fr));
+    gap: 2px;
+  }
+
+  #avatar .avatar-slots button {
+    padding: 2px;
+    min-height: 44px;
+    font-size: 11px;
+    overflow-wrap: anywhere;
+  }
+
+  #avatar .avatar-items {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-columns: none;
+    grid-auto-columns: calc((100% - 26px) / 3.2);
+    gap: 8px;
+    padding-block: 2px 8px;
+    overflow-x: auto;
+    scrollbar-color: #8c719b #e9e3ec;
+    scrollbar-width: thin;
+  }
+
+  #avatar .avatar-item {
+    min-width: 0;
+    padding: 5px 3px;
+    border-radius: 8px;
+  }
+
+  #avatar .avatar-item strong {
+    font-size: 11px;
+    overflow-wrap: anywhere;
+  }
+
+  #avatar .avatar-item-art {
+    height: 62px;
+  }
+
+  #avatar .avatar-shopping button,
+  #avatar .avatar-slots,
+  #avatar .avatar-shop-filters input,
+  #avatar .avatar-shop-filters select {
+    scroll-margin-top: calc(var(--app-mobile-header) + var(--wardrobe-stage) + 52px);
+    scroll-margin-bottom: 8px;
+  }
+
+  #avatar .avatar-item-detail {
+    margin-top: 3px;
+    padding: 8px;
+  }
+}
