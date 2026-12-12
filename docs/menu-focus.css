@@ -15,18 +15,13 @@
 .stage-map-link{display:block;width:fit-content;min-height:44px;padding:9px 4px;margin:0 0 22px;color:#6d677e;font-size:14px}
 #arcade .score-mode-card{margin-top:0;margin-bottom:26px;box-shadow:none}
 #arcade .score-mode-card h2{font-size:25px}
-.game-options,.avatar-reference-menu,#read>.home-secondary{border:1px solid #e2ded5;border-radius:18px;background:#fffdfa;padding:0 20px;margin:18px 0}
-.game-options>summary,.avatar-reference-menu>summary,#read>.home-secondary>summary{padding:19px 0;min-height:56px;font-weight:750;font-size:15px;cursor:pointer;color:#5d5969}
+.game-options,.avatar-reference-menu{border:1px solid #e2ded5;border-radius:18px;background:#fffdfa;padding:0 20px;margin:18px 0}
+.game-options>summary,.avatar-reference-menu>summary{padding:19px 0;min-height:56px;font-weight:750;font-size:15px;cursor:pointer;color:#5d5969}
 .game-options[open]{padding-bottom:22px}
 .menu-option-note{font-size:14px;color:#787482;line-height:1.7}
 .game-options .feature-game{margin-top:24px}
 #arcade .lab-experiments{margin-top:14px}
 #arcade .play-test-note{font-size:12px;line-height:1.8;color:#8a8591}
-#read>.home-secondary{margin-top:28px}
-#read .home-secondary .soft-discover{margin-bottom:20px}
-.life-record-link{display:block;border-top:1px solid #e8e2d6;padding:18px 4px;color:inherit;text-decoration:none}
-.life-record-link h2{font-size:17px;margin:5px 0}
-.life-record-link p{font-size:14px;color:#756f7b}
 #read .tiny-discovery{margin-top:20px}
 .avatar-reference-menu{margin-top:32px}
 .avatar-reference-menu .avatar-view-switch{margin-top:0;margin-bottom:20px}
@@ -37,10 +32,8 @@
  #arcade .game-primary{min-height:166px;padding:22px 18px;gap:16px}
  #arcade .game-primary strong{font-size:24px}
  #arcade .game-primary .journey-entry-art{width:62px;flex:0 0 62px;font-size:42px}
- .game-options,.avatar-reference-menu,#read>.home-secondary{padding-left:16px;padding-right:16px}
+ .game-options,.avatar-reference-menu{padding-left:16px;padding-right:16px}
  #arcade .score-mode-card{padding:22px}
  #arcade .score-mode-card .soft-play-button{width:100%;justify-content:center}
 }
 #arcade .play-intro h1{font-size:34px;line-height:1.3;letter-spacing:-1.5px;margin:12px 0}
-#read>.home-secondary>summary{display:list-item;list-style:disclosure-closed}
-#read>.home-secondary[open]>summary{list-style:disclosure-open}

@@ -1,4 +1,7 @@
-# FIRE 생활 글 자동 발행 실험
+# FIRE 생활 글 자동 발행 실험 (종료)
+
+공개 페이지에서 제외했다. [기존 글과 실행 기록](../archive/fire-journal/)은 작업 기록으로만 보관한다. 아래는 당시 운영 기준이다.
+
 - 경로: docs/journal/index.html, posts.json(version:1, posts 배열), images/ 아래 SVG.
 - 한 회차 한 편. 최근 제목/slug/runId로 중복을 피한다. 첫 회는 게시 화면 구축 포함.
 - 정적 HTML은 posts.json과 일치하도록 새 회차 글/목록을 추가한다. 모든 기존 글과 앵커를 보존한다. 문자열은 HTML escape한다. 사용자의 브라우저 저장 데이터는 읽지 않는다.

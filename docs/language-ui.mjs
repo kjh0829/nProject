@@ -4,8 +4,7 @@ document.documentElement.lang = language;
 if (new URL(location.href).searchParams.get('lang') === language) rememberLanguage(language);
 
 // Translate the document's original markup once, before the app renders saved or user-authored content.
-function translateDocument(articleText = {}) {
-  const translate = key => Object.hasOwn(articleText, key) ? articleText[key] : msg(key);
+function translateDocument() {
   const walker = document.createTreeWalker(document.documentElement, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
     acceptNode(node) {
       return node.nodeType === Node.ELEMENT_NODE &&
@@ -17,25 +16,18 @@ function translateDocument(articleText = {}) {
     const node = walker.currentNode;
     if (node.nodeType === Node.TEXT_NODE) {
       const text = node.data.trim();
-      if (text && translate(text) !== text) node.data = node.data.replace(text, () => translate(text));
+      if (text && msg(text) !== text) node.data = node.data.replace(text, () => msg(text));
     } else {
-      if (node.matches('[data-en-src]')) node.src = node.dataset.enSrc;
       if (node.tagName === 'OPTION' && !node.hasAttribute('value')) node.value = node.textContent;
       for (const attr of ['aria-label','title','placeholder','alt','content']) {
         const original = node.getAttribute(attr);
-        if (original && translate(original) !== original) node.setAttribute(attr, translate(original));
+        if (original && msg(original) !== original) node.setAttribute(attr, msg(original));
       }
     }
   }
 }
 
-if (language === 'en') {
-  if (document.querySelector('[data-journal]')) {
-    import('./journal/en.mjs').then(({articles}) => translateDocument(articles));
-  } else {
-    translateDocument();
-  }
-}
+if (language === 'en') translateDocument();
 
 for (const picker of document.querySelectorAll('[data-language]')) {
   picker.value = language;

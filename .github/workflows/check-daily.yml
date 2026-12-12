@@ -37,15 +37,11 @@ jobs:
           node tests/puzzle-polish.test.mjs
           node tests/meals.test.mjs
           node tests/meal-solo.test.mjs
-          node tests/fire.test.mjs
-          node tests/stock-lookup.test.mjs
           node tests/cart.test.mjs
-          node tests/fire-life.test.mjs
       - name: Prepare browser testing
         run: |
           npm install --prefix "$RUNNER_TEMP/teum-qa" --no-package-lock playwright@1.56.1
           "$RUNNER_TEMP/teum-qa/node_modules/.bin/playwright" install --with-deps chromium
-      # Exercise the new entry flow before the retained advanced and legacy tools.
       - name: Check mobile flows
         run: |
           python3 -m http.server 8000 --directory docs > "$RUNNER_TEMP/teum-http.log" 2>&1 &
@@ -54,7 +50,6 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/teum-qa/node_modules" node tests/cart-browser.cjs
           NODE_PATH="$RUNNER_TEMP/teum-qa/node_modules" node tests/site-review-browser.cjs
           NODE_PATH="$RUNNER_TEMP/teum-qa/node_modules" node tests/home-motion-browser.cjs
-          NODE_PATH="$RUNNER_TEMP/teum-qa/node_modules" node tests/fire-simple-browser.cjs
           NODE_PATH="$RUNNER_TEMP/teum-qa/node_modules" node tests/daily-browser.cjs
           NODE_PATH="$RUNNER_TEMP/teum-qa/node_modules" node tests/playground-browser.cjs
           NODE_PATH="$RUNNER_TEMP/teum-qa/node_modules" node tests/navigation-browser.cjs
@@ -75,8 +70,6 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/teum-qa/node_modules" node tests/lab-browser.cjs
           NODE_PATH="$RUNNER_TEMP/teum-qa/node_modules" node tests/meals-browser.cjs
           NODE_PATH="$RUNNER_TEMP/teum-qa/node_modules" node tests/meal-solo-browser.cjs
-          NODE_PATH="$RUNNER_TEMP/teum-qa/node_modules" node tests/fire-browser.cjs
-          NODE_PATH="$RUNNER_TEMP/teum-qa/node_modules" node tests/stock-lookup-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

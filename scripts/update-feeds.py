@@ -9,7 +9,6 @@ from urllib.parse import urlparse
 
 OUTPUT = Path(__file__).resolve().parents[1] / 'docs' / 'feeds.json'
 SOURCES = [
-    ('fire', 'Google 뉴스 · FIRE/경제적 자유', 'https://news.google.com/rss/search?q=FIRE%20%EA%B2%BD%EC%A0%9C%EC%A0%81%EC%9E%90%EC%9C%A0%20when%3A30d&hl=ko&gl=KR&ceid=KR:ko', 3),
     ('discovery', 'NASA · Image of the Day (영문)', 'https://www.nasa.gov/feeds/iotd-feed/', 1),
 ]
 
