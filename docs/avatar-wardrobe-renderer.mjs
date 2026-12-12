@@ -39,18 +39,24 @@ async function texture(name) {
     sheets.set(name, hit);
     return hit;
   }
-  const response = await fetchAsset(name);
-  if (!response.ok) throw Error(msg('옷장 이미지를 열 수 없어요.'));
-  const blob = await response.blob();
+  const url = new URL(name, root);
+  if (url.origin !== root.origin) throw Error(msg('옷장 이미지를 열 수 없어요.'));
+  const signal = requests.signal;
+  const image = new Image();
+  // Let the browser manage image requests across document navigation.
+  const cancel = () => image.removeAttribute('src');
+  signal.addEventListener('abort', cancel, {once:true});
   let bitmap;
-  if (typeof createImageBitmap === 'function') bitmap = await createImageBitmap(blob);
-  else {
-    const url = URL.createObjectURL(blob);
-    try {
-      bitmap = new Image();
-      bitmap.src = url;
-      await bitmap.decode();
-    } finally { URL.revokeObjectURL(url); }
+  try {
+    image.src = url.href;
+    await image.decode();
+    signal.throwIfAborted();
+    bitmap = typeof createImageBitmap === 'function' ? await createImageBitmap(image) : image;
+  } catch (error) {
+    signal.throwIfAborted();
+    throw error;
+  } finally {
+    signal.removeEventListener('abort', cancel);
   }
   const size = bitmap.width * bitmap.height;
   while (sheets.size && texturePixels + size > limits.texturePixels) release(sheets.keys().next().value);
