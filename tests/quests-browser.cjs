@@ -7,9 +7,6 @@ const engines = require('playwright');
     const base = new URL('.', process.env.AVATAR_BASE_URL || 'http://127.0.0.1:8000/').href;
     const page = await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce',timezoneId:'Asia/Kathmandu'});
     const errors = [];
-    page.on('framenavigated', frame => {
-      if (frame === page.mainFrame()) console.log('Quest navigation', new URL(frame.url()).hash);
-    });
     page.on('pageerror', e => errors.push(e.message));
     const boundary = Date.parse('2026-12-31T23:00:00Z');
     const hour = 3600000;
@@ -73,7 +70,12 @@ const engines = require('playwright');
     assert.deepEqual(await slot(1),pending);
     await clear(1,boundary);
     assert.match(await row(1).innerText(),/04:45/);
-    await page.goto(base+'?lang=en#challenge?quest=1');
+    // Exercise the actual language selector after leaving the result dialog.
+    // Check the translated home, then open the paid quest by its direct URL.
+    await Promise.all([page.waitForNavigation(), page.locator('[data-language]').selectOption('en')]);
+    await page.waitForSelector('#home [data-quest="1"][data-status=paid]');
+    assert.match(await page.locator('#home .quest-heading').innerText(),/Hourly quests/);
+    await page.goto(base+'#challenge?quest=1');
     await page.waitForSelector('#puzzle-avatar-reward .avatar-reward-header strong');
     assert.equal((await read('teum-avatar-v1')).earned,50);
     assert.equal(await page.locator('#puzzle-title').innerText(),'Quest 1 · Collect pieces');

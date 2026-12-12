@@ -23,7 +23,6 @@ function prizeCopy(prize,unlocked) {
  box.append(link);
  return box;
 }
-let homePreview;
 function render() {
  const avatar=readAvatar(),progress=readJourney();
  const value=avatar.value,collection=collectionOf(value),prizes=unlockedPrizes(progress.value);
@@ -35,14 +34,8 @@ function render() {
   if(!prop){prop=element('span','collection-room-prop');prop.setAttribute('aria-hidden','true');room.append(prop);}
   prop.textContent=selected?.symbol||'';
  }
- clearTimeout(homePreview);
- const portrait=document.querySelector('[data-home-avatar]');
- if(document.body.dataset.view!=='home')releaseAvatar(portrait);
- else {
-  // Don't start a new portrait while the previous dialog is being removed.
-  homePreview=setTimeout(()=>{
-   if(document.body.dataset.view==='home'&&!document.hidden)renderAvatar(portrait,value,{decorative:true});
-  }, 120);
+ for(const el of document.querySelectorAll('[data-home-avatar]')) {
+  if(document.body.dataset.view==='home')renderAvatar(el,value,{decorative:true});else releaseAvatar(el);
  }
  const badge=document.getElementById('home-region-badge');
  badge.textContent=selected?selected.symbol+' '+selected.badge:prizes.length?prizes.at(-1).symbol+' '+prizes.at(-1).badge:'';

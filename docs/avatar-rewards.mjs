@@ -50,18 +50,8 @@ function offerCard(item) {
   return link;
 }
 
-const pendingOffers = new WeakMap();
 function paintOffers(container, value) {
-  clearTimeout(pendingOffers.get(container));
   if (container.closest('[hidden]')) return;
-  // Points and links are immediately available. Only decode thumbnails if
-  // the result is still visible after the player has had a chance to exit.
-  pendingOffers.set(container, setTimeout(() => {
-    if (container.isConnected && !container.closest('[hidden]')) drawOffers(container, value);
-  }, 180));
-}
-
-function drawOffers(container, value) {
   for (const link of container.children) {
     const item = itemById(link.dataset.rewardItem);
     renderAvatar(link.firstElementChild, value, {
