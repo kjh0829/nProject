@@ -1,17 +1,17 @@
 {
-  "attemptedAt": "2026-12-11T11:00:30.777190+00:00",
+  "attemptedAt": "2026-12-12T04:49:55.965576+00:00",
   "sources": {
     "discovery": {
       "name": "NASA · Image of the Day (영문)",
       "feedUrl": "https://www.nasa.gov/feeds/iotd-feed/",
-      "updatedAt": "2026-12-11T11:00:30.777190+00:00",
+      "updatedAt": "2026-12-12T04:49:55.965576+00:00",
       "stale": false,
       "items": [
         {
-          "title": "Replica Spacesuit at Embassy of Italy",
-          "url": "https://www.nasa.gov/image-detail/nasa-and-italian-space-agency-asi-sign-moon-base-agreement/",
+          "title": "Close Black Hole Pair Confirmed by Chandra",
+          "url": "https://www.nasa.gov/image-detail/pair-of-supermassive-black-holes/",
           "publisher": "NASA Image of the Day",
-          "published": "Thu, 10 Dec 2026 16:13 GMT"
+          "published": "Fri, 11 Dec 2026 15:18 GMT"
         }
       ]
     }
