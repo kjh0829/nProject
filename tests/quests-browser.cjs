@@ -10,7 +10,12 @@ const engines = require('playwright');
     page.on('pageerror', e => errors.push(e.message));
     const boundary = Date.parse('2026-12-31T23:00:00Z');
     const hour = 3600000;
-    await page.clock.setFixedTime(boundary-1);
+    // Only the wall time is a fixture. Preserve native timers, animation frames,
+    // Date construction and Intl while navigating across documents in WebKit.
+    await page.addInitScript(initial => {
+      Date.now = () => Number(sessionStorage.getItem('test-quest-now') ?? initial);
+    }, boundary-1);
+    const setTime = now => page.evaluate(t => sessionStorage.setItem('test-quest-now', String(t)), now);
     const row = id => page.locator('#home [data-quest="'+id+'"]');
     const home = () => page.locator('header nav a[href="#home"]').click();
     const read = key => page.evaluate(k => JSON.parse(localStorage.getItem(k)), key);
@@ -57,7 +62,7 @@ const engines = require('playwright');
     await home();
     await row(2).click();
     await clear(2,boundary-1);
-    await page.clock.setFixedTime(boundary);
+    await setTime(boundary);
     await page.waitForSelector('#home a[data-quest="2"][data-status=new]');
     assert.equal((await slot(2)).hour,initial.hour+1);
     await row(1).click();
@@ -78,7 +83,7 @@ const engines = require('playwright');
     await clear(3,boundary);
     if(process.env.QUEST_SHOTS) await page.screenshot({path:'/tmp/q-paid.png'});
     assert.equal((await read('teum-avatar-v1')).earned,90);
-    await page.clock.setFixedTime(boundary+hour);
+    await setTime(boundary+hour);
     await page.waitForFunction(()=>document.querySelectorAll('#home a[data-quest]').length===3);
     assert.equal((await slot(1)).hour,initial.hour+2);
     assert.equal((await slot(2)).hour,initial.hour+1);
