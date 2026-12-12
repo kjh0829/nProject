@@ -13,6 +13,7 @@ export const english = {
   "상점 열기 →": "Open shop →",
   "지금 입어볼 수 있는 의상": "Try on an outfit",
   "검색·필터": "Search and filters",
+  "{0} P로 구매하고 입기": "Buy and wear for {0} P",
   "퍼즐을 즐기고, 나만의 코디를 모아요.": "Play puzzles and collect looks for your character.",
   "한 판의 즐거움,": "One more match,",
   "나만의 캐릭터로.": "one more look.",

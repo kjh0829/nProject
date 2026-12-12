@@ -45,7 +45,7 @@ function render(){
   $('avatar-item-name').textContent=item.name;
   const changed=Object.keys(draft).filter(slot=>draft[slot]!==v.equipped[slot]).length;
   $('avatar-item-description').textContent=preview?msg('바꿀 의상 ')+changed+msg('개 · 구매 ')+cost+' P'+(cost>avatarBalance(v)?' · '+(cost-avatarBalance(v))+msg(' P 더 필요해요.'):msg('. 다른 부위도 함께 골라보세요.')):msg('현재 저장된 코디입니다.');
-  action.textContent=!preview?msg('착용 중'):cost>0?cost+msg(' P로 코디 구매하고 입기'):msg('이 코디 입기');
+  action.textContent=!preview?msg('착용 중'):cost>0?msg('{0} P로 구매하고 입기',cost):msg('이 코디 입기');
   action.disabled=!hasAvatarPreview($('avatar-stage'))||!ready||busy||!writable||!exists||!preview||avatarBalance(v)<cost;
   const wish=$('avatar-wish');
   wish.textContent=collectionOf(v).wish===item.id?msg('♥ 목표 의상 찜 해제'):owned?msg('보유한 의상'):msg('♡ 목표 의상으로 찜');
