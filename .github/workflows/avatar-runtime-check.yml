@@ -7,6 +7,7 @@ on:
       - 'docs/collection*'
       - 'docs/outfit-export.mjs'
       - 'docs/index.html'
+      - 'docs/core-ui.css'
       - 'tests/avatar-runtime-browser.cjs'
       - 'tests/avatar-wardrobe-browser.cjs'
       - 'docs/locale.mjs'
