@@ -29,7 +29,7 @@ function release(name) {
   const sheet = sheets.get(name);
   texturePixels -= sheet.width * sheet.height;
   sheets.delete(name);
-  sheet.close?.();
+  sheet.removeAttribute('src');
 }
 
 async function texture(name) {
@@ -43,26 +43,21 @@ async function texture(name) {
   if (url.origin !== root.origin) throw Error(msg('옷장 이미지를 열 수 없어요.'));
   const signal = requests.signal;
   const image = new Image();
-  // Let the browser manage image requests across document navigation.
-  const cancel = () => image.removeAttribute('src');
-  signal.addEventListener('abort', cancel, {once:true});
-  let bitmap;
+  // Use the decoded WebP directly. A fast quest → home → language change
+  // can discard this document while a second ImageBitmap copy is pending.
+  image.src = url.href;
   try {
-    image.src = url.href;
     await image.decode();
-    signal.throwIfAborted();
-    bitmap = typeof createImageBitmap === 'function' ? await createImageBitmap(image) : image;
   } catch (error) {
     signal.throwIfAborted();
     throw error;
-  } finally {
-    signal.removeEventListener('abort', cancel);
   }
-  const size = bitmap.width * bitmap.height;
+  signal.throwIfAborted();
+  const size = image.width * image.height;
   while (sheets.size && texturePixels + size > limits.texturePixels) release(sheets.keys().next().value);
-  sheets.set(name, bitmap);
+  sheets.set(name, image);
   texturePixels += size;
-  return bitmap;
+  return image;
 }
 
 function releaseSheets() {
