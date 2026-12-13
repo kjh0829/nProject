@@ -2,7 +2,7 @@
 // after reviewing them. Existing entries require a migration before any change.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {avatarItems} from '../docs/avatar-data.mjs';
+import {studioItems as avatarItems} from '../docs/avatar-data.mjs';
 import {editionItems} from '../docs/editions.mjs';
 import {journeyLevels} from '../docs/journey-data.mjs';
 import {designs} from '../docs/journey-designs.mjs';

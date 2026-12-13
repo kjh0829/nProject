@@ -18,7 +18,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   }
   assert.equal(await page.locator('#home [data-menu-journey-action]').getAttribute('href'),'#challenge?journey=1');
   {const route='home';
-   assert.deepEqual(await page.locator('#'+route+' .play-mode-card>strong').allTextContents(),['스테이지 1','랜덤 한 판']);
+   assert.deepEqual(await page.locator('#'+route+' .play-mode-card>strong').allTextContents(),['스테이지 1','자유 플레이']);
    assert.equal(await page.locator('#'+route+' [data-menu-score-action]').getAttribute('href'),'#challenge?mode=score');
    assert.equal(await page.locator('#'+route+' .play-mode-grid').evaluate(el=>!!el.closest('details')),false);
   }

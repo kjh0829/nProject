@@ -248,7 +248,12 @@
     "prism-light-shoe": ["shoes",325,null,"shoes-forest"],
     "night-sky-top": ["top",500,null,"top-starlit"],
     "night-sky-skirt": ["bottom",400,null,"bottom-check"],
-    "night-sky-shoe": ["shoes",300,null,"shoes-starlit"]
+    "night-sky-shoe": ["shoes",300,null,"shoes-starlit"],
+    "hair-chocolate": ["hair",100,null,null],
+    "hair-ebony": ["hair",100,null,null],
+    "hair-milktea": ["hair",120,null,null],
+    "hair-twins": ["hair",120,null,null],
+    "hair-moon": ["hair",140,null,null]
   },
   "revision2": {
     "2": "55e748fa511dd9350a40e6b7e26aeb686574d497453ec4d0b8fbf02d0ef8bbc0",

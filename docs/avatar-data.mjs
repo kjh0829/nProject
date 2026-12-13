@@ -57,8 +57,22 @@ export const avatarItems=[
 {"id":"shoes-cafe","slot":"shoes","name":msg("겨울 카페 운동화"),"price":60,"style":"sneakers","color":"#d1b89b","theme":"cafe"},
 {"id":"acc-cafe","slot":"accessory","name":msg("겨울 카페 가방"),"price":80,"style":"bag","color":"#d1b89b","theme":"cafe"}
 ];
+// Studio-only additions have their own 3D plates, outside the historical SVG atlas.
+export const longHair=[
+ ['chocolate','초콜릿 롱 웨이브','hair-lilac',100],
+ ['ebony','흑단 생머리','hair-peach',100],
+ ['milktea','밀크티 롱 웨이브','hair-lilac',120],
+ ['twins','벚꽃 트윈테일','hair-cocoa',120],
+ ['moon','달빛 반묶음','hair-silver',140]
+].map(([key,name,front,price],index)=>({id:'hair-'+key,slot:'hair',name:msg(name),price,front,index}));
+export const studioItems=[...avatarItems,...longHair];
+export const studioSkins=[...skins,
+ {id:'ivory',name:msg('아이보리'),color:'#ffe0bc'},
+ {id:'porcelain',name:msg('도자기빛'),color:'#fff0df'},
+ {id:'rosy',name:msg('로지 화이트'),color:'#ffe1d8'}
+];
 export function itemById(id){
- const standard=avatarItems.find(i=>i.id===id);
+ const standard=studioItems.find(i=>i.id===id);
  if(standard)return standard;
  const variant=editionById(id);
  if(variant)return {...avatarItems.find(i=>i.id===variant.base),...variant};

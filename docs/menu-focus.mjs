@@ -1,3 +1,4 @@
+import {freePlayLink} from './earn.mjs';
 import {stageEntry} from './stage-entry.mjs';
 import {msg, formatLocale} from './locale.mjs';
 import {readScore,SCORE_KEY} from './score-saves.mjs';
@@ -22,9 +23,9 @@ function refresh(){
  for(const el of document.querySelectorAll('[data-menu-outfit-summary]'))el.textContent=avatar.writable?msg("보유 의상 {0}개 · {1} P", avatar.value.owned.length, avatarBalance(avatar.value).toLocaleString(formatLocale)):msg('저장 기록을 확인해 주세요.');
  const score=readScore(),run=score.value.run?.state;
  const playing=run?.status==='playing'&&run.turns.length>0,finished=run?.status==='won';
- for(const a of document.querySelectorAll('[data-menu-score-action]'))a.href='#challenge?mode=score'+(finished?'&round=new':'');
- document.querySelector('[data-menu-score-label]').textContent=(playing?msg('이어하기'):finished?msg('새 판 시작'):msg('시작하기'))+' →';
- document.querySelector('[data-menu-score-summary]').textContent=playing?msg('{0}수 남음',run.moves):msg('20수 · 최고 {0}점',score.value.best.toLocaleString(formatLocale));
+ for(const a of document.querySelectorAll('[data-menu-score-action]'))a.href=freePlayLink(run);
+ document.querySelector('[data-menu-score-label]').textContent=(playing?msg('이어하기'):finished?msg('새 판 시작'):msg('실패 없이 20수'))+' →';
+ document.querySelector('[data-menu-score-summary]').textContent=(playing?msg('{0}수 남음',run.moves)+' · ':'')+msg('매판 +40~80 P');
  document.getElementById('profile-score').textContent=score.writable?msg('내 최고 {0}점',score.value.best.toLocaleString(formatLocale)):msg('저장 기록을 확인해 주세요.');
  const rewarded=Object.hasOwn(avatar.value.claims,'journey:'+id);
  const reward = document.querySelector('[data-menu-reward]');

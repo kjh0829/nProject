@@ -1,4 +1,4 @@
-import {avatarItems,avatarThemes} from './avatar-data.mjs';
+import {studioItems as avatarItems,avatarThemes} from './avatar-data.mjs';
 import {editions,editionItems} from './editions.mjs';
 import {chapters} from './journey-data.mjs';
 import {milestones} from './stage-prizes.mjs';
@@ -17,6 +17,8 @@ export function collectionCount(set,owned){
 export function rewardStatus(item,progress){
  if(!item.reward)return null;
  const region=chapters.find(c=>c.id===item.edition);
+ // An older or partially cached journey catalog may omit this edition.
+ if(!region)return {ready:false,region:{id:'',name:msg('스테이지')},label:msg('지역 정보를 불러올 수 없어요.')};
  const m=milestones(region.id,progress);
  const target={shoe:5,skirt:10,gold:15}[item.reward];
  const cleared=region.levelIds.filter(id=>progress.records[id]).length;

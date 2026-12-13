@@ -23,19 +23,19 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   assert.equal((await read()).spent,0);
   await page.locator('#avatar-item-action').click();await page.waitForFunction(()=>JSON.parse(localStorage.getItem('teum-avatar-v1')).spent===120);
   assert.equal((await read()).equipped.hat,'hat-beret');assert.equal((await read()).equipped.top,'top-mint');
-  await page.locator('.collection-looks>summary').click();await page.locator('#collection-look-name').fill('산책 코디');
+  await page.locator('[data-sheet=collection-looks]').click();await page.locator('#collection-look-name').fill('산책 코디');
   await page.locator('[data-save-look="0"]').click();await page.waitForFunction(()=>JSON.parse(localStorage.getItem('teum-avatar-v1')).collection?.looks?.[0]?.name==='산책 코디');
-  await page.locator('#avatar-remove').click();await page.click('#avatar-item-action');
+  await page.click('#fitting-sheet [data-dismiss]');await page.locator('#avatar-remove').click();await page.click('#avatar-item-action');
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('teum-avatar-v1')).equipped.hat===null);
   await page.waitForFunction(()=>document.querySelector('#avatar-stage canvas')&&!document.querySelector('#avatar-stage [data-item="hat-beret"]'));
-  await page.locator('[data-load-look="0"]').click();
+  await page.click('[data-sheet=collection-looks]');await page.locator('[data-load-look="0"]').click();
   await page.waitForSelector('#avatar-stage [data-item="hat-beret"]',{state:'attached'});
   assert.equal((await read()).equipped.hat,'hat-beret');assert.equal((await read()).spent,120);
   await page.reload();await page.waitForSelector('.avatar-item');assert.equal((await read()).collection.looks[0].name,'산책 코디');
   await page.click('[data-avatar-tab=shop]');await page.locator('[data-avatar-slot="hair"]').click();await page.locator('[data-avatar-item="hair-silver"]').click();await page.locator('#avatar-wish').click();
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('teum-avatar-v1')).collection.wish==='hair-silver');
-  await page.locator('.collection-prizes>summary').click();assert.equal(await page.locator('[data-background="citrus-lane"]').isDisabled(),true);
-  await page.locator('header nav a[href="#home"]').click();
+  await page.locator('[data-sheet=collection-prizes]').click();assert.equal(await page.locator('[data-background="citrus-lane"]').isDisabled(),true);
+  await page.click('#fitting-sheet [data-dismiss]');await page.locator('header nav a[href="#home"]').click();
   assert.match(await page.locator('#home [data-wish-target]').innerText(),/60 P/);
   await page.waitForSelector('[data-home-avatar] [data-item="hat-beret"]',{state:'attached'});
   assert.equal(await page.locator('[data-home-avatar] [data-item="hat-beret"]').count(),1);
@@ -55,7 +55,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   await page.locator('[data-background="citrus-lane"]').click();
   await page.waitForSelector('.avatar-room[data-collection-background="citrus-lane"]');
   assert.equal((await read()).collection.background,'citrus-lane');assert.equal((await read()).spent,120);
-  await page.locator('header nav a[href="#home"]').click();
+  await page.click('#fitting-sheet [data-dismiss]');await page.locator('header nav a[href="#home"]').click();
   assert.equal(await page.locator('#home .avatar-entry').getAttribute('data-collection-background'),'citrus-lane');
   assert.match(await page.locator('#home-region-badge').innerText(),/첫 편지 배달부/);
   const scene=await page.locator('#home-landscape').boundingBox();
@@ -115,7 +115,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await page.click('#avatar-item-action');
  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('teum-avatar-v1')).owned.includes('citrus-lane-gold'));
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('teum-avatar-v1')).equipped.top),'glass-garden-top');
- await page.click('.collection-looks summary');
+ await page.click('[data-sheet=collection-looks]');
  // Web Locks grant the save asynchronously. Wait for each commit before navigation.
  for(let i=0;i<3;i++){
   await page.click('[data-save-look="'+i+'"]');
@@ -124,13 +124,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await page.reload();
  assert.equal(await page.innerText('#looks-count'),'3/3');
  console.log('Owned regional tops, passive browsing, favorite persistence, sticky action, free reward and all three slots PASS');
- await page.locator('.collection-prizes>summary').click();
+ await page.locator('[data-sheet=collection-prizes]').click();
  for(const id of ['citrus-lane','glass-garden','starlight-station','prism-workshop']){
   await page.locator('[data-background="'+id+'"]').click();
   await page.waitForFunction(id=>document.querySelector('.avatar-room')?.dataset.collectionBackground===id,id);
   assert.equal(await page.locator('.avatar-room .collection-room-prop').isVisible(),true);
  }
- await page.locator('header nav a[href="#home"]').click();
+ await page.click('#fitting-sheet [data-dismiss]');await page.locator('header nav a[href="#home"]').click();
  assert.match(await page.locator('#home-region-badge').innerText(),/빛의 장인/);
  await page.screenshot({path:'test-results/collection-starlight-home.png',fullPage:true});
  await page.evaluate(async()=>{
@@ -141,7 +141,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   localStorage.setItem('teum-avatar-v1',JSON.stringify(value));
  });
  await page.reload();await page.waitForSelector('#home [data-wish-target] a');
- assert.equal(await page.locator('#home [data-wish-target] a').first().getAttribute('href'),'#challenge?mode=score');
+ await page.locator('#home [data-wish-target] a').first().click();
+ await page.waitForSelector('#earn-dialog a[href="#challenge?mode=score"]');
  await page.close();console.log('All four regional bundles, applied ornaments, home badge and repeatable point route after completion PASS');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1)});

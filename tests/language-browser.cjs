@@ -27,9 +27,9 @@ const engines = require('playwright');
         boardHidden: document.querySelector('#challenge').hidden,
         focused: document.activeElement?.outerHTML.slice(0,220)
       }));
-      throw new Error(`Opening the random round failed: ${JSON.stringify({state,errors})}`, {cause:error});
+      throw new Error(`Opening the Free play failed: ${JSON.stringify({state,errors})}`, {cause:error});
     });
-    assert.equal(await page.locator('#puzzle-title').innerText(),'Random round');
+    assert.equal(await page.locator('#puzzle-title').innerText(),'Free play');
     assert.equal(await page.locator('#puzzle-board [data-guide-arrow]').count(),2);
     assert.ok(await page.locator('#puzzle-board').evaluate(board => board.getBoundingClientRect().bottom <= innerHeight));
     const pair = await page.evaluate(async () => {
@@ -41,7 +41,7 @@ const engines = require('playwright');
     const before = await progress();
     await selectLanguage('ko');
     assert.equal(new URL(page.url()).hash,'#challenge?mode=score');
-    assert.equal(await page.locator('#puzzle-title').innerText(),'랜덤 한 판');
+    assert.equal(await page.locator('#puzzle-title').innerText(),'자유 플레이');
     assert.deepEqual((await progress()).state,before.state);
     await page.goto(base+'?lang=en#avatar?item=bottom-overall');
     await page.waitForFunction(() => document.querySelector('#avatar-title').textContent === 'My wardrobe');

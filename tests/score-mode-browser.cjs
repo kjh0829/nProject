@@ -4,7 +4,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await page.screenshot({path:`test-results/play-choice-home-${width}.png`,fullPage:true});
  await page.locator('#home [data-menu-score-action]').click();await page.waitForSelector('.puzzle-tile');
  const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('teum-puzzle-score-v1')));
- const initial=await saved();assert.equal(initial.run.state.moves,20);assert.equal(await page.locator('#puzzle-title').textContent(),'랜덤 한 판');
+ const initial=await saved();assert.equal(initial.run.state.moves,20);assert.equal(await page.locator('#puzzle-title').textContent(),'자유 플레이');
  async function move(){const pair=await page.evaluate(async()=>{const {bestHint}=await import('./puzzle-core.mjs');return bestHint(JSON.parse(localStorage.getItem('teum-puzzle-score-v1')).run.state).pair;});await page.locator(`[data-puzzle-index="${pair[0]}"]`).click();await page.locator(`[data-puzzle-index="${pair[1]}"]`).click();await page.waitForFunction(()=>!document.querySelector('#puzzle-hint').disabled||!document.querySelector('#puzzle-result').hidden);}
  await move();assert.equal((await saved()).run.state.moves,19);await page.locator('#puzzle-undo').click();assert.equal((await saved()).run.state.moves,20);
  await move();const resumed=(await saved()).run.state;
@@ -21,7 +21,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  assert.equal(await page.evaluate(()=>localStorage.getItem('teum-journey-v1')),journeyBefore);
  await page.reload();await page.waitForSelector('.puzzle-tile');assert.deepEqual((await saved()).run.state,resumed);
  await page.locator('#puzzle-settings').evaluate(details=>details.open=true);await page.locator('#puzzle-restart').click();assert.equal((await saved()).run.state.moves,20);await page.reload();await page.waitForSelector('#puzzle-cancel-restart');await page.locator('#puzzle-cancel-restart').click();assert.equal((await saved()).run.state.moves,19);
- for(let i=0;i<19;i++)await move();const final=await saved();assert.equal(final.run.state.status,'won');assert.equal(final.run.state.turns.length,20);assert.equal(final.best,final.run.state.score);assert.equal(await page.locator('#puzzle-next').textContent(),'다음 랜덤 판 →');assert.equal(await page.locator('#puzzle-stars').textContent(),'');
+ for(let i=0;i<19;i++)await move();const final=await saved();assert.equal(final.run.state.status,'won');assert.equal(final.run.state.turns.length,20);assert.equal(final.best,final.run.state.score);assert.equal(await page.locator('#puzzle-next').textContent(),'다음 자유 플레이 →');assert.equal(await page.locator('#puzzle-stars').textContent(),'');
  await page.reload();await page.waitForSelector('#puzzle-next');assert.equal((await saved()).history.length,1);
  await page.locator('#puzzle-score-history summary').click();
  assert.equal(await page.locator('#puzzle-score-history li').count(),1);

@@ -38,10 +38,11 @@ const renderer='**/avatar-wardrobe-renderer.mjs?v=10';
    }else{
     await page.waitForSelector('#avatar-stage [data-avatar-render-state="failed"]');
     assert.equal(await page.locator('.avatar-item:enabled').count(),0,'Never purchase without an available preview');
-    await page.locator('#outfit-export-button').click();
+    await page.click('[data-sheet=outfit-export]');await page.locator('#outfit-export-button').click();
     await page.waitForFunction(()=>!document.querySelector('#outfit-export-button').disabled);
     assert.equal(await page.locator('#outfit-export-preview img').count(),0,'Never export fallback markup as outfit art');
     assert.match(await page.locator('#outfit-export-status').innerText(),/다시 불러온 뒤/);
+  await page.click('#fitting-sheet [data-dismiss]');
    }
    await nav(page,'read');assert.equal(await page.locator('#read').isVisible(),true);
    await nav(page,'journey');

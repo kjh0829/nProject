@@ -1,7 +1,8 @@
+import {recalledPreview} from './earn.mjs';
 import {msg, formatLocale} from './locale.mjs';
 import {claimAvatarGame,readAvatar} from './avatar-store.mjs';
 import {avatarBalance} from './avatar-core.mjs';
-import {avatarItems,itemById} from './avatar-data.mjs';
+import {studioItems as avatarItems,itemById} from './avatar-data.mjs';
 import {collectionOf} from './collection-core.mjs';
 import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v10';
 
@@ -94,6 +95,14 @@ export async function syncAvatarReward(game, containerId) {
     return;
   }
   const {value,writable} = readAvatar();
+  const preview=recalledPreview(value);
+  if(preview){
+    const back=document.createElement('a');
+    back.className='return-look';
+    back.href='#avatar?resume=1';
+    back.textContent=preview.shortage>0?msg('코디로 돌아가기 · {0} P 부족',preview.shortage):msg('입어 본 코디로 돌아가기 →');
+    container.append(back);
+  }
   const items = writable ? suggestedItems(value) : [];
   if (!items.length) return;
 

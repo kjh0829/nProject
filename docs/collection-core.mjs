@@ -1,6 +1,6 @@
 import {regions} from './journey-content/expansion.mjs';
 import {msg} from './locale.mjs';
-import {avatarSlots,itemById,skins,faces} from './avatar-data.mjs';
+import {avatarSlots,itemById,studioSkins as skins,faces} from './avatar-data.mjs';
 import {journeyCatalog} from './journey-data.mjs';
 
 export const collectionDefaults = () => ({wish:null,looks:[null,null,null],background:'studio'});

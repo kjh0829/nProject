@@ -87,3 +87,30 @@ for(const set of wardrobeSets){
  assert.equal(outfitEffect({...set.patch,top:'top-stripe'}).guardian,null);
 }
 console.log('Regional wardrobe, independent claims, favorite filters, quota and guardian effects PASS');
+
+const {ensureAvatar,saveFirstLook,skipFirstLook}=await import('../docs/avatar-store.mjs');
+const {earningOptions,freePlayLink}=await import('../docs/earn.mjs');
+const fresh={...storage,map:new Map()};
+const look={hair:'hair-lilac',skin:'ivory',face:'smile'};
+assert.equal((await ensureAvatar(fresh)).value.welcomeLook,true);
+assert.equal((await saveFirstLook({...look,hair:'hair-moon'},fresh)).ok,false);
+const gift=await saveFirstLook(look,fresh);
+assert(gift.ok&&validAvatar(gift.value));
+assert.equal(gift.value.spent,0);
+assert.equal((await saveFirstLook({...look,hair:'hair-peach'},fresh)).ok,false);
+assert.equal((await saveFirstLook(look,storage)).ok,false);
+fresh.map.clear();
+await ensureAvatar(fresh);
+await skipFirstLook(fresh);
+assert.equal((await saveFirstLook(look,fresh)).ok,false);
+const quests=[1,2,3].map(id=>({id,hour:1,writable:true,paid:false}));
+const travel={records:{},slots:{}};
+for(const [need,amount] of [[10,20],[25,30],[40,40],[41,80],[100,80]]){
+ const [first]=earningOptions(base,travel,null,quests,need);
+ assert.equal(first.amount,amount);
+ if(need<=40)assert(first.href.includes('quest='));
+}
+assert.equal(earningOptions(base,travel,null,quests.map(s=>({...s,paid:true})),0).length,2);
+assert.equal(freePlayLink({status:'won'}),'#challenge?mode=score&round=new');
+assert.equal(freePlayLink({status:'playing'}),'#challenge?mode=score');
+console.log('One-time appearance, legacy wallet and available earning routes PASS');

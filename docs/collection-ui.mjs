@@ -1,5 +1,5 @@
 import {prizeLinks} from './stage-prizes.mjs';
-import {stageEntry} from './stage-entry.mjs';
+import {openEarnings} from './earn.mjs';
 import {scenery} from './landscape.mjs';
 import {msg} from './locale.mjs';
 import {journeyCatalog} from './journey-data.mjs';
@@ -60,17 +60,16 @@ function render() {
   if(!wish)continue;
   const owned=value.owned.includes(wish.id),needed=Math.max(0,wish.price-avatarBalance(value));
   const copy=element('div','collection-wish-copy');
-  copy.append(element('small','',msg('내 목표 의상')),element('strong','',wish.name),
+  copy.append(element('small','','🎯 '+msg('내 목표 의상')),element('strong','',wish.name),
    element('p','',!avatar.writable?msg('저장 상태를 확인해 주세요.'):owned?msg('구매 완료! 다음 코디를 골라보세요.'):needed?needed+msg(' P 더 모으면 구매할 수 있어요.'):msg('지금 구매할 수 있어요!')));
   const link=element('a','',owned?msg('입어보기 →'):needed?msg('포인트 모으기 →'):msg('구매하고 입기 →'));
-  const next=(()=>{let id=1;while(id<journeyCatalog.levels.length&&progress.value.records[id])id++;return id;})();
-  const journeyRewardAvailable=!Object.hasOwn(value.claims,'journey:'+next);
   if(needed&&!owned){
-   link.href=journeyRewardAvailable?stageEntry(progress.value,next).href:'#challenge?mode=score';
-   if(!journeyRewardAvailable)link.textContent=msg('20수로 포인트 모으기 →');
+   link.href='#avatar?item='+wish.id;
+   link.textContent=msg('퀘스트 · 포인트 모으기');
+   link.onclick=e=>{e.preventDefault();openEarnings({[wish.slot]:wish.id});};
   }else link.href='#avatar?item='+wish.id;
   const inspect=element('a','collection-wish-inspect',msg('의상 보기'));inspect.href='#avatar?item='+wish.id;
-  const remove=element('button','collection-wish-clear',msg('찜 해제'));remove.type='button';remove.disabled=!avatar.writable;
+  const remove=element('button','collection-wish-clear',msg('목표 해제'));remove.type='button';remove.disabled=!avatar.writable;
   remove.onclick=async()=>{const result=await setAvatarWish(null);if(!result.ok){remove.textContent=msg('저장 실패 · 다시 시도');}};
   const actions=element('div','collection-wish-actions');actions.append(link,inspect,remove);
   target.append(copy,actions);

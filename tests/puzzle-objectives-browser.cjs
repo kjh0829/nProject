@@ -41,8 +41,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
     await page.waitForFunction(()=>!document.getElementById('puzzle-hint').disabled||!!document.querySelector('.puzzle-finale[open]'));
    }
    assert(await page.locator('.puzzle-finale').evaluate(el=>el.open));
+   assert(await page.isHidden('#puzzle-share'));
+   assert.equal(await page.innerText('#puzzle-result-title'),'이동을 모두 썼어요');
+   assert.equal(await page.locator('#puzzle-result-objectives progress').count(),1);
    const rows=page.locator('#puzzle-result-objectives li');
-   assert.equal(await rows.count(),2);assert.match(await rows.nth(0).innerText(),/완료/);assert.match(await rows.nth(1).innerText(),/1회 더/);
+   assert.equal(await rows.count(),2);assert.match(await rows.nth(1).innerText(),/완료/);assert.match(await rows.nth(0).innerText(),/1회 더/);
    assert.match(await page.locator('#puzzle-result-objectives p').innerText(),/같은 색 4개/);
    assert.equal(await page.locator('#puzzle-avatar-reward').isVisible(),false);
    assert.equal(await page.locator('#puzzle-turn-note').isVisible(),false);

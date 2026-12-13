@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
     await page.goto((process.env.AVATAR_BASE_URL || 'http://127.0.0.1:8000/')+'#read');
     const report = await page.evaluate(async () => {
       const {buildAvatarQaPlan} = await import('./avatar-qa.mjs');
-      const {avatarItems, skins, faces, starterOutfit} = await import('./avatar-data.mjs');
+      const {avatarItems, skins, studioSkins, longHair, faces, starterOutfit} = await import('./avatar-data.mjs');
       const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=10');
       const assets=new URL('./assets/studio-wardrobe/',location.href);
       const atlas=await (await fetch(new URL('manifest.json?v=10',assets))).json();
@@ -21,7 +21,7 @@ const assert = require('node:assert/strict');
         try {
           if (c.dataset.avatarRenderer !== 'studio-canvas-v1') throw Error('Unexpected renderer');
           if (outfit.hat && (extra?.framing==='portrait' || extra?.focusSlot==='hat' || extra?.focusSlot==='hair')) {
-            const pair=atlas[outfit.hair+'_'+outfit.hat];
+            const pair=atlas[(longHair.some(i=>i.id===outfit.hair)?'hair-peach':outfit.hair)+'_'+outfit.hat];
             const [,y,,h]=c.dataset.avatarFrame.split(' ').map(Number);
             const top=1015+(y-1508)*.6183;
             if(top>pair[2]-3 || top+h*.6183<226) throw Error('Hat crown or chin cropped: '+outfit.hat);
@@ -47,6 +47,16 @@ const assert = require('node:assert/strict');
       const hats = [null,...avatarItems.filter(i => i.slot === 'hat').map(i=>i.id)];
       for (const hair of cuts) for (const hat of hats) capped.add(await pixels({},
         {...starterOutfit,hair:hair.id,hat},{framing:'portrait'}));
+      const added=new Set(), tones=new Set();
+      for(const hair of longHair) for(const hat of hats){
+        const outfit={...starterOutfit,hair:hair.id,hat};
+        added.add(await pixels({},outfit,{framing:'portrait'}));
+        await pixels({},outfit,{framing:'slot',focusSlot:'hair'});
+        if(hat)await pixels({},outfit,{framing:'slot',focusSlot:'hat'});
+      }
+      for(const skin of studioSkins) for(const face of faces){
+        tones.add(await pixels({skin:skin.id,face:face.id},starterOutfit,{framing:'portrait'}));
+      }
       // Look through the coat opening. Changing the jeans below the coat hem
       // would also change a full-body hash without ever revealing the waist.
       async function patch(outfit, box, picker=false, skin='peach', face='smile') {
@@ -357,9 +367,11 @@ const assert = require('node:assert/strict');
       const opening=[373,606,6,8], skirt={...coat,bottom:'bottom-check'};
       if(distance(await patch(skirt,opening),await patch(skirt,opening,false,'cocoa'))<20)
         throw Error('Coat back covered the visible leg below the skirt');
-      return {checked:plan.cases.length, hatFits, shoulderFits, bibFits, handFits, hemFits, accessoryPortraits:portraits, strapFits, cheekFits, necklines, expectedNecklines:tops.length*2*skins.length, garments, expectedTops:tops.length, expectedGarments:tops.length*bottoms.length, distinct:[...slots.values()].reduce((sum,s)=>sum+s.size,0),
+      return {added:added.size,tones:tones.size,checked:plan.cases.length, hatFits, shoulderFits, bibFits, handFits, hemFits, accessoryPortraits:portraits, strapFits, cheekFits, necklines, expectedNecklines:tops.length*2*skins.length, garments, expectedTops:tops.length, expectedGarments:tops.length*bottoms.length, distinct:[...slots.values()].reduce((sum,s)=>sum+s.size,0),
         bareCuts:cuts.length, items:avatarItems.length, faces:headshots.size, hats:capped.size, expectedHats:cuts.length*hats.length};
     });
+    assert.equal(report.added,45);
+    assert.equal(report.tones,21);
     assert.equal(report.hatFits, report.expectedHats-report.bareCuts);
     assert.equal(report.shoulderFits,report.expectedGarments);
     assert.equal(report.bibFits,report.expectedTops);

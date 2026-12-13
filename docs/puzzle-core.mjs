@@ -17,7 +17,7 @@ export const stages=[
 ];
 export function hashSeed(text){let h=2166136261;for(const c of String(text)){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0||1;}
 function random(s){let x=s.rng;x^=x<<13;x^=x>>>17;x^=x<<5;s.rng=x>>>0||1;return s.rng/4294967296;}
-const tile=s=>({color:Math.floor(random(s)*(s.feel==='burst-v1'?4:5)),special:null});
+const tile=s=>({color:Math.floor(random(s)*(s.feel?4:5)),special:null});
 const copyBoard=b=>b.map(x=>x?{...x}:null);
 export function adjacent(a,b,size=36){
  const {cols}=grid(size);
@@ -66,11 +66,11 @@ function freshBoard(s,size=36){
  throw Error('No playable board');
 }
 export function createPuzzle(stageId=1,seed){const config=stages.find(x=>x.id===stageId)||stages[0];const s={version:1,stage:config.id,seed:String(seed??`teum-stage-${config.id}`),rng:hashSeed(seed??`teum-stage-${config.id}`),moves:config.moves,score:0,collected:0,cleared:0,status:'playing',turns:[],ice:Array.from({length:36},(_,i)=>config.ice.includes(i))};s.board=freshBoard(s);return s;}
-export function createScorePuzzle(seed,burst=true){const value=String(seed);const s=createPuzzle(1,value.startsWith('score-')?value:'score-'+value);s.mode='score';s.moves=20;if(burst){s.feel='burst-v1';s.board=freshBoard(s);}return s;}
+export function createScorePuzzle(seed,burst=true){const value=String(seed);const s=createPuzzle(1,value.startsWith('score-')?value:'score-'+value);s.mode='score';s.moves=20;if(burst){s.feel=burst==='free-v2'?'free-v2':'burst-v1';s.board=freshBoard(s);}return s;}
 function collapse(s,combo=0){const fresh=[];for(let c=0;c<6;c++){const column=[];for(let r=5;r>=0;r--)if(s.board[r*6+c])column.push(s.board[r*6+c]);for(let r=5;r>=0;r--){const kept=column[5-r];s.board[r*6+c]=kept||tile(s);if(!kept)fresh.push(r*6+c);}}
- // Casual score rounds compare three refills in the first two waves. Only newly
+ // Free play compares four refills, older burst rounds three, in the first two waves. Only newly
  // arriving tiles change; every displayed cascade still requires a real match.
- if(s.feel==='burst-v1'&&combo<=2&&fresh.length){let chosen=copyBoard(s.board),value=matchGroups(chosen).reduce((n,g)=>n+g.length,0);for(let attempt=0;attempt<2;attempt++){const candidate=copyBoard(s.board);for(const i of fresh)candidate[i]=tile(s);const next=matchGroups(candidate).reduce((n,g)=>n+g.length,0);if(next>value){chosen=candidate;value=next;}}s.board=chosen;}}
+ if(s.feel&&combo<=2&&fresh.length){let chosen=copyBoard(s.board),value=matchGroups(chosen).reduce((n,g)=>n+g.length,0);for(let attempt=0;attempt<(s.feel==='free-v2'?3:2);attempt++){const candidate=copyBoard(s.board);for(const i of fresh)candidate[i]=tile(s);const next=matchGroups(candidate).reduce((n,g)=>n+g.length,0);if(next>value){chosen=candidate;value=next;}}s.board=chosen;}}
 export const configFor=s=>s.mode==='quest'?questConfig(s.quest,s.hour):s.mode==='journey'?(s.revision===2?designs:journeyLevels)[s.level-1]:stages[s.stage-1];
 export function createQuestPuzzle(id,hour,variant=0){
  const config=questConfig(id,hour),seed=questSeed(id,hour,variant);
@@ -160,7 +160,7 @@ export function applyMove(original,a,b){
 }
 export function validSnapshot(s){
  if(!s||s.version!==1||!Number.isInteger(s.stage)||s.stage<1||s.stage>5||typeof s.seed!=='string'||s.seed.length>100)return false;
- if(s.mode!==undefined&&!['score','journey','quest'].includes(s.mode))return false;if(s.feel!==undefined&&(!['score','journey','quest'].includes(s.mode)||s.feel!=='burst-v1'))return false;
+ if(s.mode!==undefined&&!['score','journey','quest'].includes(s.mode))return false;if(s.feel!==undefined&&(!['score','journey','quest'].includes(s.mode)||(s.feel!=='burst-v1'&&!(s.mode==='score'&&s.feel==='free-v2'))))return false;
  if(s.mode==='quest'&&(s.stage!==1||s.feel!=='burst-v1'||!questIds.includes(s.quest)||!validHour(s.hour)||
   !Number.isInteger(s.variant)||s.variant<0||s.variant>32||s.seed!==questSeed(s.quest,s.hour,s.variant)))return false;
  if(s.revision!==undefined&&(s.mode!=='journey'||s.revision!==2||designs[s.level-1]?.revision!==2))return false;

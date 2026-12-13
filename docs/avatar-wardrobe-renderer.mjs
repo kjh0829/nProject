@@ -1,8 +1,9 @@
+import {studioTint} from './studio-palette.mjs';
 import {drawFabric} from './wardrobe-fabric.mjs';
 import {editionById} from './editions.mjs';
 import {msg} from './locale.mjs';
 // Assembled garment photographs and interchangeable studio details on one Canvas 2D surface.
-import {starterOutfit, itemById, skins, faces} from './avatar-data.mjs';
+import {starterOutfit, itemById, studioSkins as skins, faces} from './avatar-data.mjs';
 
 const root = new URL('./assets/studio-wardrobe/', import.meta.url);
 const limits = {texturePixels: 8_000_000, surfacePixels: 1_600_000, dimension: 1600};
@@ -98,8 +99,14 @@ function framing(options, outfit, layers) {
     const [x, y, w, h] = options.frame || fullFrame;
     return [340 + (x-528)*.6183, 1015 + (y-1508)*.6183, w*.6183, h*.6183];
   }
+  const long=itemById(outfit.hair).front;
+  const fitted=long&&outfit.hat?'hair-peach_'+outfit.hat:wornHair(outfit);
+  if (options.focusSlot==='hair'&&long) {
+    const top=outfit.hat?Math.min(20,layers[fitted][2]-7):20;
+    return [172,top,320,530-top];
+  }
   if (outfit.hat && (options.framing === 'portrait' || ['hat','hair'].includes(options.focusSlot))) {
-    const [,x,y,,,width,height] = layers[wornHair(outfit)];
+    const [,x,y,,,width,height] = layers[fitted];
     const top = Math.min(47,y-7);
     if (options.framing === 'portrait') return [221,top,237,392-top];
     // Keep the face in the hat card. Hair cards also show the dressed lengths.
@@ -180,6 +187,9 @@ async function paint(value, options) {
   const skin = skins.some(s => s.id === value.skin) ? value.skin : 'peach';
   const face = faces.some(f => f.id === value.face) ? value.face : 'smile';
   const [x,y,w,h] = framing(options, outfit, layers);
+  const style=itemById(outfit.hair);
+  if(style.front)outfit.hair=outfit.hat?'hair-peach':style.front;
+  const sourceSkin=['ivory','porcelain','rosy'].includes(skin)?'peach':skin;
   const scale = Math.min((options.width || 700)/w, (options.height || 1200)/h,
     limits.dimension/Math.max(w,h), Math.sqrt(limits.surfacePixels/(w*h)));
   const canvas = document.createElement('canvas');
@@ -189,14 +199,25 @@ async function paint(value, options) {
     const ctx = canvas.getContext('2d');
     if (!ctx) throw Error(msg('캐릭터를 그릴 수 없어요.'));
     ctx.setTransform(canvas.width/w,0,0,canvas.height/h,-x*canvas.width/w,-y*canvas.height/h);
-    for (const key of costume(outfit, skin, face, options)) {
+    if(style.front&&(!options.focusSlot||['hair','hat'].includes(options.focusSlot))){
+      const locks=await texture('locks-v1.png');
+      current();
+      ctx.drawImage(locks,320*style.index,0,320,410,172,120,320,410);
+    }
+    for (const key of costume(outfit, sourceSkin, face, options)) {
       const [sheet, left, top, sx, sy, width, height] = layers[key];
       if (left+width <= x || left >= x+w || top+height <= y || top >= y+h) continue;
       current();
       const bitmap = await texture(sheet);
       current();
       const propStyle=key===outfit.accessory && itemById(key).style;
-      if(key===outfit.top+'_'+outfit.bottom&&(fabric.top||fabric.bottom)){
+      if(style.front&&key===wornHair(outfit)){
+        const contrast='hair-starlit';
+        const mask=outfit.hat&&layers[contrast+'_'+outfit.hat];
+        studioTint(ctx,bitmap,layers[key],style,null,mask);
+      }else if(sourceSkin!==skin&&key.startsWith(sourceSkin+'-')){
+        studioTint(ctx,bitmap,layers[key],null,skin);
+      }else if(key===outfit.top+'_'+outfit.bottom&&(fabric.top||fabric.bottom)){
         await drawFabric(ctx,bitmap,layers[key],fabric.top,fabric.bottom,layers[outfit.bottom],texture);
         current();
       }else if(key===outfit.shoes&&fabric.shoes||key===outfit.bottom&&fabric.bottom){

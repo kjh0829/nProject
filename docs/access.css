@@ -1,0 +1,68 @@
+/* Shortcuts stay beside the outfit. The sheets share a thumb-reachable close row. */
+body:has(.action-sheet[open]){overflow:hidden}
+dialog.action-sheet{
+ position:fixed;inset:auto 0 0;margin:0 auto;
+ width:min(100%,500px);max-width:100%;max-height:90dvh;
+ padding:0 16px calc(18px + env(safe-area-inset-bottom));
+ background:#fffaf3;color:#443353;border:0;border-radius:20px 20px 0 0;
+ box-shadow:0 -8px 44px #32164426;font-size:14px;overscroll-behavior:contain;
+ overflow:auto;overflow-wrap:anywhere
+}
+.action-sheet::backdrop{background:#25133569}
+.action-sheet .sheet-head{position:sticky;top:0;z-index:3;background:#fffaf3;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid #eaded8}
+.action-sheet h2{font-size:18px;margin:0}
+.action-sheet button,#welcome-look button,#rack-toggle,#unclaimed,#avatar .fitting-tools button{
+ min-height:44px;border:0;border-radius:12px;background:#f2e9f6;font-size:13px;
+ padding:5px 10px;color:#5f3d76;font-weight:700;cursor:pointer;touch-action:manipulation
+}
+.action-sheet p:empty{display:none}
+#earn-dialog p{font-weight:600;line-height:1.5;margin:12px 0}
+#earn-dialog .sheet-content>strong{font-size:16px;color:#724390}
+#earn-dialog a,.return-look{display:flex;align-items:center;justify-content:space-between;min-height:48px;margin-top:7px;padding:9px 12px;gap:6px;text-decoration:none;font-weight:bold;background:#f1e8f7;color:#603887;border-radius:12px}
+#earn-dialog .earn-option{background:white;border:1px solid #e2d9df}
+#earn-dialog .earn-option:first-of-type,.return-look{background:#e4f5ee;border-color:#abdbc7;color:#195442}
+.earn-option small{display:block;font-size:12px;font-weight:500;margin-top:3px}
+.earn-option b{white-space:nowrap}
+button.player-coins{cursor:pointer;border:0;font:inherit;padding:0;background:none}
+nav a:has(#gift-dot){position:relative}
+#gift-dot:not([hidden]){position:absolute;top:-2px;right:-3px;display:grid;place-items:center;min-width:18px;height:18px;font:bold 11px system-ui;border-radius:10px;background:#ba3660;color:white}
+#unclaimed{width:100%;background:#dbf1e6;color:#135841}
+#welcome-look:not([hidden]){grid-column:1/-1;display:flex;align-items:center;gap:6px;margin-bottom:6px}
+#welcome-look #first-open,#first-dialog #first-save{flex:1;background:#65437d;color:white}
+#welcome-look #first-skip,#rack-toggle{background:transparent}
+#first-save{width:100%;margin-top:6px}
+#first-art{height:clamp(110px,24dvh,220px);margin:6px auto;display:grid;place-items:center;overflow:hidden;border-radius:16px;background:#efe4eb}
+#first-art canvas{max-width:100%;height:clamp(110px,24dvh,220px);width:auto;object-fit:contain}
+#first-dialog :is(#first-hair,#first-skin,#first-face){display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 12px}
+#first-dialog [data-choice]{font-size:12px;flex:auto;padding-inline:7px}
+#first-dialog [aria-pressed=true],#avatar #avatar-skins [aria-pressed=true]{box-shadow:inset 0 0 0 2px #734987;background:#e7d8f2;color:#482968}
+:is([data-choice=skin],#avatar-skins button)::before{content:'';display:inline-block;vertical-align:middle;width:21px;height:21px;background:var(--swatch);border:1px solid #52302c36;border-radius:50%;margin-right:4px}
+#avatar .fitting-tools{position:absolute;inset:44px 6px 3px;z-index:6;pointer-events:none;display:grid;grid-template-columns:repeat(2,minmax(0,29%));align-content:center;justify-content:space-between;gap:2px}
+#avatar .fitting-tools button{pointer-events:auto;background:#fffcf5ef;border:1px solid #e2d7df;box-shadow:0 2px 3px #52326812;font-size:12px;line-height:1.1;padding:3px;overflow-wrap:anywhere;min-width:0}
+#avatar .avatar-stage-actions{position:static;max-width:none;justify-content:center;margin-top:3px}
+#avatar .avatar-stage-actions button{min-height:40px;font-size:12px}
+#fitting-sheet{max-height:56dvh}
+#fitting-sheet::backdrop{background:#25133524}
+#fitting-sheet .sheet-content details>summary,#fitting-sheet .outfit-export>h2{display:none}
+#fitting-sheet .sheet-content> :is(details,section){margin:6px 0;background:transparent;border:0;padding:4px}
+#fitting-message{font-weight:650}
+#avatar-availability{gap:2px}
+#avatar-availability button,#rack-toggle,#filter-toggle{padding-inline:5px}
+#rack-toggle{margin-left:auto}
+#avatar .avatar-items.expanded{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible;max-height:none}
+@media(min-width:701px){
+ #avatar .avatar-items.expanded{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
+ #avatar .fitting-tools{align-content:start;gap:8px}
+}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes rackHint{50%{transform:translateX(-13px)}}
+ #avatar .avatar-items.hint-rack .garment{animation:rackHint .8s ease-in-out .35s}
+}
+#challenge .goal-alert{background:#ffe2d1;color:#802e24;box-shadow:inset 0 0 0 2px #c65d3d}
+#challenge .unmet-cell{outline:3px solid #ffdb74;outline-offset:-3px;filter:brightness(1.2)}
+#challenge .puzzle-result-objectives.is-short li[data-complete=false]{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px;padding:8px 10px;background:#fff0dc;color:#742f2b;border-radius:10px;font-size:14px;font-weight:700}
+#challenge .puzzle-result-objectives.is-short li[data-complete=false] strong{font-size:17px;color:#98382a}
+#challenge .puzzle-result-objectives progress{grid-column:1/-1;width:100%;height:8px;accent-color:#c45f39}
+.action-sheet .sheet-head [data-dismiss]{flex:none;white-space:nowrap}
+#challenge .puzzle-result-objectives li i svg{width:24px;height:24px;vertical-align:middle;margin-right:4px}
+#challenge .goal-alert .puzzle-goal-label{color:#802e24}

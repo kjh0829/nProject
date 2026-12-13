@@ -36,10 +36,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
    assert.deepEqual(ids,expectedIds);
    await page.click('[data-availability=all]');await page.locator('#avatar-sort').selectOption('price-up');
    const prices=await page.locator('.garment:not(.locked):not(.claimable) .avatar-item small').allTextContents();const numbers=prices.map(t=>parseInt(t));assert.deepEqual(numbers,[...numbers].sort((a,b)=>a-b));
-   await page.locator('#outfit-card-name').fill('나의 별빛');await page.locator('#outfit-export-button').click();
+   await page.click('[data-sheet=outfit-export]');await page.locator('#outfit-card-name').fill('나의 별빛');await page.locator('#outfit-export-button').click();
    await page.waitForSelector('#outfit-export-preview img');
    const size=await page.locator('#outfit-export-preview img').evaluate(async image=>{await image.decode();return [image.naturalWidth,image.naturalHeight]});assert.deepEqual(size,[900,1200]);
    const download=page.waitForEvent('download');await page.locator('#outfit-export-preview a[download]').click();assert.equal((await download).suggestedFilename(),'alchankki-outfit.png');
+  await page.click('#fitting-sheet [data-dismiss]');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
    assert.deepEqual(errors,[]);await context.close();console.log(width+'px real touch drag, one move, first guide persistence, search/affordability/sort and 900×1200 PNG download PASS');
   }
