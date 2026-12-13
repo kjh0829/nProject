@@ -13,7 +13,7 @@ for(const catalog of catalogs){
 }
 const wardrobeImages=[...activeFiles].map(path=>wardrobe+path);
 const questFiles=['quest-data.mjs','quest-saves.mjs','quest-ui.mjs','navigation.mjs','quests.css','puzzle.mjs','puzzle-core.mjs','puzzle-saves.mjs','avatar-core.mjs','avatar-reward-core.mjs'];
-const languageFiles=['core-ui.css','puzzle-guide.mjs','avatar-rewards.mjs','avatar.mjs','language-ui.mjs','language.css','locale.mjs','locales/en.mjs','journal/index.html'];
+const languageFiles=['wardrobe-core.mjs','wardrobe.css','collection-core.mjs','core-ui.css','puzzle-guide.mjs','avatar-rewards.mjs','avatar.mjs','language-ui.mjs','language.css','locale.mjs','locales/en.mjs','journal/index.html'];
 const boardFiles=['journey-content/board-tuning.mjs','journey-content/shapes.mjs','journey-designs.mjs',
  'journey-designs.css','journey-routes.mjs','journey-saves.mjs','guardian.mjs','puzzle-grid.mjs',
  'puzzle-drag.mjs','puzzle-missions.mjs'];

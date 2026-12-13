@@ -96,7 +96,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  assert(await page.isHidden('#avatar-item-detail'));
  assert.equal(await page.innerText('#avatar-preview-label'),'저장된 내 모습');
  assert.equal(await page.evaluate(()=>localStorage.getItem('teum-avatar-v1')),original);
- for(const id of ['top-mint','citrus-lane-top'])await page.click('[data-favorite="'+id+'"]');
+ for(const id of ['top-mint','citrus-lane-top']){
+  await page.click('[data-favorite="'+id+'"]');
+  await page.waitForSelector('[data-favorite="'+id+'"][aria-pressed=true]');
+ }
  await page.reload();
  await page.click('#favorite-filter');
  assert.deepEqual(await cards(),['top-mint','citrus-lane-top']);
@@ -113,7 +116,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('teum-avatar-v1')).owned.includes('citrus-lane-gold'));
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('teum-avatar-v1')).equipped.top),'glass-garden-top');
  await page.click('.collection-looks summary');
- for(let i=0;i<3;i++)await page.click('[data-save-look="'+i+'"]');
+ // Web Locks grant the save asynchronously. Wait for each commit before navigation.
+ for(let i=0;i<3;i++){
+  await page.click('[data-save-look="'+i+'"]');
+  await page.waitForFunction(index=>!!JSON.parse(localStorage.getItem('teum-avatar-v1')).collection.looks[index],i);
+ }
  await page.reload();
  assert.equal(await page.innerText('#looks-count'),'3/3');
  console.log('Owned regional tops, passive browsing, favorite persistence, sticky action, free reward and all three slots PASS');
