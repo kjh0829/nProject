@@ -12,7 +12,7 @@ const matchesTheme=item=>theme==='all'||theme==='classic'&&!item.theme||item.the
 const say=text=>{$('avatar-status').textContent=text;};
 function clearPreview(){for(const id of ['avatar-stage','avatar-zoom-stage','avatar-items'])releaseAvatar($(id));}
 function render(){
- if(document.body.dataset.view!=='avatar'||new URLSearchParams(location.hash.split('?')[1]||'').get('view')==='reference'){clearPreview();return;}
+ if(document.body.dataset.view!=='avatar'){clearPreview();return;}
  $('avatar').classList.toggle('avatar-themed',theme!=='all');
  const {value:v,writable,exists}=readAvatar(),item=itemById(selected),outfit={...v.equipped,...draft},preview=Object.keys(draft).some(slot=>draft[slot]!==v.equipped[slot]);
  const focus=document.activeElement?.dataset.avatarItem;for(const b of document.querySelectorAll('[data-avatar-pose]'))b.setAttribute('aria-pressed',String(b.dataset.avatarPose===pose));

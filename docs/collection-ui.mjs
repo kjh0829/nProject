@@ -1,3 +1,5 @@
+import {stageEntry} from './stage-entry.mjs';
+import {scenery} from './landscape.mjs';
 import {msg} from './locale.mjs';
 import {journeyCatalog} from './journey-data.mjs';
 import {itemById} from './avatar-data.mjs';
@@ -13,14 +15,16 @@ function element(tag,className,text) {
  if(text)el.textContent=text;
  return el;
 }
-function prizeCopy(prize,unlocked) {
+export function prizeCopy(prize,unlocked) {
  const box=element('div','collection-prize-copy');
  box.append(element('span','collection-prize-symbol',prize.symbol),
   element('strong','',prize.badge),
   element('p','',prize.background+msg(' 배경 · ')+prize.prop+msg(' 장식')));
- const link=element('a','',unlocked?msg('기념 배경 고르기 →'):prize.name+msg(' 여행하기 →'));
- link.href=unlocked?'#avatar?reward='+prize.id:'#journey?region='+prize.id;
- box.append(link);
+ if(unlocked){
+  const link=element('a','',msg('기념 배경 고르기 →'));
+  link.href='#avatar?reward='+prize.id;
+  box.append(link);
+ }
  return box;
 }
 function render() {
@@ -28,8 +32,14 @@ function render() {
  const value=avatar.value,collection=collectionOf(value),prizes=unlockedPrizes(progress.value);
  const selected=prizes.find(prize=>prize.id===collection.background);
  const background=selected?.id||'studio';
+ const scene=document.getElementById('home-landscape');
+ if(scene.dataset.region!==background){
+  scene.innerHTML=scenery(background,'lobby');
+  scene.dataset.region=background;
+ }
  for(const room of document.querySelectorAll('.avatar-room,#home .avatar-entry')) {
   room.dataset.collectionBackground=background;
+  if(room.classList.contains('avatar-entry'))continue;
   let prop=room.querySelector('.collection-room-prop');
   if(!prop){prop=element('span','collection-room-prop');prop.setAttribute('aria-hidden','true');room.append(prop);}
   prop.textContent=selected?.symbol||'';
@@ -51,7 +61,7 @@ function render() {
   const next=(()=>{let id=1;while(id<journeyCatalog.levels.length&&progress.value.records[id])id++;return id;})();
   const journeyRewardAvailable=!Object.hasOwn(value.claims,'journey:'+next);
   if(needed&&!owned){
-   link.href=journeyRewardAvailable?'#challenge?journey='+next:'#challenge?mode=score';
+   link.href=journeyRewardAvailable?stageEntry(progress.value,next).href:'#challenge?mode=score';
    if(!journeyRewardAvailable)link.textContent=msg('20수로 포인트 모으기 →');
   }else link.href='#avatar?item='+wish.id;
   const inspect=element('a','collection-wish-inspect',msg('의상 보기'));inspect.href='#avatar?item='+wish.id;
@@ -61,9 +71,6 @@ function render() {
   target.append(copy,actions);
  }
  const query=new URLSearchParams(location.hash.split('?')[1]||'');
- const region=regionPrizes.find(prize=>prize.id===query.get('region'))||regionPrizes.find(prize=>!prizes.some(p=>p.id===prize.id))||regionPrizes.at(-1);
- const regionBox=document.getElementById('journey-region-prize');
- regionBox.replaceChildren(element('p','',prizes.some(p=>p.id===region.id)?msg('획득한 지역 기념품'):region.name+msg(' 완주 보상')),prizeCopy(region,prizes.some(p=>p.id===region.id)));
  const resultBox=document.getElementById('puzzle-region-prize');
  const level=Number(query.get('journey'));
  const prize=prizes.find(p=>progress.value.records[level]&&prizeLastLevel(p.id)===level);

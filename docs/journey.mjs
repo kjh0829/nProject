@@ -1,53 +1,154 @@
-import {msg, formatLocale} from './locale.mjs';
+import {msg,formatLocale} from './locale.mjs';
 import {journeyCatalog} from './journey-data.mjs';
 import {journeyMapState,MAP_PAGE_SIZE} from './journey-catalog.mjs';
 import {readJourney} from './journey-saves.mjs';
+import {readAvatar} from './avatar-store.mjs';
+import {regionPrizes,unlockedPrizes} from './collection-core.mjs';
+import {prizeCopy} from './collection-ui.mjs?canvas=studio-wrap-v10';
 import {pieces} from './puzzle-core.mjs';
+import {pieceArt} from './soft-graphics.mjs';
+import {stageEntry} from './stage-entry.mjs';
+import {scenery} from './landscape.mjs';
 import {navigateTo} from './navigation.mjs';
-const $=id=>document.getElementById(id),{chapters,levels}=journeyCatalog;
+
+const $=id=>document.getElementById(id), {chapters,levels}=journeyCatalog;
 const mapURL=(region,page,level)=>'#journey?'+new URLSearchParams({region,...(page!==undefined?{page:String(page+1)}:{}),...(level?{level:String(level)}:{})});
-function setLink(el,url){if(url){el.href=url;el.removeAttribute('aria-disabled');el.removeAttribute('tabindex');}else{el.removeAttribute('href');el.setAttribute('aria-disabled','true');el.tabIndex=-1;}}
-function element(tag,className,text){const el=document.createElement(tag);el.className=className;if(text!==undefined)el.textContent=text;return el;}
+function setLink(el,url){
+ if(url){el.href=url;el.removeAttribute('aria-disabled');el.removeAttribute('tabindex');}
+ else{el.removeAttribute('href');el.setAttribute('aria-disabled','true');el.tabIndex=-1;}
+}
+function element(tag,className,text){
+ const el=document.createElement(tag);
+ el.className=className;
+ if(text!==undefined)el.textContent=text;
+ return el;
+}
+const lock='<svg viewBox="0 0 20 22" aria-hidden="true"><path d="M5 10V7a5 5 0 0 1 10 0v3" stroke="currentColor" stroke-width="3" fill="none"/><rect x="1" y="9" width="18" height="13" rx="4" fill="currentColor"/><circle cx="10" cy="15" r="2" fill="#fff"/></svg>';
+function pathFor(nodes){
+ let d='';
+ nodes.forEach(([x,y],i)=>{
+  if(!i){d='M'+x+' '+y;return;}
+  const [lastX,lastY]=nodes[i-1],mid=(lastY+y)/2;
+  d+=' C'+lastX+' '+mid+' '+x+' '+mid+' '+x+' '+y;
+ });
+ return d;
+}
+
+function renderMap(m,v){
+ const {chapter,visibleLevels,selected,current}=m;
+ const region=element('div','journey-region');
+ region.setAttribute('role','group');
+ region.setAttribute('aria-label',chapter.name);
+ const n=visibleLevels.length;
+ const positions=visibleLevels.map((_,i)=>[
+  [46,72,40,65,42][i%5], n===1?50:82-i*(68/(n-1))
+ ]);
+ const cleared=visibleLevels.filter(l=>l.id<=current);
+ const road=pathFor(positions);
+ region.innerHTML=scenery(chapter.id,'map')+`<svg class="map-road" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">
+ <path d="${road}" stroke="#66493742" stroke-width="16"/><path d="${road}" stroke="#fff6d9" stroke-width="12"/>
+ <path d="${road}" stroke="#c3ab9c" stroke-width="3" stroke-dasharray="2 8"/>
+ <path d="${pathFor(positions.slice(0,cleared.length))}" stroke="#f6ac41" stroke-width="7"/></svg>`;
+ const track=element('div','journey-path');
+ const long=n>5;
+ region.classList.toggle('extended',long);
+ if(long)region.style.height=n*78+'px';
+ for(const [index,level] of visibleLevels.entries()){
+  const record=v.records[level.id], locked=level.id>current, active=level.id===current&&!m.complete;
+  const el=element('button','journey-node'+(record?' completed':'')+(active?' current':'')+(level.id===selected.id?' is-selected':''));
+  el.type='button';
+  el.dataset.level=level.id;
+  el.disabled=locked;
+  el.style.left=positions[index][0]+'%';
+  el.style.top=positions[index][1]+'%';
+  el.setAttribute('aria-label',msg('{0}번 {1}{2}',level.id,level.name,locked?msg(' 잠김, 이전 스테이지를 통과하세요'):record?msg(' 완료, 별 ')+record.stars+msg('개'):msg(' 도전 가능')));
+  el.setAttribute('aria-pressed',String(level.id===selected.id));
+  if(active)el.setAttribute('aria-current','step');
+  el.append(element('b','',String(level.id)));
+  if(record)el.append(element('span','node-stars','★'.repeat(record.stars)+'☆'.repeat(3-record.stars)));
+  if(locked){const icon=element('i','node-lock');icon.innerHTML=lock;el.append(icon);}
+  if(active)el.append(element('span','node-pin',msg('현재')));
+  el.addEventListener('click',()=>{
+   // A selection is not another visit to the map. Back returns to the previous view.
+   history.replaceState(null,'',mapURL(chapter.id,m.page,level.id));
+   for(const node of track.children){
+    node.classList.toggle('is-selected',el===node);
+    node.setAttribute('aria-pressed',String(el===node));
+   }
+   preview(level,v,current);
+  });
+  track.append(el);
+ }
+ region.append(track);
+ $('journey-map').replaceChildren(region);
+ if(long) {
+  const map=$('journey-map'), selectedNode=track.querySelector('.is-selected');
+  map.scrollTop=selectedNode.offsetTop-map.clientHeight/2;
+ }
+}
+
+function preview(level,v,current){
+ const {id,color,target,moves,mission,ice}=level,record=v.records[id],entry=stageEntry(v,id);
+ const info=element('div','journey-preview-info');
+ const header=element('div','preview-heading');
+ header.append(element('h2','',msg('스테이지 {0}',id)));
+ const wallet=readAvatar();
+ if(record)header.append(element('small','',msg('★ {0} / 3 · 내 최고 {1}점',record.stars,record.score.toLocaleString(formatLocale))));
+ else if(id<=current&&wallet.writable&&!wallet.value.claims['journey:'+id])header.append(element('small','',msg('첫 클리어 +80 P')));
+ const goals=element('div','stage-targets');
+ const piece=element('span','');
+ piece.innerHTML=pieceArt(color);
+ piece.append(msg('{0} {1}개',pieces[color].name,target));
+ goals.append(piece);
+ if(ice.length)goals.append(element('span','',msg('얼음 {0}칸',ice.length)));
+ goals.append(element('span','',entry.remaining===null?msg('{0}수',moves):msg('{0}수 남음',entry.remaining)));
+ if(mission)goals.append(element('span','mission-goal',msg('{0} {1}회',mission.label,mission.target)));
+ info.append(header,goals);
+ const panel=$('journey-level-preview');
+ panel.replaceChildren(info);
+ if(id>current)panel.append(element('p','journey-locked-note',msg('{0}번 스테이지를 통과하면 열려요.',id-1)));
+ else{
+  const play=element('a','journey-play',entry.label+' →');
+  play.href=entry.href;
+  play.id='journey-continue';
+  panel.append(play);
+ }
+}
+
 function render(){
- const {value:v,writable}=readJourney(),query=location.hash.split('?')[1]||'',m=journeyMapState(journeyCatalog,v,query),{chapter,chapterIndex,selected,current}=m;
- const completed=Object.keys(v.records).length,stars=Object.values(v.records).reduce((n,r)=>n+r.stars,0),currentLevel=levels[current-1];
- $('journey-progress').textContent=msg("{0} / {1} 배달 · ★ {2} / {3}", completed, levels.length, stars, levels.length*3);
- $('journey-continue').href='#challenge?journey='+current;
- $('journey-current-label').textContent=m.complete?msg('현재 공개된 여정 완료'):msg('이어서 배달하기 · ')+chapters[currentLevel.chapter].name;
- $('journey-current-title').textContent=`${current}. ${currentLevel.name}`;
- const inProgress=v.slots[current]?.state.status==='playing'&&v.slots[current].state.turns.length;
- $('journey-current-copy').textContent=m.complete?msg('별을 더 모으며 다시 걸어보세요'):inProgress?msg('진행 중인 판 계속하기'):msg('다음 편지 전하기');
- $('journey-save-status').textContent=writable?msg('진행과 별은 이 브라우저에 자동 저장됩니다.'):msg('저장 공간을 읽지 못했어요. 기존 데이터는 보존하며, 새 진행을 저장하지 못할 수 있습니다.');
- $('journey-catalog-note').textContent=msg("현재 {0}개 지역 · {1}개 스테이지 · 재도전 무제한", chapters.length, levels.length);
+ if(document.body.dataset.view!=='journey')return;
+ const {value:v,writable}=readJourney();
+ const m=journeyMapState(journeyCatalog,v,location.hash.split('?')[1]||'');
+ const {chapter,chapterIndex,selected,current}=m;
  const select=$('journey-region-select');
- if(select.options.length!==chapters.length)select.replaceChildren(...chapters.map((c,i)=>{const option=document.createElement('option');option.value=c.id;return option;}));
- chapters.forEach((c,i)=>{const count=c.levelIds.filter(id=>v.records[id]).length;select.options[i].textContent=`${i+1}. ${c.name} · ${count}/${c.levelIds.length}${c.firstLevel>current?msg(' · 잠김'):''}`;});select.value=chapter.id;
- $('journey-region-position').textContent=msg("{0} / {1} 지역", chapterIndex+1, chapters.length);
+ if(select.options.length!==chapters.length)select.replaceChildren(...chapters.map(c=>{
+  const option=document.createElement('option');option.value=c.id;return option;
+ }));
+ chapters.forEach((c,i)=>{select.options[i].textContent=String(i+1).padStart(2,'0')+'  '+c.name;});
+ select.value=chapter.id;
+ const stars=chapter.levelIds.reduce((sum,id)=>sum+(v.records[id]?.stars||0),0);
+ $('journey-progress').textContent=msg('{0}~{1} 스테이지 · ★ {2}/{3}',chapter.firstLevel,chapter.lastLevel,stars,chapter.levelIds.length*3);
  setLink($('journey-region-prev'),chapterIndex>0?mapURL(chapters[chapterIndex-1].id):null);
  setLink($('journey-region-next'),chapterIndex<chapters.length-1?mapURL(chapters[chapterIndex+1].id):null);
- $('journey-current').href=mapURL(chapters[currentLevel.chapter].id,Math.floor(chapters[currentLevel.chapter].levelIds.indexOf(current)/MAP_PAGE_SIZE),current);
- const region=element('section','journey-region');region.style.setProperty('--region',chapter.color);region.setAttribute('aria-labelledby','journey-region-title');
- const head=element('div','journey-region-head'),icon=element('span','journey-landmark',chapter.icon);icon.setAttribute('aria-hidden','true');
- const title=element('h2','',chapter.name);title.id='journey-region-title';const range=element('span','journey-region-range',`${chapter.firstLevel}–${chapter.lastLevel}`);head.append(icon,title,range);
- const chapterDone=chapter.levelIds.filter(id=>v.records[id]).length;
- const progress=element('p','journey-region-progress',msg("{0} / {1} 완료", chapterDone, chapter.levelIds.length));
- const path=element('div','journey-path');path.setAttribute('role','group');path.setAttribute('aria-label',chapter.name+msg(' 스테이지 선택'));
- for(const level of m.visibleLevels){
-  const record=v.records[level.id],locked=level.id>current,el=element('button','journey-node'+(record?' completed':'')+(level.id===current?' current':'')+(level.id===selected.id?' is-selected':''));el.type='button';el.dataset.level=level.id;el.disabled=locked;
-  el.setAttribute('aria-label',msg("{0}번 {1}{2}", level.id, level.name, locked?msg(' 잠김, 이전 스테이지를 통과하세요'):record?msg(' 완료, 별 ')+record.stars+msg('개'):msg(' 도전 가능')));el.setAttribute('aria-pressed',String(level.id===selected.id));if(level.id===current&&!m.complete)el.setAttribute('aria-current','step');
-  el.append(element('b','',String(level.id)),element('span','',level.name),element('small','',record?'★'.repeat(record.stars)+'☆'.repeat(3-record.stars):locked?msg('잠김'):msg('도전')));
-  el.addEventListener('click',()=>{navigateTo(mapURL(chapter.id,m.page,level.id));requestAnimationFrame(()=>$('journey-map').querySelector(`[data-level="${level.id}"]`)?.focus({preventScroll:true}));});path.append(el);
+ const here=chapters[levels[current-1].chapter];
+ $('journey-current').href=mapURL(here.id,Math.floor(here.levelIds.indexOf(current)/MAP_PAGE_SIZE),current);
+ $('journey-current').hidden=m.visibleLevels.some(l=>l.id===current);
+ renderMap(m,v);
+ preview(selected,v,current);
+ const paging=$('journey-page-nav');
+ paging.hidden=m.pageCount<=1;
+ $('journey-page-label').textContent=msg('{0} / {1} 구간',m.page+1,m.pageCount);
+ setLink($('journey-page-prev'),m.page>0?mapURL(chapter.id,m.page-1):null);
+ setLink($('journey-page-next'),m.page<m.pageCount-1?mapURL(chapter.id,m.page+1):null);
+ const box=$('journey-region-prize'),gift=regionPrizes.find(p=>p.id===chapter.id);
+ box.parentElement.hidden=!gift;
+ if(gift){
+  const earned=unlockedPrizes(v).includes(gift);
+  box.parentElement.querySelector('summary').textContent=(earned?msg('획득한 지역 보상'):msg('지역 완주 보상'))+' · '+gift.background;
+  box.replaceChildren(prizeCopy(gift,earned));
  }
- region.append(head,progress,path);
- const story=element('details','journey-region-story'),summary=element('summary','',chapterDone===chapter.levelIds.length?msg('✉ 이 지역의 편지 다시 읽기'):msg('✉ 이 지역의 이야기'));story.append(summary,element('p','',chapterDone===chapter.levelIds.length?chapter.ending:chapter.intro));region.append(story);$('journey-map').replaceChildren(region);
- const paging=$('journey-page-nav');paging.hidden=m.pageCount<=1;$('journey-page-label').textContent=msg("{0} / {1} 구간", m.page+1, m.pageCount);setLink($('journey-page-prev'),m.page>0?mapURL(chapter.id,m.page-1):null);setLink($('journey-page-next'),m.page<m.pageCount-1?mapURL(chapter.id,m.page+1):null);
- const locked=selected.id>current,record=v.records[selected.id],preview=$('journey-level-preview');preview.replaceChildren();
- const info=element('div','journey-preview-info');info.append(element('small','',record?msg('배달 완료 · 다시 도전'):locked?msg('아직 열리지 않은 길'):msg('이번 배달의 목표')),element('h3','',`${selected.id}. ${selected.name}`),element('p','',msg("{0} {1}개{2} · {3}수", pieces[selected.color].name, selected.target, selected.ice.length?msg(' · 얼음 ')+selected.ice.length+msg('칸'):'', selected.moves)));
- if(selected.mission)info.append(element('p','journey-mission',selected.mission.label+' '+selected.mission.target+msg('회 달성')));
- if(record)info.append(element('p','journey-preview-best',msg("★ {0} / 3 · 내 최고 {1}점", record.stars, record.score.toLocaleString(formatLocale))));preview.append(info);
- if(locked)preview.append(element('p','journey-locked-note',msg("{0}번 스테이지를 통과하면 열려요.", selected.id-1)));else{const play=element('a','journey-play',record?msg('다시 도전 →'):v.slots[selected.id]?.state.turns.length?msg('계속하기 →'):msg('시작하기 →'));play.href='#challenge?journey='+selected.id;preview.append(play);}
+ $('journey-save-status').textContent=writable?'':msg('저장 기록을 확인해 주세요.');
 }
 $('journey-region-select').addEventListener('change',e=>navigateTo(mapURL(e.target.value)));
-window.addEventListener('teum-journey-saved',()=>{if(location.hash.slice(1).split('?')[0]==='journey')render();});
-window.addEventListener('storage',()=>{if(location.hash.slice(1).split('?')[0]==='journey')render();});
-window.addEventListener('hashchange',()=>{if(location.hash.slice(1).split('?')[0]==='journey')render();});render();
+for(const type of ['teum-journey-saved','storage','hashchange','pageshow'])window.addEventListener(type,render);
+render();

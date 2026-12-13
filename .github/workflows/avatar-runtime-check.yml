@@ -9,6 +9,13 @@ on:
       - 'docs/index.html'
       - 'docs/core-ui.css'
       - 'docs/quest*'
+      - 'docs/journey*'
+      - 'docs/lobby.css'
+      - 'docs/landscape.mjs'
+      - 'docs/navigation*'
+      - 'docs/menu-focus.mjs'
+      - 'docs/stage-entry.mjs'
+      - 'tests/stage-flow-browser.cjs'
       - 'docs/puzzle*.mjs'
       - 'tests/quests-browser.cjs'
       - 'tests/avatar-runtime-browser.cjs'
@@ -51,6 +58,7 @@ jobs:
           python3 -m http.server 8000 --directory docs > "$RUNNER_TEMP/avatar-native-http.log" 2>&1 &
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/language-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/quests-browser.cjs
+          NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/stage-flow-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/avatar-runtime-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/avatar-wardrobe-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/avatar-footwear-browser.cjs
@@ -66,6 +74,7 @@ jobs:
         run: |
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/language-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/quests-browser.cjs
+          NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/stage-flow-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/avatar-runtime-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/avatar-wardrobe-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/avatar-footwear-browser.cjs

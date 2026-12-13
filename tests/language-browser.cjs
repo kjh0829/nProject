@@ -65,7 +65,7 @@ const engines = require('playwright');
     await page.waitForURL(base+'?lang=en#home');
     await page.waitForSelector('#home [data-menu-score-action]');
     assert.equal(await page.locator('html').getAttribute('lang'),'en');
-    await page.locator('header nav a[href="#read"]').click();
+    await page.locator('header .profile-link').click();
     await page.waitForSelector('#read .record-storage');
     assert.equal(await page.locator('#life-tools,#fire,#fire-life').count(),0);
     assert.doesNotMatch(await page.locator('#read').innerText(),/FIRE|Life tools|Simulate a month/);

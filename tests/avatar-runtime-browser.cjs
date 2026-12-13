@@ -16,7 +16,7 @@ const base=process.env.AVATAR_BASE_URL||'http://127.0.0.1:8000/';
   assert.equal(await page.locator('canvas.avatar-raster').count(),0);
   assert.equal(requests.some(url=>url.includes('/avatar-wardrobe-renderer.mjs')||url.includes('/studio-wardrobe/')||url.includes('/wardrobe-v1/')),false,'Direct records entry must not load avatar textures or renderer');
   const wallet=await page.evaluate(()=>localStorage.getItem('teum-avatar-v1'));
-  const nav=view=>page.locator(`header nav a[href="#${view}"]`).click();
+  const nav=view=>page.locator(view==='read'?'header .profile-link':`header nav a[href="#${view}"]`).click();
   await nav('avatar');await page.waitForSelector('#avatar-stage canvas');
   for(const slot of ['hair','hat','top','bottom','shoes','accessory']){
    await page.locator(`[data-avatar-slot="${slot}"]`).click();
@@ -33,7 +33,7 @@ const base=process.env.AVATAR_BASE_URL||'http://127.0.0.1:8000/';
   for(let n=0;n<12;n++){
    await nav('avatar');await page.waitForSelector('#avatar-stage canvas');
    await page.evaluate(async()=>{const image=document.querySelector('#avatar-stage canvas');const {navigateTo}=await import('./navigation.mjs');navigateTo('#read');await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));if(image.width!==0||image.height!==0)throw Error('Hidden preview retained its backing buffer');});
-   await nav('home');await page.waitForSelector('[data-home-avatar] canvas');await nav('arcade');
+   await nav('home');await page.waitForSelector('[data-home-avatar] canvas');await nav('journey');
    assert.equal(await page.locator('canvas.avatar-raster').count(),0);
   }
   await nav('avatar');await page.waitForSelector('#avatar-stage canvas');

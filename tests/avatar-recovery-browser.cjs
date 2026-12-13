@@ -18,7 +18,7 @@ const renderer='**/avatar-wardrobe-renderer.mjs?v=10';
   return{context,page,errors};
  }
  const records=page=>page.evaluate(keys=>Object.fromEntries(keys.map(key=>[key,localStorage.getItem(key)])),Object.keys(saved));
- const nav=(page,view)=>page.locator(`header nav a[href="#${view}"]`).click();
+ const nav=(page,view)=>page.locator(view==='read'?'header .profile-link':`header nav a[href="#${view}"]`).click();
  try{
   for(const width of [360,390])for(const fault of ['legacy-registry','blocked-renderer','throwing-renderer']){
    const {context,page,errors}=await open(width);
@@ -44,7 +44,7 @@ const renderer='**/avatar-wardrobe-renderer.mjs?v=10';
     assert.match(await page.locator('#outfit-export-status').innerText(),/다시 불러온 뒤/);
    }
    await nav(page,'read');assert.equal(await page.locator('#read').isVisible(),true);
-   await nav(page,'arcade');
+   await nav(page,'journey');
    assert.equal(await page.locator('#avatar-stage canvas,#avatar-items canvas,[data-home-avatar] canvas').count(),0,'Release hidden artwork after navigation');
    assert.deepEqual(await records(page),saved);
    await page.evaluate(async()=>{(await import('./navigation.mjs')).navigateTo('#challenge?journey=1');});
@@ -71,7 +71,7 @@ const renderer='**/avatar-wardrobe-renderer.mjs?v=10';
    await page.waitForSelector('#avatar-stage [data-avatar-render-state="loading"]');
    assert.equal(await page.locator('#avatar-item-action').isDisabled(),true);
    assert.equal(await page.locator('.avatar-item:enabled').count(),0);
-   await nav(page,'arcade');assert.deepEqual(await records(page),saved);
+   await nav(page,'journey');assert.deepEqual(await records(page),saved);
    assert.equal(await page.locator('#avatar-stage canvas,#avatar-items canvas').count(),0);
    release();await page.waitForFunction(async()=> (await import('./avatar-runtime.mjs?canvas=studio-wrap-v10')).isAvatarArtReady());
    assert.equal(await page.locator('#avatar-stage canvas,#avatar-items canvas').count(),0,'Late loading must not recreate hidden wardrobe');

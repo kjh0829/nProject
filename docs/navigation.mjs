@@ -9,10 +9,10 @@ function display(){
  document.body.dataset.view=route.view;
  for(const id of views)document.getElementById(id).hidden=id!==route.view;
  for(const selector of ['.hero','.strip']){const el=document.querySelector(selector);if(el)el.hidden=true;}
- for(const a of document.querySelectorAll('header nav a')){if(a.getAttribute('href')==='#'+navView(route.view))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}
+ for(const a of document.querySelectorAll('header nav a,header .profile-link')){if(a.getAttribute('href')==='#'+navView(route.view,location.hash))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}
  document.title=viewNames[route.view]+msg(' · 알찬끼');
  const announcement=document.getElementById('view-announcement');if(announcement)announcement.textContent=viewNames[route.view]+msg(' 화면');
- const y=positions.get(route.key)||0;
+ const y=route.view==='journey'||route.view==='challenge'?0:positions.get(route.key)||0;
  const restore=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{if(token!==generation)return;window.scrollTo({top:y,behavior:'instant'});transitioning=false;remember();}));
  // The browser can perform its initial fragment scroll after deferred modules/load.
  // Reconcile it once, without overriding a person who already interacted.

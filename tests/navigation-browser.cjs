@@ -1,24 +1,46 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
-const fs=require('node:fs');
+
 (async()=>{
- const {dayKey,offsetDay}=await import('../docs/daily-core.mjs');const {dailySeed,starsFor}=await import('../docs/puzzle-core.mjs');const {solvePuzzle}=await import('./puzzle-solver.mjs');const {emptyRuns,withRun}=await import('../docs/puzzle-saves.mjs');
- const today=dayKey(),seed=dailySeed(today),solution=solvePuzzle(3,seed);assert(solution);const won=solution.state;const vault=withRun(emptyRuns(),{key:'daily-'+today,state:won,undo:null});
- const browser=await chromium.launch({headless:true});fs.mkdirSync('test-results',{recursive:true});
- try{for(const width of [360,390]){
-  const context=await browser.newContext({viewport:{width,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.addInitScript(()=>{window.__navTrace=[];const note=(type,extra={})=>{window.__navTrace.push({type,y:scrollY,hash:location.hash,...extra});if(window.__navTrace.length>60)window.__navTrace.shift();};const original=window.scrollTo.bind(window);window.scrollTo=(...args)=>{note('scrollTo',{to:typeof args[0]==='object'?args[0].top:args[1]});return original(...args);};document.addEventListener('click',e=>note('click',{href:e.target.closest?.('a')?.getAttribute('href')}),true);window.addEventListener('scroll',()=>note('scroll'),{passive:true});window.addEventListener('hashchange',()=>note('hashchange'));});
-  async function at(view,y){try{await page.waitForFunction(({view,y})=>document.body.dataset.view===view&&Math.abs(scrollY-y)<3,{view,y},{timeout:8000});}catch(e){console.log('NAV STATE',JSON.stringify({expected:{view,y},actual:await page.evaluate(()=>({view:document.body.dataset.view,y:scrollY,hash:location.hash,trace:window.__navTrace}))}));throw e;}}
-  await page.goto('http://127.0.0.1:8000/#arcade');await page.locator('#game-more-modes').evaluate(e=>e.open=true);await page.waitForSelector('#challenge-history a');assert.equal(await page.locator('#challenge-history a').count(),7);await at('arcade',0);
-  await page.evaluate(()=>window.scrollTo({top:520,behavior:'instant'}));await page.waitForFunction(()=>scrollY>450);const homeY=await page.evaluate(()=>scrollY);
-  await page.evaluate(async()=>{(await import('./navigation.mjs')).navigateTo('#story');});await at('story',0);await page.evaluate(()=>window.scrollTo({top:180,behavior:'instant'}));await page.waitForFunction(()=>scrollY>=170);const storyY=await page.evaluate(()=>scrollY);
-  await page.locator('header nav a[href="#read"]').click();await at('read',0);await page.locator('#read .score-history-details').evaluate(e=>e.open=true);await page.waitForTimeout(100);const readTarget=await page.evaluate(()=>{const y=Math.min(460,document.documentElement.scrollHeight-innerHeight);window.scrollTo({top:y,behavior:'instant'});return y;});await page.waitForFunction(y=>Math.abs(scrollY-y)<3,readTarget);const readY=await page.evaluate(()=>scrollY);
-  await page.evaluate(async()=>{(await import('./navigation.mjs')).navigateTo('#arcade');});await at('arcade',homeY);await page.evaluate(async()=>{(await import('./navigation.mjs')).navigateTo('#arcade');});assert(Math.abs((await page.evaluate(()=>scrollY))-homeY)<3);
-  await page.goBack();await at('read',readY);await page.goBack();await at('story',storyY);
-  await page.goto('http://127.0.0.1:8000/#arcade');await page.locator('#game-more-modes').evaluate(e=>e.open=true);await page.waitForSelector('#challenge-history a');const yesterday=offsetDay(today,-1);await page.locator(`#challenge-history a[data-date="${yesterday}"]`).click();await page.waitForFunction(date=>document.querySelector('#puzzle-subtitle').textContent.includes(date),yesterday);await at('challenge',0);assert.equal(await page.locator('#puzzle-board button').count(),36);
-  assert((await page.locator('#puzzle-board button').first().boundingBox()).width>=43.9,`${width}px tile target too small`);
-  await page.evaluate(async()=>{(await import('./navigation.mjs')).navigateTo('#arcade');});await page.locator('#challenge-history').scrollIntoViewIfNeeded();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await page.screenshot({path:`test-results/seven-day-challenges-${width}.png`,fullPage:true});
-  await page.evaluate(({vault,today,won,stars})=>{localStorage.setItem('teum-puzzle-saves-v2',JSON.stringify(vault));localStorage.setItem('teum-puzzle-progress-v1',JSON.stringify({version:1,stages:{},daily:{[today]:{won:true,score:won.score,moves:18-won.moves,stars}}}));},{vault,today,won,stars:starsFor(won)});await page.reload();await page.locator('#game-more-modes').evaluate(e=>e.open=true);await page.waitForFunction(()=>document.querySelector('#home-daily-start').textContent.includes('통과 결과'));assert.equal(await page.locator(`#challenge-history a[data-date="${today}"]`).getAttribute('data-status'),'complete');await page.locator('#home-daily-start').click();await page.waitForSelector('#puzzle-result');assert((await page.locator('#puzzle-result-title').textContent()).includes('통과'));
-  await page.locator('header nav a[href="#read"]').click();await page.locator('#read .record-storage>summary').click();assert(await page.locator('#read .record-storage p').isVisible());assert.equal(await page.locator('#legacy-archive,#daily-note,#life-tools').count(),0);
-  await page.goto('http://127.0.0.1:8000/#unknown');await at('home',0);assert.deepEqual(errors,[]);await context.close();console.log(`${width}px: tab positions, browser back, same-tab stability, archive date links, personal daily result, storage notice and puzzle touch targets passed`);
- }}finally{await browser.close();}
-})().catch(e=>{console.error(e);process.exitCode=1});
+ const browser=await chromium.launch({headless:true});
+ try{
+  for(const width of [320,390]){
+   const page=await browser.newPage({viewport:{width,height:610},reducedMotion:'reduce'}),errors=[];
+   page.on('pageerror',e=>errors.push(e.message));
+   const at=(view,y)=>page.waitForFunction(({view,y})=>document.body.dataset.view===view&&Math.abs(scrollY-y)<3,{view,y});
+   const nextFrame=()=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+   await page.goto('http://127.0.0.1:8000/#arcade');
+   await at('home',0);
+   assert.equal(await page.locator('#arcade,#home-demo,#game-more-modes,#avatar-reference-menu,#challenge-history').count(),0);
+   assert.equal(await page.locator('a[href="#lab"],a[href="#story"],#home a[href*="daily="]').count(),0);
+   await page.waitForSelector('#home [data-quest="3"]');
+   await nextFrame();
+   await page.evaluate(()=>scrollTo({top:100,behavior:'instant'}));
+   await nextFrame();
+   const y=await page.evaluate(()=>scrollY);
+   assert(y>0);
+   await page.locator('header .profile-link').click();
+   await at('read',0);
+   await page.locator('#profile-sound').click();
+   assert.equal(await page.locator('#profile-sound').getAttribute('aria-pressed'),'true');
+   assert.equal(await page.evaluate(()=>localStorage.getItem('teum-puzzle-sound')),'on');
+   await page.goBack();await at('home',y);
+   await page.goForward();await at('read',0);
+   await page.locator('#read a[href="#journey"]').click();
+   await at('journey',0);
+   await page.locator('#journey-continue').click();
+   await at('challenge',0);
+   await page.locator('#puzzle-settings summary').click();
+   assert.equal(await page.locator('#puzzle-sound').getAttribute('aria-pressed'),'true');
+   const save=()=>page.evaluate(()=>localStorage.getItem('teum-journey-v1'));
+   const before=await save();
+   await page.locator('.puzzle-how').click();
+   await page.waitForSelector('#read #profile-help[open] p');
+   await page.goBack();await at('challenge',0);
+   assert.equal(await save(),before);
+   assert.deepEqual(errors,[]);
+   await page.close();
+   console.log(width+'px old menu fallback, tab scroll restoration, settings sync, help and back PASS');
+  }
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exit(1)});

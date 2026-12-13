@@ -1,3 +1,4 @@
+import {stageEntry} from './stage-entry.mjs';
 import {msg, formatLocale} from './locale.mjs';
 import {readScore,SCORE_KEY} from './score-saves.mjs';
 import {journeyCatalog} from './journey-data.mjs';
@@ -10,38 +11,44 @@ import {avatarBalance} from './avatar-core.mjs';
 function refresh(){
  const journey=readJourney(),avatar=readAvatar(),progress=journey.value;
  const map=journeyMapState(journeyCatalog,progress),id=map.current;
- const slot=progress.slots[id],active=slot?.state.status==='playing'&&slot.state.turns.length>0;
  const completed=Object.keys(progress.records).length;
  const stars=Object.values(progress.records).reduce((sum,r)=>sum+r.stars,0);
- const label=map.complete?msg('마지막 스테이지 다시 즐기기'):active?msg("스테이지 {0} 이어하기", id):msg("스테이지 {0} 시작", id);
- const summary=journey.writable?(completed ? msg("{0}/{1} 클리어", completed, journeyCatalog.levels.length) : ''):msg('저장 기록을 읽지 못했어요. 기존 데이터는 그대로 두고 새 판을 열어요.');
- for(const a of document.querySelectorAll('[data-menu-journey-action]')){
-  a.href='#challenge?journey='+id;
-  const nested=a.querySelector('[data-menu-journey-label]');
-  if(nested)nested.textContent=label;else a.textContent=label+' →';
- }
- for(const el of document.querySelectorAll('[data-menu-journey-summary]'))el.textContent=summary;
+ const entry=stageEntry(progress,id);
+ const stage=document.querySelector('[data-menu-journey-action]');
+ stage.href=entry.href;
+ stage.querySelector('[data-menu-journey-label]').textContent=msg('스테이지 {0}',id);
+ stage.querySelector('[data-menu-journey-summary]').textContent=entry.label+' →';
  for(const el of document.querySelectorAll('[data-menu-progress]'))el.textContent=journey.writable?msg("{0}개 클리어 · 별 {1}개 · 현재 스테이지 {2}", completed, stars, id):msg('저장 기록을 확인해 주세요.');
  for(const el of document.querySelectorAll('[data-menu-outfit-summary]'))el.textContent=avatar.writable?msg("보유 의상 {0}개 · {1} P", avatar.value.owned.length, avatarBalance(avatar.value).toLocaleString(formatLocale)):msg('저장 기록을 확인해 주세요.');
  const score=readScore(),run=score.value.run?.state;
  const playing=run?.status==='playing'&&run.turns.length>0,finished=run?.status==='won';
  for(const a of document.querySelectorAll('[data-menu-score-action]'))a.href='#challenge?mode=score'+(finished?'&round=new':'');
- for(const el of document.querySelectorAll('[data-menu-score-label]'))el.textContent=!score.writable?msg('랜덤 한 판 열기 →'):playing?msg('랜덤 판 이어하기 →'):finished?msg('새 랜덤 판 시작 →'):msg('랜덤 한 판 시작 →');
- const scoreSummary=!score.writable?msg('저장 기록을 읽지 못했어요. 저장 상태를 확인해 주세요.'):playing?msg('남은 ')+run.moves+msg('수 · 내 최고 ')+score.value.best.toLocaleString(formatLocale)+msg('점'):finished?msg('지난 판 ')+run.score.toLocaleString(formatLocale)+msg('점 · 내 최고 ')+score.value.best.toLocaleString(formatLocale)+msg('점'):score.value.best?msg('내 최고 ')+score.value.best.toLocaleString(formatLocale)+msg('점'):'';
- for(const el of document.querySelectorAll('[data-menu-score-summary]'))el.textContent=scoreSummary;
+ document.querySelector('[data-menu-score-label]').textContent=(playing?msg('이어하기'):finished?msg('새 판 시작'):msg('시작하기'))+' →';
+ document.querySelector('[data-menu-score-summary]').textContent=playing?msg('{0}수 남음',run.moves):msg('20수 · 최고 {0}점',score.value.best.toLocaleString(formatLocale));
+ document.getElementById('profile-score').textContent=score.writable?msg('내 최고 {0}점',score.value.best.toLocaleString(formatLocale)):msg('저장 기록을 확인해 주세요.');
  const rewarded=Object.hasOwn(avatar.value.claims,'journey:'+id);
  const reward = document.querySelector('[data-menu-reward]');
  if (!avatar.writable || !journey.writable) {
   reward.textContent = msg('꾸미기 포인트');
  } else if (rewarded) {
-  reward.textContent = msg("지금 쓸 수 있는 {0} P", avatarBalance(avatar.value).toLocaleString(formatLocale));
+  reward.textContent=msg('별 {0}개',stars);
  } else {
-  reward.textContent = msg("스테이지 {0} 첫 클리어 +80 P", id);
+  reward.textContent=msg('첫 클리어 +80 P');
  }
- if(location.hash.startsWith('#avatar?')&&new URLSearchParams(location.hash.split('?')[1]).get('view')==='reference')document.getElementById('avatar-reference-menu').open=true;
+ if(entry.remaining!==null)reward.textContent=msg('{0}수 남음',entry.remaining);
+ if(location.hash==='#read?help=1')document.getElementById('profile-help').open=true;
+ const sound=document.getElementById('puzzle-sound'),toggle=document.getElementById('profile-sound');
+ if(sound){
+  toggle.disabled=sound.disabled;
+  toggle.textContent=sound.textContent;
+  toggle.setAttribute('aria-pressed',sound.getAttribute('aria-pressed'));
+ }
 }
+document.getElementById('profile-sound').addEventListener('click',()=>{document.getElementById('puzzle-sound').click();refresh();});
+window.addEventListener('teum-sound-setting',()=>queueMicrotask(refresh));
+window.addEventListener('teum-journey-saved',refresh);
 window.addEventListener('hashchange',refresh);
 window.addEventListener('teum-avatar-changed',refresh);
 window.addEventListener('teum-run-saved',refresh);
-window.addEventListener('storage',e=>{if(e.key===null||e.key===JOURNEY_KEY||e.key===AVATAR_KEY||e.key===SCORE_KEY)refresh();});
+window.addEventListener('storage',e=>{if(e.key===null||e.key===JOURNEY_KEY||e.key===AVATAR_KEY||e.key===SCORE_KEY||e.key==="teum-puzzle-sound")refresh();});
 refresh();
