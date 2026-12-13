@@ -48,7 +48,7 @@ export function objectiveHint(state,suggestion) {
 
 function remainingLabel(goal,config){
  if(goal.id==='mission'&&config.mission.kind==='boss')return msg('체력 {0} 남음',goal.remaining);
- return goal.remaining+goal.unit+msg(' 더');
+ return goal.id==='mission'&&!['vine','boss'].includes(config.mission.kind)?msg('{0}회 더',goal.remaining):msg('{0}개 더',goal.remaining);
 }
 export function createObjectiveFeedback(section) {
  const roots={collection:section.querySelector('#puzzle-collection-goal'),ice:section.querySelector('#puzzle-ice-wrap'),mission:section.querySelector('#puzzle-mission')};
@@ -75,7 +75,7 @@ export function createObjectiveFeedback(section) {
   if(low){
    const missing=goals.filter(g=>!g.complete);
    const goal=missing.at(-1);
-   note.textContent=msg('남은 {0}수',remainingMoves)+' · '+(goal?goal.label+' '+remainingLabel(goal,config):msg('시간 제한 없음'));
+   note.textContent=(remainingMoves===1?msg('남은 1수'):msg('남은 {0}수',remainingMoves))+' · '+(goal?goal.label+' '+remainingLabel(goal,config):msg('시간 제한 없음'));
   }
  }
  function result(state,config) {
@@ -88,7 +88,7 @@ export function createObjectiveFeedback(section) {
    const item=document.createElement('li');item.dataset.complete=String(goal.complete);
    const label=document.createElement('span');const boss=goal.id==='mission'&&config.mission.kind==='boss';
    const icon=goal.id==='ice'?'❄ ':goal.id==='mission'?(boss?'♛ ':'✦ '):'';
-   label.textContent=icon+goal.label+(boss?'':' '+goal.count+' / '+goal.total);
+   label.textContent=icon+goal.label+(boss?'':' '+goal.count+' / '+goal.total);
    if(goal.id==='collection'){
     const art=document.createElement('i');
     art.setAttribute('aria-hidden','true');

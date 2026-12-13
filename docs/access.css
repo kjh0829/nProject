@@ -58,11 +58,14 @@ nav a:has(#gift-dot){position:relative}
  @keyframes rackHint{50%{transform:translateX(-13px)}}
  #avatar .avatar-items.hint-rack .garment{animation:rackHint .8s ease-in-out .35s}
 }
-#challenge .goal-alert{background:#ffe2d1;color:#802e24;box-shadow:inset 0 0 0 2px #c65d3d}
+#challenge .goal-alert{background:#583044;color:#fff8ef;box-shadow:0 0 0 2px #f39566;border-radius:7px}
 #challenge .unmet-cell{outline:3px solid #ffdb74;outline-offset:-3px;filter:brightness(1.2)}
 #challenge .puzzle-result-objectives.is-short li[data-complete=false]{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px;padding:8px 10px;background:#fff0dc;color:#742f2b;border-radius:10px;font-size:14px;font-weight:700}
 #challenge .puzzle-result-objectives.is-short li[data-complete=false] strong{font-size:17px;color:#98382a}
 #challenge .puzzle-result-objectives progress{grid-column:1/-1;width:100%;height:8px;accent-color:#c45f39}
 .action-sheet .sheet-head [data-dismiss]{flex:none;white-space:nowrap}
 #challenge .puzzle-result-objectives li i svg{width:24px;height:24px;vertical-align:middle;margin-right:4px}
-#challenge .goal-alert .puzzle-goal-label{color:#802e24}
+#challenge .goal-alert .puzzle-goal-label{color:#ffddb8}
+#challenge .puzzle-goals .goal-alert{padding-inline:5px}
+#challenge .puzzle-result-objectives li i{display:inline-flex;vertical-align:middle}
+#challenge .puzzle-result-objectives li span{word-break:keep-all}

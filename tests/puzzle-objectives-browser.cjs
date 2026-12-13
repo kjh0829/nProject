@@ -81,5 +81,36 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
    assert.deepEqual(errors,[]);await context.close();
    console.log(`${width}px/${motion} exact goal deficits, last-three note, modal undo/resume without rewards, mission hint and retry reset PASS`);
   }
+  // On a compact guardian board both collection and health may still be short.
+  let state=core.createJourneyPuzzle(5),undo,pair;
+  while(state.status==='playing'){
+   const turns=legalMoves(state.board).map(pair=>({pair,state:applyMove(state,...pair).state}));
+   turns.sort((a,b)=>a.state.missionCount-b.state.missionCount||a.state.collected-b.state.collected);
+   undo=state;({state,pair}=turns[0]);
+  }
+  const hp=core.configFor(state).mission.target-state.missionCount;
+  assert(hp>0&&state.status==='lost');
+  const page=await browser.newPage({viewport:{width:320,height:680},reducedMotion:'reduce'});
+  await page.addInitScript(state=>{
+   const records={};
+   for(let i=1;i<5;i++)records[i]={stars:1,score:300,moves:8};
+   localStorage.setItem('teum-journey-v1',JSON.stringify({version:1,records,slots:{5:{state,undo:null,restart:null}}}));
+   localStorage.setItem('teum-puzzle-guide-v1',JSON.stringify({move:true,specials:[],off:true}));
+  },undo);
+  await page.goto('http://127.0.0.1:8000/?lang=en#challenge?journey=5');
+  await page.waitForSelector('.puzzle-tile');
+  assert.match(await page.innerText('#puzzle-turn-note'),/^1 move left/);
+  const contrast=await page.locator('#puzzle-collected').evaluate(el=>{
+   const luminance=color=>color.match(/\d+/g).slice(0,3).map(Number).map(x=>x/255)
+    .reduce((sum,c,i)=>sum+[.2126,.7152,.0722][i]*(c<=.04045?c/12.92:((c+.055)/1.055)**2.4),0);
+   return (luminance(getComputedStyle(el).color)+.05)/(luminance(getComputedStyle(el.closest('.goal-alert')).backgroundColor)+.05);
+  });
+  assert(contrast>=4.5);
+  for(const i of pair)await page.click('[data-puzzle-index="'+i+'"]');
+  await page.waitForSelector('.puzzle-finale[open]');
+  const summary=await page.innerText('#puzzle-result-objectives');
+  assert(summary.includes(hp+' HP left')&&summary.includes('5 more'));
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  console.log('320px last-move contrast, collection deficit and guardian HP PASS');
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exit(1)});

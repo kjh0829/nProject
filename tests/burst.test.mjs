@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import {createScorePuzzle,applyMove,legalMoves,validSnapshot,matchGroups,createPuzzle} from '../docs/puzzle-core.mjs';
 const metrics=[];
-for(const burst of [false,true]){
+for(const burst of [false,true,'free-v2']){
  let waves=0,multi=0;
  for(let n=0;n<100;n++){
   let state=createScorePuzzle('burst-bench-'+n,burst);
-  assert.equal(state.feel,burst?'burst-v1':undefined);
+  assert.equal(state.feel,burst===true?'burst-v1':burst||undefined);
   assert.equal(matchGroups(state.board).length,0);
   if(burst)assert(state.board.every(t=>t.color<4));
   for(let i=0;i<20;i++){
@@ -23,6 +23,8 @@ for(const burst of [false,true]){
 }
 assert(metrics[1].meanWaves>metrics[0].meanWaves);
 assert(metrics[1].multiRate>metrics[0].multiRate);
+assert(metrics[2].meanWaves>metrics[1].meanWaves);
+assert(metrics[2].multiRate>metrics[1].multiRate);
 assert.equal(createPuzzle(1,'stage-profile').feel,undefined);
 assert(!validSnapshot({...createScorePuzzle('invalid-profile'),feel:'unknown'}));
-console.log('Burst: deterministic 4,000 turns; legacy/new profiles, stable boards, score conservation and finite cascades passed',metrics);
+console.log('Burst: deterministic 6,000 turns; legacy/new profiles, stable boards, score conservation and finite cascades passed',metrics);
