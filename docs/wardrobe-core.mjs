@@ -1,0 +1,41 @@
+import {avatarItems,avatarThemes} from './avatar-data.mjs';
+import {editions,editionItems} from './editions.mjs';
+import {chapters} from './journey-data.mjs';
+import {milestones} from './stage-prizes.mjs';
+import {msg} from './locale.mjs';
+
+export const catalog=[...avatarItems,...editionItems];
+export const setSlots=['top','bottom','shoes'];
+export const wardrobeSets=[...avatarThemes,...editions].map(set=>{
+ const pieces=catalog.filter(i=>(i.edition||i.theme)===set.id&&setSlots.includes(i.slot)&&i.reward!=='gold');
+ return {...set,pieces,patch:Object.fromEntries(pieces.map(i=>[i.slot,i.id])),
+  chapter:chapters.find(c=>c.id===set.id)};
+});
+export function collectionCount(set,owned){
+ return set.pieces.filter(i=>owned.includes(i.id)).length;
+}
+export function rewardStatus(item,progress){
+ if(!item.reward)return null;
+ const region=chapters.find(c=>c.id===item.edition);
+ const m=milestones(region.id,progress);
+ const target={shoe:5,skirt:10,gold:15}[item.reward];
+ const cleared=region.levelIds.filter(id=>progress.records[id]).length;
+ return {ready:m[item.reward],region,
+  label:m[item.reward]?msg('무료로 받기'):target?'★ '+m.stars+'/'+target:msg('완주 {0}/{1}',cleared,region.levelIds.length)};
+}
+export function visibleItems({value,tab,slot,filter,group,favoritesOnly,query,sort,balance}){
+ const favorites=value.collection?.favorites||[];
+ const items=catalog.filter(i=>{
+  if(i.slot!==slot||value.owned.includes(i.id)!==(tab==='wardrobe'))return false;
+  if(group&&(i.edition||i.theme||'classic')!==group)return false;
+  if(favoritesOnly&&!favorites.includes(i.id))return false;
+  if(tab==='shop'&&filter==='affordable'&&(i.reward||i.price>balance))return false;
+  if(tab==='shop'&&filter==='rewards'&&!i.reward)return false;
+  return i.name.toLowerCase().includes(query.trim().toLowerCase());
+ });
+ const order={'price-up':(a,b)=>a.price-b.price,'price-down':(a,b)=>b.price-a.price,
+  name:(a,b)=>a.name.localeCompare(b.name)};
+ const rank=i=>value.equipped[slot]===i.id?0:favorites.includes(i.id)?1:2;
+ return items.sort((a,b)=>Number(value.equipped[slot]===b.id)-Number(value.equipped[slot]===a.id)||
+  (order[sort]?.(a,b)??rank(a)-rank(b)));
+}

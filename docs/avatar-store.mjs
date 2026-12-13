@@ -1,3 +1,4 @@
+import {itemById} from './avatar-data.mjs';
 import {editionById} from './editions.mjs';
 import {milestones} from './stage-prizes.mjs';
 import {collectionOf,unlockedPrizes} from './collection-core.mjs';
@@ -13,14 +14,29 @@ export const equipAvatar=(slot,id,storage)=>transact(v=>wearAvatarItem(v,slot,id
 export const setAvatarLook=(key,id,storage)=>transact(v=>changeAvatarLook(v,key,id),storage);
 export const claimAvatarGame=(game,storage)=>{let receipt;try{receipt=avatarGameReceipt(game);}catch{return Promise.resolve({ok:false,reason:'ineligible'});}return receipt?transact(v=>grantAvatarReward(v,receipt),storage):Promise.resolve({ok:false,reason:'ineligible'});};
 
-export const purchaseAndWearAvatar=(patch,storage)=>transact(v=>{
- const rewards=Object.values(patch||{}).map(editionById).filter(i=>i?.reward&&!v.owned.includes(i.id));
- if(!rewards.length)return dressAvatar(v,patch);
+function grantPieces(v,items,storage){
+ const rewards=items.filter(i=>i?.reward&&!v.owned.includes(i.id));
+ if(!rewards.length)return {ok:true,value:v};
  const progress=readJourney(storage);
  if(!progress.writable||rewards.some(i=>!milestones(i.edition,progress.value)?.[i.reward]))return {ok:false,reason:'locked',value:v};
- const updated={...v,owned:[...v.owned,...new Set(rewards.map(i=>i.id))]};
- const result=dressAvatar(updated,patch);
+ return {ok:true,value:{...v,owned:[...v.owned,...new Set(rewards.map(i=>i.id))]}};
+}
+export const claimWardrobeRewards=(ids,storage)=>transact(v=>{
+ const items=ids.map(editionById);
+ if(!items.length||items.some(i=>!i?.reward))return {ok:false,reason:'invalid',value:v};
+ return grantPieces(v,items,storage);
+},storage);
+export const purchaseAndWearAvatar=(patch,storage)=>transact(v=>{
+ const grant=grantPieces(v,Object.values(patch||{}).map(editionById),storage);
+ if(!grant.ok)return grant;
+ const result=dressAvatar(grant.value,patch);
  return result.ok?result:{...result,value:v};
+},storage);
+export const toggleFavorite=(id,storage)=>transact(v=>{
+ if(!itemById(id))return {ok:false,reason:'invalid',value:v};
+ const collection=collectionOf(v),ids=new Set(collection.favorites||[]);
+ if(!ids.delete(id))ids.add(id);
+ return {ok:true,value:{...v,collection:{...collection,favorites:[...ids]}}};
 },storage);
 export const setAvatarWish=(id,storage)=>transact(v=>wishAvatar(v,id),storage);
 export const saveLook=(index,name,patch,storage)=>transact(v=>saveAvatarLook(v,index,name,patch),storage);

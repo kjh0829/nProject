@@ -80,7 +80,7 @@ export async function syncAvatarReward(game, containerId) {
     ? result.duplicate ? msg('이미 받은 꾸미기 보상') : msg('꾸미기 포인트 +{0} P', result.receipt.amount)
     : msg('꾸미기 보상을 저장하지 못했어요');
   const shop = document.createElement('a');
-  shop.href = '#avatar?view=wardrobe';
+  shop.href = '#avatar?view=shop';
   shop.textContent = msg('상점 열기 →');
 
   const header = document.createElement('div');

@@ -16,6 +16,9 @@
 | 75번과 76번에 같은 외곽이 연속 등장 | 지역 경계에서도 직전 판과 비교한다. 외곽은 연속 사용을 피하고 장애물·얼음 조합은 전체에서 중복을 확인한다. | `scripts/check-journey.mjs` |
 | 지도에서 초상이 이웃 번호를 가림 | 모든 경로에서 초상·별·왕관 공간을 확보한다. 작은 화면에서도 가장자리와 다른 번호를 확인한다. | `tests/board-designs.test.mjs`, `tests/board-designs-browser.cjs` |
 | 재시작 취소 후 크기와 목표 불일치 위험 | 슬롯·이전 수·재시작 백업의 버전을 각각 읽는다. 기존 진행이 있는 15번에서 새 판을 열고 새로고침 후 취소해 본다. | `tests/board-designs-browser.cjs`, `tests/published.test.mjs` |
+| 새잎 상의를 입고 옷장에 들어가면 크림 줄무늬로 바뀌는 미리보기 | 기본 컬렉션에 없을 때 첫 항목을 자동 선택하던 코드가 원인이었다. 지역 상의 2벌과 기본 상의 2벌을 함께 확인하고 부위·필터를 바꿔도 선택 전까지 착장을 유지한다. | `tests/collection-browser.cjs` |
+| 보유품과 잠긴 0 P 보상이 구매 가능 필터에 섞일 위험 | 소유권을 먼저 분리한다. 지역 별과 완주를 수령 시점에 다시 확인하고 현재 착장과 지갑 금액을 보존한다. | `tests/collection.test.mjs`, `tests/expansion-browser.cjs` |
+| 지역 세트와 수호자가 다른 지역으로 연결될 위험 | 모든 세트의 세 부위를 검증하고 챕터 번호를 대조한다. 36번에서 귤빛 세트의 수호자 등장과 최종 기록을 확인한다. | `tests/collection.test.mjs`, `tests/expansion-browser.cjs` |
 
 ## 검증과 기록
 

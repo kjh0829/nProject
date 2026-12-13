@@ -11,7 +11,7 @@ const engines=require('playwright');
   const get=k=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),k);
   await page.goto(base+'#avatar?item=citrus-lane-top');
   await page.waitForSelector('#avatar-stage canvas');
-  assert(await page.isDisabled('#avatar-item-action'));
+  assert(await page.isDisabled('#avatar-item-action'));assert(await page.isVisible('#avatar-go'));
   await page.evaluate(()=>{
    const records=Object.fromEntries(Array.from({length:35},(_,i)=>[i+1,{stars:3,score:450,moves:2}]));
    localStorage.setItem('teum-journey-v1',JSON.stringify({version:1,records,slots:{}}));
@@ -20,21 +20,27 @@ const engines=require('playwright');
   await page.click('#edition-set');
   await page.waitForSelector('#avatar-stage [data-item="citrus-lane-shoe"]',{state:'attached'});
   await page.click('#avatar-item-action');
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('teum-avatar-v1')).owned.includes('citrus-lane-shoe'));
+  assert.equal((await get('teum-avatar-v1')).equipped.shoes,'shoes-canvas');
+  await page.selectOption('#edition-picker','citrus-lane');
+  await page.click('#edition-set');
+  await page.click('#avatar-item-action');
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('teum-avatar-v1')).equipped.shoes==='citrus-lane-shoe');
   await page.reload();
   await page.waitForSelector('#avatar-stage [data-item="citrus-lane-skirt"]',{state:'attached'});
   await page.selectOption('#edition-picker','night-sky');
   await page.click('#edition-set');
   assert.match(await page.innerText('#avatar-item-description'),/1200/);
-  assert(await page.isDisabled('#avatar-item-action'));
+  assert(await page.isDisabled('#avatar-item-action'));assert(await page.isVisible('#avatar-go'));
   await fits();
   await page.goto(base+'#challenge?journey=36');
   await page.waitForSelector('#puzzle-board [data-terrain="gift"]');
   await fits();
   await page.evaluate(()=>{
-   window.fullSetSeen=false;
+   window.fullSetSeen=false;window.guardianSeen=false;
    new MutationObserver(()=>{
     if(document.querySelector('.outfit-sparkle.complete'))window.fullSetSeen=true;
+    if(document.querySelector('.guardian-cheer svg'))window.guardianSeen=true;
     const skip=document.querySelector('.encore-skip');
     if(skip){
      window.beforeSkip=JSON.parse(localStorage.getItem('teum-journey-v1')).records[36];
@@ -52,7 +58,7 @@ const engines=require('playwright');
    await page.waitForFunction(()=>!document.querySelector('#puzzle-hint').disabled||!document.querySelector('#puzzle-result').hidden);
   }
   await page.waitForSelector('#result-player canvas');
-  assert(await page.evaluate(()=>window.fullSetSeen));
+  assert(await page.evaluate(()=>window.fullSetSeen&&window.guardianSeen));
   const record=(await get('teum-journey-v1')).records[36];
   assert.equal(record.stars,3);
   assert.deepEqual(await page.evaluate(()=>window.beforeSkip),record);

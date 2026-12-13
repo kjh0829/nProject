@@ -52,5 +52,8 @@ export function outfitEffect(outfit){
  });
  const first=parts.find(Boolean);
  if(!first)return null;
- return {symbol:marks[first.effect],color:first.color,full:parts.every(p=>p?.edition===first.edition)};
+ const full=parts.every(p=>p?.edition===first.edition);
+ const chapter=full&&first.reward?editions.findIndex(set=>set.id===first.edition):-1;
+ const motif=chapter<0?null:['🍊','🌱','✦','◆'][chapter]||editions[chapter].icon;
+ return {symbol:marks[first.effect],color:first.color,full,guardian:chapter<0?null:chapter,motif};
 }

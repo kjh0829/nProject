@@ -40,3 +40,50 @@ const concurrent={...storage,map:new Map([['teum-avatar-v1',before]])};
 const outcomes=await Promise.all([purchaseAndWearAvatar({hat:'hat-beret'},concurrent),purchaseAndWearAvatar({top:'top-mint'},concurrent)]);
 assert.equal(outcomes.filter(r=>r.ok).length,1);assert.equal(readAvatar(concurrent).value.spent,60);
 console.log('Collection: legacy wallets, atomic batch buy/equip, funds/ownership/quota, wishes, three saved outfits, concurrent spending and complete-region unlocks PASS');
+
+// The old wardrobe dropped regional tops from the default view.
+const {catalog,wardrobeSets,visibleItems,collectionCount,rewardStatus}=await import('../docs/wardrobe-core.mjs');
+const {toggleFavorite,claimWardrobeRewards}=await import('../docs/avatar-store.mjs');
+const {outfitEffect}=await import('../docs/editions.mjs');
+const {chapters}=await import('../docs/journey-data.mjs');
+const {starterOutfit}=await import('../docs/avatar-data.mjs');
+const closet={...storage,map:new Map()};
+const progress={version:1,records:{},slots:{}};
+for(let n=1;n<=10;n++)progress.records[n]={stars:3,score:400,moves:2};
+closet.setItem('teum-journey-v1',JSON.stringify(progress));
+const authorized=['glass-garden-top','citrus-lane-top'];
+assert.equal((await claimWardrobeRewards([...authorized,'prism-workshop-gold'],closet)).reason,'locked');
+assert.equal((await claimWardrobeRewards(['top-mint'],closet)).ok,false);
+assert.equal(readAvatar(closet).exists,false);
+for(let n=0;n<2;n++){
+ const result=await claimWardrobeRewards(authorized,closet);
+ assert(result.ok);
+ assert.deepEqual(result.value.equipped,starterOutfit);
+ assert.equal(result.value.spent,0);
+}
+assert((await purchaseAndWearAvatar({top:'top-mint'},closet)).ok);
+assert((await purchaseAndWearAvatar({top:'glass-garden-top'},closet)).ok);
+for(const id of ['top-mint','citrus-lane-top','top-night'])assert((await toggleFavorite(id,closet)).ok);
+assert(!(await toggleFavorite('missing',closet)).ok);
+const dressed=readAvatar(closet).value;
+const list=extra=>visibleItems({tab:'wardrobe',value:dressed,slot:'top',query:'',balance:40,...extra}).map(i=>i.id);
+assert.deepEqual(list(),['glass-garden-top','top-mint','citrus-lane-top','top-stripe']);
+assert.deepEqual(list({favoritesOnly:true}),['top-mint','citrus-lane-top']);
+assert.deepEqual(list({tab:'shop',favoritesOnly:true}),['top-night']);
+assert(list({tab:'shop',filter:'rewards'}).every(id=>catalog.find(i=>i.id===id).reward));
+assert.deepEqual(list({tab:'shop',filter:'affordable'}),[]);
+assert.equal(rewardStatus(catalog.find(i=>i.id==='glass-garden-gold'),progress).ready,true);
+assert.equal((await toggleFavorite('top-mint',closet)).value.collection.favorites.length,2);
+const full={getItem:k=>closet.getItem(k),setItem(){throw Error('full')}};
+assert.equal((await claimWardrobeRewards(['glass-garden-gold'],full)).reason,'storage');
+assert.equal((await toggleFavorite('top-mint',full)).reason,'storage');
+assert(!readAvatar(closet).value.owned.includes('glass-garden-gold'));
+for(const set of wardrobeSets){
+ assert.equal(set.pieces.length,3);
+ assert.equal(collectionCount(set,Object.values(set.patch)),3);
+ const fx=outfitEffect(set.patch);
+ assert(fx.full);
+ assert.equal(fx.guardian,set.chapter?chapters.indexOf(set.chapter):null);
+ assert.equal(outfitEffect({...set.patch,top:'top-stripe'}).guardian,null);
+}
+console.log('Regional wardrobe, independent claims, favorite filters, quota and guardian effects PASS');

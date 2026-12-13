@@ -1,4 +1,5 @@
 import {msg} from './locale.mjs';
+import {guardianPortrait} from './guardian.mjs';
 import {specialMarks} from './puzzle-specials.mjs';
 // Presentation only: no changes to puzzle rules, random sequence or saved state.
 export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
@@ -23,7 +24,8 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
       const dot=document.createElement('i'),angle=Math.PI*2*k/n-.7;
       dot.className='outfit-sparkle'+(look.full?' complete':'');
       dot.style.left=point.x+'px';dot.style.top=point.y+'px';
-      dot.style.color=look.color;dot.textContent=look.symbol;
+      dot.style.color=look.color;dot.textContent=look.motif&&k%2===0?look.motif:look.symbol;
+      if(look.guardian===0)dot.textContent=k%2?'🍃':'🍊';
       layer.append(dot);particles++;
       const dx=Math.cos(angle)*point.w,dy=Math.sin(angle)*point.w;
       animate(dot,[
@@ -33,6 +35,22 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
       ],{duration:410});
       later(()=>{dot.remove();particles--;},420);
     }
+  }
+  // One cameo per cascade, away from the combo banner and the matched tiles.
+  function cheer(point,width){
+    const badge=document.createElement('span');
+    badge.className='guardian-cheer';
+    badge.style[point.x<width/2?'right':'left']='3%';
+    badge.style.setProperty('--aura',look.color);
+    badge.innerHTML=guardianPortrait(look.guardian);
+    layer.append(badge);
+    animate(badge,[
+      {transform:'translateY(35%) rotate(-16deg) scale(.3)',opacity:0},
+      {transform:'translateY(-9%) rotate(8deg) scale(1.1)',opacity:1,offset:.28},
+      {transform:'rotate(-6deg) scale(.96)',opacity:1,offset:.66},
+      {transform:'translateY(-35%) scale(.82)',opacity:0}
+    ],{duration:620,easing:'ease-out',fill:'forwards'});
+    later(()=>badge.remove(),640);
   }
   const soundKey = 'teum-puzzle-sound';
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -179,7 +197,11 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
     const bounds=stage.getBoundingClientRect(),colors=['#ffb36e','#d4eaa8','#d4c7f7','#a8d9e2','#ffe59b'];
     const center=i=>{const r=board.children[i].getBoundingClientRect();return {x:r.x-bounds.x+r.width/2,y:r.y-bounds.y+r.height/2,w:r.width,h:r.height};};
     if (mainBoard) {
-      if(look&&frame.clear.length)sparkle(center(frame.clear[Math.floor(frame.clear.length/2)]));
+      if(look&&frame.clear.length){
+        const point=center(frame.clear[Math.floor(frame.clear.length/2)]);
+        sparkle(point);
+        if(look.guardian!=null&&frame.combo===3)cheer(point,bounds.width);
+      }
       for (const birth of (frame.births || []).slice(0, 4)) {
         const point = center(birth.at);
         const ring = document.createElement('i');

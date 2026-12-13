@@ -53,3 +53,5 @@
 #journey .pin-on-compact .node-pin{right:calc(100% + 7px);padding:2px;width:34px}
 #journey .pin-on-compact .map-player{width:30px;height:30px}
 #journey .pin-on-compact .node-pin span:last-child:not(.map-player){display:none}
+.guardian-cheer{position:absolute;bottom:8%;width:19%;max-width:86px;z-index:5;border-radius:50%;background:radial-gradient(white 25%,var(--aura) 59%,transparent 70%);pointer-events:none}
+.guardian-cheer svg{display:block;filter:drop-shadow(0 2px 2px #34234252)}

@@ -21,6 +21,7 @@ const base=process.env.AVATAR_BASE_URL||'http://127.0.0.1:8000/';
   for(const slot of ['hair','hat','top','bottom','shoes','accessory']){
    await page.locator(`[data-avatar-slot="${slot}"]`).click();
    for(const item of avatarItems.filter(i=>i.slot===slot)){
+    await page.click(item.price?'[data-avatar-tab=shop]':'[data-avatar-tab=wardrobe]');
     await page.locator(`[data-avatar-item="${item.id}"]`).click();
     await page.waitForSelector(`#avatar-stage [data-item="${item.id}"]`,{state:'attached'});
     const stats=await page.evaluate(async()=>{const {avatarCanvasStats}=await import('./avatar-wardrobe-renderer.mjs?v=10');const {avatarPreviewStats}=await import('./avatar-runtime.mjs?canvas=studio-wrap-v10');return{...avatarCanvasStats(),...avatarPreviewStats(),svg:document.querySelectorAll('#avatar-stage svg,#avatar-items svg').length};});

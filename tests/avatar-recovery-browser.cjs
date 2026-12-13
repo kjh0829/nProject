@@ -76,6 +76,7 @@ const renderer='**/avatar-wardrobe-renderer.mjs?v=10';
    release();await page.waitForFunction(async()=> (await import('./avatar-runtime.mjs?canvas=studio-wrap-v10')).isAvatarArtReady());
    assert.equal(await page.locator('#avatar-stage canvas,#avatar-items canvas').count(),0,'Late loading must not recreate hidden wardrobe');
    await nav(page,'avatar');await page.waitForSelector('.avatar-item:enabled');
+   await page.click('[data-avatar-tab=shop]');
    await page.locator('[data-avatar-item="top-mint"]').click();
    await page.waitForSelector('#avatar-stage [data-item="top-mint"]',{state:'attached'});
    assert.deepEqual(await records(page),saved,'Preview is not a purchase');

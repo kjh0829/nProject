@@ -24,7 +24,9 @@ export function validOutfit(outfit,owned) {
    owned.includes(outfit[id]) && itemById(outfit[id])?.slot === id);
 }
 export function validCollection(collection,owned) {
- return collection && (collection.wish === null || !!itemById(collection.wish)) &&
+ return collection && (collection.favorites===undefined || Array.isArray(collection.favorites) &&
+   new Set(collection.favorites).size===collection.favorites.length && collection.favorites.every(id=>!!itemById(id))) &&
+  (collection.wish === null || !!itemById(collection.wish)) &&
   ['studio',...regionPrizes.map(p => p.id)].includes(collection.background) &&
   Array.isArray(collection.looks) && collection.looks.length === 3 && collection.looks.every(look => look === null ||
    look && typeof look.name === 'string' && look.name.trim().length > 0 && look.name.length <= 30 &&
