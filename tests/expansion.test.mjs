@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {chapters} from '../docs/journey-data.mjs';
-import {createJourneyPuzzle,validSnapshot,applyMove} from '../docs/puzzle-core.mjs';
+import {createClassicJourneyPuzzle as createJourneyPuzzle,validSnapshot,applyMove} from '../docs/puzzle-core.mjs';
 import {validateLayout,settle,damage,spread} from '../docs/puzzle-terrain.mjs';
 import {milestones} from '../docs/stage-prizes.mjs';
 import {editionItems,boutiques,outfitEffect} from '../docs/editions.mjs';

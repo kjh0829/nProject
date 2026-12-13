@@ -1,10 +1,12 @@
 // A cell can hold a fixed obstruction, a bound piece or a falling parcel.
 // Negative colors are never matchable and cannot join a color blast.
+import {grid,neighbors} from './puzzle-grid.mjs';
 import {msg} from './locale.mjs';
 export const terrainLabels={
- gap:msg('빈칸'),box:msg('나무 상자'),gift:msg('선물'),lock:msg('잠금'),vine:msg('덩굴')
+ boss:msg('수호자'),gap:msg('빈칸'),box:msg('나무 상자'),gift:msg('선물'),lock:msg('잠금'),vine:msg('덩굴')
 };
 export const terrainTips={
+ boss:msg('수호자 옆에서 매치하세요. 폭발이 직접 닿으면 두 칸 깎여요.'),
  gap:msg('빈칸을 건너뛰어 아래로 떨어져요.'),
  box:msg('상자 옆에서 매치하거나 특수 조각으로 맞히세요.'),
  gift:msg('선물 아래 조각을 없애 맨 아래로 배달하세요.'),
@@ -16,33 +18,42 @@ export const terrainTips={
 };
 export const movable=t=>!!t&&!t.terrain;
 const fixed=(kind,i)=>({terrain:kind,color:-1-i,special:null});
-const neighbors=i=>[i-6,i+6,...(i%6?[i-1]:[]),...(i%6<5?[i+1]:[])].filter(j=>j>=0&&j<36);
+
 const active=(b,kind)=>b.filter(t=>t?.terrain===kind).length;
 export function validateLayout(level){
  const layout=level.layout;
  if(!layout)return;
+ const {cols,rows,size}=grid(level.size);
  const used=new Set();
+ if(level.ice.some(i=>!Number.isInteger(i)||i<0||i>=size))throw Error('Outside grid');
+ if(layout.boss){
+  const [i]=layout.boss;
+  if(level.mission?.kind!=='boss'||i%cols===cols-1||layout.boss.length!==4||
+   ![i,i+1,i+cols,i+cols+1].every((at,n)=>layout.boss[n]===at))throw Error('Invalid guardian');
+ }
  for(const [kind,cells] of Object.entries(layout)){
   if(!Object.hasOwn(terrainTips,kind)||!Array.isArray(cells)||!cells.length)throw Error('Unknown terrain');
+  if(kind==='portal'||kind==='belt')continue;
   for(const i of cells){
-   if(!Number.isInteger(i)||i<0||i>=36||used.has(i)||kind==='gift'&&i>=30||
-      kind==='thick'&&!level.ice.includes(i)||['gap','gift','box','vine'].includes(kind)&&level.ice.includes(i))throw Error('Invalid terrain cell');
+   if(!Number.isInteger(i)||i<0||i>=size||used.has(i)||kind==='gift'&&i>=size-cols||
+      kind==='thick'&&!level.ice.includes(i)||['gap','gift','box','vine','boss'].includes(kind)&&level.ice.includes(i))throw Error('Invalid terrain cell');
    used.add(i);
   }
  }
- if(layout.portal&&(layout.portal.length!==2||layout.portal.some(c=>c>5)))throw Error('Invalid portal columns');
- if(layout.belt&&(layout.belt.length!==1||layout.belt[0]>5))throw Error('Invalid belt row');
- if(layout.gift&&layout.gift.some(i=>layout.gap?.some(g=>g%6===i%6)))throw Error('Blocked delivery');
+ if(layout.portal&&(layout.portal.length!==2||new Set(layout.portal).size!==2||layout.portal.some(c=>!Number.isInteger(c)||c<0||c>=cols)))throw Error('Invalid portal columns');
+ if(layout.belt&&(layout.belt.length!==1||!Number.isInteger(layout.belt[0])||layout.belt[0]<0||layout.belt[0]>=rows))throw Error('Invalid belt row');
+ if(layout.gift&&layout.gift.some(i=>layout.gap?.some(g=>g%cols===i%cols)))throw Error('Blocked delivery');
  const kind=level.mission?.kind;
  if(['gift','box','lock','vine'].includes(kind)&&layout[kind]?.length!==level.mission.target)throw Error('Wrong objective total');
 }
 export function populate(s,layout){
- for(const kind of ['gap','gift','box','vine'])for(const i of layout[kind]||[])s.board[i]=fixed(kind,i);
+ for(const kind of ['gap','gift','box','vine','boss'])for(const i of layout[kind]||[])s.board[i]=fixed(kind,i);
  for(const i of layout.lock||[])s.board[i].terrain='lock';
  for(const i of layout.thick||[])s.ice[i]=2;
 }
 export function canRestore(board,config){
  const layout=config.layout||{};
+ const {cols,size}=grid(board.length);
  const parcels=new Set();
  const cells=board.every((t,i)=>{
   if(!t||layout.gap?.includes(i)&&t.terrain!=='gap')return false;
@@ -52,7 +63,7 @@ export function canRestore(board,config){
    const start=-1-t.color;
    if(parcels.has(start))return false;
    parcels.add(start);
-   return i<30&&layout.gift.includes(start)&&i%6===start%6&&i>=start;
+   return i<size-cols&&layout.gift.includes(start)&&i%cols===start%cols&&i>=start;
   }
   if(t.terrain==='vine')return t.color===-1-i;
   return layout[t.terrain].includes(i)&&(t.terrain==='lock'?t.color>=0:t.color===-1-i);
@@ -67,30 +78,31 @@ export function damage(board,hits,births){
  const removed=new Set(hits.filter(i=>!['gap','gift'].includes(board[i].terrain)&&!births.has(i)));
  for(const i of [...removed]){
   if(board[i].color<0)continue;
-  for(const j of neighbors(i))if(['box','vine'].includes(board[j].terrain))removed.add(j);
+  for(const j of neighbors(i,board.length))if(['box','vine'].includes(board[j].terrain))removed.add(j);
  }
  return [...removed];
 }
-// All 36 indices keep their original keyboard positions, including gaps.
+// All indices keep their original keyboard positions, including gaps.
 export function settle(s,config,draw,combo,frame){
  const {layout}=config,b=s.board;
+ const {cols,rows,size,mid}=grid(b.length);
  const paths=[];
- for(let c=0;c<6;c++){
+ for(let c=0;c<cols;c++){
   let lane=[];
-  for(let r=0;r<6;r++){
+  for(let r=0;r<rows;r++){
    const pair=layout.portal;
-   const column=pair&&r>=3&&pair.includes(c)?pair[1-pair.indexOf(c)]:c;
-   const i=r*6+column,kind=b[i]?.terrain;
+   const column=pair&&r>=mid&&pair.includes(c)?pair[1-pair.indexOf(c)]:c;
+   const i=r*cols+column,kind=b[i]?.terrain;
    if(kind==='gap')continue;
    if(kind&&kind!=='gift'){paths.push(lane);lane=[];}
    else lane.push(i);
   }
   paths.push(lane);
  }
- const from=Array(36).fill(null);
+ const from=Array(size).fill(null);
  for(const lane of paths){
   const kept=lane.filter(i=>b[i]).map(i=>[b[i],i]);
-  while(lane.at(-1)>=30&&kept.at(-1)?.[0].terrain==='gift'){
+  while(lane.at(-1)>=size-cols&&kept.at(-1)?.[0].terrain==='gift'){
    const [,i]=kept.pop();
    frame.delivered.push(i);
   }
@@ -101,8 +113,8 @@ export function settle(s,config,draw,combo,frame){
   }
  }
  if(combo===1&&layout.belt){
-  const start=layout.belt[0]*6;
-  const row=Array.from({length:6},(_,n)=>start+n).filter(i=>movable(b[i]));
+  const start=layout.belt[0]*cols;
+  const row=Array.from({length:cols},(_,n)=>start+n).filter(i=>movable(b[i]));
   const copy=[...b],origins=[...from];
   row.forEach((i,n)=>{const prev=row[(n+row.length-1)%row.length];b[i]=copy[prev];from[i]=origins[prev];});
  }
@@ -111,8 +123,26 @@ export function settle(s,config,draw,combo,frame){
 export function spread(s,before){
  const b=s.board,count=active(b,'vine');
  if(!count||count!==before||count>=6)return;
- const choices=b.flatMap((t,i)=>t.terrain==='vine'?neighbors(i):[]).filter(i=>movable(b[i])&&!b[i].special&&!s.ice[i]);
+ const choices=b.flatMap((t,i)=>t.terrain==='vine'?neighbors(i,b.length):[]).filter(i=>movable(b[i])&&!b[i].special&&!s.ice[i]);
  if(choices.length){
   const i=choices[s.rng%choices.length];b[i]=fixed('vine',i);
  }
+}
+
+// The four occupied squares are one obstacle. A wave hits it once, even if
+// multiple beams cross it. Only its final hit opens the central falling lanes.
+export function hitGuardian(state,config,clear){
+ const cells=config.layout.boss;
+ if(!cells||state.missionCount>=config.mission.target)return 0;
+ const direct=cells.some(i=>clear.includes(i));
+ const near=cells.some(i=>neighbors(i,state.board.length).some(j=>clear.includes(j)&&state.board[j].color>=0));
+ if(!direct&&!near)return 0;
+ const loss=Math.min(direct?2:1,config.mission.target-state.missionCount);
+ state.missionCount+=loss;
+ for(const i of cells){
+  const k=clear.indexOf(i);
+  if(k!==-1)clear.splice(k,1);
+ }
+ if(state.missionCount===config.mission.target)clear.push(...cells);
+ return loss;
 }

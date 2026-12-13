@@ -30,6 +30,7 @@ jobs:
           node tests/burst.test.mjs
           node tests/journey.test.mjs
           node tests/expansion.test.mjs
+          node tests/board-designs.test.mjs
           node tests/published.test.mjs
           node scripts/check-journey.mjs
           node tests/journey-catalog.test.mjs

@@ -7,7 +7,9 @@ import {readJourney} from './journey-saves.mjs';
 import {readAvatar} from './avatar-store.mjs';
 import {regionPrizes,unlockedPrizes} from './collection-core.mjs';
 import {prizeCopy} from './collection-ui.mjs?canvas=studio-wrap-v10';
-import {pieces} from './puzzle-core.mjs';
+import {designs} from './journey-designs.mjs';
+import {trailFor,terrainScene,boardPreview,pinPlacement} from './journey-routes.mjs';
+import {pieces,configFor} from './puzzle-core.mjs';
 import {pieceArt} from './soft-graphics.mjs';
 import {stageEntry} from './stage-entry.mjs';
 import {scenery} from './landscape.mjs';
@@ -42,12 +44,11 @@ function renderMap(m,v){
  region.setAttribute('role','group');
  region.setAttribute('aria-label',chapter.name);
  const n=visibleLevels.length;
- const positions=visibleLevels.map((_,i)=>[
-  [46,72,40,65,42][i%5], n===1?50:82-i*(68/(n-1))
- ]);
+ const [scene,positions]=trailFor(m.chapterIndex,n);
+ region.dataset.scene=scene;
  const cleared=visibleLevels.filter(l=>l.id<=current);
  const road=pathFor(positions);
- region.innerHTML=scenery(chapter.id,'map')+`<svg class="map-road" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">
+ region.innerHTML=scenery(chapter.id,'map')+terrainScene(scene,positions)+`<svg class="map-road" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">
  <path d="${road}" stroke="#66493742" stroke-width="16"/><path d="${road}" stroke="#fff6d9" stroke-width="12"/>
  <path d="${road}" stroke="#c3ab9c" stroke-width="3" stroke-dasharray="2 8"/>
  <path d="${pathFor(positions.slice(0,cleared.length))}" stroke="#f6ac41" stroke-width="7"/></svg>`;
@@ -59,11 +60,19 @@ function renderMap(m,v){
   const record=v.records[level.id], locked=level.id>current, active=level.id===current&&!m.complete;
   const el=element('button','journey-node'+(record?' completed':'')+(active?' current':'')+(level.id===selected.id?' is-selected':''));
   el.type='button';
+  const boss=designs[level.id-1]?.layout?.boss;
+  if(boss){
+   el.classList.add('boss-node');
+   const crown=element('span','guardian-crown');
+   crown.setAttribute('aria-hidden','true');
+   crown.innerHTML='<svg viewBox="0 0 40 23"><path d="M6 21L2 4L13 10L20 1L27 10L38 4L34 21Z" fill="#ffce51" stroke="#834240" stroke-width="2"/><path d="M20 7l4 6-4 5-4-5Z" fill="#e04b71"/></svg>';
+   el.append(crown);
+  }
   el.dataset.level=level.id;
   el.disabled=locked;
   el.style.left=positions[index][0]+'%';
   el.style.top=positions[index][1]+'%';
-  el.setAttribute('aria-label',msg('{0}번 {1}{2}',level.id,level.name,locked?msg(' 잠김, 이전 스테이지를 통과하세요'):record?msg(' 완료, 별 ')+record.stars+msg('개'):msg(' 도전 가능')));
+  el.setAttribute('aria-label',msg('{0}번 {1}{2}',level.id,(boss?msg('보스전')+' · ':'')+level.name,locked?msg(' 잠김, 이전 스테이지를 통과하세요'):record?msg(' 완료, 별 ')+record.stars+msg('개'):msg(' 도전 가능')));
   el.setAttribute('aria-pressed',String(level.id===selected.id));
   if(active)el.setAttribute('aria-current','step');
   el.append(element('b','',String(level.id)));
@@ -71,6 +80,7 @@ function renderMap(m,v){
   if(locked){const icon=element('i','node-lock');icon.innerHTML=lock;el.append(icon);}
   if(active){
    const pin=element('span','node-pin');
+   el.classList.add("pin-on-"+pinPlacement(positions,index));
    const portrait=element('span','map-player');
    pin.append(portrait,element('span','',msg('현재')));
    el.append(pin);
@@ -97,6 +107,9 @@ function renderMap(m,v){
 }
 
 function preview(level,v,current){
+ const run=v.slots[level.id]?.state;
+ const state=run?.status==='playing'?run:null;
+ level=state?configFor(state):designs[level.id-1];
  const {id,color,target,moves,mission,ice}=level,record=v.records[id],entry=stageEntry(v,id);
  const info=element('div','journey-preview-info');
  const header=element('div','preview-heading');
@@ -111,11 +124,15 @@ function preview(level,v,current){
  goals.append(piece);
  if(ice.length)goals.append(element('span','',msg('얼음 {0}칸',ice.length)));
  goals.append(element('span','',entry.remaining===null?msg('{0}수',moves):msg('{0}수 남음',entry.remaining)));
- if(mission)goals.append(element('span','mission-goal',msg('{0} {1}회',mission.label,mission.target)));
+ if(mission)goals.append(element('span','mission-goal',mission.kind==='boss'?
+  msg('수호자 체력 {0}',mission.target-(state?.missionCount||0)):msg('{0} {1}회',mission.label,mission.target)));
+ if(level.layout?.boss)header.querySelector('h2').append(element('span','boss-label',msg('보스전')));
  info.append(header,goals);
- if(level.layout)info.append(element('small','terrain-tip',level.subtitle));
+ if(level.layout&&level.subtitle)info.append(element('small','terrain-tip',level.subtitle));
  const panel=$('journey-level-preview');
- panel.replaceChildren(info);
+ const overview=element('div','journey-overview');
+ overview.append(boardPreview(level,state),info);
+ panel.replaceChildren(overview);
  if(id>current)panel.append(element('p','journey-locked-note',msg('{0}번 스테이지를 통과하면 열려요.',id-1)));
  else{
   const play=element('a','journey-play',entry.label+' →');

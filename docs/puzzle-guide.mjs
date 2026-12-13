@@ -45,7 +45,7 @@ export function createPuzzleGuide(board) {
    tile.classList.add('guide-tile');
    if (cells.length === 2) {
     const adjacent = cells[1 - position] - index;
-    tile.dataset.guideArrow = ({1:'→', '-1':'←', 6:'↓', '-6':'↑'})[adjacent];
+    tile.dataset.guideArrow = adjacent===1?'→':adjacent===-1?'←':adjacent>0?'↓':'↑';
    }
   }
  }

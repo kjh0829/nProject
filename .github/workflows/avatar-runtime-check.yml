@@ -16,6 +16,8 @@ on:
       - 'docs/stage-prizes.mjs'
       - 'docs/wardrobe-fabric.mjs'
       - 'tests/expansion-browser.cjs'
+      - 'tests/board-designs-browser.cjs'
+      - 'docs/guardian.mjs'
       - 'docs/lobby.css'
       - 'docs/landscape.mjs'
       - 'docs/navigation*'
@@ -66,6 +68,7 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/quests-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/stage-flow-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/expansion-browser.cjs
+          NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/board-designs-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/avatar-runtime-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/avatar-wardrobe-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/avatar-footwear-browser.cjs
@@ -83,6 +86,7 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/quests-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/stage-flow-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/expansion-browser.cjs
+          NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/board-designs-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/avatar-runtime-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/avatar-wardrobe-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/avatar-footwear-browser.cjs

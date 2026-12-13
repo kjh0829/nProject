@@ -5,16 +5,19 @@ import {readFileSync} from 'node:fs';
 import {avatarItems} from '../docs/avatar-data.mjs';
 import {editionItems} from '../docs/editions.mjs';
 import {journeyLevels} from '../docs/journey-data.mjs';
-import {createJourneyPuzzle} from '../docs/puzzle-core.mjs';
+import {designs} from '../docs/journey-designs.mjs';
+import {createClassicJourneyPuzzle,createJourneyPuzzle} from '../docs/puzzle-core.mjs';
 import {createHash} from 'node:crypto';
 const hash=data=>createHash('sha256').update(JSON.stringify(data)).digest('hex');
 const levels=Object.fromEntries(journeyLevels.map(({id,chapterId,color,target,ice,layout,moves,mission})=>
+ [id,hash([chapterId,color,target,ice,layout,moves,mission?.kind,mission?.target,createClassicJourneyPuzzle(id)])]));
+const revision2=Object.fromEntries(designs.filter(d=>d.revision===2).map(({id,chapterId,color,target,ice,layout,moves,mission})=>
  [id,hash([chapterId,color,target,ice,layout,moves,mission?.kind,mission?.target,createJourneyPuzzle(id)])]));
 const items=Object.fromEntries([...avatarItems,...editionItems].map(i=>
  [i.id,[i.slot,i.price,i.reward||null,i.base||null]]));
-const actual={levels,items};
+const actual={levels,items,revision2};
 const published=JSON.parse(readFileSync(new URL('published.json',import.meta.url)));
-for(const group of Object.keys(published)){
+for(const group of Object.keys(actual)){
  for(const [id,expected] of Object.entries(published[group])){
   assert.deepEqual(actual[group][id],expected,'Check compatibility for '+group+' '+id);
  }

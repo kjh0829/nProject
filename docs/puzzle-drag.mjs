@@ -3,8 +3,9 @@ export function createPuzzleDrag(board,{canPlay,onSwap}) {
  let suppressUntil=0;
  function targetFor(start,dx,dy) {
   const horizontal=Math.abs(dx)>=Math.abs(dy);
-  const target=start+(horizontal?(dx>0?1:-1):(dy>0?6:-6));
-  if(target<0||target>=36||horizontal&&(start/6|0)!==(target/6|0))return null;
+  const cols=Number(board.dataset.cols)||6;
+  const target=start+(horizontal?(dx>0?1:-1):(dy>0?cols:-cols));
+  if(target<0||target>=board.children.length||board.children[target].disabled||horizontal&&(start/cols|0)!==(target/cols|0))return null;
   return target;
  }
  function cancel() {
@@ -20,7 +21,7 @@ export function createPuzzleDrag(board,{canPlay,onSwap}) {
   if(gesture&&event.pointerId!==gesture.id){cancel();return;}
   if(!canPlay()||!event.isPrimary||event.button!==0)return;
   const tile=event.target.closest('[data-puzzle-index]');
-  if(!tile)return;
+  if(!tile||tile.disabled)return;
   cancel();suppressUntil=0;
   gesture={id:event.pointerId,tile,index:Number(tile.dataset.puzzleIndex),x:event.clientX,y:event.clientY,dragging:false};
  });

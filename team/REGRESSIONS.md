@@ -12,6 +12,10 @@
 | 모바일에서 옷장이나 기록으로 전환할 때 페이지가 다시 로드됨 | 렌더러를 비동기로 분리하고 숨긴 캔버스를 해제한다. 지도는 작은 초상 하나만 유지한다. 로드 실패 중에도 게임과 메뉴가 동작해야 한다. 실제 기기 종료 원인은 별도 확인한다. | `tests/avatar-runtime-browser.cjs`, `tests/avatar-recovery-browser.cjs` |
 | 상하의·목·손목·신발 접합과 모자·헤어가 어긋남 | 같은 카메라와 착장 조합을 쓰고 기존 접합 기준을 보존한다. 무늬 변경은 원본 레이어 안에서만 처리하고 확대해서 확인한다. | `tests/avatar-qa.test.mjs`, `tests/avatar-wardrobe-browser.cjs`, `tests/avatar-footwear-browser.cjs`, [착장 기준](REQUEST-MEMORY.md) |
 | 시간 경계를 넘기는 퀘스트와 언어 전환 | 완료 시각을 기준으로 갱신한다. 언어와 무관하게 같은 진행 키를 유지한다. WebKit에서 전환 후 실제 선택 지역·단계 범위를 읽는다. | `tests/quests-browser.cjs`, `tests/language-browser.cjs` |
+| 16번 번개 안내가 다른 교환을 추천함 | 판 모양이 바뀌면 첫 힌트도 달라진다. 실제 첫 교환으로 번개가 생기는 배치를 선택한다. | `tests/puzzle-objectives-browser.cjs` |
+| 75번과 76번에 같은 외곽이 연속 등장 | 지역 경계에서도 직전 판과 비교한다. 외곽은 연속 사용을 피하고 장애물·얼음 조합은 전체에서 중복을 확인한다. | `scripts/check-journey.mjs` |
+| 지도에서 초상이 이웃 번호를 가림 | 모든 경로에서 초상·별·왕관 공간을 확보한다. 작은 화면에서도 가장자리와 다른 번호를 확인한다. | `tests/board-designs.test.mjs`, `tests/board-designs-browser.cjs` |
+| 재시작 취소 후 크기와 목표 불일치 위험 | 슬롯·이전 수·재시작 백업의 버전을 각각 읽는다. 기존 진행이 있는 15번에서 새 판을 열고 새로고침 후 취소해 본다. | `tests/board-designs-browser.cjs`, `tests/published.test.mjs` |
 
 ## 검증과 기록
 

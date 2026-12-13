@@ -2,7 +2,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
 (async()=>{
  const core=await import('../docs/puzzle-core.mjs');
  const {puzzleObjectives,retryAdvice,objectiveHint}=await import('../docs/puzzle-objectives.mjs');
- const {createJourneyPuzzle,createScorePuzzle,applyMove,legalMoves,bestHint,validSnapshot}=core;
+ const {createClassicJourneyPuzzle:createJourneyPuzzle,createScorePuzzle,applyMove,legalMoves,bestHint,validSnapshot}=core;
  function lose(id){
   let state=createJourneyPuzzle(id),undo=null;const path=[];
   while(state.status==='playing'){

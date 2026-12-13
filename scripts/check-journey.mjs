@@ -1,6 +1,6 @@
 // Synthetic play is a tuning tool, never a measure of user success.
 import assert from 'node:assert/strict';
-import {journeyLevels} from '../docs/journey-data.mjs';
+import {designs as journeyLevels} from '../docs/journey-designs.mjs';
 import {createJourneyPuzzle,applyMove,bestHint,legalMoves,validSnapshot,starsFor} from '../docs/puzzle-core.mjs';
 const samples=Number(process.env.SAMPLES||12);
 function solve(id,hints,i){
@@ -21,6 +21,19 @@ function solve(id,hints,i){
 assert(journeyLevels.length>=100);
 assert(Number.isInteger(samples)&&samples>0);
 const report=[];
+const layouts=new Map();
+const shapes=new Set();
+function checkDiversity(level){
+ const {id,size=36,shape='square',layout={},ice}=level;
+ const cells=['gap','gift','box','lock','thick','portal','belt','boss','vine']
+  .map(key=>[...(layout[key]||[])].sort((a,b)=>a-b));
+ const key=JSON.stringify([size,cells,[...ice].sort((a,b)=>a-b)]);
+ assert(!layouts.has(key),'Repeated layout at '+id+' and '+layouts.get(key));
+ layouts.set(key,id);
+ if(id>1)assert.notEqual(shape,journeyLevels[id-2].shape||'square','Consecutive outline at '+id);
+ shapes.add(shape);
+}
+for(const config of journeyLevels)checkDiversity(config);
 for(const config of journeyLevels){
  const hint=solve(config.id,true,0);
  assert(hint.won,'unreachable via hints '+config.id);
@@ -28,5 +41,6 @@ for(const config of journeyLevels){
  const trials=Array.from({length:samples},(_,i)=>solve(config.id,false,i));
  report.push([config.id,config.moves,hint.used,hint.stars,trials.filter(t=>t.won).length,samples]);
 }
+assert(shapes.size>=20);
 console.log('level,limit,hint_moves,hint_stars,random_wins,trials');
 for(const line of report)console.log(line.join(','));

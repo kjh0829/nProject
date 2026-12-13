@@ -163,6 +163,18 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
     ], {duration: 480, fill: 'forwards'});
     const score=get('puzzle-score');animate(score,[{transform:'scale(1)'},{transform:'scale(1.15)',color:'#ffe3a6'},{transform:'scale(1)'}],{duration:300});
     for(const birth of frame.births||[]){const tile=board.children[birth.at];if(!tile)continue;tile.dataset.special=birth.special;tile.querySelector('.special-mark')?.remove();const mark=document.createElement('span');mark.className='special-mark';mark.textContent=specialMarks[birth.special];mark.setAttribute('aria-hidden','true');tile.append(mark);animate(tile,[{transform:'scale(.85)'},{transform:'scale(1.15)'},{transform:'scale(1)'}],{duration:350});}
+    if(frame.bossHit){
+      const guardian=board.querySelector('.guardian');
+      if(guardian){
+        const hp=guardian.querySelector('b');
+        hp.textContent='−'+frame.bossHit;
+        animate(guardian,[
+          {transform:'scale(1)'},
+          {transform:'scale(.86) rotate(-8deg)',filter:'brightness(1.8)',offset:.42},
+          {transform:'scale(1.05)'}
+        ],{duration:150});
+      }
+    }
     if(reduced()){later(()=>{if(epoch===bannerEpoch)banner.classList.remove('show');},650);return;}
     const bounds=stage.getBoundingClientRect(),colors=['#ffb36e','#d4eaa8','#d4c7f7','#a8d9e2','#ffe59b'];
     const center=i=>{const r=board.children[i].getBoundingClientRect();return {x:r.x-bounds.x+r.width/2,y:r.y-bounds.y+r.height/2,w:r.width,h:r.height};};
@@ -216,12 +228,12 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
     if(frame.cleared>(previous?.cleared||0)){const box=get('puzzle-ice');animate(box,[{color:'#fff',transform:'scale(1.2)'},{color:'#a8d9e2',transform:'scale(1)'}],{duration:350});}
     later(()=>{if(epoch===bannerEpoch)banner.classList.remove('show');},650);
   }
-  async function drop(previous){if(!previous||reduced()||!visible())return;const step=board.children[6]?.getBoundingClientRect().y-board.children[0]?.getBoundingClientRect().y;if(!step)return;const cleared=new Set(previous.clear),active=[];
+  async function drop(previous){if(!previous||reduced()||!visible())return;const cols=Number(board.dataset.cols)||6;const step=board.children[cols]?.getBoundingClientRect().y-board.children[0]?.getBoundingClientRect().y;if(!step)return;const cleared=new Set(previous.clear),active=[];
     if(previous.from){
       previous.from.forEach((from,i)=>{
         if(from===null||from===i)return;
-        const dx=from===-1?0:from%6-i%6;
-        const dy=from===-1?-1:(from/6|0)-(i/6|0);
+        const dx=from===-1?0:from%cols-i%cols;
+        const dy=from===-1?-1:(from/cols|0)-(i/cols|0);
         const a=animate(board.children[i],[{transform:'translate('+dx*step+'px,'+dy*step+'px)',opacity:from===-1?.35:1},{transform:'scale(1.06,.95)',offset:.8},{transform:'scale(1)',opacity:1}],{duration:155,easing:'ease-out'});
         if(a)active.push(a.finished.catch(()=>{}));
       });

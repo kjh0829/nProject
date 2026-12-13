@@ -1,0 +1,55 @@
+#challenge #puzzle-board.shaped{--cell-gap:4px;gap:var(--cell-gap);padding:6px;background:radial-gradient(ellipse at 50% 43%,#453a61,#201b38)}
+#challenge #puzzle-board.shaped .puzzle-tile{min-width:0;min-height:0;width:100%;aspect-ratio:1;align-self:center}
+#challenge #puzzle-board.shaped .puzzle-tile[data-terrain=gap],
+#challenge #puzzle-board.shaped .puzzle-tile[data-terrain=boss]{background:transparent;border:0;box-shadow:none;opacity:1;overflow:visible}
+#challenge #puzzle-board.shaped .puzzle-tile[data-terrain=gap] .lane-mark{bottom:10%;font-size:14px;background:transparent;color:#ffe29a}
+#challenge .guardian-anchor{z-index:3}
+.guardian{position:absolute;pointer-events:none;inset:0 auto auto 0;width:calc(200% + var(--cell-gap));aspect-ratio:1;display:grid;place-items:center}
+.guardian svg{display:block;width:100%;height:100%;filter:drop-shadow(0 3px 2px #18142a66)}
+.guardian b{position:absolute;bottom:0;line-height:1.25;background:#702548;color:#fff5d2;font-size:clamp(12px,3vw,16px);border-radius:20px;padding:0 7px;border:1px solid #ffac9a}
+#challenge #puzzle-mission.guardian-meter{color:#ffded6;background:#592d4a;border-color:#c07e87}
+#challenge .puzzle-stage.tall-puzzle{width:min(100%,348px)}
+#challenge.is-game-focused .puzzle-stage.tall-puzzle{width:min(100%,max(256px,calc((100dvh - 285px)*.75)),376px)}
+@media(max-width:410px){
+ #challenge #puzzle-board.shaped{--cell-gap:3px;padding:4px}
+ #challenge #puzzle-board[data-cols="7"] .special-mark{font-size:12px;line-height:1;padding:2px}
+}
+@media(orientation:landscape) and (max-height:560px){
+ #challenge.is-game-focused .puzzle-stage.tall-puzzle{width:min(100%,calc((100dvh - 76px)*.75))}
+}
+#journey .journey-region:not(.extended){min-height:316px}
+#journey .journey-region[data-scene=stars] .map-road path:nth-child(2){stroke:#cae8ff;stroke-width:5}
+#journey .journey-region[data-scene=stars] .map-road path:first-child{stroke:#adc5ff40;stroke-width:14}
+#journey [data-scene=pier] .map-road path:nth-child(2){stroke:#bd8159;stroke-width:19}
+#journey [data-scene=pier] .map-road path:nth-child(3){stroke:#fcdaa0;stroke-width:13;stroke-dasharray:5 6}
+#journey .pin-on-right .node-pin{right:auto;left:calc(100% + 11px)}
+#journey .pin-on-right .node-pin:after{left:auto;right:97%;transform:rotate(180deg)}
+#journey .boss-node b{border-radius:37%;border-color:#fff0ba}
+#journey .boss-node:disabled b{background:#dabeca;color:#654360;box-shadow:0 4px #87557c}
+.guardian-crown{position:absolute;bottom:calc(100% - 6px);width:32px;display:grid;place-items:center;pointer-events:none;z-index:1}
+.guardian-crown svg{width:100%}
+.boss-label{display:inline-block;vertical-align:middle;background:#813d5a;color:white;border-radius:7px;padding:3px 6px;font-size:12px;margin-inline-start:6px;letter-spacing:0}
+.journey-overview{display:flex;align-items:center;gap:13px}
+.journey-preview-info{flex:1;min-width:0}
+.board-preview{flex:none;width:76px;padding:7px 6px 4px;border-radius:14px;background:#362e50;display:grid;place-items:center;gap:2px;color:#fff}
+.board-preview svg{display:block;width:100%;height:63px}
+.board-preview small{font-size:11px;line-height:1.25;font-weight:700}
+#journey .stage-targets{gap:3px 10px;font-size:13px}
+#journey .journey-overview .preview-heading{gap:3px 8px}
+#journey .journey-overview h2{font-size:19px}
+#journey-level-preview{padding:12px;gap:10px}
+@media(max-width:390px){
+ .journey-overview{gap:9px}
+ .board-preview{width:64px}
+ .board-preview svg{height:51px}
+ #journey .journey-overview h2{font-size:17px}
+ #journey .stage-targets{gap:2px 7px}
+}
+@media(max-height:695px){#journey-map{max-height:unset}#journey-level-preview{position:static}}
+#journey .node-pin{animation:none;width:47px}
+#journey .pin-on-below .node-pin,#journey .pin-on-above .node-pin{right:auto;top:calc(100% + 10px)}
+#journey .pin-on-above .node-pin{top:auto;bottom:calc(100% + 10px)}
+#journey .pin-on-below .node-pin:after,#journey .pin-on-above .node-pin:after,#journey .pin-on-compact .node-pin:after{display:none}
+#journey .pin-on-compact .node-pin{right:calc(100% + 7px);padding:2px;width:34px}
+#journey .pin-on-compact .map-player{width:30px;height:30px}
+#journey .pin-on-compact .node-pin span:last-child:not(.map-player){display:none}

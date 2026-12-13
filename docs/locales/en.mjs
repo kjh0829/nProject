@@ -1,5 +1,13 @@
 // Keys are the Korean interface copy. Numbered placeholders preserve dynamic values.
 export const english = {
+  "같은 색 조각을 세 개 이상 이으세요.": "Match three or more pieces of the same color.",
+  "수호자": "Guardian",
+  "수호자 옆에서 매치하세요. 폭발이 직접 닿으면 두 칸 깎여요.": "Match beside the guardian. A direct blast deals two damage.",
+  "얼음 위에서 조각을 맞추세요.": "Make matches on the ice.",
+  "수호자 체력 {0} / {1}": "Guardian HP {0} / {1}",
+  "보스전": "Boss",
+  "판 모양": "Board layout",
+  "수호자 체력 {0}": "Guardian HP {0}",
   "별 보상 · 의상 {0}/4": "Star rewards · {0}/4 items",
   "장미 비단": "Rose Silk",
   "심해 산책": "Deep Sea",
