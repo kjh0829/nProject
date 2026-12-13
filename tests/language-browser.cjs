@@ -55,7 +55,10 @@ const engines = require('playwright');
     await page.goto(base+'#journey');
     await page.waitForSelector('#journey-region-select');
     assert.equal(await page.locator('html').getAttribute('lang'),'en');
-    assert.match(await page.locator('#journey').innerText(),/Citrus Lane/);
+    // WebKit omits native select labels from the surrounding section's innerText.
+    assert.equal(await page.locator('#journey-region-select').inputValue(),'citrus-lane');
+    assert.match(await page.locator('#journey-region-select option:checked').textContent(),/Citrus Lane/);
+    assert.match(await page.locator('#journey-progress').innerText(),/Stages 1–5/);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await page.goto(base+'#cart');
     await page.locator('#cart-solve').click();
