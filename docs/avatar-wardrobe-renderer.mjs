@@ -1,3 +1,5 @@
+import {drawFabric} from './wardrobe-fabric.mjs';
+import {editionById} from './editions.mjs';
 import {msg} from './locale.mjs';
 // Assembled garment photographs and interchangeable studio details on one Canvas 2D surface.
 import {starterOutfit, itemById, skins, faces} from './avatar-data.mjs';
@@ -169,7 +171,12 @@ async function paint(value, options) {
   };
   current();
   const layers = await catalog();
-  const outfit = fittedOutfit(options.outfit || value.equipped);
+  const equipped = fittedOutfit(options.outfit || value.equipped);
+  const outfit = {...equipped},fabric={};
+  for(const slot of ['top','bottom','shoes']){
+    const edition=editionById(outfit[slot]);
+    if(edition){fabric[slot]=edition;outfit[slot]=edition.base;}
+  }
   const skin = skins.some(s => s.id === value.skin) ? value.skin : 'peach';
   const face = faces.some(f => f.id === value.face) ? value.face : 'smile';
   const [x,y,w,h] = framing(options, outfit, layers);
@@ -189,7 +196,12 @@ async function paint(value, options) {
       const bitmap = await texture(sheet);
       current();
       const propStyle=key===outfit.accessory && itemById(key).style;
-      if (propStyle==='bag' || propStyle==='bird') {
+      if(key===outfit.top+'_'+outfit.bottom&&(fabric.top||fabric.bottom)){
+        await drawFabric(ctx,bitmap,layers[key],fabric.top,fabric.bottom,layers[outfit.bottom],texture);
+        current();
+      }else if(key===outfit.shoes&&fabric.shoes||key===outfit.bottom&&fabric.bottom){
+        await drawFabric(ctx,bitmap,layers[key],key===outfit.shoes?fabric.shoes:fabric.bottom);
+      }else if (propStyle==='bag' || propStyle==='bird') {
         const perched=propStyle==='bird';
         const surface=perched ? wornHair(outfit) : outfit.top+'_'+outfit.bottom;
         await drawShoulderAccessory(ctx, bitmap, layers[key], layers[surface], perched);
@@ -201,7 +213,7 @@ async function paint(value, options) {
     Object.assign(canvas.dataset, {avatarRenderer:'studio-canvas-v1', avatarStyle:'studio-v22',
       avatarFrame:(options.frame || (!['portrait','slot'].includes(options.framing) ? fullFrame :
         [528+(x-340)/.6183, 1508+(y-1015)/.6183, w/.6183, h/.6183])).join(' '), pose:'idle', framing:options.framing || 'full', skin, face});
-    for (const [slot,id] of Object.entries(outfit)) {
+    for (const [slot,id] of Object.entries(equipped)) {
       if (!id) continue;
       const marker = document.createElement('span');
       marker.hidden = true;

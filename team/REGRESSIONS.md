@@ -1,0 +1,21 @@
+# 회귀 방지 기록
+
+작업 전에는 이번 변경과 겹치는 행의 검사를 찾는다. 결함을 다시 만들 수 있는 가장 작은 입력을 정하고 수정 전후 결과를 비교한다. 기존 오류를 고치는 경우 해당 행을 보완한다. 새 오류는 같은 형식으로 추가한다. 개인 저장값은 복사하지 않고 테스트용 입력을 만든다.
+
+| 재현 조건과 증상 | 원인과 지켜야 할 동작 | 반복 검사 |
+|---|---|---|
+| 잠긴 칸에서 특수 조각이 생긴 뒤 진행 저장 실패 | 새 조각이 예전 잠금 속성까지 물려받았다. 새 칸에는 색과 특수 효과만 넣고 매 수 저장 가능성을 확인한다. | `scripts/check-journey.mjs`, `tests/expansion.test.mjs` |
+| 선물과 빈칸이 한 열에 있거나 선물의 출발점이 잘못된 경우 | 낙하 경로와 복원 규칙이 다른 배치를 막는다. 출발 칸과 열, 선물 중복, 미션 잔량을 검사한다. | `tests/expansion.test.mjs` |
+| 클리어 직후 건너뛰기·새로고침·재도전 | 연출 도중에 보상을 처리하면 이탈 시 빠지거나 두 번 들어갈 수 있다. 유효한 마지막 수에서 판을 저장하고 같은 보상 ID는 한 번만 반영한다. | `tests/stage-flow-browser.cjs`, `tests/expansion-browser.cjs` |
+| 기기 저장이 가득 찼거나 세트 일부를 이미 보유 | 미리보기로 소유권을 바꾸지 않는다. 지역 조건과 보유 여부를 다시 확인하고 미보유분 결제와 착장을 한 번에 저장한다. | `tests/expansion.test.mjs`, `tests/collection.test.mjs` |
+| 신규 판·옷 추가 후 이전 저장이 무효가 되는 위험 | 기존 배치, 순서, 목표, 지갑에 기록된 가격을 고정한다. 값 변경이 필요하면 이전 버전 저장을 읽는 이행 검사가 먼저다. | `tests/published.test.mjs`, `tests/journey-catalog.test.mjs` |
+| 모바일에서 옷장이나 기록으로 전환할 때 페이지가 다시 로드됨 | 렌더러를 비동기로 분리하고 숨긴 캔버스를 해제한다. 지도는 작은 초상 하나만 유지한다. 로드 실패 중에도 게임과 메뉴가 동작해야 한다. 실제 기기 종료 원인은 별도 확인한다. | `tests/avatar-runtime-browser.cjs`, `tests/avatar-recovery-browser.cjs` |
+| 상하의·목·손목·신발 접합과 모자·헤어가 어긋남 | 같은 카메라와 착장 조합을 쓰고 기존 접합 기준을 보존한다. 무늬 변경은 원본 레이어 안에서만 처리하고 확대해서 확인한다. | `tests/avatar-qa.test.mjs`, `tests/avatar-wardrobe-browser.cjs`, `tests/avatar-footwear-browser.cjs`, [착장 기준](REQUEST-MEMORY.md) |
+| 시간 경계를 넘기는 퀘스트와 언어 전환 | 완료 시각을 기준으로 갱신한다. 언어와 무관하게 같은 진행 키를 유지한다. WebKit에서 전환 후 실제 선택 지역·단계 범위를 읽는다. | `tests/quests-browser.cjs`, `tests/language-browser.cjs` |
+
+## 검증과 기록
+
+- 변경한 규칙의 검사를 먼저 실행하고 관련 기능을 함께 확인한다. 전체 단위 검사는 `node --test tests/*.test.mjs`로 실행한다.
+- 브라우저는 `python3 -m http.server 8000 --directory docs`로 로컬 사본을 띄운 뒤 Playwright가 설치된 환경에서 실행한다. 예를 들어 `AVATAR_BROWSER=webkit node tests/expansion-browser.cjs`로 지역 보상부터 결과 재접속까지 확인한다.
+- 배포 시 커밋별 Pages 결과와 브라우저 검사를 구분한다. CI는 변경을 탐지하고 보고한다. 자동으로 과거 배포를 되돌리지 않는다.
+- 새 기록에는 해당 기능의 변경 이유, 검증한 환경과 입력, 남은 위험을 남긴다. 관찰하지 않은 지표를 성과로 적지 않는다.

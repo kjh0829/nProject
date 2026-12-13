@@ -1,3 +1,4 @@
+import {prizeLinks} from './stage-prizes.mjs';
 import {stageEntry} from './stage-entry.mjs';
 import {scenery} from './landscape.mjs';
 import {msg} from './locale.mjs';
@@ -39,6 +40,10 @@ function render() {
  }
  for(const room of document.querySelectorAll('.avatar-room,#home .avatar-entry')) {
   room.dataset.collectionBackground=background;
+  if(room.classList.contains('avatar-room')){
+   const region=journeyCatalog.chapters.find(c=>c.id===background);
+   room.style.background=region&&region.firstLevel>20?'linear-gradient(160deg,'+region.color+',#fff1d7)':'';
+  }
   if(room.classList.contains('avatar-entry'))continue;
   let prop=room.querySelector('.collection-room-prop');
   if(!prop){prop=element('span','collection-room-prop');prop.setAttribute('aria-hidden','true');room.append(prop);}
@@ -76,7 +81,7 @@ function render() {
  const prize=prizes.find(p=>progress.value.records[level]&&prizeLastLevel(p.id)===level);
  resultBox.hidden=!location.hash.startsWith('#challenge?')||!prize;
  resultBox.replaceChildren();
- if(prize)resultBox.append(element('h3','',msg('지역 완주 기념품')),prizeCopy(prize,true));
+ if(prize)resultBox.append(element('h3','',msg('지역 완주 기념품')),prizeCopy(prize,true),prizeLinks(prize.id,progress.value));
  if(location.hash.startsWith('#avatar')&&query.has('reward')) {
   document.querySelector('.collection-prizes').open=true;
  }

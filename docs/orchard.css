@@ -1,0 +1,61 @@
+#challenge #puzzle-board{background:#292344;border:1px solid #655781;box-shadow:inset 0 4px 12px #170f30}
+#challenge #puzzle-board .puzzle-tile[data-special=""]{background:linear-gradient(#494265,#393354);box-shadow:inset 0 1px #ffffff17,0 2px #241d3c;border:0}
+#challenge #puzzle-board .puzzle-tile:nth-child(12n+2),
+#challenge #puzzle-board .puzzle-tile:nth-child(12n+4),
+#challenge #puzzle-board .puzzle-tile:nth-child(12n+6),
+#challenge #puzzle-board .puzzle-tile:nth-child(12n+7),
+#challenge #puzzle-board .puzzle-tile:nth-child(12n+9),
+#challenge #puzzle-board .puzzle-tile:nth-child(12n+11){background-color:#524971}
+#challenge #puzzle-board .piece-art{display:block;width:94%;height:94%;overflow:visible;pointer-events:none;filter:drop-shadow(0 2px 1px #1d133477)}
+#challenge #puzzle-board .puzzle-tile.frosted{background:linear-gradient(130deg,#b4f5ff,#3864ad 52%,#95d9ff);box-shadow:inset 0 0 0 3px #acf5ff;outline:1px solid #fff;outline-offset:-3px}
+#challenge #puzzle-board .frosted:before{color:white;z-index:1;text-shadow:0 1px 3px #215990}
+#challenge #puzzle-board .puzzle-tile:not([data-special=""]){box-shadow:inset 0 0 0 3px #ffe595,0 0 8px #fadd7d88;background:radial-gradient(ellipse,#ffffb5,#cf793c);border-radius:36%}
+#challenge #puzzle-board .special-mark{font-size:clamp(14px,4vw,21px);color:#fff8c5;background:#662d82;border:1px solid #ffebad;line-height:1;padding:2px 3px;z-index:2}
+#challenge #puzzle-board .puzzle-tile[data-special=rainbow]{background:conic-gradient(#ff719d,#e7c552,#44da88,#69a3f6,#ff719d)}
+#challenge #puzzle-board .puzzle-tile:is(.selected,.hinted,.guide-tile,.drag-target){outline:3px dashed #fff7b0;outline-offset:-2px;background-color:#8a70b5}
+#challenge #puzzle-board .selected .piece-art{transform:scale(1.13)}
+@media(prefers-reduced-motion:no-preference){
+ #challenge #puzzle-board .puzzle-tile:not([data-special=""]) .special-mark{animation:glint 1.5s ease-in-out infinite}
+ #challenge #puzzle-board .piece-art{transition:transform .12s}
+ @keyframes glint{50%{transform:scale(1.13);box-shadow:0 0 9px #fffacd}}
+}
+.encore-layer{position:absolute;inset:0;z-index:10;overflow:hidden;background:#24123b45;cursor:pointer}
+.encore-layer span{position:absolute;display:grid;place-items:center;font-size:22px;width:32px;height:32px;color:#fff6c2;background:#8745d0;border:2px solid white;border-radius:50%;box-shadow:0 0 15px #ffd354;transform:translate(-50%,-50%);animation:light-up .24s backwards}
+.encore-layer .bursting{animation:release-light .34s forwards}
+.encore-layer .bursting::after{content:"";position:absolute;width:500px;height:6px;background:linear-gradient(90deg,transparent,#ffcd65,#fff,#ffcd65,transparent);box-shadow:0 0 15px #ffbb73;transform:rotate(var(--ray))}
+.encore-skip{position:absolute;z-index:12;right:6px;bottom:6px;min-height:44px;padding:8px 12px;border-radius:20px;color:#fff;background:#35204ded;border:1px solid #ffefbc;font-size:13px}
+@keyframes light-up{from{opacity:.3;transform:translate(-50%,-50%) scale(.35) rotate(90deg)}}
+@keyframes release-light{to{opacity:0;transform:translate(-50%,-50%) scale(2.2)}}
+.reward-coin{position:absolute;left:50%;z-index:3;pointer-events:none;background:#ffdc66;color:#ae530a;border:2px solid #ffa543;border-radius:50%;padding:2px 4px;opacity:0}
+#challenge #puzzle-board .puzzle-tile[data-terrain=gap]{background:#181530;box-shadow:inset 0 4px 7px #120d25;border-radius:2px}
+#challenge #puzzle-board .puzzle-tile[data-terrain=vine]{background:#224139}
+#challenge #puzzle-board .puzzle-tile[data-terrain=lock]{box-shadow:inset 0 0 0 3px #ffdc84}
+#challenge #puzzle-board .puzzle-tile[data-ice="2"]{background:repeating-linear-gradient(130deg,#9ce7ff 0 7px,#5081da 7px 11px);box-shadow:inset 0 0 0 4px #fff}
+.cell-tag,.lane-mark{position:absolute;bottom:0;right:0;font-size:12px;font-weight:800;padding:1px 3px;border-radius:4px;background:#21304c;color:#ffe39e;line-height:1.15;z-index:2}
+.lane-mark{bottom:-2px;left:50%;right:auto;transform:translateX(-50%);color:#221735;background:#ffe29a;padding:0 4px}
+.lane-mark.exit{top:-2px;bottom:auto}
+.terrain-tip{display:block;font-size:12px;color:#6a567b;margin-top:6px}
+#journey .node-pin{display:flex;flex-direction:column;align-items:center;padding:3px 4px 4px;line-height:1.15;font-size:10px;border-radius:25px 25px 14px 14px}
+.map-player{display:block;overflow:hidden;border-radius:50%;width:39px;height:39px;background:#ffe5a3}
+.map-player canvas.avatar-sprite{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 27%}
+.map-player .avatar-render-fallback,#result-player .avatar-render-fallback{display:none}
+#result-player{height:86px;width:64px;display:inline-grid;place-items:center;float:left;margin:0 2px 0 0;border-radius:40px;background:linear-gradient(#ffe3ac,#ffeed8)}
+#result-player canvas.avatar-sprite{width:100%;height:86px;object-fit:contain}
+.game-focused #result-player{display:none}
+#stage-unlock{clear:both}
+.star-wardrobe{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}
+.star-wardrobe a{display:grid;place-items:center;border-radius:10px;font-size:13px;color:#655770;background:#eee8ef;min-height:44px}
+.star-wardrobe .earned{background:#ffdfa2;color:#65371a;font-weight:700}
+@media(prefers-reduced-motion:no-preference){
+ .map-player{animation:map-arrival .45s ease-out}
+ .is-celebrating #result-player{animation:map-arrival .5s .1s backwards}
+ @keyframes map-arrival{0%{transform:translateY(10px) scale(.8)}65%{transform:translateY(-5px) scale(1.04)}100%{transform:translateY(0)}}
+}
+.edition-row{display:flex;gap:6px;margin:6px 0;align-items:center}
+.edition-row select,.edition-row button{min-width:0;min-height:44px;border-radius:11px;border:1px solid #dcd2e5;font:inherit;font-size:13px;padding:7px 10px;color:#4f376b;background:#fffaf1}
+.edition-row select{flex:1;width:100%}
+.edition-row button{background:#e9dff5;font-weight:700}
+#avatar:has(#edition-set:not([hidden])) .avatar-slots{grid-template-columns:repeat(3,1fr)}
+
+.outfit-sparkle{position:absolute;font:900 17px/1 system-ui;text-shadow:0 0 3px #fff,0 0 6px #fff;pointer-events:none;z-index:4}
+.outfit-sparkle.complete{font-size:23px;text-shadow:0 0 3px white,0 0 6px #ffdf79,0 0 9px white}

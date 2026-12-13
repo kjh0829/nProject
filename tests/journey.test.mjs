@@ -11,6 +11,6 @@ const complete=memory.get(JOURNEY_KEY);assert(!validSnapshot({...createJourneyPu
 memory.set(JOURNEY_KEY,'{broken');assert(!readJourney(storage).writable);assert(!saveJourney({state:createJourneyPuzzle(1)},storage));assert.equal(memory.get(JOURNEY_KEY),'{broken');memory.set(JOURNEY_KEY,complete);
 assert(!saveJourney({state:createJourneyPuzzle(1)}, {...storage,setItem(){throw Error('quota');}}));assert.equal(memory.get(JOURNEY_KEY),complete);
 assert(!readJourney({getItem(){throw Error('blocked')}}).writable);
-console.log('Journey: all 20 deterministic levels solvable, goals, sequential unlocks, isolated snapshots, stars, replay and corrupt/quota/blocked storage PASS');
+console.log('Journey: all 100 deterministic levels solvable, goals, sequential unlocks, isolated snapshots, stars, replay and corrupt/quota/blocked storage PASS');
 
 const mission=createJourneyPuzzle(16);assert(!validSnapshot({...mission,missionCount:-1}));assert(!validSnapshot({...mission,missionCount:undefined}));assert(!validSnapshot({...mission,collected:999,status:"won"}));

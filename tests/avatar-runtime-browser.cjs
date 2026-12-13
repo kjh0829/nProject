@@ -34,7 +34,9 @@ const base=process.env.AVATAR_BASE_URL||'http://127.0.0.1:8000/';
    await nav('avatar');await page.waitForSelector('#avatar-stage canvas');
    await page.evaluate(async()=>{const image=document.querySelector('#avatar-stage canvas');const {navigateTo}=await import('./navigation.mjs');navigateTo('#read');await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));if(image.width!==0||image.height!==0)throw Error('Hidden preview retained its backing buffer');});
    await nav('home');await page.waitForSelector('[data-home-avatar] canvas');await nav('journey');
-   assert.equal(await page.locator('canvas.avatar-raster').count(),0);
+   await page.waitForSelector('.map-player canvas');
+   assert.equal(await page.locator('canvas.avatar-raster').count(),1);
+   assert.equal(await page.locator('#avatar canvas,[data-home-avatar] canvas').count(),0);
   }
   await nav('avatar');await page.waitForSelector('#avatar-stage canvas');
   await page.waitForFunction(async()=>!(await import('./avatar-wardrobe-renderer.mjs?v=10')).avatarCanvasStats().queued);

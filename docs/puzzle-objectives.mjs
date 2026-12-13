@@ -1,7 +1,8 @@
+import {terrainTips} from './puzzle-terrain.mjs';
 import {msg} from './locale.mjs';
 import {pieces,applyMove,configFor} from './puzzle-core.mjs';
 
-const missionTips={
+const missionTips={...terrainTips,
  lightning:msg('같은 색 4개를 가로나 세로로 이어 번개를 만들어보세요.'),
  bomb:msg('같은 색을 T자나 L자로 이어 폭탄을 만들어보세요.'),
  rainbow:msg('같은 색 5개를 한 줄로 이어 무지개를 만들어보세요.'),
@@ -14,7 +15,11 @@ export function puzzleObjectives(state,config=configFor(state)) {
  if(state.mode==='score')return [];
  const goals=[{id:'collection',label:pieces[config.color].name+msg(' 수집'),count:state.collected,total:config.target,unit:msg('개')}];
  if(config.ice.length)goals.push({id:'ice',label:msg('얼음 깨기'),count:state.cleared,total:config.ice.length,unit:msg('개')});
- if(config.mission)goals.push({id:'mission',label:config.mission.label,count:state.missionCount??0,total:config.mission.target,unit:msg('회')});
+ if(config.mission?.kind==='vine'){
+  const count=state.board.filter(t=>t.terrain==='vine').length;
+  const total=Math.max(count,config.mission.target);
+  goals.push({id:'mission',label:config.mission.label,count:total-count,total,unit:msg('개')});
+ }else if(config.mission)goals.push({id:'mission',label:config.mission.label,count:state.missionCount??0,total:config.mission.target,unit:msg('회')});
  return goals.map(goal=>({...goal,count:Math.min(goal.count,goal.total),remaining:Math.max(0,goal.total-goal.count),complete:goal.count>=goal.total}));
 }
 

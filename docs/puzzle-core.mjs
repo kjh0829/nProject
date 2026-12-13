@@ -1,3 +1,4 @@
+import {canRestore,movable,populate,damage,settle,spread,terrainProgress} from './puzzle-terrain.mjs';
 import {questIds,questConfig,validHour,questSeed} from './quest-data.mjs';
 import {msg} from './locale.mjs';
 import {missionGain,missionComplete} from './puzzle-missions.mjs';
@@ -17,8 +18,8 @@ function random(s){let x=s.rng;x^=x<<13;x^=x>>>17;x^=x<<5;s.rng=x>>>0||1;return 
 const tile=s=>({color:Math.floor(random(s)*(s.feel==='burst-v1'?4:5)),special:null});
 const copyBoard=b=>b.map(x=>x?{...x}:null);
 export function adjacent(a,b){return Number.isInteger(a)&&Number.isInteger(b)&&a>=0&&b>=0&&a<36&&b<36&&Math.abs((a/6|0)-(b/6|0))+Math.abs(a%6-b%6)===1;}
-export function matchGroups(b){const groups=[];for(let r=0;r<6;r++){let c=0;while(c<6){let end=c+1;while(end<6&&b[r*6+c]&&b[r*6+end]?.color===b[r*6+c].color)end++;if(end-c>=3)groups.push(Array.from({length:end-c},(_,k)=>r*6+c+k));c=end;}}for(let c=0;c<6;c++){let r=0;while(r<6){let end=r+1;while(end<6&&b[r*6+c]&&b[end*6+c]?.color===b[r*6+c].color)end++;if(end-r>=3)groups.push(Array.from({length:end-r},(_,k)=>(r+k)*6+c));r=end;}}return groups;}
-export function legalMoves(b){const result=[];for(let i=0;i<36;i++)for(const j of [i+1,i+6]){if(!adjacent(i,j))continue;if(b[i]?.special||b[j]?.special){result.push([i,j]);continue;}[b[i],b[j]]=[b[j],b[i]];const hit=matchGroups(b).length>0;[b[i],b[j]]=[b[j],b[i]];if(hit)result.push([i,j]);}return result;}
+export function matchGroups(b){const groups=[];for(let r=0;r<6;r++){let c=0;while(c<6){let end=c+1;while(end<6&&b[r*6+c]?.color>=0&&b[r*6+end]?.color===b[r*6+c].color)end++;if(end-c>=3)groups.push(Array.from({length:end-c},(_,k)=>r*6+c+k));c=end;}}for(let c=0;c<6;c++){let r=0;while(r<6){let end=r+1;while(end<6&&b[r*6+c]?.color>=0&&b[end*6+c]?.color===b[r*6+c].color)end++;if(end-r>=3)groups.push(Array.from({length:end-r},(_,k)=>(r+k)*6+c));r=end;}}return groups;}
+export function legalMoves(b){const result=[];for(let i=0;i<36;i++)for(const j of [i+1,i+6]){if(!adjacent(i,j)||!movable(b[i])||!movable(b[j]))continue;if(b[i]?.special||b[j]?.special){result.push([i,j]);continue;}[b[i],b[j]]=[b[j],b[i]];const hit=matchGroups(b).length>0;[b[i],b[j]]=[b[j],b[i]];if(hit)result.push([i,j]);}return result;}
 function freshBoard(s){for(let attempt=0;attempt<200;attempt++){const b=[];for(let i=0;i<36;i++){let t;do{t=tile(s);}while((i%6>=2&&t.color===b[i-1].color&&t.color===b[i-2].color)||(i>=12&&t.color===b[i-6].color&&t.color===b[i-12].color));b.push(t);}if(legalMoves(b).length)return b;}throw Error('No playable board');}
 export function createPuzzle(stageId=1,seed){const config=stages.find(x=>x.id===stageId)||stages[0];const s={version:1,stage:config.id,seed:String(seed??`teum-stage-${config.id}`),rng:hashSeed(seed??`teum-stage-${config.id}`),moves:config.moves,score:0,collected:0,cleared:0,status:'playing',turns:[],ice:Array.from({length:36},(_,i)=>config.ice.includes(i))};s.board=freshBoard(s);return s;}
 export function createScorePuzzle(seed,burst=true){const value=String(seed);const s=createPuzzle(1,value.startsWith('score-')?value:'score-'+value);s.mode='score';s.moves=20;if(burst){s.feel='burst-v1';s.board=freshBoard(s);}return s;}
@@ -42,9 +43,25 @@ export function createQuestPuzzle(id,hour,variant=0){
  }
  return s;
 }
-export function createJourneyPuzzle(level){const config=journeyLevels[level-1];if(!config)throw Error('Invalid journey level');const s=createScorePuzzle('journey-v1-'+level);s.mode='journey';s.level=level;if(config.mission)s.missionCount=0;s.moves=config.moves;s.ice=Array.from({length:36},(_,i)=>config.ice.includes(i));return s;}
+function resetBoard(s,config){
+ if(!config.layout){s.board=freshBoard(s);return;}
+ const old=s.board;
+ for(let attempt=0;attempt<200;attempt++){
+  const board=freshBoard(s);
+  s.board=board.map((t,i)=>old[i].terrain==='lock'?{...t,terrain:'lock'}:old[i].terrain?old[i]:t);
+  if(legalMoves(s.board).length)return;
+ }
+ throw Error('Terrain has no playable layout');
+}
+export function createJourneyPuzzle(level){const config=journeyLevels[level-1];if(!config)throw Error('Invalid journey level');const s=createScorePuzzle('journey-v1-'+level);s.mode='journey';s.level=level;if(config.mission)s.missionCount=0;s.moves=config.moves;s.ice=Array.from({length:36},(_,i)=>config.ice.includes(i));
+ if(config.layout){
+  s.rng=hashSeed(s.seed+'-terrain-'+config.variant);
+  s.board=freshBoard(s);populate(s,config.layout);
+  if(!legalMoves(s.board).length)resetBoard(s,config);
+ }
+ return s;}
 export function applyMove(original,a,b){
- if(original.status!=='playing'||!adjacent(a,b))return {valid:false,state:original,frames:[]};
+ if(original.status!=='playing'||!adjacent(a,b)||!movable(original.board[a])||!movable(original.board[b]))return {valid:false,state:original,frames:[]};
  const s={...original,board:copyBoard(original.board),ice:[...original.ice],turns:[...original.turns]};
  const config=configFor(s);
  const specialSwap=!!(s.board[a].special||s.board[b].special);[s.board[a],s.board[b]]=[s.board[b],s.board[a]];
@@ -55,17 +72,29 @@ export function applyMove(original,a,b){
   const expanded=resolveSpecials(s.board,[...groups.flat(),...forced],combo===1&&specialSwap?[a,b]:null);
   // A newly created special survives its creation turn unless another existing special hits it.
   for(const i of births.keys())if(expanded.blast.has(i))births.delete(i);
-  const clear=expanded.hits.filter(i=>!births.has(i));
-  for(const i of clear){if(s.board[i]?.color===config.color)s.collected++;if(s.ice[i]){s.ice[i]=false;s.cleared++;}}
+  const clear=config.layout?damage(s.board,expanded.hits,births):expanded.hits.filter(i=>!births.has(i));
+  for(const i of clear){if(s.board[i]?.color===config.color)s.collected++;if(s.ice[i]===2)s.ice[i]=true;else if(s.ice[i]){s.ice[i]=false;s.cleared++;}}
   s.score+=clear.length*10*combo+expanded.fired*30;
   frames.push({board:copyBoard(s.board),ice:[...s.ice],clear,collect:clear.filter(i=>s.board[i]?.color===config.color),combo,fired:expanded.fired,created:births.size,births:[...births].map(([at,special])=>({at,special})),effects:expanded.effects,combination:expanded.combination,score:s.score,collected:s.collected,cleared:s.cleared});
-  if(config.mission){s.missionCount+=missionGain(config.mission,frames.at(-1));frames.at(-1).missionCount=s.missionCount;}
-  for(const i of clear)s.board[i]=null;for(const [i,special]of births)s.board[i]={...s.board[i],special};
-  collapse(s,combo);forced=[];groups=matchGroups(s.board);
-  if(combo>=40&&groups.length){s.board=freshBoard(s);groups=[];}
+  if(config.mission&&terrainProgress(s.board,config.mission)===null){s.missionCount+=missionGain(config.mission,frames.at(-1));frames.at(-1).missionCount=s.missionCount;}
+  for(const i of clear)s.board[i]=null;for(const [i,special]of births)s.board[i]={color:s.board[i].color,special};
+  if(config.layout){
+   const frame=frames.at(-1);frame.delivered=[];
+   settle(s,config,tile,combo,frame);
+   const progress=terrainProgress(s.board,config.mission);
+   if(progress!==null)s.missionCount=progress;
+   if(config.mission)frame.missionCount=s.missionCount;
+  }else collapse(s,combo);
+  forced=[];groups=matchGroups(s.board);
+  if(combo>=40&&groups.length){resetBoard(s,config);groups=[];}
+ }
+ if(config.layout?.vine){
+  spread(s,original.board.filter(t=>t.terrain==='vine').length);
+  s.missionCount=terrainProgress(s.board,config.mission);
+  frames.at(-1).missionCount=s.missionCount;
  }
  s.turns.push(combo);if(s.mode==='score'){if(s.moves===0)s.status='won';}else if(s.collected>=config.target&&s.cleared>=config.ice.length&&missionComplete(s,config))s.status='won';else if(s.moves===0)s.status='lost';
- let reshuffled=false;if(s.status==='playing'&&!legalMoves(s.board).length){s.board=freshBoard(s);reshuffled=true;}
+ let reshuffled=false;if(s.status==='playing'&&!legalMoves(s.board).length){resetBoard(s,config);reshuffled=true;}
  return {valid:true,state:s,frames,reshuffled};
 }
 export function validSnapshot(s){
@@ -75,12 +104,14 @@ export function validSnapshot(s){
   !Number.isInteger(s.variant)||s.variant<0||s.variant>32||s.seed!==questSeed(s.quest,s.hour,s.variant)))return false;
  const scoreMode=s.mode==='score';if(scoreMode&&(s.stage!==1||!s.seed.startsWith('score-')))return false;if(s.mode==='journey'&&(!Number.isInteger(s.level)||!journeyLevels[s.level-1]||s.stage!==1||s.seed!=='score-journey-v1-'+s.level||s.feel!=='burst-v1'))return false;const config=configFor(s),total=scoreMode?20:config.moves;if(!Number.isInteger(s.rng)||s.rng<1||s.rng>4294967295||!Number.isInteger(s.moves)||s.moves<0||s.moves>total||!['playing','won','lost'].includes(s.status))return false;
  if(!['score','collected','cleared'].every(k=>Number.isInteger(s[k])&&s[k]>=0&&s[k]<10000000))return false;
- if(!Array.isArray(s.board)||s.board.length!==36||!s.board.every(t=>t&&Number.isInteger(t.color)&&t.color>=0&&t.color<(s.mode==='quest'?4:5)&&[null,'row','col','bomb','rainbow'].includes(t.special)))return false;
- if(!Array.isArray(s.ice)||s.ice.length!==36||!s.ice.every((x,i)=>typeof x==='boolean'&&(!x||config.ice.includes(i)))||s.cleared!==config.ice.length-s.ice.filter(Boolean).length)return false;
+ if(!Array.isArray(s.board)||s.board.length!==36||!canRestore(s.board,config)||!s.board.every(t=>t&&Number.isInteger(t.color)&&(t.color>=0||t.terrain)&&t.color<(s.mode==='quest'||config.layout?4:5)&&[null,'row','col','bomb','rainbow'].includes(t.special)))return false;
+ if(!Array.isArray(s.ice)||s.ice.length!==36||!s.ice.every((x,i)=>(typeof x==='boolean'||x===2&&config.layout?.thick?.includes(i))&&(!x||config.ice.includes(i)))||s.cleared!==config.ice.length-s.ice.filter(Boolean).length)return false;
  if(!Array.isArray(s.turns)||s.turns.length!==total-s.moves||!s.turns.every(x=>Number.isInteger(x)&&x>=1&&x<=40)||matchGroups(s.board).length)return false;
  if(s.mode==='quest'&&!s.turns.length&&(s.score||s.collected||s.cleared||s.missionCount))return false;
  if(scoreMode)return s.status==='won'?s.moves===0:s.status==='playing'&&s.moves>0&&legalMoves(s.board).length>0;
  if(config.mission&&(!Number.isInteger(s.missionCount)||s.missionCount<0||s.missionCount>100000))return false;
+ const progress=terrainProgress(s.board,config.mission);
+ if(progress!==null&&progress!==s.missionCount)return false;
  const won=s.collected>=config.target&&s.cleared>=config.ice.length&&missionComplete(s,config);
  return s.status==='won'?won:s.status==='lost'?s.moves===0&&!won:s.moves>0&&!won&&legalMoves(s.board).length>0;
 }
@@ -104,6 +135,13 @@ export function dailySeed(date){
  const fallback='teum-stage-3';dailySeeds.set(date,fallback);return fallback;
 }
 export function starsFor(state){if(state.mode==='score'||state.status!=='won')return 0;const total=configFor(state).moves;return state.moves>=Math.ceil(total/2)?3:state.moves>=Math.ceil(total/4)?2:1;}
-export function hintValue(state,turn){const first=turn.frames[0];if(!first)return {value:-Infinity,collected:0,ice:0,specials:0};if(state.mode==='score')return {value:first.score-state.score+first.created*10,collected:0,ice:0,specials:first.created};const config=configFor(state),collected=Math.min(config.target,first.collected)-Math.min(config.target,state.collected),ice=first.cleared-state.cleared,specials=first.created;const mission=config.mission?Math.min(Math.max(0,config.mission.target-state.missionCount),Math.max(0,turn.state.missionCount-state.missionCount)):0;return {value:mission*120+collected*3+ice*8+specials*2+(first.fired?1:0),collected,ice,specials};}
+export function hintValue(state,turn){const first=turn.frames[0];if(!first)return {value:-Infinity,collected:0,ice:0,specials:0};if(state.mode==='score')return {value:first.score-state.score+first.created*10,collected:0,ice:0,specials:first.created};const config=configFor(state),collected=Math.min(config.target,first.collected)-Math.min(config.target,state.collected),ice=first.cleared-state.cleared,specials=first.created;const mission=config.mission?Math.min(Math.max(0,config.mission.target-state.missionCount),Math.max(0,turn.state.missionCount-state.missionCount)):0;if(config.layout){
+ const after=turn.state;
+ const delivered=config.layout.gift?state.board.reduce((points,t,i)=>t.terrain==='gift'?points+(after.board.findIndex(x=>x.terrain==='gift'&&x.color===t.color)-i)/6:points,0):0;
+ const thawed=state.ice.filter((x,i)=>x===2&&after.ice[i]!==2).length;
+ const goal=Math.min(config.target,after.collected)-Math.min(config.target,state.collected);
+ const growth=state.board.filter(t=>t.terrain==='vine').length-after.board.filter(t=>t.terrain==='vine').length;
+ return {value:mission*120+growth*20+goal*3+(after.cleared-state.cleared)*12+thawed*6+delivered*6+specials*2+turn.frames.length,collected,ice,specials};
+}return {value:mission*120+collected*3+ice*8+specials*2+(first.fired?1:0),collected,ice,specials};}
 export function bestHint(state){if(state.status!=='playing')return null;let best=null;for(const pair of legalMoves(state.board)){const turn=applyMove(state,...pair),benefit=hintValue(state,turn);if(!best||benefit.value>best.value)best={pair,...benefit};}return best;}
 export function recordStars(record,stage){if(!record)return 0;if(Number.isInteger(record.stars)&&record.stars>=1&&record.stars<=3)return record.stars;const total=stages[stage-1]?.moves,used=Number(record.moves);return Number.isFinite(total)&&Number.isFinite(used)&&used>=0&&used<=total?starsFor({stage,status:'won',moves:total-used}):1;}

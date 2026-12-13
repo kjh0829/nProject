@@ -1,3 +1,5 @@
+import {editionById} from './editions.mjs';
+import {milestones} from './stage-prizes.mjs';
 import {collectionOf,unlockedPrizes} from './collection-core.mjs';
 import {readJourney} from './journey-saves.mjs';
 import {emptyAvatar,validAvatar,buyAvatarItem,wearAvatarItem,changeAvatarLook,grantAvatarReward,dressAvatar,wishAvatar,saveAvatarLook,loadAvatarLook} from './avatar-core.mjs';
@@ -11,7 +13,15 @@ export const equipAvatar=(slot,id,storage)=>transact(v=>wearAvatarItem(v,slot,id
 export const setAvatarLook=(key,id,storage)=>transact(v=>changeAvatarLook(v,key,id),storage);
 export const claimAvatarGame=(game,storage)=>{let receipt;try{receipt=avatarGameReceipt(game);}catch{return Promise.resolve({ok:false,reason:'ineligible'});}return receipt?transact(v=>grantAvatarReward(v,receipt),storage):Promise.resolve({ok:false,reason:'ineligible'});};
 
-export const purchaseAndWearAvatar=(patch,storage)=>transact(v=>dressAvatar(v,patch),storage);
+export const purchaseAndWearAvatar=(patch,storage)=>transact(v=>{
+ const rewards=Object.values(patch||{}).map(editionById).filter(i=>i?.reward&&!v.owned.includes(i.id));
+ if(!rewards.length)return dressAvatar(v,patch);
+ const progress=readJourney(storage);
+ if(!progress.writable||rewards.some(i=>!milestones(i.edition,progress.value)?.[i.reward]))return {ok:false,reason:'locked',value:v};
+ const updated={...v,owned:[...v.owned,...new Set(rewards.map(i=>i.id))]};
+ const result=dressAvatar(updated,patch);
+ return result.ok?result:{...result,value:v};
+},storage);
 export const setAvatarWish=(id,storage)=>transact(v=>wishAvatar(v,id),storage);
 export const saveLook=(index,name,patch,storage)=>transact(v=>saveAvatarLook(v,index,name,patch),storage);
 export const loadLook=(index,storage)=>transact(v=>loadAvatarLook(v,index),storage);

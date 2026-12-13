@@ -1,4 +1,4 @@
-export const missionKinds=['lightning','bomb','rainbow','activate','combine'];
+export const missionKinds=['lightning','bomb','rainbow','activate','combine','box','gift','lock','vine'];
 export function missionGain(mission,frame) {
  if(mission.kind==='activate')return frame.fired;
  if(mission.kind==='combine')return frame.combination?1:0;

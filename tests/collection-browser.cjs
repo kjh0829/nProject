@@ -50,7 +50,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   assert.equal(await page.locator('#puzzle-region-prize').isVisible(),true);
   assert.match(await page.locator('#puzzle-region-prize').innerText(),/첫 편지 배달부/);
   assert.match(await page.locator('#puzzle-result [data-wish-target]').innerText(),/지금 구매/);
-  await page.locator('#puzzle-region-prize a').click();await page.waitForSelector('[data-background="citrus-lane"]:enabled');
+  await page.locator('#puzzle-region-prize .collection-prize-copy a').click();await page.waitForSelector('[data-background="citrus-lane"]:enabled');
   await page.locator('[data-background="citrus-lane"]').click();
   await page.waitForSelector('.avatar-room[data-collection-background="citrus-lane"]');
   assert.equal((await read()).collection.background,'citrus-lane');assert.equal((await read()).spent,120);
@@ -70,7 +70,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  }
  const page=await browser.newPage({viewport:{width:390,height:900},reducedMotion:'reduce'});
  const complete={version:1,records:{},slots:{}};
- for(let id=1;id<=20;id++)complete.records[id]={stars:3,score:300,moves:2};
+ for(let id=1;id<=100;id++)complete.records[id]={stars:3,score:300,moves:2};
  await page.addInitScript(progress=>localStorage.setItem('teum-journey-v1',JSON.stringify(progress)),complete);
  await page.goto('http://127.0.0.1:8000/#avatar');await page.waitForSelector('.avatar-item');
  await page.locator('.collection-prizes>summary').click();
@@ -84,7 +84,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await page.screenshot({path:'test-results/collection-starlight-home.png',fullPage:true});
  await page.evaluate(async()=>{
   const {emptyAvatar,grantAvatarReward,dressAvatar,wishAvatar}=await import('./avatar-core.mjs');
-  let value=grantAvatarReward(emptyAvatar(),{id:'journey:20',kind:'journey',amount:80}).value;
+  let value=grantAvatarReward(emptyAvatar(),{id:'journey:100',kind:'journey',amount:80}).value;
   value=dressAvatar(value,{hat:'hat-beret'}).value;
   value=wishAvatar(value,'hat-wizard').value;
   localStorage.setItem('teum-avatar-v1',JSON.stringify(value));

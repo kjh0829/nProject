@@ -5,6 +5,7 @@ on:
     paths:
       - 'docs/**'
       - 'tests/**'
+      - 'scripts/check-journey.mjs'
       - '.github/workflows/check-daily.yml'
   workflow_dispatch:
 permissions:
@@ -28,6 +29,9 @@ jobs:
           node tests/score-mode.test.mjs
           node tests/burst.test.mjs
           node tests/journey.test.mjs
+          node tests/expansion.test.mjs
+          node tests/published.test.mjs
+          node scripts/check-journey.mjs
           node tests/journey-catalog.test.mjs
           node tests/avatar-themes.test.mjs
           node tests/avatar.test.mjs

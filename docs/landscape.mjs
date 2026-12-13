@@ -1,4 +1,5 @@
 // Only fixed, locally authored shapes and palette values enter this illustration.
+import {regions} from './journey-content/expansion.mjs';
 const palettes = {
  'citrus-lane':['#88ceed','#fff3cd','#8cc9bb','#69a895','#bddb86','#749e58','#3e8059','#ffac36'],
  'glass-garden':['#9adad3','#fff9d5','#80c5ad','#4f9f88','#ace292','#5db698','#247967','#ffe2ee'],
@@ -11,7 +12,9 @@ export function scenery(id, prefix) {
  const map=prefix==='map';
  // Keep landmarks upright on a taller map while stretching the distant terrain.
  const place=(x,y,s,shape)=>group(x,y,s,map?`<g transform="scale(1 .55)">${shape}</g>`:shape);
- const [sky,mist,far,hill,grass,light,dark,fruit]=palettes[id]||palettes['citrus-lane'];
+ const region=regions.find(r=>r.id===id);
+ const [sky,mist,far,hill,grass,light,dark,fruit]=palettes[id]||(region?
+  [region.color,'#ffedcf',region.color+'84',region.color+'ca','#f6d99f',region.color,'#443655',region.color]:palettes['citrus-lane']);
  const night=id==='starlight-station', glass=id==='glass-garden', prism=id==='prism-workshop';
  const cloud='<path d="M0 0q2-9 14-9 6-22 26-12 11-20 29-4 14-2 19 12 21-1 23 13Z" fill="#fffcf1"/>';
  const tree=`<path d="M-3 0l-2-43h9L3 0Z" fill="#896255"/>
@@ -31,7 +34,14 @@ export function scenery(id, prefix) {
  <circle cx="46" cy="-65" r="12" fill="#ffe99c"/><path d="M46-74v9l7 2" stroke="#765573" stroke-width="2" fill="none"/>
  ${repeat(5,i=>`<path d="M${i*18+5} -16v-14q6-10 12 0v14" fill="#ffda8a"/>`)}`;
  const gem=`<path fill="#80dce1" d="M0 0L-13-42 0-68 16-42 10-9Z"/><path fill="#e4fcff" d="M0 0L-3-40 0-68 16-42Z"/><path fill="#9885dc" d="M0 0L16-42 10-9Z"/>`;
- const landmark=prism?group(44,0,1.6,gem)+group(70,0,1,gem)+group(15,0,.8,gem):night?station:glass?greenhouse:house;
+ const lighthouse=`<path d="M21 0L34-88H62L76 0Z" fill="#fff6cf"/><path d="M29-55H67L70-36H26Z" fill="#ed8867"/><path fill="#ffc657" stroke="#614466" stroke-width="4" d="M32-86v-18h32v18Z"/><path d="M20-102L48-124 76-102ZM16-88h64v7H16Z" fill="#614466"/><path d="M39 0v-17q9-15 18 0V0Z" fill="#746794"/>`;
+ const market=`<path d="M6-60h86V0H6Z" fill="#ffedbc"/><path d="M13-42H85V-8H13Z" fill="#744764"/>
+ ${repeat(6,i=>group(i*16,-45,1,`<path d="M0 0v-27h16V0q-8 14-16 0" fill="${i%2?'#fff4cc':light}"/><circle cx="8" cy="24" r="8" fill="${i%2?'#fa8677':'#b9df69'}"/>`))}
+ <path d="M0-16h98V0H0Z" fill="#bd8058"/>`;
+ const bridge=`<path d="M-16 0v-40Q46-87 110-40V0H89Q46-75 4 0Z" fill="#fff2ca"/><path d="M-20-40Q46-93 114-40" fill="none" stroke="#8f667d" stroke-width="8"/>`;
+ const crystals=group(44,0,1.6,gem)+group(70,0,1,gem)+group(15,0,.8,gem);
+ const sites={gap:lighthouse,box:market,thick:crystals,gift:house,lock:station,portal:bridge,belt:market,vine:greenhouse};
+ const landmark=region?sites[region.kind]:prism?crystals:night?station:glass?greenhouse:house;
  const spark='<path fill="#fff9bb" d="M0-7Q0 0 5 0Q0 0 0 7Q0 0-5 0Q0 0 0-7"/>';
  return `<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 520 340" preserveAspectRatio="${map?'none':'xMidYMid slice'}">
  <defs><linearGradient id="${prefix}-sky" x2="0" y2="1"><stop stop-color="${sky}"/><stop offset="1" stop-color="${mist}"/></linearGradient></defs>

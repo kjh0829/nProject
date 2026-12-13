@@ -28,7 +28,7 @@ export const avatarPreviewStats=()=>({activePreviews:records.size,canvasPixels:[
 export function renderAvatar(target,value={},options={}){
  if(suspended)return;
  const framing=options.framing||'full';
- const size=framing==='slot'?{width:420,height:420}:framing==='portrait'?{width:400,height:650}:options.zoom?{width:656,height:1536}:{width:560,height:1312};
+ const size=options.mini?{width:152,height:280}:framing==='slot'?{width:420,height:420}:framing==='portrait'?{width:400,height:650}:options.zoom?{width:656,height:1536}:{width:560,height:1312};
  const key=JSON.stringify([value.skin,value.face,value.equipped,options.outfit,framing,options.focusSlot,!!options.zoom]);
  const previous=records.get(target);if(previous?.key===key){if(previous.canvas)options.onReady?.();return;}
  if(previous)release(previous);

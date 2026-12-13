@@ -1,3 +1,4 @@
+import {regions} from './journey-content/expansion.mjs';
 import {msg} from './locale.mjs';
 import {readAvatar} from './avatar-store.mjs';
 import {createAvatarImage} from './avatar-runtime.mjs?canvas=studio-wrap-v10';
@@ -10,7 +11,8 @@ export async function createOutfitCard(value,name,prize) {
  const context=canvas.getContext('2d');
  if(!context)throw Error(msg('이미지 저장을 지원하지 않는 브라우저입니다.'));
  const palettes={studio:['#f6ecf8','#d2bddc'],'citrus-lane':['#fff2bd','#d9ac82'],'glass-garden':['#ecfff3','#97bdb0'],'starlight-station':['#403852','#9d8daf'],'prism-workshop':['#e9f8ff','#9cb2d1']};
- const colors=palettes[prize?.id||'studio']||palettes.studio;
+ const region=regions.find(r=>r.id===prize?.id);
+ const colors=region?['#fff1d7',region.color]:palettes[prize?.id||'studio']||palettes.studio;
  const background=context.createLinearGradient(0,0,900,1200);background.addColorStop(0,colors[0]);background.addColorStop(1,colors[1]);
  context.fillStyle=background;context.fillRect(0,0,900,1200);
  context.fillStyle='#fff9f1';context.globalAlpha=.28;context.beginPath();context.ellipse(450,560,330,445,0,0,Math.PI*2);context.fill();context.globalAlpha=1;

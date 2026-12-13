@@ -22,7 +22,7 @@ export function validAvatar(v){
  return earned===v.earned&&spent===v.spent&&v.owned.every(id=>!itemById(id).price||Object.hasOwn(v.purchases,id));
 }
 const fail=(value,reason)=>({ok:false,value,reason});
-export function buyAvatarItem(value,id){const item=itemById(id);if(!validAvatar(value)||!item)return fail(value,'invalid');if(value.owned.includes(id))return fail(value,'owned');if(avatarBalance(value)<item.price)return fail(value,'funds');const next={...value,owned:[...value.owned,id],spent:value.spent+item.price,purchases:{...value.purchases,[id]:{price:item.price}}};return {ok:true,value:next};}
+export function buyAvatarItem(value,id){const item=itemById(id);if(!validAvatar(value)||!item)return fail(value,'invalid');if(item.reward)return fail(value,'locked');if(value.owned.includes(id))return fail(value,'owned');if(avatarBalance(value)<item.price)return fail(value,'funds');const next={...value,owned:[...value.owned,id],spent:value.spent+item.price,purchases:{...value.purchases,[id]:{price:item.price}}};return {ok:true,value:next};}
 export function wearAvatarItem(value,slot,id){if(!validAvatar(value)||!avatarSlots.some(s=>s.id===slot)||!(id===null&&['hat','accessory'].includes(slot)||value.owned.includes(id)&&itemById(id)?.slot===slot))return fail(value,'not-owned');return {ok:true,value:{...value,equipped:{...value.equipped,[slot]:id}}};}
 export function changeAvatarLook(value,key,id){if(!validAvatar(value)||!(key==='skin'?skins:key==='face'?faces:[]).some(i=>i.id===id))return fail(value,'invalid');return {ok:true,value:{...value,[key]:id}};}
 export function grantAvatarReward(value,receipt){if(!validAvatar(value)||!receipt)return fail(value,'invalid');if(receipt.kind==='quest'){

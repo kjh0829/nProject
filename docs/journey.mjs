@@ -1,3 +1,5 @@
+import {prizeLinks} from './stage-prizes.mjs';
+import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v10';
 import {msg,formatLocale} from './locale.mjs';
 import {journeyCatalog} from './journey-data.mjs';
 import {journeyMapState,MAP_PAGE_SIZE} from './journey-catalog.mjs';
@@ -67,7 +69,12 @@ function renderMap(m,v){
   el.append(element('b','',String(level.id)));
   if(record)el.append(element('span','node-stars','★'.repeat(record.stars)+'☆'.repeat(3-record.stars)));
   if(locked){const icon=element('i','node-lock');icon.innerHTML=lock;el.append(icon);}
-  if(active)el.append(element('span','node-pin',msg('현재')));
+  if(active){
+   const pin=element('span','node-pin');
+   const portrait=element('span','map-player');
+   pin.append(portrait,element('span','',msg('현재')));
+   el.append(pin);
+  }
   el.addEventListener('click',()=>{
    // A selection is not another visit to the map. Back returns to the previous view.
    history.replaceState(null,'',mapURL(chapter.id,m.page,level.id));
@@ -81,6 +88,8 @@ function renderMap(m,v){
  }
  region.append(track);
  $('journey-map').replaceChildren(region);
+ const portrait=track.querySelector('.map-player');
+ if(portrait)renderAvatar(portrait,readAvatar().value,{decorative:true,framing:'portrait',mini:true});
  if(long) {
   const map=$('journey-map'), selectedNode=track.querySelector('.is-selected');
   map.scrollTop=selectedNode.offsetTop-map.clientHeight/2;
@@ -104,6 +113,7 @@ function preview(level,v,current){
  goals.append(element('span','',entry.remaining===null?msg('{0}수',moves):msg('{0}수 남음',entry.remaining)));
  if(mission)goals.append(element('span','mission-goal',msg('{0} {1}회',mission.label,mission.target)));
  info.append(header,goals);
+ if(level.layout)info.append(element('small','terrain-tip',level.subtitle));
  const panel=$('journey-level-preview');
  panel.replaceChildren(info);
  if(id>current)panel.append(element('p','journey-locked-note',msg('{0}번 스테이지를 통과하면 열려요.',id-1)));
@@ -116,6 +126,8 @@ function preview(level,v,current){
 }
 
 function render(){
+ const previous=$('journey-map').querySelector('.map-player');
+ if(previous)releaseAvatar(previous);
  if(document.body.dataset.view!=='journey')return;
  const {value:v,writable}=readJourney();
  const m=journeyMapState(journeyCatalog,v,location.hash.split('?')[1]||'');
@@ -144,11 +156,12 @@ function render(){
  box.parentElement.hidden=!gift;
  if(gift){
   const earned=unlockedPrizes(v).includes(gift);
-  box.parentElement.querySelector('summary').textContent=(earned?msg('획득한 지역 보상'):msg('지역 완주 보상'))+' · '+gift.background;
-  box.replaceChildren(prizeCopy(gift,earned));
+  box.parentElement.querySelector('summary').textContent=msg('별 보상 · 의상 {0}/4',Number(earned)+[5,10,15].filter(n=>stars>=n).length)+' · '+gift.background;
+  box.replaceChildren(prizeCopy(gift,earned),prizeLinks(gift.id,v));
  }
  $('journey-save-status').textContent=writable?'':msg('저장 기록을 확인해 주세요.');
 }
 $('journey-region-select').addEventListener('change',e=>navigateTo(mapURL(e.target.value)));
+window.addEventListener('teum-avatar-art-ready',e=>{if(!e.detail?.target&&document.body.dataset.view==='journey')render();});
 for(const type of ['teum-journey-saved','storage','hashchange','pageshow'])window.addEventListener(type,render);
 render();

@@ -15,7 +15,25 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
   controls.append(sound);
   let enabled = false, context, bannerEpoch = 0;
   const animations = new Set(), timers = new Set();
-  let particles = 0;
+  let particles = 0, look=null;
+  function sparkle(point){
+    if(!look)return;
+    const n=look.full?6:2;
+    for(let k=0;k<n&&particles<72;k++){
+      const dot=document.createElement('i'),angle=Math.PI*2*k/n-.7;
+      dot.className='outfit-sparkle'+(look.full?' complete':'');
+      dot.style.left=point.x+'px';dot.style.top=point.y+'px';
+      dot.style.color=look.color;dot.textContent=look.symbol;
+      layer.append(dot);particles++;
+      const dx=Math.cos(angle)*point.w,dy=Math.sin(angle)*point.w;
+      animate(dot,[
+        {transform:'translate(-50%,-50%) scale(.2)'},
+        {transform:'translate('+dx*.65+'px,'+dy*.65+'px) scale(1.1)',offset:.48},
+        {transform:'translate('+dx+'px,'+dy+'px) rotate(65deg) scale(.6)',opacity:0}
+      ],{duration:410});
+      later(()=>{dot.remove();particles--;},420);
+    }
+  }
   const soundKey = 'teum-puzzle-sound';
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   const visible = () => document.body.dataset.view === activeView && !document.hidden;
@@ -51,7 +69,7 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
   function animate(el,frames,options){if(reduced()||!visible()||!el.animate)return null;const a=el.animate(frames,options);animations.add(a);a.finished.catch(()=>{}).finally(()=>animations.delete(a));return a;}
   const specialNotes = {
     color: [4, 7, 12], nova: [4, 7, 12],
-    bomb: [0, 7], mega: [0, 7], rocket: [7, 12], vortex: [0, 3, 7]
+    row:[2,9], col:[5,12], cross:[0,7,14], 'wide-cross':[2,9,16], star:[7,12], coin:[12,19], low:[-5,0], bomb: [0, 7], mega: [0, 7], rocket: [7, 12], vortex: [0, 3, 7]
   };
 
   function playNote(type, frequency, endFrequency, start, volume, decay, stopAfter) {
@@ -86,7 +104,7 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
         playNote('sine', 150 + Math.min(size, 20) * 3, 48, start, strong ? .046 : .021, .10, .11);
       }
       for (const [index, step] of notes.entries()) {
-        const frequency = 360 * 2 ** (step / 12);
+        const frequency = 360 * 2 ** ((step+(kind==='star'?root:0)) / 12);
         playNote(win ? 'sine' : 'triangle', frequency * 1.2, frequency,
           start + index * .055, win ? .035 : .026, win ? .15 : .09, .17);
       }
@@ -123,8 +141,8 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
     });
     await Promise.all(animations.map(animation => animation?.finished.catch(() => {})));
   }
-  function clear(){bannerEpoch++;for(const a of animations)a.cancel();animations.clear();for(const t of timers)clearTimeout(t);timers.clear();particles=0;layer.replaceChildren(banner);collection.replaceChildren();banner.textContent='';banner.className='puzzle-burst';stage.classList.remove('is-winning');}
-  function particle(x,y,color,k,level=1){if(particles>=72)return;particles++;const dot=document.createElement('i');dot.className='puzzle-particle';dot.style.left=x+'px';dot.style.top=y+'px';dot.style.background=color;layer.append(dot);const angle=k*Math.PI/3,radius=30+Math.min(level,5)*7;animate(dot,[{transform:'translate(-50%,-50%) scale(1)',opacity:1},{transform:`translate(${Math.cos(angle)*radius-4}px,${Math.sin(angle)*radius+18}px) scale(.2)`,opacity:0}],{duration:430,easing:'ease-out',fill:'forwards'});later(()=>{dot.remove();particles--;},450);}
+  function clear(){stopEncore?.();bannerEpoch++;for(const a of animations)a.cancel();animations.clear();for(const t of timers)clearTimeout(t);timers.clear();particles=0;layer.replaceChildren(banner);collection.replaceChildren();banner.textContent='';banner.className='puzzle-burst';stage.classList.remove('is-winning');}
+  function particle(x,y,color,k,level=1){if(particles>=72)return;particles++;const dot=document.createElement('i');dot.className='puzzle-particle';dot.style.left=x+'px';dot.style.top=y+'px';dot.style.background=color;dot.style.borderRadius=k%2?'60% 10% 60% 30%':'50%';layer.append(dot);const angle=k*Math.PI/3,radius=30+Math.min(level,5)*7;animate(dot,[{transform:'translate(-50%,-50%) scale(1)',opacity:1},{transform:`translate(${Math.cos(angle)*radius-4}px,${Math.sin(angle)*radius+18}px) scale(.2)`,opacity:0}],{duration:430,easing:'ease-out',fill:'forwards'});later(()=>{dot.remove();particles--;},450);}
   async function anticipate(frame){if(reduced()||!visible()||!frame.fired||frame.combo>1)return;const active=[];for(const effect of (frame.effects||[]).slice(0,8)){const tile=board.children[effect.at];if(tile){const a=animate(tile,[{transform:'scale(1)',filter:'brightness(1)'},{transform:'scale(1.13)',filter:'brightness(1.2)',offset:.65},{transform:'scale(1.13)',filter:'brightness(1.2)'}],{duration:mainBoard?72:90,easing:'ease-in-out'});if(a)active.push(a.finished.catch(()=>{}));}}await Promise.all(active);}
   function frame(frame,previous){if(!visible())return;const epoch=++bannerEpoch,effects=frame.effects||[],primary=effects[0]?.type||'';tone(frame.combo,false,primary,frame.clear.length);
     for(const animation of animations)if(animation.effect?.target===banner)animation.cancel();
@@ -149,6 +167,7 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
     const bounds=stage.getBoundingClientRect(),colors=['#ffb36e','#d4eaa8','#d4c7f7','#a8d9e2','#ffe59b'];
     const center=i=>{const r=board.children[i].getBoundingClientRect();return {x:r.x-bounds.x+r.width/2,y:r.y-bounds.y+r.height/2,w:r.width,h:r.height};};
     if (mainBoard) {
+      if(look&&frame.clear.length)sparkle(center(frame.clear[Math.floor(frame.clear.length/2)]));
       for (const birth of (frame.births || []).slice(0, 4)) {
         const point = center(birth.at);
         const ring = document.createElement('i');
@@ -174,7 +193,7 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
       : Math.min(6, 3 + frame.combo);
     for (const i of frame.clear) {
       const p = center(i);
-      for (let k = 0; k < particleCount; k++) particle(p.x, p.y, colors[frame.board[i].color], k, frame.combo);
+      for (let k = 0; k < particleCount; k++) particle(p.x, p.y, colors[frame.board[i].color]||'#ffcb84', k, frame.combo);
     }
     let beams=0;
     for(const effect of effects.slice(0,16)){const p=center(effect.at),flash=document.createElement('i');flash.className='puzzle-energy '+effect.type;flash.dataset.effect=effect.type;flash.style.left=p.x+'px';flash.style.top=p.y+'px';layer.append(flash);const size=effect.type==='nova'?bounds.width*2:effect.type==='mega'?p.w*5:effect.type==='bomb'?p.w*3: p.w*1.8;flash.style.width=size+'px';flash.style.height=size+'px';animate(flash,[{opacity:.8,transform:'translate(-50%,-50%) scale(.1)'},{opacity:0,transform:'translate(-50%,-50%) scale(1)'}],{duration:480,easing:'ease-out',fill:'forwards'});later(()=>flash.remove(),500);
@@ -198,10 +217,90 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
     later(()=>{if(epoch===bannerEpoch)banner.classList.remove('show');},650);
   }
   async function drop(previous){if(!previous||reduced()||!visible())return;const step=board.children[6]?.getBoundingClientRect().y-board.children[0]?.getBoundingClientRect().y;if(!step)return;const cleared=new Set(previous.clear),active=[];
-    const fall=rows=>{const survivors=rows.filter(r=>!cleared.has(r.i));for(let n=rows.length-1;n>=0;n--){const entry=rows[n],from=survivors.pop(),distance=from?entry.r-from.r:n+1;if(!distance)continue;const a=animate(board.children[entry.i],[{transform:`translateY(${-distance*step}px)`,opacity:from?1:.4},{transform:'translateY(0)',opacity:1}],{duration:mainBoard?Math.max(76,133-Math.min(6,(previous.combo||1)-1)*9):180,easing:'cubic-bezier(.24,.74,.38,1)'});if(a)active.push(a.finished.catch(()=>{}));}};
+    if(previous.from){
+      previous.from.forEach((from,i)=>{
+        if(from===null||from===i)return;
+        const dx=from===-1?0:from%6-i%6;
+        const dy=from===-1?-1:(from/6|0)-(i/6|0);
+        const a=animate(board.children[i],[{transform:'translate('+dx*step+'px,'+dy*step+'px)',opacity:from===-1?.35:1},{transform:'scale(1.06,.95)',offset:.8},{transform:'scale(1)',opacity:1}],{duration:155,easing:'ease-out'});
+        if(a)active.push(a.finished.catch(()=>{}));
+      });
+      await Promise.all(active);return;
+    }
+    const fall=rows=>{const survivors=rows.filter(r=>!cleared.has(r.i));for(let n=rows.length-1;n>=0;n--){const entry=rows[n],from=survivors.pop(),distance=from?entry.r-from.r:n+1;if(!distance)continue;const a=animate(board.children[entry.i],[{transform:`translateY(${-distance*step}px)`,opacity:from?1:.4},{transform:'translateY(0) scale(1.06,.93)',opacity:1,offset:.79},{transform:'translateY(0)',opacity:1}],{duration:mainBoard?Math.max(76,133-Math.min(6,(previous.combo||1)-1)*9):180,easing:'cubic-bezier(.24,.74,.38,1)'});if(a)active.push(a.finished.catch(()=>{}));}};
     for(let c=0;c<6;c++){let rows=[];for(let r=0;r<6;r++){const i=r*6+c;if(previous.boxes?.[i]||previous.chains?.[i]){fall(rows);rows=[];}else rows.push({r,i});}fall(rows);}await Promise.all(active);
+  }
+  // This is a projection of the saved win. No board changes or additional receipts.
+  let stopEncore;
+  function encore(moves,stars){
+    if(!moves||reduced()||!visible())return;
+    const cells=[...board.children].filter(t=>!t.dataset.terrain);
+    if(!cells.length)return;
+    const skip=document.createElement('button');
+    skip.type='button';skip.className='encore-skip';
+    skip.textContent=msg('남은 {0}수 · 건너뛰기',moves);
+    const fx=document.createElement('div');
+    fx.className='encore-layer';fx.setAttribute('aria-hidden','true');
+    stage.append(fx,skip);
+    const bounds=stage.getBoundingClientRect();
+    const tokens=Array.from({length:moves},(_,i)=>{
+      const cell=cells[(i*13+7)%cells.length],rect=cell.getBoundingClientRect();
+      const token=document.createElement('span');
+      token.style.left=rect.left+rect.width/2-bounds.left+'px';
+      token.style.top=rect.top+rect.height/2-bounds.top+'px';
+      token.textContent=['✦','↔','↕'][i%3];
+      fx.append(token);return token;
+    });
+    return new Promise(done=>{
+      const tasks=[];
+      const finish=()=>{
+        tasks.forEach(clearTimeout);skip.remove();fx.remove();
+        stopEncore=null;done();
+      };
+      stopEncore=finish;
+      skip.onclick=finish;
+      fx.onclick=finish;
+      const waves=Math.min(6,moves);
+      for(let n=0;n<waves;n++)tasks.push(setTimeout(()=>{
+        tone(n+1,false,'cross');
+        for(let i=n;i<moves;i+=waves){
+          const token=tokens[i];
+          token.classList.add('bursting');
+          token.style.setProperty('--ray',((i%3)*45)+'deg');
+        }
+      },240+n*115));
+      tasks.push(setTimeout(finish,490+waves*115));
+    });
+  }
+  function chime(stars,paid){
+    if(!visible()||reduced())return;
+    for(let i=0;i<stars;i++)later(()=>tone(i+2,false,'star'),160+i*165);
+    if(paid)later(()=>{
+      if(!visible())return;
+      tone(4,false,'coin');
+      const coins=document.querySelector('.player-coins');
+      coins?.animate?.([{transform:'scale(1)'},{transform:'scale(1.22)',color:'#e6981f'},{transform:'scale(1)'}],{duration:450});
+      const source=get('puzzle-avatar-reward'),dialog=source.closest('dialog[open]');
+      if(!dialog||!coins?.offsetWidth)return;
+      const start=source.getBoundingClientRect();
+      for(let n=0;n<5;n++){
+        const dot=document.createElement('i');
+        dot.className='reward-coin';dot.textContent='★';dot.setAttribute('aria-hidden','true');
+        dialog.append(dot);
+        const animation=animate(dot,[{transform:'translate(0,0)',opacity:0},{transform:'translate('+(n-2)*20+'px,-18px)',opacity:1,offset:.35},{transform:'translate(0,-62px)',opacity:0}],{duration:520,delay:45*n});
+        animation?.finished.catch(()=>{}).finally(()=>dot.remove());
+        dot.style.top=Math.max(46,start.top-dialog.getBoundingClientRect().top+30)+'px';
+      }
+    },220+stars*165);
   }
   function win(label='STAGE CLEAR!'){if(!visible())return;if(mainBoard)animate(get('puzzle-collected'),[{transform:'scale(1)'},{transform:'scale(1.16)',color:'#ffdb8c'},{transform:'scale(1)'}],{duration:290});for(const a of animations)if(a.effect?.target===banner)a.cancel();const epoch=++bannerEpoch;tone(1,true);stage.classList.add('is-winning');banner.textContent=label;banner.className='puzzle-burst show';if(!reduced()){const rect=stage.getBoundingClientRect();for(let i=0;i<24;i++)particle(rect.width*(.15+Math.random()*.7),rect.height*.35,['#ffb36e','#d4eaa8','#d4c7f7'][i%3],i);}later(()=>{if(epoch===bannerEpoch){banner.classList.remove('show');stage.classList.remove('is-winning');}},1400);}
   window.addEventListener('hashchange',()=>{clear();if(!visible()&&context)void context.suspend().catch(()=>{});});document.addEventListener('visibilitychange',()=>{if(document.hidden){clear();if(context)void context.suspend().catch(()=>{});}});
-  return {frame,drop,win,clear,anticipate,swap};
+  function impact(left,finish){
+    if(!visible()||reduced())return;
+    if(!finish&&left<=3)tone(1,false,'low');
+    if(enabled&&navigator.vibrate&&document.hasFocus()){
+      try{navigator.vibrate(finish?22:9);}catch{}
+    }
+  }
+  return {setLook:value=>{look=value;},frame,drop,win,clear,anticipate,swap,encore,chime,impact};
 }

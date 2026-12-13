@@ -1,3 +1,4 @@
+import {regions} from './journey-content/expansion.mjs';
 import {msg} from './locale.mjs';
 import {avatarSlots,itemById,skins,faces} from './avatar-data.mjs';
 import {journeyCatalog} from './journey-data.mjs';
@@ -8,7 +9,8 @@ export const regionPrizes = [
  {id:'citrus-lane',name:msg('귤빛 골목'),background:msg('햇살 우체국'),badge:msg('첫 편지 배달부'),prop:msg('황금 편지함'),symbol:'✉'},
  {id:'glass-garden',name:msg('유리 온실'),background:msg('초록빛 온실'),badge:msg('온실의 정원사'),prop:msg('유리 꽃 화분'),symbol:'❋'},
  {id:'starlight-station',name:msg('밤하늘 정거장'),background:msg('별빛 승강장'),badge:msg('별빛 여행자'),prop:msg('별빛 랜턴'),symbol:'✦'},
- {id:'prism-workshop',name:msg('프리즘 공방'),background:msg('프리즘 작업실'),badge:msg('빛의 장인'),prop:msg('프리즘 오브제'),symbol:'◇'}
+ {id:'prism-workshop',name:msg('프리즘 공방'),background:msg('프리즘 작업실'),badge:msg('빛의 장인'),prop:msg('프리즘 오브제'),symbol:'◇'},
+ ...regions.map(r=>({id:r.id,name:r.name,background:r.name,badge:msg('{0} 여행자',r.motif),prop:r.motif,symbol:r.icon}))
 ];
 export function unlockedPrizes(progress) {
  return regionPrizes.filter(prize => {
