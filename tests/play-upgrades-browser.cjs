@@ -16,16 +16,25 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
    const a=await page.locator(`[data-puzzle-index="${pair[0]}"]`).boundingBox(),b=await page.locator(`[data-puzzle-index="${pair[1]}"]`).boundingBox();
    const cdp=await context.newCDPSession(page);
    const touch=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y,id:1}]});
+   const position=()=>page.evaluate(()=>{
+    const {x,y,width,height}=document.getElementById('puzzle-board').getBoundingClientRect();
+    return [x,y,width,height,scrollX,scrollY,document.getElementById('challenge').scrollTop];
+   });
+   const origin=await position();
    await touch('touchStart',a.x+a.width/2,a.y+a.height/2);
    await touch('touchMove',a.x+a.width/2,b.y+b.height/2);
    await page.waitForSelector('.is-dragging');
    assert.match(await page.locator('.is-dragging').evaluate(el=>el.style.transform),/translate/);
    assert.equal(await page.locator('.drag-target').count(),1);
+   assert.deepEqual(await position(),origin);
    assert.equal(await page.locator('#puzzle-moves').innerText(),'12');
    await touch('touchEnd',0,0);
    await page.waitForFunction(()=>JSON.parse(localStorage.getItem('teum-journey-v1')).slots[1].state.moves===11&&!document.getElementById('puzzle-hint').disabled);
    assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('teum-journey-v1')).slots[1].state),expected);
    assert.equal(await page.locator('.is-dragging,.drag-target').count(),0);
+   assert.deepEqual(await position(),origin);
+   await checkSurface(page,touch,position,width);
+   await page.setViewportSize({width,height:844});
    await page.reload();await page.waitForSelector('.puzzle-tile');
    assert(!(await page.locator('.puzzle-guide').innerText()).includes('표시된 두 조각'));
    await page.goto('http://127.0.0.1:8000/#avatar?view=shop');await page.waitForSelector('.avatar-item');await page.click('#filter-toggle');
@@ -71,3 +80,41 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   await page.close();console.log('New mission stage/unlock and honest baseline/recent history PASS');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1)});
+
+
+// Chromium may retarget a gap to a nearby button. Reproduce the disabled
+// interval during a cascade so the board itself really receives the gesture.
+async function checkSurface(page,touch,position,width){
+ const board=page.locator('#puzzle-board');
+ await page.setViewportSize({width,height:568});
+ const swipe=async(x,y)=>{
+  await touch('touchStart',x,y);
+  for(let step=1;step<=6;step++)await touch('touchMove',x,y-14*step);
+  await touch('touchEnd');
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+ };
+ for(const focus of [false,true]){
+  if(focus)await page.locator('#challenge .focus-enter').click();
+  const start=await position();
+  const [x,y,w,h]=start;
+  const edge=await board.locator('button').nth(17).boundingBox();
+  const cy=edge.y+edge.height/2;
+  await touch('touchStart',edge.x+edge.width/2,cy);
+  await touch('touchMove',width-1,cy);
+  await page.waitForSelector('.is-dragging');
+  const held=await page.locator('.is-dragging').boundingBox();
+  assert(held.x+held.width<=x+w,'edge tile escaped the board');
+  await touch('touchEnd');
+  assert.deepEqual(await position(),start);
+  await board.evaluate(el=>{for(const tile of el.children)tile.disabled=true;});
+  await swipe(x+w/2,y+h/2);
+  assert.deepEqual(await position(),start,'drag during cascade scrolled the board');
+  assert.equal(await page.locator('#puzzle-moves').innerText(),'11');
+  await board.evaluate(el=>{for(const tile of el.children)tile.disabled=false;});
+  if(focus)await page.locator('#challenge .focus-exit').click();
+ }
+ const [,top,,height]=await position();
+ await swipe(10,top+height/2);
+ await page.waitForFunction(()=>scrollY>0,null,{timeout:2500});
+ console.log(width+'px board stays put during touch, outside still scrolls PASS');
+}

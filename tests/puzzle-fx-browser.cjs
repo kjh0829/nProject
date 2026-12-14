@@ -9,7 +9,7 @@ const assert=require('node:assert/strict');
   const context=await browser.newContext({viewport:{width,height:850},reducedMotion:reduced?'reduce':'no-preference'}),page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto('http://127.0.0.1:8000/#challenge?stage=1');await page.waitForSelector('.puzzle-tile');
   assert.equal(await page.locator('#puzzle-sound').getAttribute('aria-pressed'),'false');
-  assert.equal(await page.locator('#puzzle-board').evaluate(el=>getComputedStyle(el).touchAction),'manipulation');
+  assert.equal(await page.locator('#puzzle-board').evaluate(el=>getComputedStyle(el).touchAction),'pinch-zoom');
   if (!await page.locator('#puzzle-sound').isVisible()) await page.locator('#puzzle-settings > summary').click();
   await page.locator('#puzzle-sound').click();assert.equal(await page.locator('#puzzle-sound').getAttribute('aria-pressed'),'true');
   if(width===390){await page.reload();assert.equal(await page.locator('#puzzle-sound').getAttribute('aria-pressed'),'true');}

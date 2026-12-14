@@ -1,6 +1,12 @@
 export function createPuzzleDrag(board,{canPlay,onSwap}) {
  let gesture=null;
  let suppressUntil=0;
+ // Older touch engines may not implement pinch-zoom as a standalone value.
+ if(!CSS.supports('touch-action','pinch-zoom')){
+  board.addEventListener('touchmove',event=>{
+   if(event.cancelable&&event.touches.length===1)event.preventDefault();
+  },{passive:false});
+ }
  function targetFor(start,dx,dy) {
   const horizontal=Math.abs(dx)>=Math.abs(dy);
   const cols=Number(board.dataset.cols)||6;
@@ -32,14 +38,16 @@ export function createPuzzleDrag(board,{canPlay,onSwap}) {
   if(!gesture.dragging&&Math.max(Math.abs(dx),Math.abs(dy))<8)return;
   gesture.dragging=true;
   if(!board.hasPointerCapture(event.pointerId))board.setPointerCapture(event.pointerId);
-  const cell=gesture.tile.getBoundingClientRect();
+  const target=targetFor(gesture.index,dx,dy);
   const horizontal=Math.abs(dx)>=Math.abs(dy);
-  const distance=horizontal?Math.min(cell.width+6,Math.max(-cell.width-6,dx)):Math.min(cell.height+6,Math.max(-cell.height-6,dy));
+  // Measure untransformed grid offsets. Never pull a piece out of the board.
+  const axis=horizontal?'offsetLeft':'offsetTop';
+  const limit=target===null?0:Math.abs(board.children[target][axis]-gesture.tile[axis]);
+  const distance=Math.max(-limit,Math.min(limit,horizontal?dx:dy));
   const scale=matchMedia('(prefers-reduced-motion: reduce)').matches?1:1.05;
   gesture.tile.style.transform=`translate(${horizontal?distance:0}px,${horizontal?0:distance}px) scale(${scale})`;
   gesture.tile.classList.add('is-dragging');
   board.querySelector('.drag-target')?.classList.remove('drag-target');
-  const target=targetFor(gesture.index,dx,dy);
   if(target!==null)board.children[target].classList.add('drag-target');
  });
  board.addEventListener('pointerup',event=>{

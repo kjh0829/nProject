@@ -12,7 +12,10 @@ export function createPuzzleGuide(board) {
  const copy=document.createElement('span');
  copy.setAttribute('role','status');
  const dismiss=document.createElement('button');dismiss.type='button';dismiss.textContent=msg('안내 건너뛰기');
- box.append(copy,dismiss);board.closest('.puzzle-stage').after(box);
+ box.append(copy,dismiss);
+ const feedback=board.closest('.puzzle-box').querySelector('.puzzle-feedback');
+ if(feedback)feedback.prepend(box);
+ else board.closest('.puzzle-stage').after(box);
  let currentSpecial=null;
  function save(){try{localStorage.setItem(key,JSON.stringify(learned));}catch{}}
  function clear() {
