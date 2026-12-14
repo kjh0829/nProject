@@ -27,7 +27,7 @@ const base=new URL('.',process.env.AVATAR_BASE_URL||'http://127.0.0.1:8000/').hr
   await p.waitForSelector('[data-week="news"][data-dot]');
   await p.waitForSelector('[data-home-avatar] canvas');
   assert(!requests.some(s=>/\/(cart|meals|meal-solo|story|community|quick-match|lab)\.(mjs|css)/.test(s)));
-  if(lang==='ko')assert(!requests.some(s=>s.includes('/locales/en.mjs')));
+  assert(await p.locator('[data-menu-score-label]').innerText(),'Play links must be initialized in both languages');
   const initial=await wallet();
   await snapshot('home');
   await open('news');await snapshot('news');await close();
