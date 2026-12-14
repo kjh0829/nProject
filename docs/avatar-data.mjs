@@ -59,12 +59,12 @@ export const avatarItems=[
 ];
 // Studio-only additions have their own 3D plates, outside the historical SVG atlas.
 export const longHair=[
- ['chocolate','초콜릿 롱 웨이브','hair-lilac',100],
- ['ebony','흑단 생머리','hair-peach',100],
- ['milktea','밀크티 롱 웨이브','hair-lilac',120],
- ['twins','벚꽃 트윈테일','hair-cocoa',120],
- ['moon','달빛 반묶음','hair-silver',140]
-].map(([key,name,front,price],index)=>({id:'hair-'+key,slot:'hair',name:msg(name),price,front,index}));
+ ['chocolate','초콜릿 롱 웨이브',100],
+ ['ebony','흑단 생머리',100],
+ ['milktea','밀크티 롱 웨이브',120],
+ ['twins','벚꽃 트윈테일',120],
+ ['moon','달빛 반묶음',140]
+].map(([key,name,price])=>({id:'hair-'+key,slot:'hair',name:msg(name),price,style:'long'}));
 export const studioItems=[...avatarItems,...longHair];
 export const studioSkins=[...skins,
  {id:'ivory',name:msg('아이보리'),color:'#ffe0bc'},

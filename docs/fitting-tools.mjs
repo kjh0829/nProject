@@ -2,7 +2,7 @@ import {msg} from './locale.mjs';
 import {readAvatar,saveFirstLook,skipFirstLook} from './avatar-store.mjs';
 import {welcomeHair} from './avatar-core.mjs';
 import {itemById,studioSkins,faces} from './avatar-data.mjs';
-import {renderAvatar,releaseAvatar,hasAvatarPreview} from './avatar-runtime.mjs?canvas=studio-wrap-v10';
+import {renderAvatar,releaseAvatar,hasAvatarPreview} from './avatar-runtime.mjs?canvas=studio-wrap-v11';
 import {catalog,rewardStatus} from './wardrobe-core.mjs';
 import {readJourney} from './journey-saves.mjs';
 

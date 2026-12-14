@@ -4,7 +4,7 @@ import {claimAvatarGame,readAvatar} from './avatar-store.mjs';
 import {avatarBalance} from './avatar-core.mjs';
 import {studioItems as avatarItems,itemById} from './avatar-data.mjs';
 import {collectionOf} from './collection-core.mjs';
-import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v10';
+import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v11';
 
 const epochs = new Map();
 

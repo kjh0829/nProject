@@ -13,7 +13,7 @@ from wardrobe_glasses import photograph_glasses
 FRAME = (680, 1060)
 
 
-def bake_native(output, only=None):
+def setup_photographs():
     scene = bpy.context.scene
     scene.eevee.taa_render_samples = 12
     scene.render.use_border = True
@@ -33,6 +33,13 @@ def bake_native(output, only=None):
     parts = {o for o in scene.objects if o.type in {"CURVE", "MESH"}}
     for col in bpy.data.collections:
         col.hide_render = col.hide_viewport = False
+
+    return parts
+
+
+def bake_native(output, only=None):
+    scene = bpy.context.scene
+    parts = setup_photographs()
 
     def group(name):
         return set(bpy.data.collections[name].objects)

@@ -169,6 +169,11 @@ def fit_print(pattern, form, strength=.65, garment=None, collar_margin=False):
 
 # Three dye stops preserve the native strand, root-shadow and specular passes.
 HAIR_DYES={
+    "chocolate":("#37212a","#774333","#e8aa80"),
+    "milktea":("#633f3d","#b98760","#ffe7b1"),
+    "ebony":("#151323","#2d2d4b","#8896c4"),
+    "twins":("#62213f","#ad426a","#ffb4c1"),
+    "moon":("#3e2856","#825eaa","#e0c7ff"),
     "cocoa":("#35252d","#654740","#c29179"),"peach":("#794852","#c18187","#f9c0b1"),
     "blossom":("#572735","#984f62","#e69b9c"),"coast":("#18394e","#367687","#99cfcb"),
     "starlit":("#20233f","#485087","#abb2d4"),"forest":("#38282a","#74523e","#b79a6e"),
@@ -386,7 +391,7 @@ def save_webp(directory, key, artwork):
     return name
 
 
-def pack(directory, groups):
+def pack(directory, groups, manifest="manifest.json"):
     directory.mkdir(parents=True,exist_ok=True)
     registry={}
     for group, sprites in groups.items():
@@ -407,7 +412,7 @@ def pack(directory, groups):
         name=save_webp(directory,group,sheet)
         for key,im,pos,sx,sy in layout:
             registry[key]=[name,*pos,sx,sy,*im.size]
-    (directory/"manifest.json").write_text(json.dumps(registry,ensure_ascii=False,
+    (directory/manifest).write_text(json.dumps(registry,ensure_ascii=False,
             sort_keys=True,indent=None,separators=(",",":")).replace('],','],\n')+"\n")
 
 

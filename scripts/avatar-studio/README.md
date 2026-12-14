@@ -44,3 +44,20 @@ node tests/avatar-wardrobe-browser.cjs
 ```
 
 새 아이템은 카탈로그와 원화 피팅을 등록한 뒤 해당 부위의 모델 또는 출력 패턴을 지정한다. 프린트 상의는 `wardrobe_collar.py`에 뒷목·앞목 높이, 너비, 기울기를 등록한다. 680×1060 카메라에서 높은 깃과 둥근 목선의 앞쪽 경계를 잡고, 데님과 멜빵에서 피부색을 바꿔도 옷감 색과 깃의 높이가 유지되는지 검사한다. 후디와 코트는 실제 착용 원본을 기준으로 확대 비교한다. 상의·하의 전체 조합의 허리와 코트 앞섶도 실제 출력 픽셀로 검사한다. 같은 부위의 아이템, 모든 헤어·모자 조합, 12가지 피부·표정이 실제로 서로 다른 픽셀을 그리는지 브라우저 검사가 확인한다.
+
+## 긴 헤어 5종
+
+위의 최종 해상도 장면과 원화 등록 목록, 같은 장면으로 렌더한 얼굴을 사용한다. Blender의 메모리가 누적되지 않도록 헤어마다 새 프로세스에서 촬영한다. 아래 예시는 저장소 루트에서 실행한다.
+
+```bash
+for cut in chocolate ebony milktea twins moon
+do
+  blender -b /tmp/alchankki.blend -t 2 --python-exit-code 1 \
+    --python scripts/avatar-studio/long_hair.py -- /tmp/wardrobe/native \
+    --style "$cut" --blend "/tmp/wardrobe/$cut.blend" || exit 1
+done
+python scripts/avatar-studio/pack_long_hair.py /tmp/wardrobe/native \
+  /tmp/wardrobe/patterns/items.json /tmp/wardrobe/long-output
+```
+
+각 장면에는 하나의 스타일에 맞춘 앞뒤 모발 컬렉션이 있다. 기존 가르마와 정수리 메시를 공유하고 관자놀이, 귀 옆 가닥, 어깨선과 긴 뒷머리는 각각 조형한다. `--blend`는 검토용 장면을 저장할 때만 지정한다. 출력 폴더의 long-hair-v2.json과 WebP를 함께 docs/assets/studio-wardrobe/에 넣고 avatar-wardrobe-browser, avatar-runtime-browser 검사를 실행한다. 헤어 가격과 소유권은 렌더 결과와 별도로 관리한다.

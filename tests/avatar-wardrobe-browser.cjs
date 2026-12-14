@@ -11,9 +11,11 @@ const assert = require('node:assert/strict');
     const report = await page.evaluate(async () => {
       const {buildAvatarQaPlan} = await import('./avatar-qa.mjs');
       const {avatarItems, skins, studioSkins, longHair, faces, starterOutfit} = await import('./avatar-data.mjs');
-      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=10');
+      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=11');
       const assets=new URL('./assets/studio-wardrobe/',location.href);
       const atlas=await (await fetch(new URL('manifest.json?v=10',assets))).json();
+      const lengths=await (await fetch(new URL('long-hair-v2.json',assets))).json();
+      Object.assign(atlas,lengths);
       const plan = buildAvatarQaPlan();
       const slots = new Map(), headshots = new Set(), capped = new Set();
       async function pixels(look, outfit, extra) {
@@ -21,10 +23,15 @@ const assert = require('node:assert/strict');
         try {
           if (c.dataset.avatarRenderer !== 'studio-canvas-v1') throw Error('Unexpected renderer');
           if (outfit.hat && (extra?.framing==='portrait' || extra?.focusSlot==='hat' || extra?.focusSlot==='hair')) {
-            const pair=atlas[(longHair.some(i=>i.id===outfit.hair)?'hair-peach':outfit.hair)+'_'+outfit.hat];
+            const pair=atlas[outfit.hair+'_'+outfit.hat];
             const [,y,,h]=c.dataset.avatarFrame.split(' ').map(Number);
             const top=1015+(y-1508)*.6183;
             if(top>pair[2]-3 || top+h*.6183<226) throw Error('Hat crown or chin cropped: '+outfit.hat);
+          }
+          if(extra?.focusSlot==='hair' && lengths[outfit.hair]){
+            const [,y,,h]=c.dataset.avatarFrame.split(' ').map(Number);
+            const back=lengths[outfit.hair+'-back'];
+            if(1015+(y+h-1508)*.6183 < back[2]+back[6]+3) throw Error('Clipped ends '+outfit.hair);
           }
           const p = c.getContext('2d').getImageData(0,0,c.width,c.height).data;
           let visible = 0;
@@ -43,14 +50,15 @@ const assert = require('node:assert/strict');
       }
       for (const skin of skins) for (const face of faces)
         headshots.add(await pixels({skin:skin.id,face:face.id},starterOutfit,{framing:'portrait'}));
-      const cuts = avatarItems.filter(i => i.slot === 'hair');
+      const cuts = [...avatarItems.filter(i => i.slot === 'hair'),...longHair];
       const hats = [null,...avatarItems.filter(i => i.slot === 'hat').map(i=>i.id)];
       for (const hair of cuts) for (const hat of hats) capped.add(await pixels({},
         {...starterOutfit,hair:hair.id,hat},{framing:'portrait'}));
-      const added=new Set(), tones=new Set();
+      const tones=new Set();
       for(const hair of longHair) for(const hat of hats){
         const outfit={...starterOutfit,hair:hair.id,hat};
-        added.add(await pixels({},outfit,{framing:'portrait'}));
+        const id=hat?hair.id+'_'+hat:hair.id;
+        if(!lengths[id]||!lengths[hair.id+'-back'])throw Error('Missing studio photo '+id);
         await pixels({},outfit,{framing:'slot',focusSlot:'hair'});
         if(hat)await pixels({},outfit,{framing:'slot',focusSlot:'hat'});
       }
@@ -91,6 +99,30 @@ const assert = require('node:assert/strict');
           ctx.drawImage(sheets.get(file),sx,sy,w,h,x-box[0],y-box[1],w,h);
         }
         return ctx.getImageData(0,0,c.width,c.height).data;
+      }
+      // Compare emitted pixels to the two real camera passes. This catches
+      // a generic tinted cut or a length painted over the arm and neck.
+      for(const {id:hair} of longHair) {
+        const outfit={...starterOutfit,hair};
+        const near=[292,156,8,11];
+        const cropped=await layerPatch(near,[hair]);
+        if(distance(cropped,await patch(outfit,near))>4)throw Error('Lost the near temple '+hair);
+        const start=Math.max(330,lengths[hair][2]+lengths[hair][6]+2);
+        const box=[186,start,296,486-start];
+        const back=await layerPatch(box,[hair+'-back']);
+        const shirt=await patch(starterOutfit,box);
+        const dressed=await patch(outfit,box);
+        let visible=0,behind=0;
+        for(let i=0;i<back.length;i+=4){
+          if(back[i+3]<248)continue;
+          const exposed=shirt[i+3]===0;
+          if(!exposed&&shirt[i+3]<254)continue;
+          const ref=exposed?back:shirt;
+          if(distance(ref.subarray(i,i+4),dressed.subarray(i,i+4))>5)
+            throw Error('Incorrect depth at lower lock '+hair);
+          if(exposed)visible++;else behind++;
+        }
+        if(visible<300||behind<400)throw Error('Missing shoulder overlap '+hair);
       }
       const cheek=[365,173,9,22], fringe=[314,132,9,9];
       const forehead=await layerPatch(fringe,['peach-face-smile']);
@@ -367,10 +399,10 @@ const assert = require('node:assert/strict');
       const opening=[373,606,6,8], skirt={...coat,bottom:'bottom-check'};
       if(distance(await patch(skirt,opening),await patch(skirt,opening,false,'cocoa'))<20)
         throw Error('Coat back covered the visible leg below the skirt');
-      return {added:added.size,tones:tones.size,checked:plan.cases.length, hatFits, shoulderFits, bibFits, handFits, hemFits, accessoryPortraits:portraits, strapFits, cheekFits, necklines, expectedNecklines:tops.length*2*skins.length, garments, expectedTops:tops.length, expectedGarments:tops.length*bottoms.length, distinct:[...slots.values()].reduce((sum,s)=>sum+s.size,0),
+      return {tones:tones.size,checked:plan.cases.length, hatFits, shoulderFits, bibFits, handFits, hemFits, accessoryPortraits:portraits, strapFits, cheekFits, necklines, expectedNecklines:tops.length*2*skins.length, garments, expectedTops:tops.length, expectedGarments:tops.length*bottoms.length, distinct:[...slots.values()].reduce((sum,s)=>sum+s.size,0),
         bareCuts:cuts.length, items:avatarItems.length, faces:headshots.size, hats:capped.size, expectedHats:cuts.length*hats.length};
     });
-    assert.equal(report.added,45);
+    assert.equal(report.hats,126);
     assert.equal(report.tones,21);
     assert.equal(report.hatFits, report.expectedHats-report.bareCuts);
     assert.equal(report.shoulderFits,report.expectedGarments);

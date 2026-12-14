@@ -1,4 +1,4 @@
-import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v10';
+import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v11';
 import {outfitEffect} from './editions.mjs';
 import {readAvatar} from './avatar-store.mjs';
 import {movable,terrainLabels} from './puzzle-terrain.mjs';
@@ -12,7 +12,7 @@ import {createObjectiveFeedback,objectiveHint} from './puzzle-objectives.mjs';
 import {updateScoreChase} from './score-journal.mjs';
 import {createPuzzleDrag} from './puzzle-drag.mjs';
 import {createPuzzleGuide} from './puzzle-guide.mjs';
-import {syncAvatarReward,refreshAvatarBadges} from './avatar-rewards.mjs?canvas=studio-wrap-v10';
+import {syncAvatarReward,refreshAvatarBadges} from './avatar-rewards.mjs?canvas=studio-wrap-v11';
 import {journeyLevels,chapters,nextJourneyLevel,isJourneyChapterEnd} from './journey-data.mjs';
 import {readJourney,saveJourney,unlockedLevel} from './journey-saves.mjs';
 import {specialNames,specialMarks} from './puzzle-specials.mjs';

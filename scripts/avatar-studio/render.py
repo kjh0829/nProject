@@ -334,7 +334,7 @@ def sample_hair_curve(rows, steps=4):
     return [*samples,last]
 
 
-def hair_lock(name, rows, material, palette, phase):
+def hair_lock(name, rows, material, palette, phase, *, lower_bends=()):
     """A shallow, slightly twisted ribbon with lengthwise painted fibres."""
     shade, tone, shine = palette
     # Separate the paint resolution from the sculptor's control points, so
@@ -373,6 +373,11 @@ def hair_lock(name, rows, material, palette, phase):
             crown_glint = exp(-((z-lit_height)/.034)**2)
             wave_glint = exp(-((z-4.54+.09*x+.035*width+.05*sin(phase))/.050)**2)
             glint = max(crown_glint,.66*wave_glint)
+            # Long lengths can turn back into the rim light below the shoulders.
+            # Each turn has its own soft brush band, broken up by the lock UVs.
+            for bend,strength in lower_bends:
+                distance = (z-bend+.074*x+.041*width+.062*sin(phase))
+                glint = max(glint,strength*exp(-(distance/.077)**2))
             # Paint a broken, narrow band into the pigment as well. Its
             # colour still passes through the same cel light and fold shadow.
             brush = exp(-((width+.18+.30*sin(phase+3*t))/.63)**2)

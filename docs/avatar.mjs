@@ -9,8 +9,8 @@ import {readJourney} from './journey-saves.mjs';
 import {avatarSlots,itemById,studioSkins as skins,faces} from './avatar-data.mjs';
 import {avatarBalance} from './avatar-core.mjs';
 import {readAvatar,ensureAvatar,purchaseAndWearAvatar,claimWardrobeRewards,toggleFavorite,setAvatarLook,setAvatarWish,saveLook,loadLook,setAvatarBackground} from './avatar-store.mjs';
-import {renderAvatar,hasAvatarPreview,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v10';
-import {refreshAvatarBadges} from './avatar-rewards.mjs?canvas=studio-wrap-v10';
+import {renderAvatar,hasAvatarPreview,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v11';
+import {refreshAvatarBadges} from './avatar-rewards.mjs?canvas=studio-wrap-v11';
 
 const $=id=>document.getElementById(id);
 const picker=$('edition-picker'), grid=$('avatar-items');
