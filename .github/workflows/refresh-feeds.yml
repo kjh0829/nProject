@@ -1,13 +1,7 @@
 name: Refresh reading feeds
 on:
-  schedule:
-    - cron: '30 21 * * *'
+  # Retired from the main site. Keep manual refresh for archived readers only.
   workflow_dispatch:
-  push:
-    branches: [master]
-    paths:
-      - scripts/update-feeds.py
-      - .github/workflows/refresh-feeds.yml
 permissions:
   contents: write
   pages: write

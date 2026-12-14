@@ -1,3 +1,4 @@
+import {period,trialOutfit} from './week-core.mjs';
 import {msg} from './locale.mjs';
 // A DOM boundary around optional, bounded Canvas artwork. No SVG mesh enters UI.
 let renderer=null,pending=null,failed=false,notified=false,suspended=false;
@@ -27,6 +28,10 @@ export async function createAvatarImage(value,options={}){try{const module=await
 export const avatarPreviewStats=()=>({activePreviews:records.size,canvasPixels:[...records.values()].reduce((n,r)=>n+(r.canvas?.width||0)*(r.canvas?.height||0),0)});
 export function renderAvatar(target,value={},options={}){
  if(suspended)return;
+ if(!options.outfit&&value.routine?.trial&&value.routine.week===period().week&&
+    target.matches('[data-home-avatar],[data-avatar-mini],.map-player,#result-player')){
+  options={...options,outfit:{...value.equipped,...trialOutfit(value.routine.week)}};
+ }
  const framing=options.framing||'full';
  const size=options.thumbnail?{width:192,height:192}:options.mini?{width:152,height:280}:framing==='slot'?{width:420,height:420}:framing==='portrait'?{width:400,height:650}:options.zoom?{width:656,height:1536}:{width:560,height:1312};
  const key=JSON.stringify([value.skin,value.face,value.equipped,options.outfit,framing,options.focusSlot,!!options.zoom,!!options.thumbnail]);

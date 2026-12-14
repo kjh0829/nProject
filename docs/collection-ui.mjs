@@ -95,3 +95,4 @@ window.addEventListener('teum-avatar-changed',render);
 window.addEventListener('teum-journey-saved',render);
 window.addEventListener('storage',render);
 render();
+window.addEventListener('teum-local-day',render);

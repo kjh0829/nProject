@@ -1,5 +1,3 @@
-import {english} from './locales/en.mjs';
-
 const preferenceKey = 'alchankki-language';
 const supported = value => value === 'ko' || value === 'en';
 
@@ -11,7 +9,11 @@ function preferredLanguage() {
   catch { return 'ko'; }
 }
 
-export const language = preferredLanguage();
+const requestedLanguage = preferredLanguage();
+const english = requestedLanguage === 'en'
+  ? await import('./locales/en.mjs').then(module => module.english).catch(() => null)
+  : null;
+export const language = english ? 'en' : 'ko';
 export const formatLocale = language === 'en' ? 'en-US' : 'ko-KR';
 
 export function msg(source, ...values) {

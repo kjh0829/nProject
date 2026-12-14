@@ -1,0 +1,20 @@
+[
+  {
+    "id": "weekly-opening",
+    "date": "2026-12-14",
+    "ko": ["출석 도장과 주간 목표가 생겼어요", "홈에서 매일 10 P를 받고, 일곱 번째 도장마다 40 P를 더 모으세요. 주간 목표에서 이번 주 의상도 무료로 입어볼 수 있어요."],
+    "en": ["Check in and take on weekly goals", "Collect 10 P a day and an extra 40 P for every seventh stamp. Open Weekly goals to try this week’s outfit for free."]
+  },
+  {
+    "id": "stable-drag",
+    "date": "2026-12-14",
+    "ko": ["드래그할 때 판이 제자리에", "연쇄 중이나 조각 틈에서도 판이 밀리지 않도록 조정했어요. 화면을 스크롤하려면 판 밖을 쓸어 주세요."],
+    "en": ["A steadier puzzle board", "The board stays put when you swipe between pieces or during a chain. Swipe outside the board to scroll."]
+  },
+  {
+    "id": "studio-hair",
+    "date": "2026-12-14",
+    "ko": ["긴 머리 다섯 가지를 새로 만들었어요", "초콜릿 롱 웨이브부터 달빛 반묶음까지, 모자를 써도 각 헤어의 모양이 이어지도록 다듬었어요."],
+    "en": ["Five refreshed long hairstyles", "From chocolate waves to a moonlit half-up style, each cut now keeps its shape under a hat."]
+  }
+]

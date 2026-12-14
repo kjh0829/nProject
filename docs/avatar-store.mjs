@@ -1,3 +1,4 @@
+import {countGame,updateWeek} from './week-core.mjs';
 import {itemById} from './avatar-data.mjs';
 import {editionById} from './editions.mjs';
 import {milestones} from './stage-prizes.mjs';
@@ -7,12 +8,34 @@ import {welcomeHair,emptyAvatar,validAvatar,buyAvatarItem,wearAvatarItem,changeA
 import {avatarGameReceipt} from './avatar-reward-core.mjs';
 export const AVATAR_KEY='teum-avatar-v1';
 export function readAvatar(storage){try{storage??=globalThis.localStorage;const raw=storage.getItem(AVATAR_KEY);if(raw===null)return {value:emptyAvatar(),writable:true,exists:false};const value=JSON.parse(raw);if(!validAvatar(value))throw Error();return {value,writable:true,exists:true};}catch{return {value:emptyAvatar(),writable:false,exists:false};}}
-async function transact(update,storage){const work=()=>{try{storage??=globalThis.localStorage;const current=readAvatar(storage);if(!current.writable)return {ok:false,reason:'storage',value:current.value};const result=update(current.value,current.exists);if(!result.ok)return result;if(!validAvatar(result.value))return {ok:false,reason:'invalid',value:current.value};if(!current.exists||JSON.stringify(result.value)!==JSON.stringify(current.value))storage.setItem(AVATAR_KEY,JSON.stringify(result.value));if(typeof window!=='undefined')window.dispatchEvent(new Event('teum-avatar-changed'));return result;}catch{return {ok:false,reason:'storage',value:readAvatar(storage).value};}};try{return globalThis.navigator?.locks?.request?await navigator.locks.request(AVATAR_KEY,work):work();}catch{return {ok:false,reason:'storage',value:readAvatar(storage).value};}}
+async function transact(update,storage){
+ const work=()=>{
+  try{
+   storage??=globalThis.localStorage;
+   const current=readAvatar(storage);
+   if(!current.writable)return {ok:false,reason:'storage',value:current.value};
+   const result=update(current.value,current.exists);
+   if(!result.ok)return result;
+   // A newly saved outfit takes precedence over the temporary weekly look.
+   if(result.value.routine?.trial&&result.value.equipped!==current.value.equipped){
+    result.value={...result.value,routine:{...result.value.routine,trial:false}};
+   }
+   if(!validAvatar(result.value))return {ok:false,reason:'invalid',value:current.value};
+   if(!current.exists||JSON.stringify(result.value)!==JSON.stringify(current.value)){
+    storage.setItem(AVATAR_KEY,JSON.stringify(result.value));
+   }
+   if(typeof window!=='undefined')window.dispatchEvent(new Event('teum-avatar-changed'));
+   return result;
+  }catch{return {ok:false,reason:'storage',value:readAvatar(storage).value};}
+ };
+ try{return globalThis.navigator?.locks?.request?await navigator.locks.request(AVATAR_KEY,work):work();}
+ catch{return {ok:false,reason:'storage',value:readAvatar(storage).value};}
+}
 export const ensureAvatar=storage=>transact((value,exists)=>({ok:true,value:exists?value:{...value,welcomeLook:true}}),storage);
 export const purchaseAvatar=(id,storage)=>transact(v=>buyAvatarItem(v,id),storage);
 export const equipAvatar=(slot,id,storage)=>transact(v=>wearAvatarItem(v,slot,id),storage);
 export const setAvatarLook=(key,id,storage)=>transact(v=>changeAvatarLook(v,key,id),storage);
-export const claimAvatarGame=(game,storage)=>{let receipt;try{receipt=avatarGameReceipt(game);}catch{return Promise.resolve({ok:false,reason:'ineligible'});}return receipt?transact(v=>grantAvatarReward(v,receipt),storage):Promise.resolve({ok:false,reason:'ineligible'});};
+export const claimAvatarGame=(game,storage)=>{let receipt;try{receipt=avatarGameReceipt(game);}catch{return Promise.resolve({ok:false,reason:'ineligible'});}return receipt?transact(v=>countGame(grantAvatarReward(v,receipt)),storage):Promise.resolve({ok:false,reason:'ineligible'});};
 
 function grantPieces(v,items,storage){
  const rewards=items.filter(i=>i?.reward&&!v.owned.includes(i.id));
@@ -55,3 +78,5 @@ export const saveFirstLook=({hair,face,skin},storage)=>transact(v=>{
  return {ok:true,value:{...v,owned,skin,face,firstHair:hair,welcomeLook:false,equipped:{...v.equipped,hair}}};
 },storage);
 export const skipFirstLook=storage=>transact(v=>({ok:true,value:v.welcomeLook?{...v,welcomeLook:false}:v}),storage);
+
+export const claimWeek=(action,storage)=>transact((v,exists)=>updateWeek(exists?v:{...v,welcomeLook:true},action),storage);

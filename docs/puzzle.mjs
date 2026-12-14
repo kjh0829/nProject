@@ -148,6 +148,7 @@ function resultPlayer(){
 }
 window.addEventListener('hashchange',()=>{if(document.body.dataset.view!=='challenge')resultPlayer();});
 window.addEventListener('teum-avatar-art-ready',e=>{if(!e.detail?.target)resultPlayer();});
+window.addEventListener('teum-local-day',resultPlayer);
 function result(){resultPlayer();$('stage-unlock').hidden=true;$('puzzle-score-history').hidden=mode!=='score';$('puzzle-reopen-result').hidden=state.status==='playing';if(mode==='quest'){questResult(state,questCompletedAt,finale,questSaved);return;}
  if(mode==='journey'){
   const done=state.status!=='playing';

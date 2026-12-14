@@ -182,3 +182,4 @@ $('journey-region-select').addEventListener('change',e=>navigateTo(mapURL(e.targ
 window.addEventListener('teum-avatar-art-ready',e=>{if(!e.detail?.target&&document.body.dataset.view==='journey')render();});
 for(const type of ['teum-journey-saved','storage','hashchange','pageshow'])window.addEventListener(type,render);
 render();
+window.addEventListener('teum-local-day',render);
