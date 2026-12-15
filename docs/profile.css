@@ -1,0 +1,95 @@
+.profile-link{position:relative}
+.profile-link[data-earned]::after{content:"";position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:#de6339;border:2px solid var(--play-paper)}
+.player-heading,.pass-level,#pass-counts,#pass-panel h2,.pass-stat{display:flex;align-items:center;justify-content:space-between}
+.player-heading{margin:0 0 12px}
+#read .player-heading h1{margin:0;font-size:23px}
+#player-profile,.player-heading{--grape:#66428a;--line:#e6ded5;line-height:1.45}
+#player-profile button,#open-settings,#open-pass{
+ color:var(--grape);background:none;border:none;box-shadow:none;border-radius:10px;
+ font:inherit;font-size:14px;font-weight:700;cursor:pointer;min-height:44px;padding:0 8px;
+}
+#open-settings::before{content:"⚙︎";font-size:18px;vertical-align:-1px;margin-right:5px}
+#player-profile :is(button,a,summary):focus-visible{outline:3px solid #9159cc;outline-offset:1px}
+.pass,#pass-panel{border:1px solid var(--play-line);border-radius:20px;background:var(--play-paper);overflow:hidden}
+.pass-hero{
+ position:relative;display:grid;grid-template-columns:34% 1fr;align-items:center;gap:5%;
+ padding:16px 6% 18px 5%;background:linear-gradient(117deg,#e8ddf5,#f8edf0 64%,#ffefce);
+}
+#pass-picture{
+ position:relative;border:3px solid #fff9ee;box-shadow:0 0 0 1px #c7aac8,0 4px 0 #5f336015;
+ border-radius:50% 50% 34% 34% / 48% 48% 22% 22%;overflow:hidden;aspect-ratio: .88;width:100%;max-width:138px;justify-self:center;
+ background:radial-gradient(circle at 73% 26%,#ffedd3 0 12%,transparent 12.6%),
+ radial-gradient(ellipse at 90% 114%,#94699e 0 36%,transparent 36.6%),
+ radial-gradient(ellipse at 0 116%,#b17ba9 0 40%,transparent 40.6%),
+ linear-gradient(#8a77bd,#f7b6ac 80%);
+}
+#pass-picture::before,#pass-picture::after{content:"✦";color:#fff4c4;position:absolute;left:11%;top:23%;font-size:16px;text-shadow:4px 26px #fff7e8}
+#pass-picture::after{left:82%;top:49%;font-size:11px;text-shadow:none}
+#pass-avatar{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;text-align:center;color:white}
+#pass-avatar canvas.avatar-raster{position:absolute;top:0;left:0;width:100%;height:auto;max-height:none;object-fit:contain}
+.pass-id{min-width:0}
+#player-profile #pass-name{width:100%;padding:0;display:flex;gap:7px;align-items:center;text-align:left;color:var(--play-ink);font-size:clamp(18px,5.5vw,24px);line-height:1.2;letter-spacing:-.04em}
+#pass-name strong{overflow-wrap:anywhere}
+#pass-name svg{flex:none;color:#705c7e}
+#player-profile #pass-title{display:block;padding:0;min-height:44px;text-align:left;font-size:14px;margin:-6px 0 2px}
+.pass-level{font-size:12px;font-weight:600;color:#5f526c;gap:4px}
+.pass-level b{font-size:15px;color:#58357a}
+.pass-meter{display:block;height:6px;background:#eee6de;border-radius:20px;overflow:hidden}
+.pass-meter i{display:block;height:100%;background:#8560ad;border-radius:inherit}
+#pass-xp .pass-meter{margin-top:6px;height:9px;background:#dacbdd}
+#pass-xp i{background:linear-gradient(90deg,#6e4daa,#a570bd)}
+#pass-counts{padding:14px 0;color:#685977;font-size:13px;font-weight:650}
+#pass-counts div{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
+#pass-counts div+div{border-left:1px solid var(--line)}
+#pass-counts svg{width:17px;height:17px;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+#pass-counts b{font-size:17px;color:var(--play-ink)}
+#pass-edit{border-bottom:1px solid var(--line);padding:12px;font-weight:650;font-size:14px}
+#pass-edit div{display:flex;gap:4px;margin-top:6px}
+#pass-input{flex:1;min-width:0;background:#fff;border:1px solid #9473aa;border-radius:10px;padding:6px 10px;font-size:16px;color:var(--play-ink)}
+#pass-edit button[type=submit]{background:var(--grape);color:white;padding:0 13px}
+#pass-message,#pass-warning{color:#984522;margin:10px;font-size:14px}
+.pass-tabs{display:flex;gap:5px;margin:14px 0 8px}
+#player-profile .pass-tabs button{flex:1;padding:0 4px;font-size:15px}
+#player-profile .pass-tabs button[aria-pressed=true]{color:white;background:#624282;box-shadow:inset 0 -3px 0 #452d60}
+#pass-panel{padding:16px}
+#read #pass-panel h2{font-size:17px;margin:0 0 8px;letter-spacing:-.025em;gap:8px}
+#read #pass-panel h2:not(:first-child),#pass-panel h3{margin-top:24px}
+#pass-panel h2 span{font-size:14px;color:var(--grape);white-space:nowrap;letter-spacing:normal}
+.pass-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px 4px;margin-bottom:8px}
+#player-profile .pass-filters button{font-size:13px;padding:0 2px;color:#695b70}
+#player-profile .pass-filters [aria-pressed=true]{color:#563074;background:#efe5f4}
+.pass-goal{display:grid;grid-template-columns:34px 1fr auto;gap:5px 10px;align-items:center;border-top:1px solid var(--line);padding:14px 0}
+.pass-goal:last-child{padding-bottom:2px}
+.pass-seal{display:grid;place-items:center;border-radius:50%;font-size:18px;width:34px;height:34px;border:2px solid #e6dcd1;color:#88798b;background:#f7f0e8}
+.pass-goal[data-earned=true] .pass-seal{background:#ffdc76;border-color:#eeb354;color:#854b10;font-weight:900;box-shadow:inset 0 0 0 2px #ffefb2,0 2px #c77f32}
+.pass-goal strong,.pass-stat strong{font-size:15px}
+#pass-panel small{display:block;color:#6d6073;font-size:12px;line-height:1.5;font-weight:500;word-break:keep-all;overflow-wrap:anywhere}
+.pass-goal b{color:#6d4386;text-align:right;font-size:13px;white-space:nowrap}
+.pass-goal .pass-meter{grid-column:2/-1;height:4px}
+#pass-panel p,.pass-rules p,#pass-panel h3{font-size:14px;color:var(--play-muted);margin-bottom:10px}
+.pass-titles{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+#player-profile .pass-titles button{padding:10px 5px;background:#f2e8f7;border:1px solid #d5bde2;overflow-wrap:anywhere}
+#player-profile .pass-titles button[aria-pressed=true]{border:2px solid var(--grape)}
+#player-profile .pass-titles button:disabled{color:#756b72;border-color:#e8e0db;background:#f7f3ec;cursor:default;opacity:1}
+.pass-stat{font-size:14px;padding:9px 0;gap:10px}
+.pass-stat+.pass-stat{border-top:1px solid var(--line)}
+.pass-stat .pass-meter{flex:1}
+.pass-stat span{font-size:13px;color:var(--play-muted)}
+.pass-stat strong{min-width:42px;text-align:right}
+.pass-rules summary{display:flex;align-items:center;cursor:pointer;color:var(--grape);min-height:44px;font-size:14px;font-weight:650}
+.pass-rules summary::after{content:'+';margin-left:auto}
+.pass-rules[open] summary::after{content:'−'}
+#award-note{position:fixed;z-index:10000;bottom:calc(16px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:90vw;pointer-events:none;background:#453058;color:#ffefa7;font-weight:700;font-size:14px;text-align:center;border-radius:16px;padding:11px 16px;box-shadow:0 4px 16px #37244330}
+@media(prefers-reduced-motion:no-preference){
+ #award-note:not([hidden]){animation:award-in .24s ease-out}
+ @keyframes award-in{from{opacity:0;transform:translate(-50%,10px)}}
+}
+@media(max-width:370px){
+ .pass-hero{padding:12px 4%;gap:4%}
+ #pass-panel{padding:12px}
+ #player-profile .pass-tabs button{font-size:13px}
+ #pass-counts div{gap:3px;font-size:12px}
+ #pass-counts svg{width:14px;height:14px}
+ .pass-goal{gap:6px}
+}
+@media(min-width:510px){.pass-filters{grid-template-columns:1fr .7fr 1fr .8fr 1.35fr .8fr}}

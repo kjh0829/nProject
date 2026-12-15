@@ -22,6 +22,8 @@ on:
       - 'docs/landscape.mjs'
       - 'docs/navigation*'
       - 'docs/menu-focus.mjs'
+      - 'docs/profile*'
+      - 'tests/profile-browser.cjs'
       - 'docs/stage-entry.mjs'
       - 'tests/stage-flow-browser.cjs'
       - 'docs/puzzle*.mjs'
@@ -65,6 +67,7 @@ jobs:
         run: |
           python3 -m http.server 8000 --directory docs > "$RUNNER_TEMP/avatar-native-http.log" 2>&1 &
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/language-browser.cjs
+          NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/profile-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/quests-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/stage-flow-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/expansion-browser.cjs
@@ -83,6 +86,7 @@ jobs:
           AVATAR_BASE_URL: 'https://kjh0829.github.io/nProject/?v=${{ github.sha }}'
         run: |
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/language-browser.cjs
+          NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/profile-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/quests-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/stage-flow-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/expansion-browser.cjs
@@ -96,6 +100,7 @@ jobs:
         with:
           name: avatar-native-${{ matrix.engine }}
           path: |
+            test-results/profile-*.png
             test-results/avatar-canvas-*.png
             test-results/avatar-studio-*.png
           if-no-files-found: ignore

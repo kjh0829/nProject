@@ -1,5 +1,6 @@
 // Keys are the Korean interface copy. Numbered placeholders preserve dynamic values.
 export const english = {
+  "내 프로필": "My profile",
   "아이보리": "Ivory",
   "도자기빛": "Porcelain",
   "로지 화이트": "Rosy white",

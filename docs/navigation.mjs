@@ -49,11 +49,12 @@ function display(){
  document.body.dataset.view=route.view;
  for(const id of views)document.getElementById(id).hidden=id!==route.view;
  for(const selector of ['.hero','.strip']){const el=document.querySelector(selector);if(el)el.hidden=true;}
- for(const a of document.querySelectorAll('header nav a,header .profile-link')){if(a.getAttribute('href')==='#'+navView(route.view,location.hash))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}
+ for(const a of document.querySelectorAll('header nav a,header .profile-link')){if(a.getAttribute('href').split('?')[0]==='#'+navView(route.view,location.hash))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}
  void loadOptional(route.view,token);
- document.title=viewNames[route.view]+msg(' · 알찬끼');
- const announcement=document.getElementById('view-announcement');if(announcement)announcement.textContent=viewNames[route.view]+msg(' 화면');
- const y=route.view==='journey'||route.view==='challenge'?0:positions.get(route.key)||0;
+ const heading=route.key==='#read?profile=1'?msg('내 프로필'):viewNames[route.view];
+ document.title=heading+msg(' · 알찬끼');
+ const announcement=document.getElementById('view-announcement');if(announcement)announcement.textContent=heading+msg(' 화면');
+ const y=route.view==='journey'||route.view==='challenge'||route.key==='#read?profile=1'?0:positions.get(route.key)||0;
  const restore=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{if(token!==generation)return;window.scrollTo({top:y,behavior:'instant'});transitioning=false;remember();}));
  // The browser can perform its initial fragment scroll after deferred modules/load.
  // Reconcile it once, without overriding a person who already interacted.

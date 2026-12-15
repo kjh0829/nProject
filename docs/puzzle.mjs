@@ -286,6 +286,11 @@ async function choose(i) {
  state = turn.state;
  newClear=mode==='journey'&&state.status==='won'&&!readJourney().value.records[config.id];
  storeRun();
+ if(['journey','score','quest'].includes(mode)){
+  window.dispatchEvent(new CustomEvent('teum-played-turn',{detail:{
+   chain:state.turns.at(-1),points:state.score-undoState.score
+  }}));
+ }
  if (state.status !== 'playing') recordResult();
  restartNotice();
  fx.impact(state.moves,state.status==='won');
