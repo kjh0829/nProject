@@ -1,3 +1,4 @@
+import {allowSave} from './backup-guard.mjs';
 import {readJourney} from './journey-saves.mjs';
 import {readAvatar} from './avatar-store.mjs';
 import {readScore} from './score-saves.mjs';
@@ -32,7 +33,7 @@ export function snapshot(storage){
 export async function updateProfile(action,storage){
  function apply(){
   const old=read(storage);
-  if(!old.writable)return false;
+  if(!old.writable||!allowSave(storage??globalThis.localStorage))return false;
   const next={...old.value};
   switch(action.type){
    case 'nickname':

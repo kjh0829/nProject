@@ -1,3 +1,4 @@
+import {allowSave} from './backup-guard.mjs';
 import {applyMove, bestHint, createQuestPuzzle, validSnapshot} from './puzzle-core.mjs';
 import {questHour, validHour, validClear, questIds} from './quest-data.mjs';
 import {readAvatar} from './avatar-store.mjs';
@@ -28,7 +29,7 @@ function validRun(run, id, hour, allowRestart = true) {
   return true;
 }
 
-function parse(raw, id) {
+export function parseQuest(raw, id) {
   const slot = JSON.parse(raw);
   if (slot?.id !== id || !validHour(slot.hour) ||
     (slot.run !== null && !validRun(slot.run, id, slot.hour)) ||
@@ -51,7 +52,7 @@ export function readQuest(id, time = Date.now(), storage) {
     const raw = storage.getItem(key);
     const wallet = readAvatar(storage);
     const receipt = wallet.value.claims['quest:' + id];
-    const previous = raw === null ? null : parse(raw, id);
+    const previous = raw === null ? null : parseQuest(raw, id);
     let slot = previous ?? fallback;
     if (receipt && (raw === null || slot.hour <= questHour(receipt.completedAt))) {
       const next = questHour(receipt.completedAt) + 1;
@@ -61,7 +62,11 @@ export function readQuest(id, time = Date.now(), storage) {
         return {...fresh(id, receipt.hour), completedAt:receipt.completedAt, paid:true, writable:false};
       }
     }
-    if (slot !== previous) storage.setItem(key, JSON.stringify(slot));
+    if (slot !== previous) {
+      if (!allowSave(storage)) return {...fallback, paid:false, writable:false};
+      storage.setItem(key, JSON.stringify(slot));
+      globalThis.window?.dispatchEvent(new Event('teum-quest-saved'));
+    }
     return {...slot, paid:!!receipt && receipt.hour === slot.hour, writable:wallet.writable};
   } catch {
     return {...fallback, paid:false, writable:false};
@@ -74,12 +79,14 @@ export function saveQuest(run, completedAt, storage) {
     const {quest:id, hour} = run.state;
     if (!questIds.includes(id)) return false;
     const key = questKey(id);
-    const old = parse(storage.getItem(key), id);
+    const old = parseQuest(storage.getItem(key), id);
     if (old.hour !== hour || old.completedAt !== null ||
       (old.run && old.run.state.seed !== run.state.seed)) return false;
     const raw = JSON.stringify({id, hour, run, completedAt});
-    parse(raw, id);
+    parseQuest(raw, id);
+    if (!allowSave(storage)) return false;
     storage.setItem(key, raw);
+    globalThis.window?.dispatchEvent(new Event('teum-quest-saved'));
     return true;
   } catch { return false; }
 }

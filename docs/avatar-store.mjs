@@ -1,3 +1,4 @@
+import {allowSave} from './backup-guard.mjs';
 import {countGame,updateWeek} from './week-core.mjs';
 import {itemById} from './avatar-data.mjs';
 import {editionById} from './editions.mjs';
@@ -13,7 +14,7 @@ async function transact(update,storage){
   try{
    storage??=globalThis.localStorage;
    const current=readAvatar(storage);
-   if(!current.writable)return {ok:false,reason:'storage',value:current.value};
+   if(!allowSave(storage)||!current.writable)return {ok:false,reason:'storage',value:current.value};
    const result=update(current.value,current.exists);
    if(!result.ok)return result;
    // A newly saved outfit takes precedence over the temporary weekly look.

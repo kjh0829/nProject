@@ -20,6 +20,7 @@
 ## 현재 구현과 배포
 - `docs/`가 GitHub Pages 배포 디렉터리다. 현재 메인 앱은 `docs/index.html`이다.
 - 주 메뉴는 홈 `#home`, 스테이지 `#journey`, 꾸미기 `#avatar` 세 개다. 사람 아이콘 `#read?profile=1`에 [프로필](team/briefs/PROFILE.md)과 설정을 둔다. `#read`와 `#read?help=1`은 캐릭터를 불러오지 않는 가벼운 기록·도움말로 유지한다. 예전 `#arcade`는 홈으로 연결한다. 보조 게임과 식사 도구는 기존 직접 주소 및 저장 호환을 유지한다.
+- [게임 백업](team/briefs/GAME-BACKUP.md)은 프로필 → 설정 → 데이터 관리에 둔다. 활성 게임 저장 구조 변경 시 `docs/backup-guard.mjs`의 대상 키와 `backup-core.mjs`의 버전 호환성을 검토하고 `tests/backup.test.mjs`, `tests/backup-browser.cjs`로 이전과 복구를 확인한다.
 - 화면 전환과 스크롤 복원은 `docs/navigation.mjs`가 담당한다. 스테이지 지도와 플레이 화면은 상단부터 보여준다. 퀘스트 진입과 이탈에는 WebKit 재접속을 위해 브라우저 기본 해시 이동을 유지한다.
 - 식사 데이터·계산·UI는 `docs/meal-data.mjs`, `meal-core.mjs`, `meals.mjs`, `meals.css`에 있다. 기록 키는 `teum-meals-v1`이며 사진을 포함해 브라우저에만 저장한다.
 - 새 퍼즐 엔진은 `docs/puzzle-core.mjs`, UI는 `docs/puzzle.mjs`다. 이야기는 `docs/story-data.mjs`, `docs/story.mjs`에 둔다. 퍼즐 변경 시 `node tests/puzzle.test.mjs`와 관련 모바일 CI를 확인한다.

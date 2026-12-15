@@ -26,6 +26,7 @@ jobs:
           node tests/quests.test.mjs
           node tests/week.test.mjs
           node tests/profile.test.mjs
+          node tests/backup.test.mjs
           node tests/lab.test.mjs
           node tests/puzzle-specials.test.mjs
           node tests/score-mode.test.mjs
