@@ -65,7 +65,13 @@ async function start(){
    try{
     if(sessionStorage.getItem(notice)===entry.id){
      sessionStorage.removeItem(notice);
-     void show(true);
+     // WebKit can still be navigating when deferred scripts run. Do not
+     // offer another restore while the preceding reload is still loading.
+     if(document.readyState!=='complete'){
+      open.disabled=true;
+      await new Promise(done=>window.addEventListener('load',done,{once:true}));
+     }
+     await show(true);
     }
    }catch{}
   }

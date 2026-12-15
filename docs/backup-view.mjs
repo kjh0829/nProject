@@ -167,7 +167,10 @@ export function mount(dialog,open,stamp,lock){
   try{
    await lock(()=>restore(localStorage,preview));
    try{sessionStorage.setItem(epochKey+'-notice',epoch(localStorage));}catch{}
-   location.reload();
+   // Release the modal and allow the click and the Web Lock to finish
+   // before navigating. No further edits from this generation are accepted.
+   dialog.close();
+   setTimeout(()=>location.reload(),0);
   }catch(error){
    const stale=error.message==='stale';
    say(stale?t('비교 중 기록이 바뀌었어요. 취소한 뒤 다시 비교해 주세요.','Your save changed. Cancel and compare again.'):failed);

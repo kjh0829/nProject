@@ -33,7 +33,12 @@ async function check(p,lang){
  if(lang==='en')assert.doesNotMatch(await p.innerText('#backup-dialog'),/[가-힣]/);
 }
 async function apply(p){
- await p.click('#backup-confirm');
+ const previous=await p.evaluate(()=>localStorage.getItem('teum-restore-epoch-v1'));
+ await Promise.all([
+  p.waitForNavigation({waitUntil:'load',timeout:30000}),
+  p.click('#backup-confirm')
+ ]);
+ assert.notEqual(await p.evaluate(()=>localStorage.getItem('teum-restore-epoch-v1')),previous);
  await p.waitForSelector('#backup-dialog[open] #backup-message:not([hidden])');
  assert.match(await p.innerText('#backup-message'),/restored|복원했어요/);
 }
