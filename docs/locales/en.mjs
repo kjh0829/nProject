@@ -1,5 +1,13 @@
 // Keys are the Korean interface copy. Numbered placeholders preserve dynamic values.
 export const english = {
+  "앱 설치와 오프라인": "Install & play offline",
+  "내 플레이 통계": "My play stats",
+  "도감": "Album",
+  "약점 · 피해 2": "Weak spot · 2 damage",
+  "별이 시계 방향으로 돌아요. 별 칸을 지우면 피해 2!": "Stars rotate clockwise. Clear a star tile for 2 damage!",
+  "별이 위아래로 번갈아 떠요. 별 칸을 지우면 피해 2!": "Stars alternate top and bottom. Clear a star tile for 2 damage!",
+  "별이 좌우로 이동해요. 별 칸을 지우면 피해 2!": "Stars switch sides. Clear a star tile for 2 damage!",
+  "마주 보는 별이 돌아요. 별 칸을 지우면 피해 2!": "Opposite stars rotate. Clear a star tile for 2 damage!",
   "데이터 관리": "Manage data",
   "내 프로필": "My profile",
   "아이보리": "Ivory",

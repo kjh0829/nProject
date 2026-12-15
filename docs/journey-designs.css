@@ -55,3 +55,18 @@
 #journey .pin-on-compact .node-pin span:last-child:not(.map-player){display:none}
 .guardian-cheer{position:absolute;bottom:8%;width:19%;max-width:86px;z-index:5;border-radius:50%;background:radial-gradient(white 25%,var(--aura) 59%,transparent 70%);pointer-events:none}
 .guardian-cheer svg{display:block;filter:drop-shadow(0 2px 2px #34234252)}
+#challenge .weak-star{
+ position:absolute;top:-3px;left:-3px;z-index:2;pointer-events:none;display:grid;place-items:center;
+ width:40%;aspect-ratio:1;border-radius:50%;border:1.5px solid #fff5c2;background:#753654;
+ color:#ffdd55;font-size:clamp(11px,3.6vw,19px);line-height:1;box-shadow:0 1px 4px #4e1e43;
+}
+#challenge .strike-flare{
+ position:absolute;pointer-events:none;display:grid;place-items:center;aspect-ratio:1;isolation:isolate;
+ z-index:4;font:900 29px/1 system-ui;color:white;text-shadow:0 2px 1px #9a274f,0 0 7px #772346;
+}
+.strike-flare::before{
+ content:"";position:absolute;inset:0;z-index:-1;background:repeating-conic-gradient(#fffbd0 0 6deg,transparent 7deg 26deg);
+ mask-image:radial-gradient(transparent 27%,#000 30% 40%,transparent 70%);border-radius:50%;
+}
+.strike-flare[data-kind=break]::before{background:repeating-conic-gradient(#ffdc76 0 11deg,#fff9ce 12deg 17deg,transparent 18deg 32deg)}
+#read #profile-music{text-align:left;border-radius:0;background:none;border-width:1px 0 0;box-shadow:none;font-weight:650;min-height:52px;padding:0}

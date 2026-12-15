@@ -1,5 +1,5 @@
 import {allowSave} from './backup-guard.mjs';
-import {designs} from './journey-designs.mjs';
+import {tourDesigns as designs} from './journey-designs.mjs';
 import {validSnapshot,starsFor,configFor} from './puzzle-core.mjs';
 import {journeyLevels} from './journey-data.mjs';
 export const JOURNEY_KEY='teum-journey-v1';

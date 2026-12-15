@@ -7,7 +7,7 @@ import {readJourney} from './journey-saves.mjs';
 import {readAvatar} from './avatar-store.mjs';
 import {regionPrizes,unlockedPrizes} from './collection-core.mjs';
 import {prizeCopy} from './collection-ui.mjs?canvas=studio-wrap-v11';
-import {designs} from './journey-designs.mjs';
+import {tourDesigns as designs} from './journey-designs.mjs';
 import {trailFor,terrainScene,boardPreview,pinPlacement} from './journey-routes.mjs';
 import {pieces,configFor} from './puzzle-core.mjs';
 import {pieceArt} from './soft-graphics.mjs';

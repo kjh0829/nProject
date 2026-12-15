@@ -1,3 +1,4 @@
+import {greet,rest} from './home-expression.mjs';
 import {prizeLinks} from './stage-prizes.mjs';
 import {openEarnings} from './earn.mjs';
 import {scenery} from './landscape.mjs';
@@ -50,7 +51,8 @@ function render() {
   prop.textContent=selected?.symbol||'';
  }
  for(const el of document.querySelectorAll('[data-home-avatar]')) {
-  if(document.body.dataset.view==='home')renderAvatar(el,value,{decorative:true});else releaseAvatar(el);
+  if(document.body.dataset.view==='home')renderAvatar(el,value,{decorative:true,onReady:()=>greet(el,value)});
+  else{rest();releaseAvatar(el);}
  }
  const badge=document.getElementById('home-region-badge');
  badge.textContent=selected?selected.symbol+' '+selected.badge:prizes.length?prizes.at(-1).symbol+' '+prizes.at(-1).badge:'';

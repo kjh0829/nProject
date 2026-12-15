@@ -1,0 +1,36 @@
+#avatar #lookbook-open{font-weight:750;padding:6px 10px;color:#fff;background:#644481;border:0}
+#avatar #edition-set{padding-inline:6px}
+#lookbook{width:min(94vw,460px);max-width:none;max-height:88vh;max-height:88dvh;overscroll-behavior:contain;border:1px solid #e3d6c9;border-radius:22px;background:var(--play-paper);color:var(--play-ink);padding:0 16px 20px}
+#lookbook::backdrop{background:#241a34a6}
+#lookbook button{cursor:pointer;min-height:44px;font:inherit;font-size:14px;color:inherit;border:0;background:none;box-shadow:none;padding:0}
+.album-head{position:sticky;top:0;z-index:1;background:var(--play-paper);display:flex;align-items:center;justify-content:space-between;padding:6px 0}
+#lookbook h2{font-size:21px;margin:0}
+#lookbook .album-close{width:44px;font-size:25px}
+.album-progress{padding:12px;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:3px 12px;border-radius:15px;background:linear-gradient(135deg,#eee3fb,#ffe9d2);font-size:15px}
+.album-progress b{grid-row:1/3;font-size:19px;white-space:nowrap}
+#lookbook p,#lookbook small{font-size:13px;line-height:1.42;color:#695a70}
+#lookbook p{margin:10px 0}
+.album-tabs{display:flex;padding:3px;background:#f1eae5;border-radius:14px;margin-bottom:5px}
+#lookbook .album-tabs button{flex:1;font-weight:700;border-radius:12px}
+#lookbook .album-tabs button[aria-pressed=true]{color:white;background:#644481}
+#lookbook .album-row{display:grid;width:100%;gap:12px;grid-template-columns:50px 1fr auto;align-items:center;text-align:left;padding:10px 4px;border-bottom:1px solid #e8dcd2;line-height:1.45}
+.album-stamp{display:grid;place-items:center;border-radius:12px;background:#f3eadf;background:color-mix(in srgb,var(--swatch) 18%,white);height:50px}
+.album-stamp svg{width:36px}
+.album-row small,.album-row strong{display:block}
+#lookbook .album-season{font-size:12px;font-weight:750;color:#99461b}
+.album-ratio{font-weight:750;color:#684988}
+.album-row.complete .album-ratio{color:#176652}
+[data-frame-tier="1"]{--earned-frame:#a985cf}
+[data-frame-tier="2"]{--earned-frame:#48b4a6}
+[data-frame-tier="3"]{--earned-frame:#ee874b}
+[data-frame-tier="4"]{--earned-frame:#be58bf}
+body[data-frame-tier]:not([data-frame-tier="0"]) #pass-picture{border-color:var(--earned-frame);box-shadow:0 0 0 2px #fff5dc,0 0 0 4px var(--earned-frame),0 4px 14px #ad579955}
+#season-charm{position:absolute;top:13%;left:12%;font-size:32px;color:#fff5c8;text-shadow:0 2px 1px #7e4673,0 0 10px #ffaa5f;transform:rotate(-12deg)}
+@media(prefers-reduced-motion:no-preference){
+ #season-charm{animation:charm-float 3.2s ease-in-out infinite alternate}
+ @keyframes charm-float{to{translate:0 8px;rotate:15deg}}
+}
+@media(prefers-reduced-motion:no-preference){
+ #home .avatar-entry [data-home-avatar] canvas.greeting{animation:home-hop .9s ease-out}
+ @keyframes home-hop{0%,100%{translate:0 0}24%{translate:0 -5px}46%{translate:0 0}64%{translate:0 -2px}}
+}

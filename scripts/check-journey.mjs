@@ -1,10 +1,10 @@
 // Synthetic play is a tuning tool, never a measure of user success.
 import assert from 'node:assert/strict';
-import {designs as journeyLevels} from '../docs/journey-designs.mjs';
-import {createJourneyPuzzle,applyMove,bestHint,legalMoves,validSnapshot,starsFor} from '../docs/puzzle-core.mjs';
+import {tourDesigns as journeyLevels} from '../docs/journey-designs.mjs';
+import {createTourPuzzle,applyMove,bestHint,legalMoves,validSnapshot,starsFor} from '../docs/puzzle-core.mjs';
 const samples=Number(process.env.SAMPLES||12);
 function solve(id,hints,i){
- let s=createJourneyPuzzle(id),seed=id*65536+i;
+ let s=createTourPuzzle(id),seed=id*65536+i;
  let combos=0;
  while(s.status==='playing'){
   const choices=legalMoves(s.board);

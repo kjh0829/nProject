@@ -1,7 +1,8 @@
+import {installMusic} from './puzzle-music.mjs';
 import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v11';
 import {outfitEffect} from './editions.mjs';
 import {readAvatar} from './avatar-store.mjs';
-import {movable,terrainLabels} from './puzzle-terrain.mjs';
+import {movable,terrainLabels,weakPoints} from './puzzle-terrain.mjs';
 import {stageEntry} from './stage-entry.mjs';
 import {questIds,questConfig} from './quest-data.mjs';
 import {readQuest,saveQuest,newQuestBoard} from './quest-saves.mjs';
@@ -22,7 +23,7 @@ import {createPuzzleFX} from './puzzle-fx.mjs?v=2';
 import {createPuzzleFinale} from './puzzle-finale.mjs';
 import {grid} from './puzzle-grid.mjs';
 import {guardianArt} from './guardian.mjs';
-import {adjacent,configFor,stages,pieces,createPuzzle,createScorePuzzle,createJourneyPuzzle,createQuestPuzzle,applyMove,dailySeed,bestHint,starsFor,recordStars} from './puzzle-core.mjs';
+import {adjacent,configFor,stages,pieces,createPuzzle,createScorePuzzle,createTourPuzzle,createQuestPuzzle,applyMove,dailySeed,bestHint,starsFor,recordStars} from './puzzle-core.mjs';
 import {dayKey} from './daily-core.mjs';
 import {readRuns,saveRun} from './puzzle-saves.mjs';
 import {shareResult} from './share-result.mjs';
@@ -34,6 +35,7 @@ const objectives=createObjectiveFeedback($('challenge'));
 let drag=null;
 let questCompletedAt=null, questSaved=true;
 setupQuests();
+installMusic();
 let state,config,key='',selected=-1,hints=[],busy=false,generation=0,focusIndex=0,mode='stage',dailyDate='',undoState=null,restartBackup=null,scoreBaseline=0;
 function readProgress(){try{const p=JSON.parse(localStorage.getItem(PROGRESS)||'null');if(p&&p.version===1&&p.stages&&p.daily&&typeof p.stages==='object'&&typeof p.daily==='object')return p;}catch{}return {version:1,stages:{},daily:{}};}
 function storeRun(){
@@ -83,6 +85,7 @@ const tileSymbols={
 };
 function paintBoard(board=state.board,ice=state.ice,damage=state.missionCount){
  const {cols,rows,mid,size}=grid(board.length);
+ const weak=damage<config.mission?.target?weakPoints(config,Math.max(0,state.turns.length-(busy?1:0))):[];
  const cut=mid*cols;
  const root=$('puzzle-board'),active=document.activeElement?.dataset?.puzzleIndex;
  root.dataset.cols=cols;
@@ -107,6 +110,7 @@ function paintBoard(board=state.board,ice=state.ice,damage=state.missionCount){
   const mark=(style,text)=>{
    const el=document.createElement('span');el.className=style;el.textContent=text;el.setAttribute('aria-hidden','true');b.append(el);
   };
+  if(weak.includes(i))mark('weak-star','★');
   if(t.special)mark('special-mark',specialMarks[t.special]);
   if(t.terrain==='lock')mark('cell-tag','🔒');
   if(ice[i]===2)mark('cell-tag','×2');
@@ -119,7 +123,7 @@ function paintBoard(board=state.board,ice=state.ice,damage=state.missionCount){
   b.disabled=busy||state.status!=='playing'||!movable(t);
   b.tabIndex=i===focusIndex?0:-1;
   b.setAttribute('aria-pressed',String(selected===i));
-  const name=[pieces[t.color]?.name,terrainLabels[t.terrain]].filter(Boolean).join(' ');
+  const name=[pieces[t.color]?.name,terrainLabels[t.terrain],weak.includes(i)?msg('약점 · 피해 2'):''].filter(Boolean).join(' ');
   b.setAttribute('aria-label',msg("{0}행 {1}열 {2}{3}{4}", (i/cols|0)+1,i%cols+1,name,t.special?', '+specialNames[t.special]:'',ice[i]===2?msg(', 두 겹 얼음'):ice[i]?msg(', 얼음'):''));
   b.addEventListener('click',()=>choose(i));
   b.addEventListener('keydown',e=>{
@@ -226,7 +230,7 @@ if(route?.fresh){history.replaceState(null,'','#challenge?mode=score');if(readSc
   }
   return;
  }
- config=mode==='journey'?journeyLevels[route.id-1]:mode==='score'?{...stages[0],name:msg('자유 플레이'),moves:20}:stages[route.id-1];const scoreSaved=mode==='score'?readScore().value:null;const seed=mode==='score'?(!freshScore&&(state?.mode==='score'?state.seed:scoreSaved.run?.state.seed)||'score-'+crypto.randomUUID()):route.seed;scoreBaseline=mode==='score'?(force?scoreSaved.best:!freshScore&&scoreSaved.run?.state.seed===seed?scoreSaved.run.baseline:scoreSaved.best):0;const profile=!freshScore?(state?.mode==='score'&&state.seed===seed?state:scoreSaved?.run?.state.seed===seed?scoreSaved.run.state:null):null;state=mode==='journey'?createJourneyPuzzle(route.id):mode==='score'?createScorePuzzle(seed,profile?profile.feel||false:'free-v2'):createPuzzle(route.id,seed);undoState=null;let restored=false;if(!force){const slot=mode==='journey'?readJourney().value.slots[route.id]:mode==='score'?scoreSaved.run:readRuns().vault.slots[key];if(slot&&(mode==='journey'?slot.state.level===route.id:slot.state.seed===seed&&slot.state.stage===route.id)){state=slot.state;undoState=slot.undo||null;restartBackup=slot.restart?{key,state:slot.restart.state,undo:slot.restart.undo||null}:null;restored=true;}}
+ config=mode==='journey'?journeyLevels[route.id-1]:mode==='score'?{...stages[0],name:msg('자유 플레이'),moves:20}:stages[route.id-1];const scoreSaved=mode==='score'?readScore().value:null;const seed=mode==='score'?(!freshScore&&(state?.mode==='score'?state.seed:scoreSaved.run?.state.seed)||'score-'+crypto.randomUUID()):route.seed;scoreBaseline=mode==='score'?(force?scoreSaved.best:!freshScore&&scoreSaved.run?.state.seed===seed?scoreSaved.run.baseline:scoreSaved.best):0;const profile=!freshScore?(state?.mode==='score'&&state.seed===seed?state:scoreSaved?.run?.state.seed===seed?scoreSaved.run.state:null):null;state=mode==='journey'?createTourPuzzle(route.id):mode==='score'?createScorePuzzle(seed,profile?profile.feel||false:'free-v2'):createPuzzle(route.id,seed);undoState=null;let restored=false;if(!force){const slot=mode==='journey'?readJourney().value.slots[route.id]:mode==='score'?scoreSaved.run:readRuns().vault.slots[key];if(slot&&(mode==='journey'?slot.state.level===route.id:slot.state.seed===seed&&slot.state.stage===route.id)){state=slot.state;undoState=slot.undo||null;restartBackup=slot.restart?{key,state:slot.restart.state,undo:slot.restart.undo||null}:null;restored=true;}}
  if(mode==='journey')config=configFor(state);
  $('puzzle-title').textContent=mode==='journey'?msg('스테이지 {0}',config.id):mode==='score'?msg('자유 플레이'):mode==='daily'?msg('오늘의 도전 · 얼음 정류장'):`${String(config.id).padStart(2,'0')} / ${config.name}`;$('puzzle-subtitle').textContent=mode==='journey'?(config.layout?config.subtitle:chapters[config.chapter].name):mode==='score'?(state.feel?msg('20수 완주 · 실패 없이 매판 +40~80 P'):msg('20번 교환 · 저장된 이전 규칙의 판 · 시간 제한 없음')):mode==='daily'?msg("{0} · 같은 시작 보드와 채움 순서 · 재도전 가능", dailyDate):config.subtitle+msg(' · 시간 제한 없이 천천히');$('puzzle-share-copy').hidden=true;$('puzzle-share-status').textContent='';$('puzzle-live').textContent=restored?(state.status==='playing'?msg('이전에 하던 판을 이어서 열었어요.'):msg('저장된 결과를 다시 열었어요.')):config.ice.length?msg('목표 조각을 모으고, 얼음이 있는 자리에서 매치해 주세요.'):msg('같은 조각 3개를 이어봐요. 매치가 안 되면 이동은 그대로!');render();storeRun();if(state.status!=='playing'){recordResult();result();}}
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
@@ -288,7 +292,7 @@ async function choose(i) {
  storeRun();
  if(['journey','score','quest'].includes(mode)){
   window.dispatchEvent(new CustomEvent('teum-played-turn',{detail:{
-   chain:state.turns.at(-1),points:state.score-undoState.score
+   mode,level:state.level,status:state.status,chain:state.turns.at(-1),points:state.score-undoState.score
   }}));
  }
  if (state.status !== 'playing') recordResult();

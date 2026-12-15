@@ -76,3 +76,20 @@ function design(base){
  return result;
 }
 export const designs=journeyLevels.map(design);
+
+// Revision 3 inherits the exact starting board of revision 2. Only newly
+// started games use the extra moves and rotating guardian weak points.
+const relief=new Map([[40,1],[45,2],[60,2],[85,2],[89,5],[74,3],[39,3],[44,3],[78,3],[19,2],[37,2],[38,2]]);
+export const tourDesigns=designs.map(d=>{
+ if(!d.layout?.boss&&!relief.has(d.id))return d;
+ // Hourglass gaps leave only the two side lanes next to the guardian.
+ const sidesOnly=[20,45,85].includes(d.id);
+ const pattern=d.layout?.boss?(sidesOnly?2:d.chapter%4):undefined;
+ const subtitle=pattern===undefined?d.subtitle:[
+  msg('별이 시계 방향으로 돌아요. 별 칸을 지우면 피해 2!'),
+  msg('별이 위아래로 번갈아 떠요. 별 칸을 지우면 피해 2!'),
+  msg('별이 좌우로 이동해요. 별 칸을 지우면 피해 2!'),
+  msg('마주 보는 별이 돌아요. 별 칸을 지우면 피해 2!')
+ ][pattern];
+ return {...d,revision:3,pattern,offset:({70:1,85:1})[d.id]||0,subtitle,moves:d.moves+(relief.get(d.id)||0)};
+});

@@ -86,6 +86,7 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
   function later(fn,ms){const id=setTimeout(()=>{timers.delete(id);fn();},ms);timers.add(id);}
   function animate(el,frames,options){if(reduced()||!visible()||!el.animate)return null;const a=el.animate(frames,options);animations.add(a);a.finished.catch(()=>{}).finally(()=>animations.delete(a));return a;}
   const specialNotes = {
+    guardian: [-9,-2], critical: [0,7,14], break: [0,7,12,16],
     color: [4, 7, 12], nova: [4, 7, 12],
     row:[2,9], col:[5,12], cross:[0,7,14], 'wide-cross':[2,9,16], star:[7,12], coin:[12,19], low:[-5,0], bomb: [0, 7], mega: [0, 7], rocket: [7, 12], vortex: [0, 3, 7]
   };
@@ -162,7 +163,7 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
   function clear(){stopEncore?.();bannerEpoch++;for(const a of animations)a.cancel();animations.clear();for(const t of timers)clearTimeout(t);timers.clear();particles=0;layer.replaceChildren(banner);collection.replaceChildren();banner.textContent='';banner.className='puzzle-burst';stage.classList.remove('is-winning');}
   function particle(x,y,color,k,level=1){if(particles>=72)return;particles++;const dot=document.createElement('i');dot.className='puzzle-particle';dot.style.left=x+'px';dot.style.top=y+'px';dot.style.background=color;dot.style.borderRadius=k%2?'60% 10% 60% 30%':'50%';layer.append(dot);const angle=k*Math.PI/3,radius=30+Math.min(level,5)*7;animate(dot,[{transform:'translate(-50%,-50%) scale(1)',opacity:1},{transform:`translate(${Math.cos(angle)*radius-4}px,${Math.sin(angle)*radius+18}px) scale(.2)`,opacity:0}],{duration:430,easing:'ease-out',fill:'forwards'});later(()=>{dot.remove();particles--;},450);}
   async function anticipate(frame){if(reduced()||!visible()||!frame.fired||frame.combo>1)return;const active=[];for(const effect of (frame.effects||[]).slice(0,8)){const tile=board.children[effect.at];if(tile){const a=animate(tile,[{transform:'scale(1)',filter:'brightness(1)'},{transform:'scale(1.13)',filter:'brightness(1.2)',offset:.65},{transform:'scale(1.13)',filter:'brightness(1.2)'}],{duration:mainBoard?72:90,easing:'ease-in-out'});if(a)active.push(a.finished.catch(()=>{}));}}await Promise.all(active);}
-  function frame(frame,previous){if(!visible())return;const epoch=++bannerEpoch,effects=frame.effects||[],primary=effects[0]?.type||'';tone(frame.combo,false,primary,frame.clear.length);
+  function frame(frame,previous){if(!visible())return;const epoch=++bannerEpoch,effects=frame.effects||[],primary=effects[0]?.type||'';tone(frame.combo,false,frame.bossDown?'break':frame.bossHit===2?'critical':frame.bossHit?'guardian':primary,frame.clear.length);
     for(const animation of animations)if(animation.effect?.target===banner)animation.cancel();
     const points = frame.score - (previous?.score || 0);
     const comboText = frame.combo > 1 ? msg("{0}연쇄!", frame.combo) : '';
@@ -197,6 +198,25 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
     const bounds=stage.getBoundingClientRect(),colors=['#ffb36e','#d4eaa8','#d4c7f7','#a8d9e2','#ffe59b'];
     const center=i=>{const r=board.children[i].getBoundingClientRect();return {x:r.x-bounds.x+r.width/2,y:r.y-bounds.y+r.height/2,w:r.width,h:r.height};};
     if (mainBoard) {
+      // A single accent at the impact site. Animate only the overlay, never
+      // the board or its input coordinates.
+      const anchor=frame.bossHit&&board.querySelector('.guardian-anchor');
+      if(anchor||(frame.clear.length&&[3,5,8].includes(frame.combo))){
+        const p=center(frame.bossHit&&anchor?Number(anchor.dataset.puzzleIndex):frame.clear[Math.floor(frame.clear.length/2)]);
+        const hit=document.createElement('span');
+        hit.className='strike-flare';
+        hit.dataset.kind=frame.bossDown?'break':frame.bossHit?'hit':'chain';
+        hit.style.left=p.x+(frame.bossHit?p.w/2:0)+'px';
+        hit.style.top=p.y+(frame.bossHit?p.h/2:0)+'px';
+        hit.style.width=(frame.bossHit?2.8:2)*p.w+'px';
+        if(frame.bossHit)hit.textContent=frame.bossDown?'★':'−'+frame.bossHit;
+        layer.append(hit);
+        animate(hit,[{opacity:0,transform:'translate(-50%,-50%) scale(.3) rotate(-15deg)'},
+          {opacity:1,transform:'translate(-50%,-50%) scale(1.05)',offset:.18},
+          {opacity:0,transform:'translate(-50%,-65%) scale(1.32) rotate(6deg)'}],
+          {duration:390,easing:'ease-out',fill:'forwards'});
+        later(()=>hit.remove(),410);
+      }
       if(look&&frame.clear.length){
         const point=center(frame.clear[Math.floor(frame.clear.length/2)]);
         sparkle(point);

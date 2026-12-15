@@ -1,0 +1,5 @@
+.profile-options .device button{min-height:44px;background:var(--grape,#644481);color:white;font:inherit;font-size:14px;font-weight:650;padding:10px 14px;border:0;border-radius:14px;margin:0 6px 8px 0;cursor:pointer}
+.profile-options .device button:disabled{opacity:.6;cursor:wait}
+.profile-options .device button.secondary{background:#ede4f5;color:#583776}
+.profile-options .device p{margin:4px 0 12px}
+.profile-options .device output{display:block;font-size:14px;font-weight:650;margin:8px 0 12px;line-height:1.65;white-space:pre-line}

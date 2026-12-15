@@ -1,5 +1,17 @@
 [
   {
+    "id": "tour-sets",
+    "date": "2026-12-15",
+    "ko": ["수호자의 별을 노려 보세요", "새로 시작하는 수호자전에서는 별이 붙은 칸을 지우면 피해가 2예요. 꾸미기 → 도감에서 30가지 세트를 미리 입고, 한 세트를 모아 첫 프로필 테두리를 열어 보세요."],
+    "en": ["Aim for the guardian’s stars", "Clear a marked tile for 2 damage in new guardian battles. Preview 30 sets in Dress up → Album. Complete one to earn a profile frame."]
+  },
+  {
+    "id": "offline-play",
+    "date": "2026-12-15",
+    "ko": ["지하철에서도 한 판", "내 프로필 → 설정에서 오프라인 파일을 미리 저장하세요. 배경음악을 켜거나 최근 7일의 플레이 통계를 이 기기에만 기록할 수도 있어요."],
+    "en": ["Take a puzzle underground", "Save offline files in My profile → Settings. You can also switch on music or keep seven days of play stats on this device."]
+  },
+  {
     "id": "game-backups",
     "date": "2026-12-15",
     "ko": ["새 휴대폰에서도 이어서 플레이하세요", "내 프로필 → 설정 → 데이터 관리에서 게임 기록을 파일로 저장하세요. 새 기기에서 파일을 불러오면 현재 기록과 비교한 뒤 복원할 수 있어요."],

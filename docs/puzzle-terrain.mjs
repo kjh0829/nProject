@@ -131,13 +131,27 @@ export function spread(s,before){
 
 // The four occupied squares are one obstacle. A wave hits it once, even if
 // multiple beams cross it. Only its final hit opens the central falling lanes.
+// The marked edge changes once per valid swap, not between cascades.
+export function weakPoints(config,turn){
+ if(config.pattern===undefined)return [];
+ const [a,b,c,d]=config.layout.boss,{cols}=grid(config.size);
+ const edges=[[a-cols,b-cols],[b+1,d+1],[d+cols,c+cols],[c-1,a-1]];
+ turn+=config.offset||0;
+ const phase=turn%4;
+ const pairs=[edges[phase],edges[2*(turn%2)],edges[1+2*(turn%2)],
+  [edges[phase][0],edges[(phase+2)%4][0]]];
+ const open=i=>!config.layout.gap?.includes(i);
+ const cells=pairs[config.pattern].filter(open);
+ return cells.length?cells:edges.flat().filter(open).slice(0,2);
+}
 export function hitGuardian(state,config,clear){
  const cells=config.layout.boss;
  if(!cells||state.missionCount>=config.mission.target)return 0;
  const direct=cells.some(i=>clear.includes(i));
  const near=cells.some(i=>neighbors(i,state.board.length).some(j=>clear.includes(j)&&state.board[j].color>=0));
  if(!direct&&!near)return 0;
- const loss=Math.min(direct?2:1,config.mission.target-state.missionCount);
+ const weak=weakPoints(config,state.turns.length).some(i=>clear.includes(i));
+ const loss=Math.min(direct||weak?2:1,config.mission.target-state.missionCount);
  state.missionCount+=loss;
  for(const i of cells){
   const k=clear.indexOf(i);
