@@ -1,5 +1,5 @@
 import {text as t,number} from './profile-core.mjs';
-import {epoch,epochKey,journal,equalSlots,readSlots,gameKeys} from './backup-guard.mjs';
+import {journal,equalSlots,readSlots,gameKeys} from './backup-guard.mjs';
 import {capture,importFile,inspect,pack,restore,undoCopy,verify,maxBytes} from './backup-core.mjs';
 import {readHistory} from './backup-history.mjs';
 
@@ -166,11 +166,18 @@ export function mount(dialog,open,stamp,lock){
   busy=true;confirm.disabled=true;$('#backup-cancel').disabled=true;$('#backup-close').disabled=true;
   try{
    await lock(()=>restore(localStorage,preview));
-   try{sessionStorage.setItem(epochKey+'-notice',epoch(localStorage));}catch{}
-   // Release the modal and allow the click and the Web Lock to finish
-   // before navigating. No further edits from this generation are accepted.
-   dialog.close();
-   setTimeout(()=>location.reload(),0);
+   // Keep this document alive. Two successive page reloads during
+   // restore and undo could terminate a WebKit page.
+   preview=null;busy=false;
+   confirm.disabled=false;$('#backup-cancel').disabled=false;$('#backup-close').disabled=false;
+   review.hidden=true;main.hidden=false;
+   open.dataset.state='pending';
+   open.querySelector('small').textContent='';
+   window.dispatchEvent(new Event('teum-game-restored'));
+   window.dispatchEvent(new Event('teum-avatar-changed'));
+   say(t('기록을 복원했어요.','Your save was restored.'));
+   status();
+   $('#backup-close').focus({preventScroll:true});
   }catch(error){
    const stale=error.message==='stale';
    say(stale?t('비교 중 기록이 바뀌었어요. 취소한 뒤 다시 비교해 주세요.','Your save changed. Cancel and compare again.'):failed);
@@ -180,9 +187,9 @@ export function mount(dialog,open,stamp,lock){
  $('#backup-close').onclick=()=>dialog.close();
  dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();});
  dialog.addEventListener('close',()=>{preview=null;sequence++;file.value='';list.replaceChildren();open.focus({preventScroll:true});});
- function show(restored){
+ function show(){
   main.hidden=false;review.hidden=true;dialog.showModal();dialog.scrollTop=0;
-  say(restored?t('기록을 복원했어요.','Your save was restored.'):'');
+  say();
   status();
  }
  return {show,status};

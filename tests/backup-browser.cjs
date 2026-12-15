@@ -34,10 +34,8 @@ async function check(p,lang){
 }
 async function apply(p){
  const previous=await p.evaluate(()=>localStorage.getItem('teum-restore-epoch-v1'));
- await Promise.all([
-  p.waitForNavigation({waitUntil:'load',timeout:30000}),
-  p.click('#backup-confirm')
- ]);
+ await p.click('#backup-confirm');
+ await p.waitForSelector('#backup-review',{state:'hidden'});
  assert.notEqual(await p.evaluate(()=>localStorage.getItem('teum-restore-epoch-v1')),previous);
  await p.waitForSelector('#backup-dialog[open] #backup-message:not([hidden])');
  assert.match(await p.innerText('#backup-message'),/restored|복원했어요/);
@@ -66,7 +64,12 @@ async function apply(p){
   await p.close();
 
   const q=await open(b,320,'en');
+  // Keep a different free-play board in memory before importing.
+  await q.click('#read [data-menu-score-action]');
+  await q.waitForSelector('.puzzle-tile');
+  await q.click('header .profile-link');
   const initial=await saves(q);
+  const oldSeed=JSON.parse(initial['teum-puzzle-score-v1']).run.state.seed;
   await q.click('#backup-open');await check(q,'en');
   await upload(q,JSON.stringify({...file,checksum:'bad'}));
   await q.waitForSelector('#backup-message:not([hidden])');
@@ -86,9 +89,20 @@ async function apply(p){
   await upload(q,contents);await q.waitForSelector('#backup-review');
   await apply(q);await check(q,'en');
   assert.deepEqual(await saves(q),original);
+  assert.equal(await q.innerText('#pass-name strong'),'Nova');
   assert.equal(await q.evaluate(()=>localStorage.getItem('unrelated')),'private-en');
+  await q.click('#backup-close');
+  await q.click('#read [data-menu-score-action]');
+  await q.waitForSelector('.puzzle-tile');
+  assert.notEqual(JSON.parse((await saves(q))['teum-puzzle-score-v1']).run.state.seed,oldSeed);
+  await q.click('header .profile-link');await q.click('#backup-open');
   await q.click('[data-copy=undo]');await apply(q);
   assert.deepEqual(await saves(q),changed);
+  assert.equal(await q.innerText('#pass-name strong'),'Changed');
+  await q.click('#backup-close');
+  await q.reload();await q.waitForSelector('#pass-name');
+  assert.deepEqual(await saves(q),changed);
+  assert.equal(await q.innerText('#pass-name strong'),'Changed');
   await q.close();
   const r=await open(b,390,'ko');
   await r.evaluate(()=>localStorage.setItem('teum-profile-v1','{invalid'));

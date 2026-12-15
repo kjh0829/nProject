@@ -66,6 +66,13 @@ window.addEventListener('teum-played-turn',async({detail})=>{
 });
 window.addEventListener('hashchange',navigate);
 window.addEventListener('pageshow',refresh);
+window.addEventListener('teum-game-restored',()=>{
+ // Restored milestones form a new baseline, not a batch of new awards.
+ clearTimeout(refreshTimer);clearTimeout(noticeTimer);
+ latestGroup=undefined;delete link.dataset.earned;note.hidden=true;writeFailed=false;
+ model=snapshot();
+ if(active()&&view){view.leave();view.render(model,false);}
+});
 window.addEventListener('teum-profile-changed',refresh);
 for(const event of ['teum-avatar-changed','teum-journey-saved','teum-run-saved'])window.addEventListener(event,schedule);
 window.addEventListener('storage',e=>{

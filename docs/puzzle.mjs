@@ -356,4 +356,10 @@ function newScoreRound(){if(mode!=='score')return;if(state.status==='playing'&&s
 $('puzzle-new-round').addEventListener('click',newScoreRound);
 $('puzzle-next').addEventListener('click',e=>{if(mode==='score'){e.preventDefault();newScoreRound();}});
 $('puzzle-share').addEventListener('click',()=>{if(mode==='score'){const url=new URL(location.href);url.hash='challenge?mode=score';shareResult({title:msg('알찬끼 자유 플레이'),text:msg('알찬끼 · 자유 플레이\n')+state.score+msg('점 · ')+(20-state.moves)+msg('번 이동 · 최고 ')+Math.max(0,...state.turns)+msg('연쇄\n나만의 새로운 판으로 도전해보세요.'),url:url.href,container:$('puzzle-share-copy'),status:$('puzzle-share-status')});return;}const url=new URL(location.href);url.hash=mode==='journey'?'challenge?journey='+config.id:mode==='daily'?'challenge?daily='+dailyDate:'challenge?stage='+config.id;const text=msg("알찬끼 · {0}\n{1} · {2}점 · {3}번 이동{4}\n{5}\n같은 퍼즐에 도전해볼래요?", mode==='daily'?dailyDate+msg(' 오늘의 도전'):mode==='journey'?msg('스테이지 {0}',config.id):config.name, state.status==='won'?msg('🎉 통과'):msg('🍊 다시 도전'), state.score, config.moves-state.moves, state.status==='won'?' · '+'★'.repeat(starsFor(state)):'', state.turns.map(n=>n>1?'🟧':'🟩').join(''));shareResult({title:msg('알찬끼 퍼즐'),text,url:url.href,container:$('puzzle-share-copy'),status:$('puzzle-share-status')});});
+window.addEventListener('teum-game-restored',()=>{
+ // The profile owns the restore dialog. Discard the hidden board, including
+ // its seed, so a later free-play visit reads the newly restored slot.
+ generation++;busy=false;key='';state=null;restartBackup=null;undoState=null;
+ questCompletedAt=null;selected=-1;hints=[];drag?.cancel();fx.clear();
+});
 window.addEventListener('hashchange',()=>initialize());initialize();

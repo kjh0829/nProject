@@ -72,6 +72,7 @@ export function replaceSlots(storage,before,next,previous,id,at,checksum){
  try{
   replace(storage,next);
   storage.setItem(epochKey,id);
+  if(typeof window!=='undefined'&&storage===globalThis.localStorage)originalEpoch=id;
  }catch(error){
   // Leave the journal in place if a blocked storage area prevents rollback.
   try{

@@ -12,6 +12,7 @@ import {stageEntry} from './stage-entry.mjs';
 
 const key='teum-fitting-return-v1';
 let pending;
+globalThis.window?.addEventListener('teum-game-restored',()=>rememberPreview(null));
 export function rememberPreview(patch){
  pending=patch?{patch,at:Date.now(),origin:location.hash}:null;
  try{if(pending)sessionStorage.setItem(key,JSON.stringify(pending));else sessionStorage.removeItem(key);}catch{}

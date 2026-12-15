@@ -1,4 +1,4 @@
-import {gameKeys,epochKey,epoch,readSlots,journal,recoverInterrupted,allowSave} from './backup-guard.mjs';
+import {gameKeys,readSlots,recoverInterrupted,allowSave} from './backup-guard.mjs';
 import {inspect} from './backup-core.mjs';
 import {checkpoint} from './backup-history.mjs';
 import {text as t} from './profile-core.mjs';
@@ -39,13 +39,13 @@ for(const event of ['teum-avatar-changed','teum-journey-saved','teum-run-saved',
 window.addEventListener('storage',e=>{if(gameKeys.includes(e.key)||e.key===null)schedule();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&timer)void save();});
 window.addEventListener('hashchange',()=>{if(dialog.open)dialog.close();});
-async function show(restored=false){
+async function show(){
  open.disabled=true;
  try{
   const module=await import('./backup-view.mjs');
   view??=module.mount(dialog,open,stamp,lock);
   if(document.getElementById('read').hidden)return;
-  view.show(restored);
+  view.show();
   void save();
  }catch{overview.textContent=t('데이터 관리를 열 수 없어요. 새로고침해 주세요.','Reload to open data management.');}
  finally{open.disabled=false;}
@@ -58,22 +58,6 @@ async function start(){
    const rolledBack=await lock(()=>recoverInterrupted(localStorage));
    if(rolledBack){location.reload();return;}
    throw Error('storage');
-  }
-  const entry=journal(localStorage);
-  if(entry&&entry.id===epoch(localStorage)){
-   const notice=epochKey+'-notice';
-   try{
-    if(sessionStorage.getItem(notice)===entry.id){
-     sessionStorage.removeItem(notice);
-     // WebKit can still be navigating when deferred scripts run. Do not
-     // offer another restore while the preceding reload is still loading.
-     if(document.readyState!=='complete'){
-      open.disabled=true;
-      await new Promise(done=>window.addEventListener('load',done,{once:true}));
-     }
-     await show(true);
-    }
-   }catch{}
   }
   schedule();
  }catch{
