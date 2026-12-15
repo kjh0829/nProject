@@ -38,6 +38,7 @@ offline.addEventListener('toggle',()=>{
   save.disabled=remove.disabled=true;
   status.textContent=action==='download'?t('파일 받는 중…','Downloading…'):t('확인 중…','Checking…');
   try{
+   if(action==='download'&&!navigator.onLine)throw Error('Offline');
    const scope=new URL('./',location.href).href;
    let reg=await sw.getRegistration(scope);
    if(reg?.scope!==scope)reg=null;

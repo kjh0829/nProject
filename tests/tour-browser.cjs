@@ -1,8 +1,29 @@
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
+const {createServer}=require('node:http');
+const {readFile}=require('node:fs/promises');
+const {join}=require('node:path');
+
+// Some Chromium builds let service worker traffic through during offline
+// emulation. Disconnect at the server too and fail one asset on refresh.
+const allowed=new Set([...require('../docs/offline-assets.json').files,'sw.js','offline-assets.json']);
+const mime={html:'text/html',webmanifest:'application/manifest+json',js:'text/javascript',mjs:'text/javascript',
+ css:'text/css',json:'application/json',png:'image/png',webp:'image/webp'};
+let offline=false,broken=false;
+const server=createServer(async(req,res)=>{
+ if(offline){req.socket.destroy();return;}
+ const path=new URL(req.url,'http://localhost').pathname;
+ const file=path.slice('/nProject/'.length)||'index.html';
+ if(!path.startsWith('/nProject/')||!allowed.has(file)){res.writeHead(404).end();return;}
+ if(broken&&file==='updates.json'){res.writeHead(503).end();return;}
+ const bytes=await readFile(join(__dirname,'../docs',file));
+ res.writeHead(200,{'Content-Type':mime[file.split('.').pop()],'Cache-Control':'no-cache'});
+ res.end(bytes);
+});
 (async()=>{
  const browser=await chromium.launch();
- const base=process.env.TOUR_BASE||'http://127.0.0.1:8000/';
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const base='http://127.0.0.1:'+server.address().port+'/nProject/';
  try{
   for(const [width,lang] of [[360,'ko'],[390,'en']]){
    const ctx=await browser.newContext({viewport:{width,height:780},isMobile:true,hasTouch:true,reducedMotion:lang==='ko'?'no-preference':'reduce'});
@@ -35,6 +56,13 @@ const {chromium}=require('playwright');
     const records=Object.fromEntries(Array.from({length:4},(_,i)=>[i+1,{score:400,moves:3,stars:2}]));
     localStorage.setItem('teum-journey-v1',JSON.stringify({version:1,records,slots:{}}));
    });
+   const cacheKeys=()=>p.evaluate(async()=>(await caches.keys()).sort());
+   const original=await cacheKeys();
+   broken=true;
+   await p.click('#pack-save');
+   await p.waitForFunction(()=>/확인한 뒤|Check your connection/.test(document.getElementById('pack-status').textContent));
+   assert.deepEqual(await cacheKeys(),original);
+   broken=false;offline=true;
    await ctx.setOffline(true);
    await p.reload({waitUntil:'domcontentloaded'});
    await route('avatar');
@@ -70,6 +98,7 @@ const {chromium}=require('playwright');
    await route('home');
    await p.reload();
    await p.waitForSelector('[data-home-avatar] canvas');
+   offline=false;
    await ctx.setOffline(false);
    await route('read');await p.click('#offline summary');
    await p.click('#pack-remove');
@@ -80,5 +109,5 @@ const {chromium}=require('playwright');
    console.log('PASS',width,lang);
    await ctx.close();
   }
- }finally{await browser.close();}
+ }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

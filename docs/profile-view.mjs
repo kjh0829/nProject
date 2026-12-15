@@ -54,7 +54,7 @@ export function mount(root){
  const portrait=$('#pass-avatar'),panel=$('#pass-panel'),tabs=$('.pass-tabs');
  const edit=$('#pass-edit'),input=$('#pass-input'),name=$('#pass-name'),title=$('#pass-title');
  const message=$('#pass-message'),warning=$('#pass-warning');
- let model,tab=0,group=0;
+ let model,tab=0,group=0,titlesKey;
  function say(copy){message.hidden=!copy;message.textContent=copy;}
  function close(){edit.hidden=true;say('');name.focus({preventScroll:true});}
  name.onclick=()=>{
@@ -75,6 +75,7 @@ export function mount(root){
  labels.forEach((label,i)=>tabs.append(button(label,()=>select(i))));
  function select(i,focus=false){
   tab=i;
+  titlesKey=null;
   [...tabs.children].forEach((item,k)=>item.setAttribute('aria-pressed',k===i));
   panel.replaceChildren();
   if(i===0)showAwards();
@@ -109,7 +110,13 @@ export function mount(root){
    panel.append(row);
   }
  }
+ // A nickname update in another tab can land between pointerdown and
+ // click. Keep the actual buttons mounted while their data is unchanged.
+ function titleState(){
+  return JSON.stringify([model.profile.title,model.earned.filter(a=>a.title).map(a=>a.id)]);
+ }
  function showTitles(){
+  titlesKey=titleState();
   const all=model.awards.filter(a=>a.title);
   heading(t('획득한 칭호','Unlocked titles'),all.filter(a=>a.earned).length+' / '+all.length);
   panel.append(node('p',t('획득한 칭호를 눌러 착용하고, 한 번 더 눌러 해제하세요.','Tap an unlocked title to wear it. Tap again to remove it.')));
@@ -172,7 +179,8 @@ export function mount(root){
   root.querySelectorAll('#pass-counts b').forEach((el,i)=>{el.textContent=number(values[i]);});
   warning.hidden=data.writable&&data.complete&&!writeFailed;
   warning.textContent=writeFailed?failure:t('일부 기록을 읽지 못했어요. 확인된 기록만 표시하며 원본은 유지해요.','Some saves could not be read. Only verified records are shown. Original data is preserved.');
-  paint();select(tab);
+  paint();
+  if(tab!==1||titlesKey!==titleState())select(tab);
  }
  function leave(){releaseAvatar(portrait);edit.hidden=true;say('');tab=group=0;}
  return {render,leave};
