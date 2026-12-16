@@ -51,3 +51,13 @@
 - 서버·저장·정책 경계는 `node --test tests/*.test.mjs`, 배포 실패와 커밋 검사는 `bash tests/release.sh`로 반복한다. 릴리스 테스트는 실제 임시 Git 저장소와 대체 서비스 명령을 사용한다.
 - Chromium용 Playwright를 설치한 개발 환경에서 `node tests/ops-browser.cjs`, `node tests/online-browser.cjs`, `node scripts/launch-stress.cjs`를 실행한다.
 - [실사용 검수표](TOUR-RELEASE.md)로 초보자 첫 구매, 7일 재방문과 실기기 복원 결과를 기록한다. 사용자 데이터와 비밀 키를 기록하지 않는다.
+
+### 브랜드 시안 비교
+
+| 이름 | 한국어 표기 | 처음 볼 때 전하는 내용 | 검증할 점 |
+|---|---|---|---|
+| [Runway Pop](runway-pop-concept.png) | 런웨이 팝 | 별 단추와 리본으로 퍼즐과 옷을 연결한다. | 패션 게임으로만 보일 수 있어 'Match. Dress. Shine.'과 퍼즐 타일을 함께 보여준다. |
+| [Puzzle Runway](brand-alternatives.png) | 퍼즐 런웨이 | 제목에서 퍼즐 장르와 패션을 바로 읽을 수 있다. | 작은 화면에서 런웨이 장식과 글자가 겹치지 않는지 본다. |
+| [Closet Quest](brand-alternatives.png) | 클로젯 퀘스트 | 옷장을 열어 수집하는 모험에 가깝다. | 퍼즐 게임으로 인지하는지 확인한다. |
+
+우선안은 Runway Pop이다. 앱 아이콘, 특수 조각, 옷장 해금 연출에서 같은 별 단추가 반복되면 이름을 읽지 않아도 보상을 알아볼 수 있다. 디자인 시안들은 AI로 생성한 정적 이미지다. 실제 게임 화면이나 출시된 로고가 아니다. 상표·도메인 확인 후에 결정한다.
