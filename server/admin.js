@@ -28,7 +28,19 @@ function render(){
   const cards=el('section','');
   ['오늘','최근 7일','최근 30일'].forEach((s,i)=>el('b',data.stats.active[i],el('article',s,cards)));
   table('이전 방문자 중 오늘 다시 방문',data.stats.cohort.map(({sample,returned},i)=>({방문일:[1,7,30][i]+'일 전',표본:sample,재방문:returned||0,비율:sample?Math.round(100*returned/sample)+'%':'—'})));
-  table('최근 30일 · 단계별 결과와 이용 기록',data.stats.counts);
+  const stages=new Map();
+  const labels={play:'모드 완주',buy:'의상 구매',wear:'착용',earned:'적립 P',spent:'사용 P',seconds:'조작 시간(초)',firstBuySeconds:'동의 후 첫 구매(초)',error:'실행 오류'};
+  const others=[];
+  for(const {kind,label,total,sample} of data.stats.counts){
+   if(['won','lost','leave'].includes(kind)){
+    const entry=stages.get(label)||{won:0,lost:0,leave:0};
+    entry[kind]=total;stages.set(label,entry);
+   }else others.push({구분:labels[kind]||kind,항목:label,합계:total,참여기기:sample,기기당평균:(total/sample).toFixed(1)});
+  }
+  table('스테이지 · 최근 30일',[...stages].sort((a,b)=>a[0]-b[0]).map(([id,{won,lost,leave}])=>({
+   단계:id,성공:won,실패:lost,중간이탈:leave,완주중성공률:won+lost?Math.round(100*won/(won+lost))+'%':'—'
+  })));
+  table('이용 기록 · 최근 30일',others);
   table('서버 재화 흐름',data.stats.economy);table('테스트 주문',data.orders);
  }else if(page==='계정·재화'){
   table('계정 · 최근 50개',data.players);table('거래 · 최근 25개',data.ledger);

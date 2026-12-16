@@ -3,6 +3,7 @@ import {readFileSync,readdirSync,statSync,existsSync} from 'node:fs';
 import {randomBytes,timingSafeEqual} from 'node:crypto';
 import {dirname,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {DatabaseSync} from 'node:sqlite';
 import {openDatabase,transaction} from './database.mjs';
 import {stats} from './analytics.mjs';
 import {post,grant} from './account.mjs';
@@ -55,7 +56,7 @@ export function dashboard(db,path,dir,search=''){
 
 export function adminApp({path,dir,token,readOnly=true,actor='operator'}){
  if(!existsSync(path)||!token||token.length<32)throw Error('Existing database and temporary key required');
- const db=openDatabase(path);
+ const db=readOnly?new DatabaseSync(path,{readOnly:true}):openDatabase(path);
  const expiry=Date.now()+1800000;
  let failed=0;
  const app=createServer(async(req,res)=>{

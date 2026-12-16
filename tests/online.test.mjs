@@ -62,6 +62,10 @@ try{
  await req('score',a.c,{key:r.key,path:[]},400);
  await req('score',a.c,{key:r.key,path:r.path,score:9999999});
  assert.equal((await req('community',b.c)).board[0].points,r.progress);
+ await req('score',a.c,{key:r.key,path:r.path});
+ assert.equal((await req('status',a.c)).user.stars,1);
+ await req('exchange',a.c,{},409);
+ await req('report',a.c,{other:b.id,category:'style'});
  await req('connect',a.c,{other:b.id,kind:'block',on:true});
  assert.equal((await req('community',b.c)).list.length,0);
  await req('metrics','',{id:crypto.randomUUID(),event:'visit'});
