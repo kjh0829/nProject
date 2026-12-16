@@ -1,0 +1,10 @@
+{$GAME_DOMAIN} {
+ encode gzip
+ header Strict-Transport-Security "max-age=86400"
+ reverse_proxy 127.0.0.1:3090 {
+  header_up X-Real-IP {remote_host}
+ }
+ handle_errors {
+  respond "잠시 점검 중입니다. Maintenance in progress. Please try again shortly." 503
+ }
+}

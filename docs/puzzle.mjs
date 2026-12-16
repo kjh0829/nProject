@@ -352,7 +352,7 @@ async function choose(i) {
  $('puzzle-live').textContent = mode === 'score' ? msg('자유 플레이를 마쳤어요.') : won ? msg('목표 달성!') : msg('이동을 모두 썼어요.');
  finale.open(won);
  if(won&&mode==='journey')fx.chime(starsFor(state),newClear);
- window.dispatchEvent(new CustomEvent('teum-game-finished', {detail: {score: state.score}}));
+ window.dispatchEvent(new CustomEvent('teum-game-finished', {detail: {score: state.score,mode,level:config.id,won}}));
 }
 drag=createPuzzleDrag($('puzzle-board'),{canPlay:()=>document.body.dataset.view==='challenge'&&!document.hidden&&!busy&&state?.status==='playing',onSwap:(first,second)=>{if(!movable(state.board[first])||!movable(state.board[second]))return;selected=first;void choose(second);}});
 function undoLastMove(fromResult=false){if(busy||state.status==='won'||!undoState)return;finale.dismiss();objectives.reset();generation++;state=undoState;undoState=null;selected=-1;hints=[];storeRun();render();if(document.body.dataset.view==='challenge'){if(fromResult)$('puzzle-board').scrollIntoView({block:'center',behavior:'instant'});$('puzzle-board').children[focusIndex]?.focus({preventScroll:true});}$('puzzle-live').textContent=msg('한 수 전으로 돌아왔어요. 조각·얼음·점수·이동이 함께 복원됩니다.');}

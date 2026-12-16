@@ -1,0 +1,61 @@
+name: Prepare Lightsail release
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths: ['server/**', 'docs/**', 'ops/**', 'tests/**', '.github/workflows/lightsail.yml']
+permissions:
+  contents: read
+concurrency:
+  group: lightsail-production
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          for f in ops/*.sh; do bash -n "$f"; done
+          node --test tests/*.test.mjs
+          node scripts/offline-catalog.mjs --check
+          bash tests/release.sh
+          mkdir -p "$RUNNER_TEMP/units"
+          cp ops/*.service ops/*.timer "$RUNNER_TEMP/units/"
+          sed -i "s|/usr/bin/node|$(command -v node)|g" "$RUNNER_TEMP/units"/*.service
+          sudo systemd-analyze verify "$RUNNER_TEMP/units"/*.service "$RUNNER_TEMP/units"/*.timer
+      - name: Validate HTTPS proxy configuration without contacting a CA
+        run: |
+          sudo apt-get update -o APT::Update::Error-Mode=any || true
+          sudo apt-get install -y caddy
+          GAME_DOMAIN=example.org caddy validate --config ops/Caddyfile
+      - name: Test account transfer and operations UI
+        run: |
+          npm install --prefix "$RUNNER_TEMP/ui" --no-package-lock playwright@1.56.1
+          export NODE_PATH="$RUNNER_TEMP/ui/node_modules"
+          "$RUNNER_TEMP/ui/node_modules/.bin/playwright" install chromium
+          node tests/online-browser.cjs
+          node tests/ops-browser.cjs
+  release:
+    if: github.ref == 'refs/heads/master' && vars.LIGHTSAIL_ENABLED == 'true'
+    needs: verify
+    environment: production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Send the tested commit to the restricted publisher
+        env:
+          HOST: ${{ secrets.LIGHTSAIL_HOST }}
+          HOST_KEY: ${{ secrets.LIGHTSAIL_KNOWN_HOSTS }}
+          KEY: ${{ secrets.LIGHTSAIL_SSH_KEY }}
+        run: |
+          set -eu
+          umask 077
+          [[ "$HOST" =~ ^[a-zA-Z0-9.-]+$ && -n "$HOST_KEY" && -n "$KEY" ]]
+          trap 'rm -f release.key known_hosts' EXIT
+          printf '%s\n' "$KEY" >release.key
+          printf '%s\n' "$HOST_KEY" >known_hosts
+          ssh -i release.key -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$PWD/known_hosts" "gamepublish@$HOST" "release $GITHUB_SHA"

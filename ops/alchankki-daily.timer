@@ -1,0 +1,8 @@
+[Unit]
+Description=Daily game backup
+[Timer]
+OnCalendar=*-*-* 03:10:00 UTC
+Persistent=true
+Unit=alchankki-backup@daily.service
+[Install]
+WantedBy=timers.target

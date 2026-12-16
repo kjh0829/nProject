@@ -184,6 +184,8 @@
     "mobile.css",
     "navigation-core.mjs",
     "navigation.mjs",
+    "online-stats.mjs",
+    "online.mjs",
     "orchard.css",
     "outfit-export.mjs",
     "play-stats.mjs",

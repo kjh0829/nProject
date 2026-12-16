@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>알찬끼 · Alchankki</title>
+<meta name="description" content="3매치 퍼즐과 나만의 옷장. Match tiles, collect outfits and dress up your character.">
+<link rel="icon" href="../icons/star-192.png">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f8f5ea;color:#163e35;font:17px/1.65 system-ui,sans-serif;word-break:keep-all}
+main{margin:auto;max-width:1100px;padding:0 5vw}header,footer{display:flex;align-items:center;justify-content:space-between;padding:24px 0}header a:first-child{font-weight:900;display:flex;align-items:center;gap:10px;font-size:22px}img{border-radius:28%}a{color:inherit;text-underline-offset:5px}header a:first-child,.play{text-decoration:none}
+article{display:grid;grid-template-columns:1.2fr 1fr;align-items:center;gap:36px;padding:6vh 0 8vh}
+h1{font-size:clamp(38px,5vw,67px);letter-spacing:-.065em;line-height:1.16;margin:16px 0 24px}
+small{color:#935023;font-weight:750;letter-spacing:.13em}
+p{max-width:28em;color:#42635b}.play{display:inline-block;padding:14px 28px;border-radius:40px;color:white;background:#145946;font-weight:bold;margin-top:12px}
+figure{margin:0;display:grid;grid-template-columns:repeat(4,1fr);gap:5%;padding:9%;transform:rotate(7deg);border-radius:15%;background:#15483e;box-shadow:0 13px #0c3029;aspect-ratio:1}
+i{display:block;background:#ffb857;border-radius:50%;box-shadow:inset 0 -5px #0001,inset 4px 6px #fff3}
+i.g{border-radius:50% 10%;background:#9dd799}i.p{border-radius:30%;background:#d0b5f4}i.s{background:#ffdf79;clip-path:polygon(50% 0,64% 33%,100% 38%,74% 64%,81% 100%,50% 82%,19% 100%,26% 64%,0 38%,36% 33%)}i.r{background:#ff8b78;border-radius:50% 50% 15%}
+footer{font-size:14px;border-top:1px solid #d6dac9;gap:18px;flex-wrap:wrap}
+aside{margin:20px 0 40px}summary{cursor:pointer;font-weight:750}textarea{width:100%;height:120px;display:block;font:inherit;padding:12px}
+html[lang=ko] [lang=en],html[lang=en] [lang=ko]{display:none}
+@media(max-width:760px){article{grid-template-columns:1fr;padding:2vh 0 6vh;gap:48px}figure{width:min(72vw,300px);margin:auto}header{font-size:15px}}
+</style>
+</head><body><main>
+<header><a href="../#home"><img src="../icons/star-192.png" width="44" height="44" alt="">Alchankki</a>
+<a lang="ko" href="?lang=en">English</a><a lang="en" href="?lang=ko">한국어</a></header>
+<article><div><small>MATCH 3 &nbsp; / &nbsp; DRESS UP</small>
+<section lang="ko"><h1>세 칸을 맞춰<br>오늘의 옷을 골라요</h1><p>100개 스테이지를 여행하고, 매시 정각 새로 열리는 퀘스트로 포인트를 모으세요. 마음에 드는 옷은 직접 입어 보고 골라요.</p>
+<a class="play" href="../?lang=ko#home">무료로 시작하기 →</a></section>
+<section lang="en"><h1>Match three.<br>Make it yours.</h1><p>Travel through 100 stages, earn points in hourly quests and try on outfits before you choose your look.</p>
+<a class="play" href="../?lang=en#home">Play for free →</a></section></div>
+<figure aria-hidden="true"><i></i><i class="g"></i><i class="p"></i><i></i><i class="r"></i><i class="s"></i><i class="s"></i><i class="s"></i><i class="g"></i><i></i><i class="r"></i><i class="g"></i><i class="p"></i><i class="g"></i><i></i><i class="p"></i></figure>
+</article>
+<footer><span lang="ko">로그인 없이 즐길 수 있어요. 기기 변경 전에는 파일로 저장하세요.</span><span lang="en">Play as a guest. Export your save before switching devices.</span><a href="../#read?profile=1"><span lang="ko">이용 안내와 설정</span><span lang="en">Terms & settings</span></a></footer>
+<aside><details><summary><span lang="ko">문의 · 오류 신고</span><span lang="en">Help & bug reports</span></summary>
+<p lang="ko">문제가 일어난 화면과 재현 순서를 적어 주세요. 보내기 전 내용을 복사해 공개 이슈에 붙여 넣으세요. 개인정보, 계정 번호와 백업 파일은 올리지 마세요.</p><p lang="en">Describe the screen and steps, then copy your notes to a public issue. Never include personal details, player IDs or save files.</p>
+<textarea aria-label="문의 내용 · Report notes" maxlength="1200"></textarea>
+<a href="https://github.com/kjh0829/nProject/issues/new" target="_blank" rel="noreferrer"><span lang="ko">공개 이슈 작성하기 ↗</span><span lang="en">Open a public issue ↗</span></a></details></aside>
+</main><script>
+const lang=new URLSearchParams(location.search).get('lang');
+if(lang==='en'||(!lang&&!navigator.language.startsWith('ko')))document.documentElement.lang='en';
+</script></body></html>

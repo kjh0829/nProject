@@ -1,6 +1,7 @@
 // Only inserted by the same-origin Node host. The Pages build makes no API requests.
 import {language} from './locale.mjs';
-import {readSlots,epoch} from './backup-guard.mjs';
+import {observe} from './online-stats.mjs';
+import {readSlots,epoch,equalSlots} from './backup-guard.mjs';
 import {pack,verify,restore} from './backup-core.mjs';
 import {styleCode,decodeStyle} from './style-code.mjs';
 import {readAvatar} from './avatar-store.mjs';
@@ -14,7 +15,12 @@ document.querySelector('.profile-options').prepend(menu);
 document.querySelector('#policy li:nth-child(2)').textContent=t(
  '게임은 로그인 없이 이용할 수 있습니다. 로그인 후 선택한 업로드, 코디 공개, 친구, 투표, 점수와 테스트 구매 내역은 서버에 저장됩니다. 설정에서 서버 계정을 삭제할 수 있습니다.',
  'Play without signing in. Optional uploads, shared outfits, friend requests, votes, scores and test purchases are stored on the server. Delete the account in Settings.');
-document.querySelector('#policy p').hidden=true;
+const intro=document.querySelector('#policy p');
+const about=document.createElement('a');
+about.href='./about/?lang='+language;
+about.textContent=t('서비스 소개 · 문의','About & help');
+intro.replaceChildren(about);
+document.querySelector('.record-storage p').textContent=t('이 기기에서 플레이하고 파일로 옮길 수 있습니다. 로그인 후 선택한 기록만 서버에 업로드됩니다.','Play on this device or transfer a file. Only saves you choose to upload after signing in go to the server.');
 const panel=document.createElement('div'),note=document.createElement('output');
 menu.append(panel,note);
 const add=(tag,text,parent=panel)=>{
@@ -22,6 +28,9 @@ const add=(tag,text,parent=panel)=>{
 };
 const message=msg=>{note.textContent=msg;};
 function failed(e){
+ if(e.status===401){profile=null;set(syncKey,null);message(t('로그인이 만료됐어요. 다시 로그인해 주세요.','Session expired. Sign in again.'));return;}
+ if(e.status===503){message(t('서버 점검 중이에요. 잠시 후 다시 시도해 주세요.','Maintenance in progress. Please try later.'));return;}
+ if(!navigator.onLine){message(t('오프라인이에요. 기기 기록은 유지됩니다.','Offline. Your device keeps its save.'));return;}
  message(e.status===409?t('다른 기기의 저장이 있어요. 먼저 비교해 주세요.','Another device saved. Compare before continuing.'):
  t('서버 연결과 로그인 상태를 확인하세요.','Check your connection and sign-in.'));
 }
@@ -40,8 +49,13 @@ function btn(text,fn,parent){
  };
  return el;
 }
-const syncKey='star-sync-owner',analytics='star-consent',rank='star-rank';
-let profile,portrait,changes;
+const syncKey='star-sync-owner',analytics='star-consent-v2',rank='star-rank';
+let profile,portrait,changes,allowStats=false;
+note.setAttribute('role','status');
+const resetStats=observe(data=>{
+ const id=preference(analytics);
+ if(id&&allowStats)api('metrics',{id,...data}).catch(()=>{});
+},()=>Boolean(allowStats&&preference(analytics)));
 function clear(){
  if(portrait)releaseAvatar(portrait);
  portrait=null;panel.replaceChildren();
@@ -50,33 +64,52 @@ function preference(k){try{return localStorage.getItem(k);}catch{return null;}}
 function set(k,v){if(v)localStorage.setItem(k,v);else localStorage.removeItem(k);}
 async function metric(event){
  const id=preference(analytics);
- if(id)await api('metrics',{event,id});
+ if(id&&(allowStats||event==='remove'))await api('metrics',{event,id});
 }
 async function start(){
  const info=await api('status');profile=info.user;
+ allowStats=info.analytics;
+ document.body.classList.toggle('moon-frame',profile?.items.includes('moon-frame')||false);
  document.body.classList.toggle('aurora-frame',!!profile?.frame);
  if(preference(analytics))void metric('visit').catch(()=>{});
  return info;
 }
 async function show(){
- const {login,user,price}=await start();
+ const {login,user,price,community:communityEnabled,notices}=await start();
  clear();
- add('p',t('선택 통계는 무작위 기기 ID와 UTC 방문·플레이 날짜를 30일간 서버에 보관합니다. 끄면 삭제합니다.',
- 'Optional analytics stores a random device ID and UTC visit/play days on this server for 30 days. Turn off to erase.'));
- btn(preference(analytics)?t('통계 끄고 삭제','Remove analytics'):t('서버 통계 동의','Allow analytics'),async()=>{
-  if(preference(analytics)){await metric('remove');set(analytics,null);}
-  else set(analytics,crypto.randomUUID());
-  await show();
+ for(const n of notices)add('p',n[language==='en'?'en':'ko']+(n.bonus&&communityEnabled?' · +'+n.bonus+' ★':''));
+ if(preference('star-consent'))btn(t('이전 방문 통계 삭제','Delete old visit history'),async()=>{
+  await api('metrics',{id:preference('star-consent'),event:'remove'});set('star-consent',null);await show();
  });
+ if(allowStats||preference(analytics)){
+  add('p',t('선택 통계는 무작위 기기 ID와 UTC 방문일을 최대 31일, 플레이 시간·스테이지 결과·이탈·포인트·옷 구매와 착용·오류 기기 유형을 30일 보관합니다. 언제든 끄고 삭제할 수 있어요.',
+   'Optional statistics keep a random device ID and UTC visits for up to 31 days. Play time, results, exits, points, outfit actions and device types on error stay for 30 days. Turn off to delete.'));
+  btn(preference(analytics)?t('통계 끄고 삭제','Remove analytics'):t('서버 통계 동의','Allow analytics'),async()=>{
+   if(preference(analytics)){await metric('remove');set(analytics,null);set('star-since',null);}
+   else{set(analytics,crypto.randomUUID());set('star-since',String(Date.now()));}
+   resetStats();await show();
+  });
+ }
  if(!user){
   if(!login.length)add('p',t('로그인 제공자가 설정되지 않았어요.','Sign-in providers are not configured.'));
   for(const name of login)btn((name==='apple'?'Apple':'Google')+t(' 로그인',' sign-in'),()=>location.assign('/api/auth/'+name));
   return;
  }
  add('h3',t('나의 번호 ','Player ')+user.id.slice(0,8));
+ if(user.suspended){
+  set(syncKey,null);set(rank,null);
+  add('p',t('온라인 기능 이용이 제한됐어요. 기기 기록은 유지됩니다.','Online features are restricted. Device saves are unaffected.'));
+ }else{
  add('p',t('기기 기록을 올리면 닉네임, 코디, 게임 기록을 포함한 백업이 서버에 저장됩니다.','Cloud saves include your nickname, outfit and game progress.'));
  btn(t('기록 비교 · 기기 이전','Compare & transfer'),compare);
  if(sync()?.id===user.id)btn(t('자동 업로드 끄기','Stop auto upload'),()=>{set(syncKey,null);return show();});
+ if(communityEnabled){
+  add('p',t('일일 랭킹에 참여해 완주하면 하루에 한 번 별 1개를 받아요. 기기 포인트와 따로 모아요.','Finish a ranked daily game for one star per day. Stars are separate from device points.'));
+  add('strong',user.stars+' ★');
+  if(user.items.includes('moon-frame'))add('p',t('달빛 테두리 장착 중','Moon frame equipped'));
+  else if(user.stars>=5)btn(t('달빛 테두리 교환 · 5★','Get moon frame · 5★'),async()=>{
+   if(confirm(t('별 5개를 사용할까요?','Spend 5 stars?'))){await api('exchange',{});await show();}
+  });
  add('p',t('광장에는 번호와 선택한 기본 코디만 표시됩니다. 랭킹에 참여하면 오늘의 점수와 수순을 서버에서 검증합니다.',
  'Share only your player number and base outfit. Ranking submissions send daily moves for score verification.'));
  btn(t('코디 공개 · 갱신','Publish outfit'),async()=>{await api('publish',{style:styleCode(readAvatar().value)});await show();});
@@ -85,11 +118,13 @@ async function show(){
  btn(preference(rank)===user.id?t('다음 점수 공개 중지','Stop score uploads'):t('일일 랭킹 참가','Join daily rankings'),()=>{
   set(rank,preference(rank)===user.id?null:user.id);return show();
  });
+ }
  if(user.frame)add('p',t('오로라 프로필 장착됨','Aurora frame active'));
  else if(price)btn(t('테스트 결제 · 오로라 테두리 ','Test checkout · Aurora frame ')+price+' KRW',async()=>{
   const {url}=await api('checkout',{});if(url)location.assign(url);else await show();
  });
- btn(t('구매 복구 확인','Refresh purchases'),async()=>{await show();message(profile?.frame?t('복구 완료','Restored'):t('구매 내역 없음','No purchases'));});
+ if(price)btn(t('구매 복구 확인','Refresh purchases'),async()=>{await show();message(profile?.frame?t('복구 완료','Restored'):t('구매 내역 없음','No purchases'));});
+ }
  for(const action of ['logout','delete'])btn(action==='logout'?t('로그아웃','Sign out'):t('서버 계정 삭제','Delete server account'),async()=>{
   if(action==='delete'&&!confirm(t('서버 기록과 계정이 삭제됩니다. 기기 기록은 유지됩니다.','Delete account and cloud progress? Local saves remain.')))return;
   await api(action,{});set(rank,null);set(syncKey,null);await show();
@@ -98,22 +133,27 @@ async function show(){
 function sync(){try{return JSON.parse(preference(syncKey));}catch{return null;}}
 async function upload(id,revision,auto){
  const before=readSlots(localStorage),copy=await pack(before);
+ message(t('서버 저장 중…','Saving…'));
  const next=await api('save',{id,revision,copy});
  if(auto&&profile?.id===id)set(syncKey,JSON.stringify({id,revision:next.revision}));
  else set(syncKey,null);
  message(t('저장 완료','Saved'));
+ if(auto&&!equalSlots(before,readSlots(localStorage)))schedule();
 }
 async function compare(){
  const before=readSlots(localStorage),previous=epoch(localStorage),id=profile.id;
  const {revision,copy}=await api('save');
+ const fresh=()=>{if(epoch(localStorage)!==previous||!equalSlots(before,readSlots(localStorage)))throw Object.assign(Error(),{status:409});};
  const here=await verify(await pack(before)),there=copy&&await verify(copy);
  clear();
  const summary=s=>s?t('완료 ','Clears ')+s.clears+' · '+s.points+' P · '+s.owned+t('벌',' items'):t('기록 없음','Empty');
  add('p',t('이 기기 · ','Device · ')+summary(here));
  add('p',t('서버 · ','Cloud · ')+summary(there)+(copy?' · '+new Date(copy.at).toLocaleString():''));
- btn(t('서버에 덮어쓰기','Replace cloud'),async()=>{await upload(id,revision,false);await show();});
- btn(t('기기 기록으로 자동 업로드 시작','Upload device & enable auto upload'),async()=>{await upload(id,revision,true);await show();});
+ btn(t('서버에 덮어쓰기','Replace cloud'),async()=>{fresh();await upload(id,revision,false);await show();});
+ btn(t('기기 기록으로 자동 업로드 시작','Upload device & enable auto upload'),async()=>{fresh();await upload(id,revision,true);await show();});
  if(copy)btn(t('기기에 덮어쓰기','Replace device'),async()=>{
+  const latest=await api('save');
+  if(latest.revision!==revision||latest.copy?.checksum!==copy.checksum)throw Object.assign(Error(),{status:409});
   set(syncKey,null);
   const apply=()=>restore(localStorage,{before,epoch:previous,copy});
   await (navigator.locks?.request?navigator.locks.request('teum-game-restore',apply):apply());
@@ -123,7 +163,7 @@ async function compare(){
  btn(t('뒤로','Back'),show);
 }
 async function community(){
- const {list,board}=await api('community');
+ const {list,board,blocked}=await api('community');
  clear();btn(t('뒤로','Back'),show);
  add('h3',t('오늘의 퍼즐 · 세계 순위','Daily · Global ranking'));
  board.forEach(({owner,points},i)=>add('p',(i+1)+' · '+owner.slice(0,8)+' · '+points));
@@ -139,14 +179,25 @@ async function community(){
   const connect=(kind,on)=>async()=>{await api('connect',{kind,other:player.id,on});await community();};
   btn(player.voted?t('취소','Unvote'):t('투표','Vote'),connect('vote',!player.voted),box);
   btn(player.sent?(player.received?t('친구 해제','Unfriend'):t('요청 취소','Cancel request')):player.received?t('수락','Accept'):t('친구 신청','Add friend'),connect('friend',!player.sent),box);
+  btn(t('신고','Report'),async()=>{
+   if(confirm(t('이 코디를 신고할까요?','Report this outfit?'))){await api('report',{category:'style',other:player.id});message(t('신고를 접수했어요.','Report submitted.'));}
+  },box);
   btn(t('차단','Block'),connect('block',true),box);
  }
+ for(const {other} of blocked)btn(t('차단 해제 · ','Unblock · ')+other.slice(0,8),async()=>{
+  await api('connect',{kind:'block',other,on:false});await community();
+ });
 }
+window.addEventListener('offline',()=>failed({}));
+window.addEventListener('online',()=>{if(menu.open)show().catch(failed);});
 menu.ontoggle=()=>{if(menu.open)show().catch(failed);else clear();};
-if(preference(syncKey)||preference(rank)||preference(analytics))start().catch(failed);
+if(preference(syncKey)||preference(rank)||preference(analytics))start().then(()=>{
+ resetStats();
+ if(sync()&&!profile)failed({status:401});
+}).catch(failed);
 function schedule(){
  const pref=sync();
- if(!pref||pref.id!==profile?.id)return;
+ if(!pref||!profile||pref.id!==profile.id)return;
  clearTimeout(changes);
  changes=setTimeout(async()=>{
   if(sync()?.id!==pref.id||profile?.id!==pref.id||sync()?.revision!==pref.revision)return;

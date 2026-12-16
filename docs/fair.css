@@ -95,3 +95,4 @@ body.aurora-frame #read #pass-picture{border:4px double #6fbdce;box-shadow:0 0 0
 #policy ul{padding-left:19px;line-height:1.6}
 #policy li{font-size:13px;margin-bottom:9px}
 .festival-board .sealed::after{content:'×';position:absolute;inset:5%;font-weight:bold;font-size:26px;line-height:1.35;background:#372b5288;border-radius:10px;pointer-events:none}
+body.moon-frame #read #pass-picture{outline:3px double #8972a8;outline-offset:3px}

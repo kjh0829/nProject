@@ -1,0 +1,10 @@
+[Unit]
+Description=Check game resources and backup age
+[Service]
+Type=oneshot
+User=gameapp
+Group=gameapp
+ExecStart=/usr/bin/node /usr/local/lib/alchankki/monitor.mjs
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true

@@ -1,0 +1,22 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>알찬끼 운영실</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:28px 5vw 54px;background:#f6f6ef;color:#1d3933;max-width:1250px;font:15px/1.6 system-ui;word-break:keep-all}
+header,nav,form,section{display:flex;gap:10px;flex-wrap:wrap;align-items:center}header{justify-content:space-between}header span{font-weight:700;color:#596a65}
+nav{border-block:1px solid #ced7d1;padding:14px 0;margin:22px auto}input,select,button{padding:11px 13px;border-radius:9px;max-width:100%;font:inherit;color:inherit;border:1px solid #cdd5cb}
+button{background:white;font-weight:bold;cursor:pointer}form button,button[aria-pressed=true]{background:#185747;color:white}article{flex:1;min-width:120px;padding:17px;background:#fff;border-radius:15px;border-bottom:4px solid #e5b05c}b{display:block;font-size:27px}h1{font-size:24px}h2{font-size:18px;margin:28px 0 9px}
+table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap;background:white}td,th{padding:11px;border-bottom:1px solid #e8eae4}th{background:#e4ebe3}main div{overflow:auto;border-radius:10px}
+[hidden]{display:none}output{color:#95461d;display:block;margin:10px 0}label{display:grid;gap:4px;font-size:14px}form{align-items:end}
+</style></head><body>
+<header><h1>✦ 알찬끼 운영실</h1><span id="mode">로컬 전용</span></header>
+<form id="login"><label>30분 접속 키<input type="password" id="key" autocomplete="off" required></label><button>입장</button></form>
+<output id="status" role="status"></output>
+<div id="desk" hidden><nav></nav><form id="search"><input aria-label="계정 번호" placeholder="계정 번호 앞자리" maxlength="16" pattern="[0-9a-f]*"><button>조회 · 새로고침</button></form>
+<main></main>
+<section id="manage" hidden><h2>운영 작업</h2><form id="edit">
+<label>종류<select name="action"><option value="adjust">별 지급 · 회수</option><option value="grant">아이템 지급</option><option value="bar">이용 제한</option><option value="allow">제한 해제</option><option value="notice">공지 · 이벤트 등록</option><option value="end">공지 종료</option><option value="resolve">신고 처리</option></select></label>
+<label>계정 · 공지 · 신고 번호<input name="target"></label><label>별 수량 (회수는 음수)<input type="number" name="amount" value="0"></label>
+<label>아이템 ID<input name="sku"></label><label>한국어 공지<input name="ko" maxlength="140"></label><label>영어 공지<input name="en" maxlength="140"></label>
+<label>시작 (현지 시각)<input name="starts" type="datetime-local"></label><label>종료<input name="ends" type="datetime-local"></label>
+<label>사유 · 개인정보 제외<input required maxlength="100" name="reason"></label><button>검토 후 적용</button></form></section>
+</div><script src="./admin.js"></script></body></html>

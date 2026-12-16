@@ -24,6 +24,11 @@ export function mount(dialog,open,stamp,lock){
    <div class="backup-status"><strong></strong><span></span><small></small></div>
    <h3>${t('파일로 옮기기','Transfer by file')}</h3>
    <p>${t('기기를 바꾸기 전에 파일을 따로 보관하세요. 브라우저 데이터를 지우면 이곳의 자동 백업도 사라져요.','Keep a file before switching devices. Clearing browser data also erases automatic backups.')}</p>
+   <details id="move-guide"><summary>${t('새 주소로 기록 옮기기','Move to a new address')}</summary>
+    <ol><li>${t('이전 주소에서 파일 저장을 누르고 파일을 보관하세요.','Save your file at the old address and keep it safe.')}</li>
+     <li>${t('새 주소의 프로필 → 설정 → 데이터 관리에서 파일을 불러오세요.','On the new site open Profile → Settings → Manage data and load the file.')}</li>
+     <li>${t('별과 포인트를 비교한 뒤 복원하세요. 계정 저장을 쓰려면 로그인 후 기록 비교를 여세요.','Check stars and points, then restore. To use cloud saves, sign in and compare records.')}</li></ol>
+   </details>
    <div class="backup-actions">
     <button type="button" id="backup-export">${t('파일 저장','Save file')}</button>
     <button type="button" id="backup-import">${t('파일 불러오기','Load file')}</button>

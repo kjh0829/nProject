@@ -2,6 +2,7 @@ import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {extname,resolve,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {config,limitRequests,maintenance} from './runtime.mjs';
 import {service} from './service.mjs';
 
 const publicDir=fileURLToPath(new URL('../docs/',import.meta.url));
@@ -9,6 +10,9 @@ const types={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html
  '.webp':'image/webp','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.json':'application/json'};
 export function createApp(options){
  const api=service(options);
+ const env=options.env||process.env,allow=limitRequests(env);
+ const version=env.RELEASE_ID||'development';
+ let inflight=0,uploads=0;
  const app=createServer(async(req,res)=>{
   res.setHeader('X-Content-Type-Options','nosniff');
   res.setHeader('Referrer-Policy','no-referrer');
@@ -16,11 +20,25 @@ export function createApp(options){
   res.setHeader('Cache-Control','no-store');
   try{
    const url=new URL(req.url,options.origin);
+   if(url.pathname==='/healthz'&&req.method==='GET'){
+    const ok=api.ready();
+    res.writeHead(ok?200:503,{'Content-Type':'application/json'}).end(JSON.stringify({ok,version,maintenance:maintenance(env)}));return;
+   }
+   if(maintenance(env)){
+    res.writeHead(503,{'Content-Type':'text/html; charset=utf-8','Retry-After':'60'});
+    res.end('<!doctype html><meta name="viewport" content="width=device-width"><title>알찬끼</title><main style="margin:16vh auto;max-width:28em;padding:1em;font:18px/1.7 system-ui;color:#203e34"><h1>잠시 점검 중이에요</h1>잠시 후 다시 접속해 주세요.<p>Maintenance in progress. Please try again shortly.</p><a href="/">다시 시도 · Retry</a></main>');return;
+   }
    if(url.pathname.startsWith('/api/')){
+    if(!allow(req,url.pathname)){res.writeHead(429,{'Retry-After':'60'}).end();return;}
+    const upload=url.pathname==='/api/save';
+    if(inflight>=32||(upload&&uploads>=2)){res.writeHead(503).end();return;}
+    inflight++;if(upload)uploads++;res.once('close',()=>{inflight--;if(upload)uploads--;});
+    const max=url.pathname==='/api/save'?8388608+4096:65536;
+    if(Number(req.headers['content-length'])>max){res.writeHead(413).end();return;}
     if(!['POST','GET'].includes(req.method)){res.writeHead(405).end();return;}
     let size=0;const chunks=[];
     for await(const chunk of req){
-     size+=chunk.length;if(size>8388608){res.writeHead(413).end();return;}chunks.push(chunk);
+     size+=chunk.length;if(size>max){res.writeHead(413).end();return;}chunks.push(chunk);
     }
     const result=await api.call({method:req.method,path:url.pathname.slice(5),query:url.searchParams,
      headers:req.headers,raw:Buffer.concat(chunks)});
@@ -28,23 +46,30 @@ export function createApp(options){
     res.end(JSON.stringify(result.body||{}));return;
    }
    if(!['GET','HEAD'].includes(req.method)){res.writeHead(405).end();return;}
-   const path=resolve(publicDir,'.'+decodeURIComponent(url.pathname==='/'?'/index.html':url.pathname));
+   const path=resolve(publicDir,'.'+decodeURIComponent(url.pathname.endsWith('/')?url.pathname+'index.html':url.pathname));
    const type=types[extname(path)];
    if(!path.startsWith(publicDir)||!type||path.split(sep).some(part=>part.startsWith('.'))){res.writeHead(404).end();return;}
    let data=await readFile(path).catch(()=>null);
    if(!data){res.writeHead(404).end();return;}
    if(path===publicDir+'index.html'){
-    data=data.toString().replace('</body>','<script type="module" src="./online.mjs"></script></body>');
+    data=data.toString().replace('https://kjh0829.github.io/nProject/icons/',options.origin+'/icons/').replace('</body>','<script type="module" src="./online.mjs"></script></body>');
    }
-   res.writeHead(200,{'Content-Type':type,'Cache-Control':path.endsWith('.webp')?'public, max-age=86400':'no-cache'});res.end(data);
-  }catch(e){res.writeHead(e.status||400,{'Content-Type':'application/json'});res.end('{"error":"Request rejected"}');}
+   const immutable=/-[0-9a-f]{10,}\.webp$/.test(path);
+   res.writeHead(200,{'Content-Type':type,'Cache-Control':immutable?'public, max-age=31536000, immutable':'no-cache'});res.end(data);
+  }catch(e){
+   const status=e.status||(e.code?.startsWith('ERR_SQLITE')?503:400);
+   if(status>=500)console.error(JSON.stringify({status,at:Date.now()}));
+   res.writeHead(status,{'Content-Type':'application/json'});res.end('{"error":"Request rejected"}');}
  });
+ app.requestTimeout=30000;app.headersTimeout=15000;
+ app.maxHeadersCount=60;
  app.on('close',api.close);
  return app;
 }
 if(process.argv[1]===fileURLToPath(import.meta.url)){
- const port=Number(process.env.PORT||8080),host=process.env.HOST||'127.0.0.1';
- const origin=new URL(process.env.ORIGIN||'http://127.0.0.1:'+port).origin;
- if(!origin.startsWith('https://')&&!origin.startsWith('http://127.0.0.1:'))throw Error('Set an HTTPS origin');
- createApp({origin,path:process.env.DB_PATH||'./festival.sqlite'}).listen(port,host,()=>console.log(origin));
+ process.umask(0o077);
+ const options=config(process.env);
+ const app=createApp(options);
+ app.listen(options.port,'127.0.0.1',()=>console.log('Listening',options.port));
+ process.once('SIGTERM',()=>app.close());
 }

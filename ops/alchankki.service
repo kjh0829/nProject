@@ -1,0 +1,28 @@
+[Unit]
+Description=Alchankki game
+After=network-online.target
+ConditionPathExists=/srv/alchankki/current/server/main.mjs
+
+[Service]
+User=gameapp
+Group=gameapp
+WorkingDirectory=/srv/alchankki/current
+EnvironmentFile=/etc/alchankki/game.env
+EnvironmentFile=/srv/alchankki/current/version.env
+ExecStart=/usr/bin/node --max-old-space-size=288 server/main.mjs
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=35
+MemoryMax=480M
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/alchankki
+InaccessiblePaths=/var/backups/alchankki
+ProtectHome=true
+LogRateLimitIntervalSec=60s
+LogRateLimitBurst=100
+
+[Install]
+WantedBy=multi-user.target

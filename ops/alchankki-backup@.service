@@ -1,0 +1,17 @@
+[Unit]
+Description=Verified Alchankki %i snapshot
+AssertPathExists=/var/lib/alchankki/game.sqlite
+
+[Service]
+Type=oneshot
+User=gameapp
+Group=gameapp
+EnvironmentFile=/etc/alchankki/backup.env
+ExecStart=/usr/bin/flock -w 120 /var/backups/alchankki/lock /usr/bin/node /usr/local/lib/alchankki/snapshot.mjs %i
+UMask=0077
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/var/backups/alchankki /var/lib/alchankki
+ProtectHome=true
+NoNewPrivileges=true
+TimeoutStartSec=10min
