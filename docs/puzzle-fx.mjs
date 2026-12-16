@@ -53,7 +53,7 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
     later(()=>badge.remove(),640);
   }
   const soundKey = 'teum-puzzle-sound';
-  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduced = () => document.body.classList.contains('gentle')||matchMedia('(prefers-reduced-motion: reduce)').matches;
   const visible = () => document.body.dataset.view === activeView && !document.hidden;
   const mainBoard = activeView === 'challenge';
 
@@ -216,6 +216,19 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
           {opacity:0,transform:'translate(-50%,-65%) scale(1.32) rotate(6deg)'}],
           {duration:390,easing:'ease-out',fill:'forwards'});
         later(()=>hit.remove(),410);
+      }
+      if(frame.clear.length&&(frame.combination||frame.combo===5||look?.full&&frame.combo===3)){
+        const p=center(frame.clear[Math.floor(frame.clear.length/2)]);
+        const count=frame.combination?16:10;
+        for(let i=0;i<count;i++){
+          const dot=document.createElement('b'),a=Math.PI*2*i/count;
+          dot.textContent=look?.full?look.symbol:i%2?'✦':'✧';
+          dot.style.cssText='position:absolute;pointer-events:none;left:'+p.x+'px;top:'+p.y+'px;font-size:23px;color:'+(i%2&&look?.full?look.color:'#ffe695')+';text-shadow:0 1px 3px #63274b';
+          layer.append(dot);
+          const radius=p.w*(1.2+i%4*.6);
+          animate(dot,[{opacity:0,transform:'translate(-50%,-50%) scale(.1)'},{opacity:1,offset:.2},{opacity:0,transform:'translate('+Math.cos(a)*radius+'px,'+(Math.sin(a)*radius+14)+'px) rotate(145deg)'}],{duration:560,easing:'ease-out',fill:'forwards'});
+          later(()=>dot.remove(),580);
+        }
       }
       if(look&&frame.clear.length){
         const point=center(frame.clear[Math.floor(frame.clear.length/2)]);

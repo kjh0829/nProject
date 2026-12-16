@@ -1,5 +1,11 @@
 [
   {
+    "id": "star-festival",
+    "date": "2026-12-16",
+    "ko": ["별빛 축제의 첫 손님은 귤냥", "홈에서 오늘의 퍼즐과 주간 보스, 계절 스테이지, 무한 도전에 참여하세요. 무료 패스에서 보상을 받고 스튜디오에서 동료와 소품을 바꿀 수 있어요."],
+    "en": ["Meet Citrus at the Star Festival", "Open the festival from Home to play the daily puzzle, weekly boss, seasonal stages and endless climb. Claim free pass rewards and choose pets and decor in the studio."]
+  },
+  {
     "id": "tour-sets",
     "date": "2026-12-15",
     "ko": ["수호자의 별을 노려 보세요", "새로 시작하는 수호자전에서는 별이 붙은 칸을 지우면 피해가 2예요. 꾸미기 → 도감에서 30가지 세트를 미리 입고, 한 세트를 모아 첫 프로필 테두리를 열어 보세요."],

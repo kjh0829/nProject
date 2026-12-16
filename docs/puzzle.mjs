@@ -1,3 +1,4 @@
+import {trackResult,offerHelp,helping} from './star-assist.mjs';
 import {installMusic} from './puzzle-music.mjs';
 import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v11';
 import {outfitEffect} from './editions.mjs';
@@ -84,6 +85,7 @@ const tileSymbols={
  vine:'<path d="M10 43C39 29 4 12 39 5" fill="none" stroke="#eee782" stroke-width="5"/><path d="M21 34Q19 13 3 18Q1 34 21 34M22 24Q43 27 44 10Q22 8 22 24" fill="#529747" stroke="#98df66" stroke-width="2"/>'
 };
 function paintBoard(board=state.board,ice=state.ice,damage=state.missionCount){
+ if(!busy&&selected<0&&helping(state)&&state.status==='playing')hints=bestHint(state)?.pair||[];
  const {cols,rows,mid,size}=grid(board.length);
  const weak=damage<config.mission?.target?weakPoints(config,Math.max(0,state.turns.length-(busy?1:0))):[];
  const cut=mid*cols;
@@ -145,9 +147,9 @@ function paintStats(snapshot=state,animate=false){$('puzzle-score').hidden=mode=
 let newClear=false;
 function resultPlayer(){
  const el=$('result-player');
- const show=mode==='journey'&&state?.status==='won'&&document.body.dataset.view==='challenge'&&!document.body.classList.contains('game-focused');
+ const show=mode==='journey'&&['won','lost'].includes(state?.status)&&document.body.dataset.view==='challenge'&&!document.body.classList.contains('game-focused');
  el.hidden=!show;
- if(show)renderAvatar(el,readAvatar().value,{decorative:true,mini:true});
+ if(show)renderAvatar(el,{...readAvatar().value,face:state.status==='won'?'sparkle':'calm'},{decorative:true,mini:true});
  else releaseAvatar(el);
 }
 window.addEventListener('hashchange',()=>{if(document.body.dataset.view!=='challenge')resultPlayer();});
@@ -187,6 +189,7 @@ function render(){
   finale.setStars('', '');
   $('puzzle-share').hidden=true;
  }
+ offerHelp(state,config,requestRestart);
  if(state.status==='won')refreshAvatarBadges();$('puzzle-hint').disabled=busy||state.status!=='playing';$('puzzle-undo').disabled=busy||state.status==='won'||!undoState;guide.update(state);}
 function initialize(force=false,freshScore=false){newClear=false;drag?.cancel();guide.clear();const route=routeConfig();
 if(route)fx.setLook(outfitEffect(readAvatar().value.equipped));
@@ -295,7 +298,7 @@ async function choose(i) {
    mode,level:state.level,status:state.status,chain:state.turns.at(-1),points:state.score-undoState.score
   }}));
  }
- if (state.status !== 'playing') recordResult();
+ if (state.status !== 'playing'){trackResult(state);recordResult();}
  restartNotice();
  fx.impact(state.moves,state.status==='won');
  await fx.swap(first, i);
@@ -315,8 +318,8 @@ async function choose(i) {
   previous = frame;
   $('puzzle-live').textContent = frame.combo > 1 ? msg("{0}연쇄!", frame.combo) :
    frame.combination || (frame.created ? msg('특수 조각이 생겼어요!') : frame.fired ? msg('특수 조각 발동!') : msg('매치 성공!'));
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  await pause(reduced ? 0 : Math.max(76, (frame.fired ? 172 : 125) - Math.min(5, frame.combo - 1) * 9));
+  const reduced = document.body.classList.contains('gentle')||matchMedia('(prefers-reduced-motion: reduce)').matches;
+  await pause(reduced ? 0 : (frame.combination||frame.combo===5?95:0)+Math.max(76, (frame.fired ? 172 : 125) - Math.min(5, frame.combo - 1) * 9));
  }
  if (token !== generation) return;
  paintBoard();

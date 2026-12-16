@@ -1,3 +1,4 @@
+import {validFair} from './fair-core.mjs';
 import {validRoutine,routinePoints} from './week-core.mjs';
 import {questHour,validQuestClaim} from './quest-data.mjs';
 import {collectionOf,validCollection,validOutfit,outfitPrice} from './collection-core.mjs';
@@ -14,7 +15,8 @@ export function validAvatar(v){
  if(!avatarItems.filter(i=>!i.price).every(i=>v.owned.includes(i.id)))return false;
  if(Object.keys(v.equipped).length!==avatarSlots.length||!avatarSlots.every(({id})=>{const value=v.equipped[id];return ['hat','accessory'].includes(id)&&value===null||v.owned.includes(value)&&itemById(value)?.slot===id;}))return false;
  if(v.routine!==undefined&&!validRoutine(v.routine))return false;
- let earned=v.routine?routinePoints(v.routine):0,spent=0;
+ if(v.fair!==undefined&&!validFair(v.fair))return false;
+ let earned=(v.routine?routinePoints(v.routine):0)+(v.fair?.credit||0),spent=0;
  for(const [id,r]of Object.entries(v.claims)){
   if(r?.kind==='quest'){
    if(!validQuestClaim(id,r))return false;

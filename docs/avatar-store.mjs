@@ -1,3 +1,4 @@
+import {updateFair} from './fair-core.mjs';
 import {allowSave} from './backup-guard.mjs';
 import {countGame,updateWeek} from './week-core.mjs';
 import {itemById} from './avatar-data.mjs';
@@ -81,3 +82,9 @@ export const saveFirstLook=({hair,face,skin},storage)=>transact(v=>{
 export const skipFirstLook=storage=>transact(v=>({ok:true,value:v.welcomeLook?{...v,welcomeLook:false}:v}),storage);
 
 export const claimWeek=(action,storage)=>transact((v,exists)=>updateWeek(exists?v:{...v,welcomeLook:true},action),storage);
+
+export const saveFair=(action,storage)=>transact(v=>{
+ const journey=readJourney(storage);
+ if(!journey.writable)return {ok:false,reason:'storage',value:v};
+ return updateFair(v,action,journey.value.records);
+},storage);

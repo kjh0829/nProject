@@ -1,3 +1,4 @@
+import {grade} from './style-code.mjs';
 import {openEarnings,rememberPreview,recalledPreview} from './earn.mjs';
 import {openPanel,availableGifts} from './fitting-tools.mjs';
 import {guardianPortrait} from './guardian.mjs';
@@ -122,6 +123,7 @@ function revealRack(){
  // Keep all labels visible after the action bar appears, without scrolling past the character.
  if(bar.top<rack.bottom&&rack.height<bar.top-room.bottom)window.scrollBy(0,rack.bottom-bar.top);
 }
+window.addEventListener('teum-linked-garment',revealRack);
 function tryItem(it){
  if(busy)return;
  selected=it.id;
@@ -159,6 +161,8 @@ function renderItems(v,outfit,progress,enabled){
   const reward=rewardStatus(it,progress);
   const card=document.createElement('div');
   card.className='garment';
+  card.dataset.grade=grade(it);
+  card.title=[msg('일반'),msg('희귀'),msg('특별')][grade(it)];
   const b=document.createElement('button');
   b.type='button';
   b.className='avatar-item'+(chosen?' selected':'');
@@ -177,7 +181,7 @@ function renderItems(v,outfit,progress,enabled){
    label.textContent=it.price+' P';
    if(it.price>balance)card.classList.add('short');
   }
-  b.setAttribute('aria-label',[it.name,label.textContent,msg('미리보기')].filter(Boolean).join(' · '));
+  b.setAttribute('aria-label',[it.name,card.title,label.textContent,msg('미리보기')].filter(Boolean).join(' · '));
   b.disabled=true;
   b.append(art,name,label);
   b.onclick=()=>tryItem(it);
@@ -418,7 +422,7 @@ window.addEventListener('hashchange', () => {
   return;
  }
  loadLinkedItem();
- requestAnimationFrame(render);
+ requestAnimationFrame(()=>{render();if(location.hash.includes('item='))revealRack();});
 });
 for(const b of document.querySelectorAll('[data-avatar-tab]'))b.onclick=()=>switchTab(b.dataset.avatarTab);
 for(const b of document.querySelectorAll('[data-availability]'))b.onclick=()=>{

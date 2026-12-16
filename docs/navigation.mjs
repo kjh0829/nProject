@@ -55,7 +55,9 @@ function display(){
  document.title=heading+msg(' · 알찬끼');
  const announcement=document.getElementById('view-announcement');if(announcement)announcement.textContent=heading+msg(' 화면');
  const y=route.view==='journey'||route.view==='challenge'||route.key==='#read?profile=1'?0:positions.get(route.key)||0;
- const restore=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{if(token!==generation)return;window.scrollTo({top:y,behavior:'instant'});transitioning=false;remember();}));
+ const restore=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{if(token!==generation)return;window.scrollTo({top:y,behavior:'instant'});transitioning=false;remember();
+ if(route.view==='avatar'&&location.hash.includes('item='))window.dispatchEvent(new Event('teum-linked-garment'));
+ }));
  // The browser can perform its initial fragment scroll after deferred modules/load.
  // Reconcile it once, without overriding a person who already interacted.
  if(initial&&document.readyState!=='complete'){

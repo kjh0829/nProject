@@ -5,6 +5,7 @@ on:
     paths:
       - 'docs/**'
       - 'tests/**'
+      - 'server/**'
       - 'scripts/check-journey.mjs'
       - '.github/workflows/check-daily.yml'
   workflow_dispatch:
@@ -28,6 +29,8 @@ jobs:
           node tests/profile.test.mjs
           node tests/backup.test.mjs
           node tests/tour.test.mjs
+          node tests/fair.test.mjs
+          node tests/online.test.mjs
           node scripts/offline-catalog.mjs --check
           node tests/lab.test.mjs
           node tests/puzzle-specials.test.mjs
@@ -61,6 +64,8 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/teum-qa/node_modules" node tests/cart-browser.cjs
           NODE_PATH="$RUNNER_TEMP/teum-qa/node_modules" node tests/week-browser.cjs
           NODE_PATH="$RUNNER_TEMP/teum-qa/node_modules" node tests/tour-browser.cjs
+          NODE_PATH="$RUNNER_TEMP/teum-qa/node_modules" node tests/fair-browser.cjs
+          NODE_PATH="$RUNNER_TEMP/teum-qa/node_modules" node tests/online-browser.cjs
           NODE_PATH="$RUNNER_TEMP/teum-qa/node_modules" node tests/site-review-browser.cjs
           NODE_PATH="$RUNNER_TEMP/teum-qa/node_modules" node tests/stage-flow-browser.cjs
           NODE_PATH="$RUNNER_TEMP/teum-qa/node_modules" node tests/daily-browser.cjs

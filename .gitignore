@@ -1,0 +1,6 @@
+# Local server files must stay outside docs and version control.
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+.env
+.env.*

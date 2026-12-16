@@ -194,6 +194,13 @@ async function paint(value, options) {
     const edition=editionById(outfit[slot]);
     if(edition){fabric[slot]=edition;outfit[slot]=edition.base;}
   }
+  // Festival dyes reuse the original paired garment masks and studio lighting.
+  const style=value.fair?.style;
+  if(style&&options.framing!=='slot'&&!options.thumbnail&&
+    ['top','bottom','shoes'].every(slot=>equipped[slot]===value.equipped?.[slot])){
+    const palette=[null,['#42bba0','#364b89','#78d7bd'],['#ff845b','#ad4255','#ffbd72'],['#523476','#252042','#ae85ed']][style];
+    if(palette)['top','bottom','shoes'].forEach((slot,i)=>{fabric[slot]={slot,color:palette[i],pattern:[0,1,2,4][style]};});
+  }
   const skin = skins.some(s => s.id === value.skin) ? value.skin : 'peach';
   const face = faces.some(f => f.id === value.face) ? value.face : 'smile';
   const [x,y,w,h] = framing(options, outfit, layers);
@@ -214,7 +221,13 @@ async function paint(value, options) {
       const bitmap = await texture(sheet);
       current();
       const propStyle=key===outfit.accessory && itemById(key).style;
-      if(sourceSkin!==skin&&key.startsWith(sourceSkin+'-')){
+      if(options.breeze&&(key===wornHair(outfit)||key===outfit.hair+'-back')){
+        ctx.save();
+        ctx.translate(333,112);
+        ctx.rotate((key.endsWith('-back') ? .018 : .009)*options.breeze);
+        ctx.drawImage(bitmap,sx,sy,width,height,left-333,top-112,width,height);
+        ctx.restore();
+      }else if(sourceSkin!==skin&&key.startsWith(sourceSkin+'-')){
         studioSkin(ctx,bitmap,layers[key],skin);
       }else if(key===outfit.top+'_'+outfit.bottom&&(fabric.top||fabric.bottom)){
         await drawFabric(ctx,bitmap,layers[key],fabric.top,fabric.bottom,layers[outfit.bottom],texture);
