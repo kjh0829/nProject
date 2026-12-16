@@ -48,7 +48,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
    await page.click('[data-sheet=outfit-export]');await page.locator('#outfit-card-name').fill('나의 별빛');await page.locator('#outfit-export-button').click();
    await page.waitForSelector('#outfit-export-preview img');
    const size=await page.locator('#outfit-export-preview img').evaluate(async image=>{await image.decode();return [image.naturalWidth,image.naturalHeight]});assert.deepEqual(size,[900,1200]);
-   const download=page.waitForEvent('download');await page.locator('#outfit-export-preview a[download]').click();assert.equal((await download).suggestedFilename(),'alchankki-outfit.png');
+   const download=page.waitForEvent('download');await page.locator('#outfit-export-preview a[download]').click();assert.equal((await download).suggestedFilename(),'runway-pop-outfit.png');
   await page.click('#fitting-sheet [data-dismiss]');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
    assert.deepEqual(errors,[]);await context.close();console.log(width+'px real touch drag, one move, first guide persistence, search/affordability/sort and 900×1200 PNG download PASS');

@@ -26,7 +26,7 @@ export function createApp(options){
    }
    if(maintenance(env)){
     res.writeHead(503,{'Content-Type':'text/html; charset=utf-8','Retry-After':'60'});
-    res.end('<!doctype html><meta name="viewport" content="width=device-width"><title>알찬끼</title><main style="margin:16vh auto;max-width:28em;padding:1em;font:18px/1.7 system-ui;color:#203e34"><h1>잠시 점검 중이에요</h1>잠시 후 다시 접속해 주세요.<p>Maintenance in progress. Please try again shortly.</p><a href="/">다시 시도 · Retry</a></main>');return;
+    res.end('<!doctype html><meta name="viewport" content="width=device-width"><title>런웨이팝</title><main style="margin:16vh auto;max-width:28em;padding:1em;font:18px/1.7 system-ui;color:#203e34"><h1>잠시 점검 중이에요</h1>잠시 후 다시 접속해 주세요.<p>Maintenance in progress. Please try again shortly.</p><a href="/">다시 시도 · Retry</a></main>');return;
    }
    if(url.pathname.startsWith('/api/')){
     if(!allow(req,url.pathname)){res.writeHead(429,{'Retry-After':'60'}).end();return;}

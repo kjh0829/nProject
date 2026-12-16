@@ -7,9 +7,9 @@ import {missionGain,missionComplete} from './puzzle-missions.mjs';
 import {journeyLevels} from './journey-data.mjs';
 import {specialBirths,resolveSpecials} from './puzzle-specials.mjs';
 export const SIZE=6;
-export const pieces=[{name:msg('오렌지'),icon:'🍊'},{name:msg('새싹'),icon:'🌱'},{name:msg('포도'),icon:'🍇'},{name:msg('물방울'),icon:'💧'},{name:msg('별'),icon:'⭐'}];
+export const pieces=[{name:msg('별 단추'),icon:'⭐'},{name:msg('클로버'),icon:'🍀'},{name:msg('하트'),icon:'🩷'},{name:msg('다이아'),icon:'💎'},{name:msg('꽃 단추'),icon:'🌸'}];
 export const stages=[
-{id:1,name:msg('오렌지 급행'),subtitle:msg('가볍게 한 판'),color:0,target:9,moves:12,ice:[]},
+{id:1,name:msg('단추 급행'),subtitle:msg('가볍게 한 판'),color:0,target:9,moves:12,ice:[]},
 {id:2,name:msg('파란 환승역'),subtitle:msg('번개를 만들어봐요'),color:3,target:14,moves:14,ice:[]},
 {id:3,name:msg('얼음 정류장'),subtitle:msg('수집도, 얼음도'),color:2,target:14,moves:18,ice:[8,9,26,27]},
 {id:4,name:msg('초록빛 우회로'),subtitle:msg('한 번의 선택, 긴 연쇄'),color:1,target:18,moves:20,ice:[7,10,14,21,25,28]},

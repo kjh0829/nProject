@@ -3,7 +3,7 @@ import {journal,equalSlots,readSlots,gameKeys} from './backup-guard.mjs';
 import {capture,importFile,inspect,pack,restore,undoCopy,verify,maxBytes} from './backup-core.mjs';
 import {readHistory} from './backup-history.mjs';
 
-const invalid=t('백업 파일을 확인해 주세요. 알찬끼에서 저장한 정상 파일만 열 수 있어요.','Choose an intact backup file saved by Alchankki.');
+const invalid=t('백업 파일을 확인해 주세요. 런웨이팝에서 저장한 정상 파일만 열 수 있어요.','Choose an intact backup file saved by Runway Pop.');
 const failed=t('저장하지 못했어요. 브라우저 저장 공간과 권한을 확인해 주세요.','Could not save. Check browser storage and permissions.');
 function node(tag,copy){
  const el=document.createElement(tag);
@@ -147,7 +147,7 @@ export function mount(dialog,open,stamp,lock){
    if(blob.size>maxBytes)throw Error();
    const link=node('a');
    link.href=URL.createObjectURL(blob);
-   link.download='alchankki-'+new Date(copy.at).toISOString().replace(/[:.]/g,'-')+'.json';
+   link.download='runway-pop-'+new Date(copy.at).toISOString().replace(/[:.]/g,'-')+'.json';
    dialog.append(link);link.click();link.remove();
    setTimeout(()=>URL.revokeObjectURL(link.href),60000);
    say(t('다운로드한 파일을 안전한 곳에 보관해 주세요.','Keep the downloaded file somewhere safe.'));

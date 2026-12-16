@@ -3,7 +3,7 @@
 import {readFileSync,statSync,writeFileSync} from 'node:fs';
 const url=path=>new URL('../docs/'+path,import.meta.url);
 const source=path=>readFileSync(url(path),'utf8');
-const files=new Set(['index.html','app.webmanifest','updates.json','online.mjs']);
+const files=new Set(['index.html','app.webmanifest','updates.json','online.mjs','icons/runway-logo.webp']);
 const add=path=>files.add(path.replace(/^\.\//,'').split('?')[0]);
 for(const match of source('index.html').matchAll(/<(?:link|script) [^>]*?(?:href|src)="(\.\/[^"]+)"/g))add(match[1]);
 for(const icon of JSON.parse(source('app.webmanifest')).icons)add(icon.src);

@@ -11,5 +11,5 @@ function render(focus=false){$('story-share-copy').hidden=true;$('story-share-st
  if(focus){$('story-scene').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});$('story-step').focus({preventScroll:true});}
 }
 $('story-previous').addEventListener('click',()=>{persist({...saved,path:saved.path.slice(0,-1)});render(true);});$('story-replay').addEventListener('click',()=>{persist({...saved,path:[]});$('story-share-copy').hidden=true;$('story-share-status').textContent='';render(true);});
-$('story-share').addEventListener('click',()=>{const {node}=resolveStory(saved.path);if(!node.ending)return;const url=new URL(location.href);url.hash='story';shareResult({title:msg('틈 · 1분 선택극'),text:msg("틈 · {0}\n내 결말은 {1}\n{2}/4 결말 발견 · 너라면 어떤 선택을 할래?", episode.title, node.badge, saved.endings.length),url:url.href,container:$('story-share-copy'),status:$('story-share-status')});});
+$('story-share').addEventListener('click',()=>{const {node}=resolveStory(saved.path);if(!node.ending)return;const url=new URL(location.href);url.hash='story';shareResult({title:msg('틈 · 1분 선택극'),text:msg("런웨이팝 · {0}\n내 결말은 {1}\n{2}/4 결말 발견 · 너라면 어떤 선택을 할래?", episode.title, node.badge, saved.endings.length),url:url.href,container:$('story-share-copy'),status:$('story-share-status')});});
 render();

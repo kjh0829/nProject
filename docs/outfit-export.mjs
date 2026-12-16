@@ -10,15 +10,17 @@ export async function createOutfitCard(value,name,prize) {
  const canvas=document.createElement('canvas');canvas.width=900;canvas.height=1200;
  const context=canvas.getContext('2d');
  if(!context)throw Error(msg('이미지 저장을 지원하지 않는 브라우저입니다.'));
- const palettes={studio:['#f6ecf8','#d2bddc'],'citrus-lane':['#fff2bd','#d9ac82'],'glass-garden':['#ecfff3','#97bdb0'],'starlight-station':['#403852','#9d8daf'],'prism-workshop':['#e9f8ff','#9cb2d1']};
+ const palettes={studio:['#fff5de','#e9b2c7'],'citrus-lane':['#fff2bd','#d9ac82'],'glass-garden':['#ecfff3','#97bdb0'],'starlight-station':['#403852','#9d8daf'],'prism-workshop':['#e9f8ff','#9cb2d1']};
  const region=regions.find(r=>r.id===prize?.id);
  const colors=region?['#fff1d7',region.color]:palettes[prize?.id||'studio']||palettes.studio;
  const background=context.createLinearGradient(0,0,900,1200);background.addColorStop(0,colors[0]);background.addColorStop(1,colors[1]);
  context.fillStyle=background;context.fillRect(0,0,900,1200);
  context.fillStyle='#fff9f1';context.globalAlpha=.28;context.beginPath();context.ellipse(450,560,330,445,0,0,Math.PI*2);context.fill();context.globalAlpha=1;
  context.strokeStyle='#fff9f177';context.lineWidth=2;context.stroke();
- const dark=prize?.id==='starlight-station';context.fillStyle=dark?'#fff4dc':'#4d3b5b';
- context.font='bold 28px sans-serif';context.fillText(msg('알찬끼'),62,64);
+ const dark=prize?.id==='starlight-station';
+ context.fillStyle=dark?'#ffe39b':'#851344';
+ context.font='bold 32px sans-serif';context.fillText(msg('런웨이팝'),62,64);
+ context.fillStyle=dark?'#fff4dc':'#4d3b5b';
  context.font='18px sans-serif';context.fillText(msg('별빛 배달 여행 · 내 코디'),62,100);
  context.fillStyle='#52465c30';context.beginPath();context.ellipse(450,1023,180,28,0,0,Math.PI*2);context.fill();
  context.drawImage(character,450-character.width/2,110);character.width=character.height=0;
@@ -48,14 +50,14 @@ button.addEventListener('click',async()=>{
   if(imageURL)URL.revokeObjectURL(imageURL);
   imageURL=URL.createObjectURL(blob);
   const image=new Image();image.src=imageURL;image.alt=(name.trim()||msg('나의 별빛 코디'))+msg(' · 저장할 코디 카드');
-  const save=document.createElement('a');save.href=imageURL;save.download='alchankki-outfit.png';save.textContent=msg('PNG 이미지 저장');
+  const save=document.createElement('a');save.href=imageURL;save.download='runway-pop-outfit.png';save.textContent=msg('PNG 이미지 저장');
   preview.replaceChildren(image,save);preview.hidden=false;
-  const file=new File([blob],'alchankki-outfit.png',{type:'image/png'});
+  const file=new File([blob],'runway-pop-outfit.png',{type:'image/png'});
   let shareable=false;
   try{shareable=!!navigator.canShare?.({files:[file]});}catch{}
   if(shareable){
    const share=document.createElement('button');share.type='button';share.textContent=msg('코디 카드 공유');
-   share.onclick=async()=>{try{await navigator.share({files:[file],title:msg('알찬끼 · 내 코디')});}catch(error){status.textContent=error.name==='AbortError'?msg('공유를 취소했어요.'):msg('PNG 이미지 저장을 이용해 주세요.');}};
+   share.onclick=async()=>{try{await navigator.share({files:[file],title:msg('런웨이팝 · 내 코디')});}catch(error){status.textContent=error.name==='AbortError'?msg('공유를 취소했어요.'):msg('PNG 이미지 저장을 이용해 주세요.');}};
    preview.append(share);
   }
   status.textContent=msg('카드를 만들었어요. 휴대폰에서는 이미지를 길게 눌러 저장할 수도 있어요.');

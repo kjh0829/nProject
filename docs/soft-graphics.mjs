@@ -1,12 +1,32 @@
-// Layered silhouettes keep the four main pieces distinct without color.
-const shine='<path d="M11 22Q13 13 23 13" stroke="white" stroke-linecap="round" stroke-width="3" opacity=".9" fill="none"/>';
-const grape=(x,y)=>`<g transform="translate(${x} ${y})"><circle r="9" fill="#50238d"/><circle cy="-1" r="7.7" fill="#9152ed"/><circle cy="-3" r="5.5" fill="#bd84ff"/><ellipse cx="-2" cy="-4" rx="2.6" ry="1.8" fill="#f8eaff"/></g>`;
+// Shape and stitch are independent of the engine's saved color index.
+// Layered fills have no per-cell SVG IDs and can be cloned in impact effects.
+const bead=(x,y,r,fill)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"/>`;
+const gloss=(d,w=3)=>`<path d="${d}" fill="none" stroke="#fff" stroke-width="${w}" stroke-linecap="round" opacity=".85"/>`;
+const star='M24 3Q26 3 28 7L32 15L41 16Q48 17 43 23L36 30L37.5 40Q38 46 32 43L24 39L15 43Q9 46 10 39L11.5 30L5 23Q0 17 7 16L16 15L21 5Q22 3 24 3';
+const heart='M24 43C18 39 3 28 3 17C3 5 17 1 24 11C31 1 45 5 45 17C45 28 30 39 24 43';
+// A four-lobed clover and a five-petal flower stay distinct at 28px.
+const leaf='M24 10C34-3 50 12 38 23C51 33 35 49 24 36C14 49-3 33 10 23C-3 12 14-3 24 10Z';
+const gem='M20 4Q24 0 28 4L44 20Q47 23 44 27L28 43Q24 47 20 43L4 27Q1 23 4 20Z';
+const charm=(path,shade,edge,fill,light,shine)=>`
+ <path d="${path}" transform="translate(0 2)" fill="${shade}" stroke="${shade}" stroke-width="2"/>
+ <path d="${path}" fill="${edge}" stroke="${shade}" stroke-width="1.6"/>
+ <path d="${path}" transform="translate(1.92 .1) scale(.92)" fill="${fill}"/>
+ <path d="${path}" transform="translate(3.6 1.5) scale(.85 .76)" fill="${light}" opacity=".68"/>
+ ${gloss(shine)}`;
+const stitch=`<g transform="rotate(-8 24 25)">
+ ${[[19,20],[29,20],[19,30],[29,30]].map(([x,y])=>bead(x,y,3.5,'#fff598')+bead(x,y-.6,3,'#98400f')).join('')}
+ <path d="M19 20L29 30M19 30L29 20" stroke="#941344" stroke-width="5" stroke-linecap="round"/>
+ <path d="M19 20L29 30M19 30L29 20" stroke="#ff3971" stroke-width="3.5" stroke-linecap="round"/>
+ ${gloss('M18 19L21 22M18 29L28 19',1.3)}</g>`;
 const shapes=[
- `<circle cx="24" cy="27" r="18.5" fill="#a6421e"/><circle cx="24" cy="25" r="17" fill="#ff7520"/><ellipse cx="24" cy="22" rx="16" ry="13" fill="#ffae20"/><ellipse cx="23" cy="19" rx="13" ry="9" fill="#ffce4c"/><path d="M23 12Q27 -1 42 4Q38 16 23 12" fill="#236546"/><path d="M25 10Q30 2 40 5" fill="#81df54"/>${shine}<g fill="#ffdf72"><circle cx="33" cy="30" r="1.8"/><circle cx="28" cy="34" r="1.4"/><circle cx="36" cy="26" r="1.1"/></g>`,
- '<path d="M24 40V24" fill="none" stroke="#165339" stroke-width="9" stroke-linecap="round"/><path d="M24 40V24" stroke="#8adf35" stroke-width="5" stroke-linecap="round"/><path d="M24 31Q0 33 4 10Q16 6 23 17Q30 3 44 6Q49 32 24 31Z" fill="#138448" stroke="#165339" stroke-width="2"/><path d="M6 12Q22 9 22 28Q7 25 6 12M25 27Q24 8 42 8Q41 24 25 27" fill="#67db36"/><path d="M6 12Q22 9 22 28Q14 16 6 12M25 27Q24 8 42 8Q30 17 25 27" fill="#baf34c"/><path d="M30 16l5-4m-24 3 4 1" stroke="#fffcd6" stroke-width="3" stroke-linecap="round"/>',
- `<path d="M22 15Q17 1 34 2Q31 11 22 15" fill="#70c845"/>${[[24,36],[17,26],[31,26],[10,16],[37,16],[24,15]].map(x=>grape(...x)).join('')}`,
- '<path d="M24 3C20 10 7 19 7 29a17 17 0 0034 0C41 19 28 10 24 3Z" fill="#2376c7" stroke="#214b99" stroke-width="2"/><path d="M24 5C19 15 9 18 9 28a15 14 0 0030 0C39 19 30 15 24 5" fill="#32cbfa"/><path d="M24 6Q11 21 12 25Q24 17 35 20Z" fill="#9af7ff"/><ellipse cx="25" cy="35" rx="9" ry="4" fill="#79e7ff"/><path d="M15 28Q14 23 21 17" fill="none" stroke="white" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="31" r="2.4" fill="#d4ffff"/>',
- '<path d="M24 5l6 12 13 2-9 10 2 14-12-7-12 7 2-14-9-10 13-2z" fill="#e9b953" stroke="#d7a641" stroke-width="1.5" stroke-linejoin="round"/><path d="M24 13l3 7 8 1" stroke="#ffe5a0" stroke-width="2.5" fill="none" stroke-linecap="round"/>'
+ charm(star,'#ad490f','#f58a0d','#ffbd05','#ffea43','M8 19L17 18Q19 18 21 12L23 8')+stitch,
+ charm(leaf,'#075337','#0da343','#55d73f','#b1f657','M10 16Q11 8 19 11M29 10Q36 7 38 15')+
+ '<path fill="#17a842" d="M22 24L14 15L24 21L33 14L27 23L35 32L24 26L15 33Z"/>'+bead(24,23,4.5,'#168741')+bead(24,22,3.7,'#ecffb4'),
+ charm(heart,'#951744','#da1753','#ff3861','#ff839f','M9 18Q10 9 18 12M30 13Q34 10 38 14')+
+ '<path d="M22 37Q34 30 40 19Q41 27 24 40Z" fill="#ff9ba2"/>',
+ charm(gem,'#1a459d','#1d85f0','#25ccff','#79faff','M9 21L22 8')+
+ '<path d="M24 5L33 21L43 23L24 42L5 23L16 21Z" fill="#159efa"/><path d="M5 23L16 21L24 42Z" fill="#90eaff"/><path d="M24 5L16 21L33 21Z" fill="#b0ffff"/><path d="M33 21L24 42L43 23Z" fill="#0066c1"/><path d="M24 5L33 21L43 23Z" fill="#3acce9"/>'+gloss('M16 21H33',1.5),
+ Array.from({length:5},(_,i)=>`<g transform="rotate(${i*72} 24 24)">${bead(24,14,11,'#6329a0')+bead(24,13,9.6,'#af58e9')+bead(24,11.5,8,'#d299ff')+gloss('M20 9Q22 6 25 7',2.5)}</g>`).join('')+bead(24,24,8,'#962fb7')+bead(24,23,6,'#ffdd69')
 ];
 export function pieceArt(color){return '<svg class="piece-art" viewBox="0 0 48 48" aria-hidden="true" focusable="false">'+shapes[color]+'</svg>';}
 const icons={home:'<path d="M3 10l9-7 9 7v10H7V10m3 10v-7h5v7"/>',game:'<path d="M8 6h8c3 0 5 9 5 12s-3 3-6-1H9c-3 4-6 4-6 1s2-12 5-12zM7 10v5m-2-2h5m6-2h.01m2 3h.01"/>',leaf:'<path d="M5 20C2 7 12 3 21 3c0 11-5 18-16 17zm0 0L16 9"/>',wallet:'<path d="M4 5h15v15H4zM4 5l13-3v3m-3 6h7v5h-7z"/>',bookmark:'<path d="M6 3h12v19l-6-4-6 4z"/>',book:'<path d="M12 5v16M3 3c4-1 6 0 9 2 3-2 5-3 9-2v15c-4-1-6 0-9 3-3-3-5-4-9-3z"/>',bowl:'<path d="M3 11h18c0 7-4 10-9 10s-9-3-9-10zm5-8v4m4-5v5m4-4v4"/>'};

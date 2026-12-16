@@ -1,0 +1,77 @@
+/* Runway Pop. Keep the route shell heights and the fixed game board geometry. */
+:root{--rp-ink:#45173d;--rp-plum:#62154d;--rp-rose:#bb164e;--rp-candy:#f83e6d;--rp-aqua:#04787f;--rp-cream:#fffaef;--rp-line:#ecd3cb}
+body.soft-theme{--play-line:var(--rp-line);--play-paper:#fffdf8;--play-ink:#401d40;--ink:#401d40;background-color:var(--rp-cream);background-image:radial-gradient(#c87c6f1f .9px,transparent 1px),linear-gradient(140deg,#fff2e7,#fffaf1 55%,#fff0e6);background-size:18px 18px,100% 100%;color:var(--rp-ink)}
+body.soft-theme>header{background:#fffaf0;border-color:#f1d6cb;box-shadow:0 3px 16px #7522420d}
+body.soft-theme .bar .logo{color:var(--rp-plum);font-weight:950;gap:7px;letter-spacing:-.055em;white-space:nowrap;line-height:1;justify-self:start;min-height:44px}
+.logo img{display:block;border-radius:28%;box-shadow:0 2px 0 #45054a,0 3px 5px #59124529}
+.soft-theme .bar nav a{color:#79536a;gap:6px;display:flex;align-items:center;justify-content:center}
+.soft-theme .bar nav a[aria-current=page]{color:#ac134c;border-color:#ed3564;background:#ffe2e3}
+.bar nav .rp-nav{width:18px;height:18px;flex:none;pointer-events:none}
+.soft-theme .player-coins,.soft-theme .profile-link,.soft-theme [data-language]{color:var(--rp-ink)}
+.soft-theme .player-coins i{background:linear-gradient(#ffefa9,#ffd035);color:#bc650e;border:1px solid #e5981b}
+#home .lobby-main .avatar-entry,#journey .journey-region{outline:3px solid #fff;box-shadow:0 5px 0 #e5c7bd,0 7px 18px #5a204616}
+#home .avatar-entry>.runway-title{position:absolute;left:2.2%;top:4%;width:32%;height:auto;max-height:43%;object-fit:contain;z-index:1;pointer-events:none;transform:rotate(-5deg);filter:drop-shadow(0 3px 1px #65345c3b)}
+#home .lobby-main .avatar-entry>.home-outfit-link{color:#611842;background:#fff8e9;border:1px solid #fff;box-shadow:0 2px #d9a985}
+#home .play-mode-card{overflow:hidden;box-shadow:inset 0 2px 0 #ffffff73,inset 0 -3px #48184924,0 4px var(--base),0 6px 9px #65154221;border:1px solid var(--base);border-radius:21px}
+#home .play-mode-card:before{content:"";position:absolute;inset:4px;border-radius:16px;border:1px dashed #fffeef88;pointer-events:none}
+#home .play-mode-stage{--base:#a21653;background:linear-gradient(165deg,#ed466e,#ce1f5a 60%,#b81958);text-shadow:0 1px #8c2546}
+#home .play-mode-random{--base:#02717b;background:linear-gradient(165deg,#27bfb8,#03858c 60%,#01717d);color:white;text-shadow:0 1px #01636b}
+#home .play-mode-random>svg{color:#066573}
+#home .play-mode-card>svg{filter:drop-shadow(0 2px 1px #380e4255)}
+#home .play-mode-card:active{box-shadow:0 1px var(--base)}
+#home .week-links{background:#fffdf6;border-color:var(--rp-line)}
+#home #star-open{background:radial-gradient(ellipse at 19% -90%,#ac54bd,transparent 70%),linear-gradient(100deg,#511453,#381658);box-shadow:0 3px 0 #301237}
+#star-open b::before{content:"";display:inline-block;vertical-align:middle;width:25px;height:25px;background:url(icons/runway-64.png) center/cover;border-radius:8px;transform:rotate(-7deg);margin-right:7px}
+#home .quest-panel .quest-list{border-color:#edd6ca;background:#fffcf6;box-shadow:0 3px 0 #efdcd3}
+#home .quest-row .quest-action{color:var(--rp-rose);font-weight:800}
+#home .quest-heading h2,#avatar #avatar-title,#challenge #puzzle-title{color:var(--rp-ink);letter-spacing:-.045em}
+#home #first-open,#journey .journey-play,#avatar #avatar-item-action:not(:disabled),#avatar .avatar-tabs [aria-pressed=true]:not(#favorite-filter){background:linear-gradient(#e63767,#ba184f);border-color:#ab154d;color:white;box-shadow:inset 0 2px 0 #ff97a354,0 3px 0 #8f1443}
+#home #first-open{border-radius:16px}
+#journey .journey-node.current b{color:#fff;background:linear-gradient(#ff6192,#ce1555);box-shadow:0 4px #950d45,0 7px 11px #75123a59}
+#journey .journey-node.current.is-selected b{outline-color:#88164e}
+#journey #journey-level-preview{background:#fffaf3;border-color:#efd3c8}
+#avatar .avatar-wallet{background:linear-gradient(120deg,#682459,#40143d);border-radius:15px;box-shadow:0 3px #391436}
+#avatar .avatar-wallet strong{color:#ffe49c}
+#avatar .avatar-dressing{background-color:#fff7ee}
+#avatar .avatar-room[data-collection-background=studio]{
+ background:radial-gradient(ellipse at 50% 88%,#fff9ec 0 15%,transparent 67%),linear-gradient(107deg,transparent 29%,#fff6da66 29.5%,transparent 46%),linear-gradient(-107deg,transparent 29%,#fff6da66 29.5%,transparent 46%),linear-gradient(#dfadd0,#ffe3dd 78%,#e7acac 79%,#ffdcc6);border-color:#dbadbc;border-radius:20px
+}
+#avatar .avatar-room[data-collection-background=studio]::before{border:2px solid #fff8ec;box-shadow:inset 0 0 0 3px #d68e932f,0 0 18px #fff7ce}
+#avatar .avatar-room .fitting-tools button{background:linear-gradient(#fff,#fff3e8);color:#6f2052;border:1px solid #e4b6bb;box-shadow:0 2px 0 #c18a9d}
+#avatar #style-open{border:1px solid #b6ded4;background:#dcf8f2;color:#075e64}
+#avatar #avatar-slots [aria-pressed=true],#avatar #lookbook-open{background:#692454;color:#fff;border-color:#692454}
+#avatar .avatar-tabs button{border-radius:14px}
+#avatar .garment[aria-pressed=true]{border-color:#bc1358}
+#challenge .puzzle-box{background:radial-gradient(ellipse at 0 0,#65205b,transparent 55%),linear-gradient(140deg,#451a50,#2b173f);box-shadow:inset 0 1px 0 #ffbda8,0 4px 0 #351437,0 10px 18px #5714342e}
+#challenge #puzzle-board{background:#2b1037;border-color:#d69094;box-shadow:inset 0 3px 10px #170d28,0 0 0 2px #481740,0 0 0 3px #c875973f}
+#challenge #puzzle-board .puzzle-tile[data-special=""]:not(.frosted):not([data-terrain]){background:linear-gradient(145deg,#583365,#432356);box-shadow:inset 0 1px #ffffff26,0 2px #1f0f2b}
+#challenge #puzzle-board .puzzle-tile[data-special]:not([data-special=""]) .special-mark,.festival-board strong{background:#48133e;border:1px solid #fff4af;color:#fff6c2;border-radius:7px;padding:1px 3px}
+#challenge #puzzle-goal-fill{background:linear-gradient(90deg,#1ad6be,#feeb7c)}
+#star-fair .festival-board i{border-radius:50%;padding:1px;color:#fff;background:#ac1252;border:1px solid #fff5c6;font-size:14px;box-shadow:0 1px 3px #360e35}
+#star-fair .festival-board i:not(:empty){z-index:2}
+#challenge .puzzle-finale[data-cleared] .avatar-game-reward{background:linear-gradient(125deg,#fff1c4,#ffebe1);color:#5c1e44;border:1px solid #df9f83;box-shadow:0 3px #eac3ad}
+#challenge .puzzle-finale[data-cleared] .avatar-reward-header::before{content:"";width:32px;height:32px;flex:none;border-radius:9px;background:url(icons/runway-64.png) center/cover}
+#challenge .puzzle-finale[data-cleared] .avatar-reward-header a{margin-left:auto;color:#991546}
+@media(max-width:700px){
+ .soft-theme .bar nav a[aria-current=page]{background:linear-gradient(0deg,#ffe4e3,transparent 90%);border-radius:12px 12px 0 0}
+ .soft-theme .bar .logo{font-size:18px}
+ .logo img{width:29px;height:29px}
+}
+@media(max-width:360px){
+ .soft-theme .bar .logo{font-size:16px;gap:4px}
+ .logo img{width:24px;height:24px}
+ .bar nav .rp-nav{width:15px;height:15px}
+ .soft-theme .bar nav a{gap:4px}
+ .soft-theme .bar .player-tools [data-language]{max-width:none;font-size:13px;padding-inline:3px}
+}
+@media(max-width:349px){html[lang=en] .logo img{display:none}}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.gentle) #home .runway-title{animation:rp-title 5s ease-in-out infinite}
+ @keyframes rp-title{50%{transform:rotate(-2deg) translateY(-3px)}}
+}
+@media(min-width:850px){
+ #home .lobby-main{grid-column:1;grid-row:span 2}
+ #home #star-open{grid-column:2;align-self:end;margin-top:0}
+ #home .quest-panel{grid-column:2;align-self:start}
+}
+#play #board .piece-art{width:90%;height:90%;pointer-events:none}
