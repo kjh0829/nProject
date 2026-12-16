@@ -1,13 +1,15 @@
-const {chromium}=require('playwright');
+const engine=process.env.AVATAR_BROWSER||'chromium';
+const base=process.env.AVATAR_BASE_URL||'http://127.0.0.1:8000/';
 const assert=require('node:assert/strict');
 (async()=>{
- const b=await chromium.launch();
+ const b=await require('playwright')[engine].launch();
  try{
   for(const [lang,width] of [['ko',360],['en',320]]){
    const p=await b.newPage({viewport:{width,height:740},reducedMotion:'reduce',isMobile:true,hasTouch:true});
    const errors=[];
-   p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(8000);
-   await p.goto('http://127.0.0.1:8000/?lang='+lang+'#home');
+   p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(15000);
+   const url=new URL(base);url.searchParams.set('lang',lang);url.hash='home';
+   await p.goto(url.href);
    const check=async()=>{
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.getElementById('star-fair').scrollWidth<=document.getElementById('star-fair').clientWidth));
     if(lang==='en')assert.doesNotMatch(await p.innerText('#star-fair'),/[가-힣]/);

@@ -56,3 +56,21 @@ for(let i=0;i<4;i++){
  assert.equal(r.status,'won');
 }
 console.log('Festival replay, rollover, reward atomicity, valid backup, outfit codes PASS');
+// Keep the difficulty sample repeatable across the real calendar changing.
+const reference=calendar(Date.UTC(2026,11,16)).season;
+const randomWins=[0,0,0,0];
+for(let i=0;i<480;i++){
+ const guided=i>=400,index=i%4;
+ const season=reference+(guided?Math.floor((i-400)/4):Math.floor(i/100));
+ let round=startRound('season',season*10+index),seed=512*i+7;
+ while(round.status==='playing'){
+  const legal=pairs(round);
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+  const pair=guided?bestMove(round):legal[seed%legal.length];
+  round=advance(round,...pair).next;
+ }
+ if(guided)assert.equal(round.status,'won','No guided path on '+round.key);
+ else if(round.status==='won')randomWins[index]++;
+}
+assert(randomWins.every((n,i)=>n>0&&n<=100&&(!i||n<randomWins[i-1])));
+console.log('Seasonal stages, random successes per 100 attempts',randomWins,'80 guided wins');

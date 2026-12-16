@@ -49,7 +49,7 @@ export function startRound(mode,key){
  const stage=mode==='season'?key%10:0;
  const theme=mode==='boss'?Math.floor(key/100)%4:mode==='season'?Math.floor(key/10)%4:key%4;
  const moves=mode==='daily'?10:mode==='boss'?8:mode==='season'?10:Math.max(5,10-Math.floor(key/3));
- const goal=mode==='season'?3+stage:mode==='endless'?350+key*85:mode==='boss'?bossHP-key%100:0;
+ const goal=mode==='season'?[6,9,11,13][stage]:mode==='endless'?350+key*85:mode==='boss'?bossHP-key%100:0;
  return {state,mode,key,theme,goal,moves,progress:0,path:[],shield:[],marks:[],status:'playing'};
 }
 export function starAt(r){
