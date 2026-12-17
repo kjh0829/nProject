@@ -7,6 +7,8 @@ on:
       - 'docs/collection*'
       - 'docs/outfit-export.mjs'
       - 'docs/index.html'
+      - 'docs/phone.*'
+      - 'tests/phone-browser.cjs'
       - 'docs/core-ui.css'
       - 'docs/quest*'
       - 'docs/journey*'
@@ -70,6 +72,7 @@ jobs:
         run: |
           python3 -m http.server 8000 --directory docs > "$RUNNER_TEMP/avatar-native-http.log" 2>&1 &
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/language-browser.cjs
+          NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/phone-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/profile-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/backup-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/quests-browser.cjs
@@ -90,6 +93,7 @@ jobs:
           AVATAR_BASE_URL: 'https://kjh0829.github.io/nProject/?v=${{ github.sha }}'
         run: |
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/language-browser.cjs
+          NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/phone-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/profile-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/backup-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/quests-browser.cjs

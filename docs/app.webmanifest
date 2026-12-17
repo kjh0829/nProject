@@ -7,6 +7,11 @@
   "display": "standalone",
   "background_color": "#fffaef",
   "theme_color": "#481348",
+  "shortcuts": [
+    {"name": "스테이지 · Stages", "url": "./#journey"},
+    {"name": "자유 플레이 · Free play", "url": "./#challenge?mode=score"},
+    {"name": "꾸미기 · Dress up", "url": "./#avatar"}
+  ],
   "icons": [
     {"src": "./icons/runway-192.png", "sizes": "192x192", "type": "image/png"},
     {"src": "./icons/runway-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}

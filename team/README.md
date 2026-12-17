@@ -1,6 +1,6 @@
 # 런웨이팝의 작은 제품팀
 
-[런웨이팝 브랜드](briefs/RUNWAY-POP.md) · [AWS 이전 전 출시 점검표](briefs/LAUNCH.md) · [서버 설치·복원](../ops/README.md)
+[모바일 한 화면 플레이](briefs/PHONE.md) · [런웨이팝 브랜드](briefs/RUNWAY-POP.md) · [AWS 이전 전 출시 점검표](briefs/LAUNCH.md) · [서버 설치·복원](../ops/README.md)
 
 3매치 퍼즐과 여행, 포인트로 모은 의상으로 나만의 2D 캐릭터를 꾸미는 모바일 웹서비스를 만든다.
 

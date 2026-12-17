@@ -1,0 +1,288 @@
+/* Keep browsing routes and magnification available outside the app shell. */
+.phone{--edge-l:env(safe-area-inset-left,0px);--edge-r:env(safe-area-inset-right,0px);--edge-t:env(safe-area-inset-top,0px);--edge-b:env(safe-area-inset-bottom,0px)}
+html:has(body.phone:is([data-view=home],[data-view=avatar],[data-view=journey],[data-view=challenge])){
+ overflow:hidden;overscroll-behavior:none
+}
+body.phone:is([data-view=home],[data-view=avatar],[data-view=journey],[data-view=challenge]){
+ height:100vh;height:100dvh;min-height:0;margin:0;overflow:clip;display:flex;flex-direction:column;
+ padding:var(--edge-t) var(--edge-r) var(--edge-b) var(--edge-l);box-sizing:border-box
+}
+.phone:is([data-view=home],[data-view=avatar],[data-view=journey])>header{position:relative;top:auto;flex:none}
+.phone:is([data-view=home],[data-view=avatar],[data-view=journey],[data-view=challenge])>main{
+ flex:1;min-height:0;width:100%;max-width:none;box-sizing:border-box;margin:0;padding:6px 12px;overflow:clip
+}
+.phone main :is(#home,#avatar,#journey,#challenge):not([hidden]){
+ height:100%;min-height:0;margin:0 auto;box-sizing:border-box
+}
+.phone[data-view=challenge]>header{display:none}
+body.phone[data-view=challenge]{background:#301439;color:#fff4ef}
+.phone[data-view=challenge]>main{padding:0}
+.phone #challenge:not([hidden]){
+ display:flex;flex-direction:column;max-width:640px;padding:0 7px 7px;touch-action:pinch-zoom;
+ background:radial-gradient(ellipse at 25% 0,#762565,#32163f 54%,#21112e);color:#fff4ed;
+ /* Reserve the browser bars so movement of the toolbar cannot move a tile. */
+ max-height:calc(100svh - var(--edge-t) - var(--edge-b))
+}
+.phone #challenge:fullscreen{max-height:none;max-width:none;padding:max(6px,var(--edge-t)) max(8px,var(--edge-r)) max(8px,var(--edge-b)) max(8px,var(--edge-l))}
+.phone #challenge .puzzle-top{
+ display:grid;grid-template-columns:1fr minmax(0,2.7fr) 1fr;gap:3px;flex:none;min-height:50px;
+ padding:0;margin:0;color:#fff6df
+}
+.phone #challenge .puzzle-top>div{min-width:0;text-align:center}
+.phone #challenge #puzzle-title{font-size:clamp(14px,4vw,19px);line-height:1.15;color:#fff2d6;margin:0;text-wrap:balance}
+.phone #challenge .focus-enter,.phone #challenge>#puzzle-result,.phone #challenge #play-menu .puzzle-how{display:none}
+.phone #challenge .play-back,.phone #puzzle-settings summary{
+ display:flex;align-items:center;justify-content:center;gap:4px;color:#fff0eb;text-decoration:none;
+ font-size:13px;font-weight:700;min-height:44px;min-width:44px;white-space:nowrap;padding:0 4px;border-radius:14px
+}
+.phone #challenge .play-back{justify-self:start}
+.phone #puzzle-settings{justify-self:end;width:auto;margin:0}
+.phone #puzzle-settings summary::after{display:none}
+.phone #puzzle-settings summary::before{content:"⚙";font-size:19px}
+.phone #challenge .puzzle-box{
+ flex:1;min-height:0;display:grid;width:100%;max-width:none;margin:0;padding:9px;
+ grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) 58px 48px;
+ gap:4px;border-radius:24px;box-sizing:border-box;align-items:center;box-shadow:inset 0 1px #ffce93ab,0 3px #1b0b28
+}
+.phone #challenge .puzzle-goals{grid-row:1;margin:0;gap:7px;align-items:center}
+.phone #challenge .puzzle-goals strong{font-size:clamp(19px,3.1svh,27px);line-height:1.15}
+.phone #challenge .puzzle-goal-label{margin:0 0 2px;font-size:12px}
+.phone #challenge .goal-track{margin:4px 0 0}
+.phone #challenge :is(.puzzle-mission,.score-chase){grid-row:2;line-height:1.3;margin:0;padding:4px 6px;font-size:13px}
+.phone #challenge .board-frame{
+ grid-row:3;display:grid;place-items:center;container-type:size;align-self:stretch;min-height:0;
+ touch-action:pinch-zoom;-webkit-user-select:none;user-select:none
+}
+.phone #challenge .puzzle-stage{
+ width:min(100%,calc(100svh - 300px));width:min(100cqw,100cqh,510px);max-width:none;
+ margin:0;align-self:center;justify-self:center
+}
+.phone #challenge .puzzle-stage.tall-puzzle{width:min(100%,calc((100svh - 300px)*.75));width:min(100cqw,75cqh,440px)}
+.phone #challenge #puzzle-board{width:100%;padding:5px;gap:var(--cell-gap,4px);box-sizing:border-box}
+.phone #challenge :is(.puzzle-feedback,#puzzle-restart-notice,#puzzle-reopen-result){
+ grid-area:4/1;max-height:100%;margin:0;min-height:0;overflow:auto;overscroll-behavior:contain;
+ font-size:12px;line-height:1.3
+}
+.phone #challenge .puzzle-feedback :is(.puzzle-guide,.puzzle-live,.puzzle-turn-note){margin:0;min-height:0;font-size:12px;line-height:1.35}
+.phone #challenge .puzzle-feedback .puzzle-guide{padding:2px 6px;gap:4px}
+.phone #challenge .puzzle-feedback .puzzle-guide button{min-height:44px;flex-shrink:0}
+.phone #challenge .puzzle-feedback:has(.puzzle-guide:not([hidden])) .puzzle-live,
+.phone #challenge .puzzle-feedback:has(.puzzle-guide:not([hidden])) .puzzle-turn-note,
+.phone #challenge .puzzle-feedback:has(~ :is(#puzzle-restart-notice,#puzzle-reopen-result):not([hidden])){display:none}
+.phone #challenge #puzzle-restart-notice{padding:2px 5px;gap:4px}
+.phone #challenge #puzzle-cancel-restart{min-height:44px;font-size:12px;padding:3px 6px;flex-shrink:0}
+.phone #challenge #puzzle-reopen-result{min-height:44px}
+.phone #challenge .puzzle-controls{grid-row:5;display:flex;align-items:center;justify-content:center;flex-wrap:nowrap;gap:6px;margin:0;padding:0}
+.phone #challenge .puzzle-controls button{width:auto;flex:1;min-width:0;max-width:155px;min-height:44px;padding:4px;font-size:14px;font-weight:700;border-radius:15px;background:#593569;color:white;border:1px solid #ad78a9;box-shadow:0 3px #1e102d}
+.phone #challenge #puzzle-hint{background:linear-gradient(#12a6a4,#006b77);border-color:#54dacc}
+.phone #challenge #puzzle-score{font-size:12px;color:#ffdf98;padding:5px;border:0;min-width:0;max-width:32%;overflow-wrap:anywhere}
+.phone #challenge #puzzle-save-status{margin:0;text-align:center;font-size:12px;color:#ffeca3}
+.phone #challenge #puzzle-save-status:not([data-error]){position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+.phone #play-menu{
+ width:min(375px,93vw);max-height:85dvh;overflow:auto;overscroll-behavior:contain;box-sizing:border-box;
+ padding:0 16px 16px;border:1px solid #edc2c2;border-radius:24px;background:#fff9ef;color:#431338;touch-action:auto
+}
+.phone #play-menu::backdrop{background:#1f0a2ec9}
+.phone #play-menu .sheet-head{position:sticky;top:0;z-index:2;background:#fff9ef;padding:8px 0;display:flex;align-items:center;justify-content:space-between}
+.phone #play-menu h2{font-size:20px;margin:0}
+.phone #play-menu :is(a,button,summary){display:flex;align-items:center;justify-content:center;min-height:44px;color:#571644;background:#f9e7eb;box-sizing:border-box;border:0;border-radius:13px;font:700 14px/1.3 system-ui;text-decoration:none;padding:7px 12px;cursor:pointer}
+.phone #play-menu>.puzzle-setting-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;position:static;background:none;padding:0}
+.phone #play-menu :is(#puzzle-restart,#puzzle-new-round){background:#652055;color:white}
+.phone #play-menu>:is(a,button,details){width:100%;margin-top:7px}
+.phone #play-menu :is(p,.small){font-size:13px;line-height:1.55;color:#674560;margin:8px 0}
+.phone #play-menu p:empty{display:none}
+.phone #play-menu .puzzle-context{margin:8px 0 0}
+.phone #play-menu .stage-pills{display:flex;flex-wrap:wrap;gap:6px}
+.phone #play-menu .stage-pills a{min-width:44px;background:#d8f3ee;color:#115252}
+@media(orientation:landscape) and (max-height:570px){
+ .phone #challenge:not([hidden]){max-width:900px}
+ .phone #challenge .puzzle-box{
+  grid-template-columns:minmax(0,1fr) minmax(240px,43%);grid-template-rows:auto auto minmax(0,1fr) 46px;gap:3px 12px;padding:7px 11px
+ }
+ .phone #challenge .board-frame{grid-area:1/1/-1/2}
+ .phone #challenge .puzzle-goals,.phone #challenge :is(.puzzle-mission,.score-chase){grid-column:2}
+ .phone #challenge :is(.puzzle-feedback,#puzzle-restart-notice,#puzzle-reopen-result){grid-area:3/2}
+ .phone #challenge .puzzle-controls{grid-area:4/2}
+}
+@media(max-height:620px){
+ .phone #challenge .puzzle-box{padding:6px;row-gap:3px}
+ .phone #challenge .puzzle-top{min-height:46px}
+ .phone #challenge .puzzle-goals strong{font-size:18px}
+ .phone #challenge :is(.puzzle-mission,.score-chase){padding-block:2px;font-size:12px}
+}
+
+.lobby-tasks,.map-info{display:contents}
+/* Lobby. The quest list owns its scroll position, including on short screens. */
+.phone #home:not([hidden]){display:flex;flex-direction:column;gap:9px;max-width:560px}
+.phone #home #welcome-look{flex:none;margin:0}
+.phone #home .lobby-main{flex:none;display:grid;gap:10px}
+.phone #home .lobby-main .avatar-entry{height:clamp(116px,calc(44svh - 127px),310px)}
+.phone #home .play-mode-grid,.phone #home .week-links,.phone #home #star-open{margin:0}
+.phone #home .play-mode-card{min-height:78px;padding:9px 12px;gap:3px}
+.phone #home .play-mode-card strong{font-size:18px}
+.phone #home .play-mode-card>svg{width:19px;right:8px;top:12px}
+.phone #home #star-open{flex:none}
+.phone #home .quest-panel{margin:0}
+.phone #home .lobby-tasks{
+ display:block;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;margin:0;padding:0 1px 6px;
+ scrollbar-width:thin;scroll-padding-top:36px
+}
+.phone #home .quest-heading{position:sticky;top:0;background:#fff8ee;z-index:2;margin:0;padding:5px 2px}
+.phone #home .quest-heading h2{font-size:17px}
+.phone #home .quest-row{min-height:47px;padding:5px 8px}
+.phone #home .quest-rule{margin:6px 4px;font-size:11px}
+.phone #home .collection-wish:not(:empty){margin-block:10px}
+@media(max-height:700px){
+ .phone #home:not([hidden]){gap:7px}
+ .phone #home .lobby-main{gap:7px}
+ .phone #home .play-mode-card{padding:7px 10px;min-height:72px}
+ .phone #home .play-mode-card strong{font-size:16px}
+ .phone #home .week-links{padding-block:0}
+}
+@media(max-width:370px){
+ .phone #home .play-mode-card strong{font-size:15px}
+ .phone #home .play-mode-card>span{font-size:12px}
+}
+/* The dressing area stays mounted outside the rack scroller. */
+.phone #avatar:not([hidden]){display:flex;flex-direction:column;max-width:780px}
+.phone #avatar .avatar-title-row{flex:none;margin:0}
+.phone #avatar #avatar-title{font-size:18px;margin:0}
+.phone #avatar .avatar-wallet{display:flex;align-items:center;gap:7px;padding:5px 10px}
+.phone #avatar .avatar-wallet strong{font-size:16px}
+.phone #avatar #avatar-legacy{min-height:0;flex:1}
+.phone #avatar .avatar-layout{display:grid;align-items:stretch;grid-template-columns:100%;grid-template-rows:auto minmax(0,1fr);height:100%;gap:4px;margin:0}
+.phone #avatar .avatar-dressing{position:relative;top:auto;padding:4px 0 0;min-width:0}
+.phone #avatar .avatar-room{height:clamp(146px,26svh,245px)}
+.phone #avatar .avatar-room #avatar-stage{height:100%;width:100%;margin:0}
+.phone #avatar .avatar-shopping{min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 3px 9px;margin:0 -3px}
+.phone #avatar .avatar-shopping :is(button,a,input,select,summary){scroll-margin-block:4px 8px}
+.phone #avatar .avatar-shopping input,.phone #avatar .avatar-shopping select{font-size:16px}
+.phone #avatar #avatar-item-detail{max-height:min(150px,29svh);overflow-y:auto;margin:2px 0;padding:5px}
+.phone #avatar .avatar-shopping>.avatar-art-credit{margin:12px 0}
+.phone #avatar .avatar-shopping :is(.avatar-tabs,.edition-row,#avatar-slots){margin-block:3px}
+.phone #avatar .avatar-shopping .avatar-items.expanded{max-height:none}
+.phone #avatar .avatar-shopping #avatar-save-note{overflow-wrap:anywhere}
+/* Keep the current route and action reachable as the map moves. */
+.phone #journey:not([hidden]){display:flex;flex-direction:column;gap:6px}
+.phone #journey .map-heading,.phone #journey #journey-page-nav,.phone #journey #journey-current,.phone #journey .region-gift{margin:0;flex:none}
+.phone #journey .map-info{display:grid;gap:5px;max-height:53%;overflow:auto;overscroll-behavior:contain;flex:none;min-width:0}
+.phone #journey #journey-map{flex:1;min-height:0;max-height:none;overflow:auto;scrollbar-width:thin}
+.phone #journey .journey-region{min-height:100%}
+.phone #journey .journey-region:not(.extended){height:max(316px,100%)}
+.phone #journey #journey-level-preview{position:relative;bottom:auto;padding:8px;gap:6px;margin:0;flex:none}
+.phone #journey .region-gift summary{position:sticky;top:0;background:#fff7ed;z-index:1;padding:10px 6px}
+.phone #journey #journey-save-status{margin:0}
+.phone #journey #journey-save-status:empty{display:none}
+@media(max-height:620px){
+ .phone #journey #journey-level-preview{grid-template-columns:minmax(0,1fr) 33%;align-items:center;padding:5px}
+ .phone #journey .journey-overview .board-preview{display:none}
+ .phone #journey .journey-overview{display:block}
+ .phone #journey .journey-play{font-size:13px;min-height:48px;white-space:normal;padding:5px}
+ .phone #avatar .avatar-title-row{display:none}
+}
+@media(orientation:landscape) and (max-height:570px){
+ .phone.soft-theme>header .bar{display:flex;min-height:44px;padding:0 6px;gap:6px;justify-content:space-between}
+ .phone.soft-theme .bar .logo{font-size:0;gap:0}
+ .phone.soft-theme .bar nav{display:flex;gap:2px;flex:1}
+ .phone.soft-theme .bar nav a{font-size:13px;padding:0 5px;min-width:0}
+ .phone.soft-theme .bar .player-tools{gap:2px}
+ .phone #home:not([hidden]){display:grid;max-width:850px;grid-template-columns:1.1fr 1fr;grid-template-rows:auto auto minmax(0,1fr) auto;gap:6px 14px}
+ .phone #home .lobby-main{grid-area:1/1/-1/2;grid-template-rows:minmax(0,1fr) auto auto}
+ .phone #home .lobby-main .avatar-entry{height:100%}
+ .phone #home #welcome-look{grid-area:1/2}
+ .phone #home #star-open{grid-area:2/2;font-size:12px;padding-inline:7px}
+ .phone #home .lobby-tasks{grid-area:3/2/5/3;align-self:stretch}
+ .phone #home .quest-row{grid-template-columns:28px minmax(0,1fr) auto 50px;font-size:12px;padding-inline:4px}
+ .phone #home .quest-heading h2{font-size:14px}
+ .phone #avatar .avatar-layout{grid-template-columns:40% minmax(0,1fr);grid-template-rows:100%;gap:9px}
+ .phone #avatar .avatar-dressing{display:flex;flex-direction:column}
+ .phone #avatar .avatar-room{min-height:0;flex:1}
+ .phone #avatar .fitting-tools{align-content:center}
+ .phone #journey:not([hidden]){display:grid;max-width:850px;grid-template-columns:minmax(0,1fr) 46%;grid-template-rows:auto minmax(0,1fr);gap:4px 10px}
+ .phone #journey #journey-map{grid-area:1/1/-1/2}
+ .phone #journey>:not(#journey-map){grid-column:2}
+ .phone #journey .map-info{max-height:none;align-content:start;min-height:0}
+}
+@media(prefers-reduced-motion:no-preference){
+ .phone:not(.gentle) :is(#challenge,#play-menu[open]){animation:phone-in .17s ease-out}
+ .phone:not(.gentle) :is(#home,#avatar,#challenge,#journey) :is(button,.play-back,.journey-play):not(.puzzle-tile,.journey-node):active{scale:.97;filter:brightness(.94)}
+ @keyframes phone-in{from{opacity:.4}to{opacity:1}}
+}
+
+.phone #avatar .avatar-shopping:has(#avatar-item-detail:not([hidden])){scroll-padding-bottom:min(145px,28svh)}
+.phone #avatar .avatar-shopping .avatar-tabs{padding:0}
+.phone #avatar .avatar-shopping #avatar-slots{height:auto;min-height:44px}
+@media(max-width:365px){
+ .phone #avatar .avatar-shopping #avatar-slots{display:flex;overflow-x:auto;scrollbar-width:thin}
+ .phone #avatar .avatar-shopping #avatar-slots button{min-width:52px;flex:1 0 auto;padding-inline:7px}
+}
+.phone #avatar .avatar-shopping #avatar-slots button{min-height:44px;padding:1px}
+.phone #avatar .avatar-shopping #avatar-item-detail{scroll-margin:0}
+.phone #avatar .avatar-shopping #avatar-item-detail :is(a,button){scroll-margin:0}
+.phone #avatar .avatar-shopping #avatar-status:empty{display:none}
+.phone #avatar .avatar-shopping #style-open{margin-block:6px}
+.phone #avatar .avatar-dressing{min-height:0}
+.phone #home .play-mode-card>strong{padding-right:18px}
+.phone #home .play-mode-card>svg{pointer-events:none}
+.phone #home .play-mode-card>span{font-size:13px}
+@media(max-width:365px){
+ .phone #home .play-mode-card>span{font-size:11px}
+ .phone #home .play-mode-card>svg{width:16px;right:6px}
+ .phone #home .play-mode-card>strong{padding-right:13px}
+}
+@media(orientation:portrait) and (max-height:570px){
+ .phone #home .lobby-main .avatar-entry{height:clamp(78px,calc(100svh - 458px),112px)}
+ .phone #home .play-mode-card{padding:7px;min-height:66px}
+ .phone #home .week-links{min-height:44px}
+ .phone #home #star-open{padding-block:4px}
+}
+
+@media(orientation:portrait) and (max-height:520px){
+ .phone #home .lobby-main{gap:5px}
+ .phone #home:not([hidden]){gap:5px}
+ .phone #home .play-mode-card>span{display:none}
+ .phone #home .play-mode-card{min-height:46px;padding-block:4px}
+ .phone #home .play-mode-card>svg{top:5px}
+}
+@media(orientation:portrait) and (max-height:730px){
+ .phone #journey .map-info{max-height:54%}
+}
+.phone #journey .map-info>*{min-width:0}
+.phone #journey .map-info{grid-auto-rows:max-content}
+.phone #journey .map-info .journey-play{scroll-margin-block:6px}
+.phone #journey .map-info .region-gift{padding-bottom:3px}
+/* Festival games use their own dialog, and share the same board-first layout. */
+.phone #star-fair[open]:has(.festival-board){
+ display:flex;flex-direction:column;max-height:calc(100svh - var(--edge-t) - var(--edge-b) - 8px);
+ height:calc(100svh - var(--edge-t) - var(--edge-b) - 8px);
+ width:min(97vw,480px);padding:0 9px 7px;overflow:clip;margin:auto;box-sizing:border-box
+}
+.phone #star-fair:has(.festival-board) .star-head{min-height:44px;flex:none}
+.phone #star-fair:has(.festival-board) h2{font-size:17px}
+.phone #star-body:has(.festival-board){
+ flex:1;min-height:0;display:grid;align-items:center;gap:3px 5px;
+ grid-template-columns:auto minmax(0,1fr);grid-template-rows:44px auto minmax(0,1fr) 40px 44px
+}
+.phone #star-body:has(.festival-board) .star-back{grid-area:1/1;min-height:44px}
+.phone #star-body:has(.festival-board) .fair-lead{grid-area:1/2}
+.phone #star-fair .fair-lead .fair-art{flex-basis:37px}
+.phone #star-fair .fair-rule,.phone #star-fair .fair-alert{margin:0;font-size:12px;line-height:1.35;min-height:0;max-height:100%;overflow:auto;text-align:center}
+.phone #star-fair .fair-rule{grid-area:2/1/3/-1}
+.phone #star-fair .festival-board{grid-area:3/1/4/-1;width:auto;max-width:100%;height:100%;max-height:calc(min(97vw,480px) - 20px);aspect-ratio:1;justify-self:center;box-sizing:border-box}
+.phone #star-fair .fair-alert{grid-area:4/1/5/-1}
+.phone #star-fair .fair-alert+.gold-btn{grid-area:5/1/6/-1;margin:0}
+.phone #star-fair:has(.festival-board) #star-status{margin:2px 0;padding:4px;max-height:15svh;overflow:auto}
+@media(orientation:landscape) and (max-height:570px){
+ .phone #star-fair[open]:has(.festival-board){width:min(860px,calc(100vw - var(--edge-l) - var(--edge-r) - 10px))}
+ .phone #star-body:has(.festival-board){
+  grid-template-columns:minmax(0,1fr) 72px minmax(0,34%);grid-template-rows:44px minmax(0,1fr) 40px 44px
+ }
+ .phone #star-body:has(.festival-board) .star-back{grid-area:1/2}
+ .phone #star-body:has(.festival-board) .fair-lead{grid-area:1/3}
+ .phone #star-fair .festival-board{grid-area:1/1/-1/2;max-height:100%;align-self:center}
+ .phone #star-fair .fair-rule{min-width:0;overflow-wrap:anywhere}
+ .phone #star-fair .fair-count{font-size:14px;gap:3px}
+ .phone #star-fair .fair-alert{grid-area:3/2/4/-1}
+ .phone #star-fair .fair-rule{grid-area:2/2/3/-1}
+ .phone #star-fair .fair-alert+.gold-btn{grid-area:4/2/5/-1}
+}

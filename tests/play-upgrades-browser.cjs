@@ -93,14 +93,14 @@ async function checkSurface(page,touch,position,width){
   await touch('touchEnd');
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
  };
- for(const focus of [false,true]){
-  if(focus)await page.locator('#challenge .focus-enter').click();
+ for(const landscape of [false,true]){
+  if(landscape)await page.setViewportSize({width:740,height:width});
   const start=await position();
   const [x,y,w,h]=start;
   const edge=await board.locator('button').nth(17).boundingBox();
   const cy=edge.y+edge.height/2;
   await touch('touchStart',edge.x+edge.width/2,cy);
-  await touch('touchMove',width-1,cy);
+  await touch('touchMove',page.viewportSize().width-1,cy);
   await page.waitForSelector('.is-dragging');
   const held=await page.locator('.is-dragging').boundingBox();
   assert(held.x+held.width<=x+w,'edge tile escaped the board');
@@ -111,10 +111,9 @@ async function checkSurface(page,touch,position,width){
   assert.deepEqual(await position(),start,'drag during cascade scrolled the board');
   assert.equal(await page.locator('#puzzle-moves').innerText(),'11');
   await board.evaluate(el=>{for(const tile of el.children)tile.disabled=false;});
-  if(focus)await page.locator('#challenge .focus-exit').click();
+  await swipe(3,y+h/2);
+  assert.deepEqual(await position(),start,'swiping beside the board shifted the phone view');
  }
- const [,top,,height]=await position();
- await swipe(10,top+height/2);
- await page.waitForFunction(()=>scrollY>0,null,{timeout:2500});
- console.log(width+'px board stays put during touch, outside still scrolls PASS');
+ assert.equal(await page.evaluate(()=>scrollY),0);
+ console.log(width+'px mobile stage stays fixed during drags inside and outside the board, including landscape PASS');
 }

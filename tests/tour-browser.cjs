@@ -82,7 +82,7 @@ const server=createServer(async(req,res)=>{
    await p.click('#puzzle-settings summary');
    await p.click('#puzzle-music');
    assert.equal(await p.getAttribute('#profile-music','aria-pressed'),'true');
-   await p.click('#puzzle-settings summary');
+   await p.click('#play-menu .sheet-head button');
    await p.locator('.guide-tile').first().tap();
    await p.locator('.guide-tile').last().tap();
    await p.waitForFunction(()=>JSON.parse(localStorage.getItem('teum-journey-v1')).slots[5]?.state.turns.length===1);

@@ -44,7 +44,7 @@ let timer;
 function refresh() {
   clearTimeout(timer);
   if (document.hidden) return;
-  const panel = document.querySelector('section:not([hidden]) > [data-quests]');
+  const panel = document.querySelector('#home:not([hidden]) [data-quests]');
   if (!panel) return;
   const now = Date.now();
   const slots = questIds.map(id => readQuest(id, now));

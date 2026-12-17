@@ -1,0 +1,89 @@
+const assert=require('node:assert/strict');
+const engine=process.env.AVATAR_BROWSER||'chromium';
+const base=new URL(process.env.AVATAR_BASE_URL||'http://127.0.0.1:8000/');
+(async()=>{
+ const browser=await require('playwright')[engine].launch();
+ try{
+  for(const lang of ['ko','en']){
+   const p=await browser.newPage({viewport:{width:360,height:640},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+   const errors=[];
+   p.on('pageerror',e=>errors.push(e.message));
+   p.setDefaultTimeout(10000);
+   base.searchParams.set('lang',lang);
+   base.hash='home';
+   await p.goto(base.href);
+   await p.waitForSelector('body.phone #home .quest-row');
+   // A private context, with no real player data or account.
+   await p.evaluate(()=>{
+    const records=Object.fromEntries(Array.from({length:18},(_,i)=>[i+1,{score:400,moves:3,stars:2}]));
+    localStorage.setItem('teum-journey-v1',JSON.stringify({version:1,records,slots:{}}));
+   });
+   const frame=()=>p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+   const route=async hash=>{
+    await p.evaluate(h=>{location.hash=h;},hash);
+    await p.waitForFunction(h=>document.body.dataset.view===h.split('?')[0],hash);
+    await frame();
+   };
+   const check=async selectors=>{
+    const bad=await p.evaluate(selectors=>{
+     const clipped=selectors.filter(s=>{
+      const r=document.querySelector(s)?.getBoundingClientRect();
+      return !r||!r.width||!r.height||r.x< -1||r.y< -1||r.right>innerWidth+1||r.bottom>innerHeight+1;
+     });
+     if(scrollX||scrollY||document.documentElement.scrollWidth>innerWidth+1||
+         document.documentElement.scrollHeight>innerHeight+1)clipped.push('document');
+     return clipped;
+    },selectors);
+    assert.deepEqual(bad,[],lang+' '+JSON.stringify(p.viewportSize())+' '+p.url()+' clipped '+bad);
+   };
+   for(const [width,height] of [[320,568],[390,664],[667,315],[844,390]]){
+    await p.setViewportSize({width,height});
+    await frame();
+    await check(['.lobby-main','.lobby-tasks','#star-open']);
+    const hero=await p.locator('#home .avatar-entry').boundingBox();
+    await p.locator('.lobby-tasks').evaluate(e=>e.scrollTop=e.scrollHeight);
+    await frame();
+    assert.deepEqual(await p.locator('#home .avatar-entry').boundingBox(),hero);
+    for(const mode of ['journey=2','journey=11','journey=18','journey=5','quest=3','mode=score']){
+     await route('challenge?'+mode);
+     await p.waitForSelector('#puzzle-board .puzzle-tile');
+     await check(['.play-back','#puzzle-settings','#puzzle-goals','#puzzle-board','#puzzle-hint','#puzzle-undo']);
+     const board=await p.locator('#puzzle-board').boundingBox();
+     const keys=await p.locator('#puzzle-hint').boundingBox();
+     assert(board.width>145&&board.height>145);
+     assert(board.y+board.height<=keys.y+1||board.x+board.width<=keys.x+1);
+     assert.equal(await p.locator('header').first().isVisible(),false);
+    }
+    await p.tap('#puzzle-settings summary');
+    await p.tap('#play-help summary');
+    await p.waitForSelector('#play-help[open]');
+    await p.tap('#play-menu .sheet-head button');
+    await p.tap('.play-back');
+    await p.waitForSelector('#home .quest-row');
+    await p.tap('#star-open');
+    await p.tap('#star-body [data-mode=boss]');
+    await p.waitForSelector('.festival-board');
+    await check(['.festival-board','#star-body .gold-btn','#star-close']);
+    await p.tap('#star-close');
+    await route('journey');
+    await check(['#journey-map','#journey-region-select','.map-info']);
+    const selection=await p.locator('#journey-level-preview').boundingBox();
+    await p.locator('#journey-map').evaluate(e=>e.scrollTop=e.scrollHeight);
+    await frame();
+    assert.deepEqual(await p.locator('#journey-level-preview').boundingBox(),selection);
+    await route('avatar?view=shop');
+    await p.waitForSelector('.avatar-item');
+    await check(['.avatar-shopping','.avatar-room']);
+    const room=await p.locator('.avatar-room').boundingBox();
+    await p.locator('.avatar-shopping').evaluate(e=>e.scrollTop=e.scrollHeight);
+    await frame();
+    assert.deepEqual(await p.locator('.avatar-room').boundingBox(),room);
+    assert.equal(await p.evaluate(()=>scrollY),0);
+    await route('home');
+   }
+   assert.deepEqual(errors,[]);
+   await p.close();
+   console.log(engine,lang,'phone portrait, landscape, four board sizes, quests and free play, menus, map, festival and fixed dressing room PASS');
+  }
+ }finally{await browser.close();}
+})().catch(error=>{console.error(error);process.exitCode=1;});

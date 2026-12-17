@@ -116,7 +116,17 @@ function renderSets(v,outfit){
  }
 }
 function revealRack(){
- if(!matchMedia('(max-width:700px)').matches||$('avatar-item-detail').hidden)return;
+ if($('avatar-item-detail').hidden)return;
+ if(document.body.classList.contains('phone')){
+  const shop=grid.closest('.avatar-shopping');
+  const item=grid.querySelector('.avatar-item.selected');
+  if(!item)return;
+  const bounds=item.getBoundingClientRect(), top=shop.getBoundingClientRect().top;
+  const end=$('avatar-item-detail').getBoundingClientRect().top;
+  if(bounds.bottom>end||bounds.top<top)shop.scrollTop+=bounds.top-top-Math.max(0,(end-top-bounds.height)/2);
+  return;
+ }
+ if(!matchMedia('(max-width:700px)').matches)return;
  const bar=$('avatar-item-detail').getBoundingClientRect();
  const rack=grid.getBoundingClientRect();
  const room=$('avatar-legacy').querySelector('.avatar-dressing').getBoundingClientRect();
