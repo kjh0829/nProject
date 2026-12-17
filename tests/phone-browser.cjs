@@ -125,6 +125,47 @@ const base=new URL(process.env.AVATAR_BASE_URL||'http://127.0.0.1:8000/');
     await p.locator('#journey-map').evaluate(e=>e.scrollTop=e.scrollHeight);
     await frame();
     assert.deepEqual(await p.locator('#journey-level-preview').boundingBox(),selection);
+    await check(['.board-preview','#journey-continue','#journey-current']);
+    await p.tap('.region-gift summary');
+    await p.waitForFunction(()=>{
+     const info=document.querySelector('.map-info');
+     return document.querySelector('#journey-region-prize').getBoundingClientRect().top<info.getBoundingClientRect().bottom-10;
+    });
+    await p.tap('.region-gift summary');
+    await p.waitForFunction(()=>document.querySelector('.map-info').scrollTop===0);
+    const save=()=>p.evaluate(()=>localStorage.getItem('teum-journey-v1'));
+    const beforePreview=await save();
+    await p.tap('.board-preview');
+    await p.waitForSelector('.stage-zoom[open]');
+    await check(['.zoom-close','.stage-board','.zoom-play','.stage-zoom .stage-next']);
+    if(cdp&&width===390){
+     const box=await p.locator('.stage-board').boundingBox();
+     for(const fraction of [.8,.6,.4,.2]){
+      await cdp.send('Input.dispatchTouchEvent',{type:fraction===.8?'touchStart':'touchMove',
+       touchPoints:[{id:1,x:box.x+fraction*box.width,y:box.y+box.height/2}]});
+     }
+     await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    }else await p.tap('.stage-zoom .stage-next');
+    await p.waitForSelector('.stage-zoom .journey-locked-note');
+    assert.equal(await p.locator('#journey-continue,.zoom-play').count(),0);
+    await check(['.stage-zoom .journey-locked-note','.stage-board','.zoom-close']);
+    await p.tap('.zoom-close');
+    await p.tap('#journey-current');
+    assert.equal(await p.getAttribute('#journey-continue','href'),'#challenge?journey=76');
+    await p.tap('.journey-node.locked[data-level="77"]');
+    assert.equal(await p.locator('#journey-continue').count(),0);
+    await p.tap('#journey-current');
+    await p.tap('#journey-level-preview .stage-prev');
+    await p.waitForSelector('.journey-node.is-selected[data-level="75"]');
+    await p.tap('.board-preview');
+    await p.waitForSelector('.stage-zoom .guardian');
+    assert.equal(await save(),beforePreview);
+    await p.tap('.zoom-play');
+    await p.waitForSelector('#puzzle-board .guardian');
+    await p.tap('.play-back');
+    await p.waitForSelector('.journey-node.is-selected[data-level="75"]');
+    await p.tap('#journey-current');
+    await p.waitForSelector('.journey-node.is-selected[data-level="76"]');
     await route('avatar?view=shop');
     await p.waitForSelector('.avatar-item');
     await checkZoomGuard('.avatar-room');

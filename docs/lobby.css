@@ -101,12 +101,12 @@
 .map-road path {fill:none;stroke-linecap:round;vector-effect:non-scaling-stroke}
 .journey-node {position:absolute;display:grid;place-items:center;transform:translate(-50%,-50%);margin:0;padding:0;background:transparent;border:none;min-width:46px;min-height:46px;font:inherit;touch-action:manipulation}
 .journey-node b {display:grid;place-items:center;width:50px;height:48px;border-radius:50%;font-size:21px;font-weight:850;background:#d7dce1;color:#595574;border:3px solid #fffffa;box-shadow:0 4px 0 #7a7893,0 5px 9px #29213e33}
-.journey-node:disabled {opacity:1;cursor:default}
+.journey-node {cursor:pointer}
 .node-lock{position:absolute;bottom:-5px;right:-5px;display:grid;place-items:center;width:21px;height:23px;color:#655f7c;background:#fff9ec;border-radius:50%}
 .node-lock svg{width:14px}
 .journey-node.completed b{background:#ffcf65;color:#68431c;box-shadow:0 4px #b96a34,0 6px 9px #29213e3d}
 .journey-node.current b{background:#7251ac;color:white;box-shadow:0 4px #412a72,0 6px 9px #332c5c3b}
-.journey-node.is-selected:not(:disabled) b {outline:3px solid #47286d;outline-offset:3px}
+.journey-node.is-selected b {outline:3px solid #47286d;outline-offset:3px}
 .journey-node:focus-visible{outline:3px dashed #39215c;outline-offset:9px;border-radius:50%}
 .node-stars,.node-pin{position:absolute;white-space:nowrap;color:white;background:#412c69;border-radius:13px;font-weight:750;line-height:1.35;padding:4px 9px;font-size:12px;right:calc(100% + 12px);box-shadow:0 2px 0 #30214626}
 .node-pin:after{content:'';position:absolute;top:calc(50% - 5px);left:97%;border-left:6px solid #412c69;border-top:5px solid transparent;border-bottom:5px solid transparent}

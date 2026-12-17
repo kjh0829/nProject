@@ -63,19 +63,19 @@ export function terrainScene(style,points){
 }
 
 export function boardPreview(level,state){
- const {cols,rows,size}=grid(level.size);
+ const {cols,rows,size}=grid(state.board.length);
  const layout=level.layout||{};
  let drawing='';
  for(let i=0;i<size;i++){
-  const terrain=state?state.board[i].terrain:['gap','gift','box','lock','vine','boss'].find(k=>!(level.delivery&&k==='gift')&&layout[k]?.includes(i));
+  const terrain=state.board[i].terrain;
   if(terrain==='gap')continue;
-  const ice=state?state.ice[i]:level.ice.includes(i);
+  const ice=state.ice[i];
   const color=({gift:'#ff779c',box:'#efa453',lock:'#ffdf66',vine:'#60c27b',boss:'#fd8276'})[terrain]||
-   (ice?'#7ce4ff':layout.belt?.[0]===Math.floor(i/cols)?'#ffde80':'#ebe4fc');
+   (ice?'#7ce4ff':layout.belt?.[0]===Math.floor(i/cols)?'#ffde80':['#ffc952','#8aeb69','#ff8097','#71baff','#f299df'][state.board[i].color]);
   drawing+=`<rect x="${i%cols*10}" y="${Math.floor(i/cols)*10}" width="8.5" height="8.5" rx="2" fill="${color}"/>`;
  }
- const el=document.createElement('div');el.className='board-preview';
- el.setAttribute('role','img');el.setAttribute('aria-label',msg('판 모양')+' '+cols+' × '+rows);
+ const el=document.createElement('button');el.type='button';el.className='board-preview';
+ el.setAttribute('aria-haspopup','dialog');el.setAttribute('aria-label',msg('판 크게 보기')+' '+cols+' × '+rows);
  el.innerHTML=`<svg viewBox="0 0 ${cols*10} ${rows*10}" aria-hidden="true">${drawing}</svg><small>${cols} × ${rows}</small>`;
  return el;
 }

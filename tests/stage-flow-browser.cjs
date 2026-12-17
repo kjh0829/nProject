@@ -27,7 +27,7 @@ const engines = require('playwright');
     }
     await page.goto(base+'#journey');
     await page.waitForSelector('.journey-node.current[data-level="1"]');
-    assert.equal(await page.locator('.journey-node:disabled').count(),4);
+    assert.equal(await page.locator('.journey-node.locked').count(),4);
     await page.locator('#journey-continue').click();
     await page.waitForSelector('#puzzle-board button');
     await clear();

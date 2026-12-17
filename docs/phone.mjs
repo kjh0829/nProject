@@ -1,4 +1,5 @@
 // The board and its event handlers stay mounted when switching between layouts.
+import {stageMapLink} from './stage-entry.mjs';
 import {language,msg} from './locale.mjs';
 const byId=id=>document.getElementById(id);
 // A tap, trackpad or keyboard can change the primary pointer during a round.
@@ -11,6 +12,11 @@ const frame=document.createElement('div');
 frame.className='board-frame';
 const back=document.createElement('a');
 back.className='play-back';
+// Finishing a stage can change the destination without a route change.
+back.addEventListener('click',()=>{
+ const link=byId('puzzle-stages').querySelector('a[href^="#journey"]');
+ if(link)back.href=link.getAttribute('href');
+});
 const settings=byId('puzzle-settings'), summary=settings.querySelector('summary');
 const actions=settings.querySelector('.puzzle-setting-actions');
 const context=challenge.querySelector('.puzzle-context');
@@ -94,8 +100,8 @@ function route(){
  if(mobile.matches){
   dismiss();
   if(challenge.hidden)exit();
-  const map=new URLSearchParams(location.hash.split('?')[1]).has('journey');
-  back.href=map?'#journey':'#home';
+  const map=Number(new URLSearchParams(location.hash.split('?')[1]).get('journey'));
+  back.href=map?stageMapLink(map):'#home';
   back.textContent='‹ '+msg(map?'스테이지':'홈');
   if(!byId('journey').hidden){
    byId('journey').querySelector('.map-info').scrollTop=0;

@@ -1,5 +1,13 @@
 // Keys are the Korean interface copy. Numbered placeholders preserve dynamic values.
 export const english = {
+  "의상 보상 {0}/{1}": "Outfits {0}/{1}",
+  "시작 배치": "Starting board",
+  "이어할 판": "Saved board",
+  "다음 스테이지": "Next stage",
+  "이전 스테이지": "Previous stage",
+  "현재 위치": "Current",
+  "판 크게 보기": "Enlarge board",
+  "크게 보기": "Enlarge",
   "얼음 속 선물": "Frozen parcels",
   "얼음을 모두 깨면 선물이 나타나요. 맨 아래로 내려보세요.": "Clear all ice, then drop the parcels to the bottom.",
   "체력이 절반이 되면 상자가 생기고 약점이 바뀌어요.": "At half health, crates appear and weak spots change.",

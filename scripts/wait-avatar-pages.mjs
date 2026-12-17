@@ -14,7 +14,7 @@ for(const catalog of catalogs){
 const wardrobeImages=[...activeFiles].map(path=>wardrobe+path);
 const questFiles=['quest-data.mjs','quest-saves.mjs','quest-ui.mjs','navigation.mjs','quests.css','puzzle.mjs','puzzle-core.mjs','puzzle-saves.mjs','avatar-core.mjs','avatar-reward-core.mjs'];
 const languageFiles=['wardrobe-core.mjs','wardrobe.css','collection-core.mjs','core-ui.css','puzzle-guide.mjs','avatar-rewards.mjs','avatar.mjs','language-ui.mjs','language.css','locale.mjs','locales/en.mjs','journal/index.html'];
-const boardFiles=['campaign.mjs','journey-content/chapter-packs.mjs','journey-content/pace.mjs','journey-content/board-tuning.mjs','journey-content/shapes.mjs','journey-designs.mjs',
+const boardFiles=['stage-preview.mjs','tile-art.mjs','campaign.mjs','journey-content/chapter-packs.mjs','journey-content/pace.mjs','journey-content/board-tuning.mjs','journey-content/shapes.mjs','journey-designs.mjs',
  'journey-designs.css','journey-routes.mjs','journey-saves.mjs','guardian.mjs','puzzle-grid.mjs',
  'puzzle-drag.mjs','puzzle-missions.mjs'];
 const stageFiles=[...boardFiles,'orchard.css','puzzle-fx.mjs','puzzle-terrain.mjs','puzzle-specials.mjs','journey-content/expansion.mjs','journey-content/tuning.mjs','journey-data.mjs','stage-prizes.mjs','editions.mjs','wardrobe-fabric.mjs','avatar-data.mjs','avatar-store.mjs','journey.css','journey.mjs','lobby.css','menu-focus.mjs','landscape.mjs','stage-entry.mjs','navigation-core.mjs','collection-ui.mjs','collection.css'];

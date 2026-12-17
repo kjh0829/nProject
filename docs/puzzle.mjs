@@ -4,7 +4,7 @@ import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wra
 import {outfitEffect} from './editions.mjs';
 import {readAvatar} from './avatar-store.mjs';
 import {movable,terrainLabels,weakPoints} from './puzzle-terrain.mjs';
-import {stageEntry} from './stage-entry.mjs';
+import {stageEntry,stageMapLink} from './stage-entry.mjs';
 import {questIds,questConfig} from './quest-data.mjs';
 import {readQuest,saveQuest,newQuestBoard} from './quest-saves.mjs';
 import {setupQuests,questResult} from './quest-ui.mjs';
@@ -17,13 +17,13 @@ import {createPuzzleGuide} from './puzzle-guide.mjs?v=2';
 import {syncAvatarReward,refreshAvatarBadges} from './avatar-rewards.mjs?canvas=studio-wrap-v11';
 import {stageNumber,journeyLevels,chapters,nextJourneyLevel,isJourneyChapterEnd} from './campaign.mjs';
 import {readJourney,saveJourney,unlockedLevel} from './journey-saves.mjs';
-import {specialNames,specialMarks} from './puzzle-specials.mjs';
+import {specialNames} from './puzzle-specials.mjs';
 import {readScore,saveScore} from './score-saves.mjs';
 import {pieceArt} from './soft-graphics.mjs';
 import {createPuzzleFX} from './puzzle-fx.mjs?v=2';
 import {createPuzzleFinale} from './puzzle-finale.mjs';
 import {grid} from './puzzle-grid.mjs';
-import {guardianArt} from './guardian.mjs';
+import {decorateTile} from './tile-art.mjs';
 import {adjacent,configFor,stages,pieces,createPuzzle,createScorePuzzle,createCampaignPuzzle,createQuestPuzzle,applyMove,dailySeed,bestHint,starsFor,recordStars} from './puzzle-core.mjs';
 import {dayKey} from './daily-core.mjs';
 import {readRuns,saveRun} from './puzzle-saves.mjs';
@@ -79,17 +79,11 @@ function stageLinks(){
   $('puzzle-stages').replaceChildren(back);
   return;
  }
- if(mode==='journey'){$('puzzle-stages').replaceChildren();const a=document.createElement('a');a.href='#journey';a.textContent=msg('← 스테이지 지도');$('puzzle-stages').append(a);const label=document.createElement('span');label.className='journey-level-label';label.textContent=chapters[config.chapter].name+' · '+stageNumber(config.id)+' / '+journeyLevels.length;$('puzzle-stages').append(label);return;}const p=readProgress();$('puzzle-stages').replaceChildren();const score=document.createElement('a');score.href='#challenge?mode=score';score.textContent=msg('자유 플레이');if(mode==='score')score.setAttribute('aria-current','page');$('puzzle-stages').append(score);const daily=document.createElement('a');daily.href='#challenge?daily='+dayKey();daily.textContent=msg('오늘의 도전');if(mode==='daily'&&dailyDate===dayKey())daily.setAttribute('aria-current','page');$('puzzle-stages').append(daily);for(const stage of stages){const a=document.createElement('a');a.href='#challenge?stage='+stage.id;a.textContent=(p.stages[stage.id]?'✓ ':'')+String(stage.id).padStart(2,'0');a.setAttribute('aria-label',msg("{0}번 {1}{2}", stage.id, stage.name, p.stages[stage.id]?msg(' 완료'):''));if(mode==='stage'&&stage.id===config.id)a.setAttribute('aria-current','page');$('puzzle-stages').append(a);}}
-const tileSymbols={
- gift:'<rect x="8" y="17" width="32" height="26" rx="4" fill="#ee4676"/><rect x="5" y="12" width="38" height="10" rx="3" fill="#ff84a3"/><path d="M24 12V43M24 13Q4 14 12 5Q19 1 24 13Q39 -3 38 9Q38 15 24 13" fill="none" stroke="#ffe494" stroke-width="5"/>',
- box:'<rect x="3" y="3" width="42" height="42" rx="5" fill="#a6592f" stroke="#623427" stroke-width="3"/><path d="M6 17h36M6 31h36" stroke="#703b24" stroke-width="3"/><path d="M7 7L41 41M41 7L7 41" stroke="#ea9c56" stroke-width="6"/><rect x="5" y="5" width="38" height="38" rx="3" fill="none" stroke="#ffcf7d" stroke-width="5"/>',
- vine:'<path d="M10 43C39 29 4 12 39 5" fill="none" stroke="#eee782" stroke-width="5"/><path d="M21 34Q19 13 3 18Q1 34 21 34M22 24Q43 27 44 10Q22 8 22 24" fill="#529747" stroke="#98df66" stroke-width="2"/>'
-};
+ if(mode==='journey'){$('puzzle-stages').replaceChildren();const a=document.createElement('a');a.href=state.status==='won'?'#journey':stageMapLink(config.id);a.textContent=msg('← 스테이지 지도');$('puzzle-stages').append(a);const label=document.createElement('span');label.className='journey-level-label';label.textContent=chapters[config.chapter].name+' · '+stageNumber(config.id)+' / '+journeyLevels.length;$('puzzle-stages').append(label);return;}const p=readProgress();$('puzzle-stages').replaceChildren();const score=document.createElement('a');score.href='#challenge?mode=score';score.textContent=msg('자유 플레이');if(mode==='score')score.setAttribute('aria-current','page');$('puzzle-stages').append(score);const daily=document.createElement('a');daily.href='#challenge?daily='+dayKey();daily.textContent=msg('오늘의 도전');if(mode==='daily'&&dailyDate===dayKey())daily.setAttribute('aria-current','page');$('puzzle-stages').append(daily);for(const stage of stages){const a=document.createElement('a');a.href='#challenge?stage='+stage.id;a.textContent=(p.stages[stage.id]?'✓ ':'')+String(stage.id).padStart(2,'0');a.setAttribute('aria-label',msg("{0}번 {1}{2}", stage.id, stage.name, p.stages[stage.id]?msg(' 완료'):''));if(mode==='stage'&&stage.id===config.id)a.setAttribute('aria-current','page');$('puzzle-stages').append(a);}}
 function paintBoard(board=state.board,ice=state.ice,damage=state.missionCount){
  if(!busy&&selected<0&&helping(state)&&state.status==='playing')hints=bestHint(state)?.pair||[];
- const {cols,rows,mid,size}=grid(board.length);
+ const {cols,rows,size}=grid(board.length);
  const weak=damage<config.mission?.target?weakPoints(config,Math.max(0,state.turns.length-(busy?1:0)),damage):[];
- const cut=mid*cols;
  const root=$('puzzle-board'),active=document.activeElement?.dataset?.puzzleIndex;
  root.dataset.cols=cols;
  root.dataset.rows=rows;
@@ -99,30 +93,11 @@ function paintBoard(board=state.board,ice=state.ice,damage=state.missionCount){
  if(active!==undefined)focusIndex=Number(active);
  if(!movable(board[focusIndex]))focusIndex=board.findIndex(movable);
  root.replaceChildren(...board.map((t,i)=>{
-  const b=document.createElement('button'),layout=config.layout;
+  const b=document.createElement('button');
   b.type='button';
   b.className='puzzle-tile'+(ice[i]?' frosted':'')+(i===selected?' selected':'')+(hints.includes(i)?' hinted':'');
   b.dataset.color=t.color;b.dataset.special=t.special||'';b.dataset.ice=String(ice[i]);b.dataset.puzzleIndex=i;
-  if(t.terrain)b.dataset.terrain=t.terrain;
-  if(t.terrain==='boss'&&i===layout.boss[0]){
-   b.innerHTML=guardianArt(config,damage);
-   b.classList.add('guardian-anchor');
-  }
-  if(t.color>=0)b.innerHTML=pieceArt(t.color);
-  else if(tileSymbols[t.terrain])b.innerHTML='<svg class="piece-art" viewBox="0 0 48 48" aria-hidden="true">'+tileSymbols[t.terrain]+'</svg>';
-  const mark=(style,text)=>{
-   const el=document.createElement('span');el.className=style;el.textContent=text;el.setAttribute('aria-hidden','true');b.append(el);
-  };
-  if(weak.includes(i))mark('weak-star','★');
-  if(t.special)mark('special-mark',specialMarks[t.special]);
-  if(t.terrain==='lock')mark('cell-tag','🔒');
-  if(ice[i]===2)mark('cell-tag','×2');
-  if(layout?.belt?.[0]===(i/cols|0))mark('lane-mark','→');
-  if(layout?.portal?.includes(i%cols)&&[mid-1,mid].includes(i/cols|0)){
-   const entry=i<cut,first=i%cols===layout.portal[0];
-   mark('lane-mark'+(entry?'':' exit'),(entry===first?'◆':'●')+'↓');
-  }
-  if(i>=size-cols&&layout?.gift?.some(k=>k%cols===i%cols))mark('lane-mark','▼');
+  decorateTile(b,t,i,config,ice,weak,damage);
   b.disabled=busy||state.status!=='playing'||!movable(t);
   b.tabIndex=i===focusIndex?0:-1;
   b.setAttribute('aria-pressed',String(selected===i));

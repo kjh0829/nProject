@@ -1,22 +1,20 @@
 import {prizeLinks,prizeLabels,milestones} from './stage-prizes.mjs';
 import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v11';
 import {msg,formatLocale} from './locale.mjs';
-import {journeyCatalog,stageNumber,previousLevel} from './campaign.mjs';
+import {journeyCatalog,stageNumber,previousLevel,nextJourneyLevel} from './campaign.mjs';
 import {journeyMapState,MAP_PAGE_SIZE} from './journey-catalog.mjs';
 import {readJourney} from './journey-saves.mjs';
 import {readAvatar} from './avatar-store.mjs';
 import {regionPrizes,unlockedPrizes} from './collection-core.mjs';
 import {prizeCopy} from './collection-ui.mjs?canvas=studio-wrap-v11';
-import {journeyLevels as designs} from './campaign.mjs';
-import {trailFor,terrainScene,boardPreview,pinPlacement} from './journey-routes.mjs';
-import {pieces,configFor} from './puzzle-core.mjs';
-import {pieceArt} from './soft-graphics.mjs';
-import {stageEntry} from './stage-entry.mjs';
+import {trailFor,terrainScene,pinPlacement} from './journey-routes.mjs';
+import {createStagePreview} from './stage-preview.mjs';
 import {scenery} from './landscape.mjs';
+import {stageMapLink} from './stage-entry.mjs';
 import {navigateTo} from './navigation.mjs';
 
 const $=id=>document.getElementById(id), {chapters,levels}=journeyCatalog;
-const mapURL=(region,page,level)=>'#journey?'+new URLSearchParams({region,...(page!==undefined?{page:String(page+1)}:{}),...(level?{level:String(level)}:{})});
+const mapURL=(region,page)=>'#journey?'+new URLSearchParams({region,...(page!==undefined?{page:String(page+1)}:{})});
 function setLink(el,url){
  if(url){el.href=url;el.removeAttribute('aria-disabled');el.removeAttribute('tabindex');}
  else{el.removeAttribute('href');el.setAttribute('aria-disabled','true');el.tabIndex=-1;}
@@ -60,7 +58,7 @@ function renderMap(m,v){
   const record=v.records[level.id], locked=stageNumber(level.id)>stageNumber(current), active=level.id===current&&!m.complete;
   const el=element('button','journey-node'+(record?' completed':'')+(active?' current':'')+(level.id===selected.id?' is-selected':''));
   el.type='button';
-  const boss=designs[level.id-1]?.layout?.boss;
+  const boss=level.layout?.boss;
   if(boss){
    el.classList.add('boss-node');
    const crown=element('span','guardian-crown');
@@ -69,7 +67,7 @@ function renderMap(m,v){
    el.append(crown);
   }
   el.dataset.level=level.id;
-  el.disabled=locked;
+  el.classList.toggle('locked',locked);
   el.style.left=positions[index][0]+'%';
   el.style.top=positions[index][1]+'%';
   el.setAttribute('aria-label',msg('{0}번 {1}{2}',stageNumber(level.id),(boss?msg('보스전')+' · ':'')+level.name,locked?msg(' 잠김, 이전 스테이지를 통과하세요'):record?msg(' 완료, 별 ')+record.stars+msg('개'):msg(' 도전 가능')));
@@ -85,67 +83,74 @@ function renderMap(m,v){
    pin.append(portrait,element('span','',msg('현재')));
    el.append(pin);
   }
-  el.addEventListener('click',()=>{
-   // A selection is not another visit to the map. Back returns to the previous view.
-   history.replaceState(null,'',mapURL(chapter.id,m.page,level.id));
-   for(const node of track.children){
-    node.classList.toggle('is-selected',el===node);
-    node.setAttribute('aria-pressed',String(el===node));
-   }
-   preview(level,v,current);
-  });
+  el.addEventListener('click',()=>selectStage(level.id));
   track.append(el);
  }
  region.append(track);
  $('journey-map').replaceChildren(region);
  const portrait=track.querySelector('.map-player');
  if(portrait)renderAvatar(portrait,readAvatar().value,{decorative:true,framing:'portrait',mini:true});
- if(long) {
-  const map=$('journey-map'), selectedNode=track.querySelector('.is-selected');
-  map.scrollTop=selectedNode.offsetTop-map.clientHeight/2;
+}
+
+let selection;
+const preview=createStagePreview(delta=>{
+ if(!selection)return;
+ selectStage(delta<0?previousLevel(selection.id):nextJourneyLevel(selection.id));
+});
+
+function revealSelection(center){
+ const map=$('journey-map'),node=map.querySelector('.is-selected');
+ if(!node||!map.clientHeight)return;
+ const rect=node.getBoundingClientRect(),bounds=map.getBoundingClientRect();
+ const y=rect.top-bounds.top;
+ if(center||y<14||y+rect.height>map.clientHeight-18){
+  map.scrollTop+=y+(rect.height-map.clientHeight)/2;
  }
 }
 
-function preview(level,v,current){
- const run=v.slots[level.id]?.state;
- const state=run?.status==='playing'?run:null;
- level=state?configFor(state):designs[level.id-1];
- const {id,color,target,moves,mission,ice}=level,record=v.records[id],entry=stageEntry(v,id);
- const info=element('div','journey-preview-info');
- const header=element('div','preview-heading');
- header.append(element('h2','',msg('스테이지 {0}',stageNumber(id))));
- const wallet=readAvatar();
- if(record)header.append(element('small','',msg('★ {0} / 3 · 내 최고 {1}점',record.stars,record.score.toLocaleString(formatLocale))));
- else if(stageNumber(id)<=stageNumber(current)&&wallet.writable&&!wallet.value.claims['journey:'+id])header.append(element('small','',msg('첫 클리어 +80 P')));
- const goals=element('div','stage-targets');
- const piece=element('span','');
- piece.innerHTML=pieceArt(color);
- piece.append(msg('{0} {1}개',pieces[color].name,target));
- goals.append(piece);
- if(ice.length)goals.append(element('span','',msg('얼음 {0}칸',ice.length)));
- goals.append(element('span','',entry.remaining===null?msg('{0}수',moves):msg('{0}수 남음',entry.remaining)));
- if(mission)goals.append(element('span','mission-goal',mission.kind==='boss'?
-  msg('수호자 체력 {0}',mission.target-(state?.missionCount||0)):msg('{0} {1}회',mission.label,mission.target)));
- if(level.layout?.boss)header.querySelector('h2').append(element('span','boss-label',msg('보스전')));
- info.append(header,goals);
- if(level.layout&&level.subtitle)info.append(element('small','terrain-tip',level.subtitle));
- const panel=$('journey-level-preview');
- const overview=element('div','journey-overview');
- overview.append(boardPreview(level,state),info);
- panel.replaceChildren(overview);
- if(stageNumber(id)>stageNumber(current))panel.append(element('p','journey-locked-note',msg('{0}번 스테이지를 통과하면 열려요.',stageNumber(previousLevel(id)))));
- else{
-  const play=element('a','journey-play',entry.label+' →');
-  play.href=entry.href;
-  play.id='journey-continue';
-  panel.append(play);
+function selectStage(id){
+ if(!id||!selection)return;
+ const {m}=selection,chapter=chapters[levels[id-1].chapter];
+ const page=Math.floor(chapter.levelIds.indexOf(id)/MAP_PAGE_SIZE);
+ // Browsing does not fill the Back stack with every inspected stage.
+ history.replaceState(history.state,'',stageMapLink(id));
+ if(chapter!==m.chapter||page!==m.page){render();return;}
+ selection.id=id;
+ for(const node of $('journey-map').querySelectorAll('.journey-node')){
+  const selected=Number(node.dataset.level)===id;
+  node.classList.toggle('is-selected',selected);
+  node.setAttribute('aria-pressed',String(selected));
  }
+ showSelection(false);
 }
+
+function showSelection(center){
+ const {id,m,v}=selection;
+ preview.update(id,v,m.current);
+ const info=$('journey').querySelector('.map-info');
+ info.scrollTop=0;
+ revealSelection(center);
+}
+$('journey-current').addEventListener('click',event=>{
+ if(!selection||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+ event.preventDefault();
+ selectStage(selection.m.current);
+ revealSelection(true);
+});
+
+// Reveal rewards in the scrollable dock, keeping the map itself in place.
+const rewards=$('journey-region-prize').parentElement;
+rewards.addEventListener('toggle',()=>{
+ const info=rewards.closest('.map-info');
+ if(!info.clientHeight)return;
+ if(rewards.open)info.scrollTop+=rewards.getBoundingClientRect().top-info.getBoundingClientRect().top;
+ else info.scrollTop=0;
+});
 
 function render(){
  const previous=$('journey-map').querySelector('.map-player');
  if(previous)releaseAvatar(previous);
- if(document.body.dataset.view!=='journey')return;
+ if(document.body.dataset.view!=='journey'){preview.close();selection=null;return;}
  const {value:v,writable}=readJourney();
  const m=journeyMapState(journeyCatalog,v,location.hash.split('?')[1]||'');
  const {chapter,chapterIndex,selected,current}=m;
@@ -159,11 +164,11 @@ function render(){
  $('journey-progress').textContent=msg('{0}~{1} 스테이지 · ★ {2}/{3}',stageNumber(chapter.firstLevel),stageNumber(chapter.lastLevel),stars,chapter.levelIds.length*3);
  setLink($('journey-region-prev'),chapterIndex>0?mapURL(chapters[chapterIndex-1].id):null);
  setLink($('journey-region-next'),chapterIndex<chapters.length-1?mapURL(chapters[chapterIndex+1].id):null);
- const here=chapters[levels[current-1].chapter];
- $('journey-current').href=mapURL(here.id,Math.floor(here.levelIds.indexOf(current)/MAP_PAGE_SIZE),current);
- $('journey-current').hidden=m.visibleLevels.some(l=>l.id===current);
+ $('journey-current').href=stageMapLink(current);
+ selection={id:selected.id,m,v};
+ $('journey-current').textContent=msg('현재 위치')+' · '+stageNumber(current);
  renderMap(m,v);
- preview(selected,v,current);
+
  const paging=$('journey-page-nav');
  paging.hidden=m.pageCount<=1;
  $('journey-page-label').textContent=msg('{0} / {1} 구간',m.page+1,m.pageCount);
@@ -174,9 +179,10 @@ function render(){
  if(gift){
   const earned=unlockedPrizes(v).includes(gift);
   const keys=Object.keys(prizeLabels(chapter)),prizes=milestones(chapter.id,v);
-  box.parentElement.querySelector('summary').textContent=msg('별 보상 · 의상 {0}/{1}',keys.filter(k=>prizes[k]).length,keys.length)+' · '+gift.background;
+  box.parentElement.querySelector('summary').textContent=msg('의상 보상 {0}/{1}',keys.filter(k=>prizes[k]).length,keys.length);
   box.replaceChildren(prizeCopy(gift,earned),prizeLinks(gift.id,v));
  }
+ showSelection(true);
  $('journey-save-status').textContent=writable?'':msg('저장 기록을 확인해 주세요.');
 }
 $('journey-region-select').addEventListener('change',e=>navigateTo(mapURL(e.target.value)));
