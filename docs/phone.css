@@ -69,8 +69,8 @@ body.phone[data-view=challenge]{background:#301439;color:#fff4ef}
 .phone #challenge .puzzle-feedback:has(.puzzle-guide:not([hidden])) .puzzle-live,
 .phone #challenge .puzzle-feedback:has(.puzzle-guide:not([hidden])) .puzzle-turn-note,
 .phone #challenge .puzzle-feedback:has(~ :is(#puzzle-restart-notice,#puzzle-reopen-result):not([hidden])){display:none}
-.phone #challenge #puzzle-restart-notice{padding:2px 5px;gap:4px}
-.phone #challenge #puzzle-cancel-restart{min-height:44px;font-size:12px;padding:3px 6px;flex-shrink:0}
+.phone #challenge #puzzle-restart-notice{padding:2px 5px;gap:4px;flex-wrap:nowrap;color:#512543}
+.phone #challenge #puzzle-cancel-restart{width:auto;max-width:52%;min-height:44px;font-size:12px;padding:3px 6px;flex-shrink:0}
 .phone #challenge #puzzle-reopen-result{min-height:44px}
 .phone #challenge .puzzle-controls{grid-row:5;display:flex;align-items:center;justify-content:center;flex-wrap:nowrap;gap:6px;margin:0;padding:0}
 .phone #challenge .puzzle-controls button{width:auto;flex:1;min-width:0;max-width:155px;min-height:44px;padding:4px;font-size:14px;font-weight:700;border-radius:15px;background:#593569;color:white;border:1px solid #ad78a9;box-shadow:0 3px #1e102d}
@@ -197,6 +197,12 @@ body.phone[data-view=challenge]{background:#301439;color:#fff4ef}
  .phone #avatar .avatar-layout{grid-template-columns:40% minmax(0,1fr);grid-template-rows:100%;gap:9px}
  .phone #avatar .avatar-dressing{display:flex;flex-direction:column}
  .phone #avatar .avatar-room{min-height:0;flex:1}
+ .phone #avatar #avatar-item-detail{max-height:48svh;gap:2px;padding:3px}
+ .phone #avatar #avatar-item-detail .outfit-summary{display:flex;align-items:center;gap:6px;flex-basis:100%}
+ .phone #avatar #avatar-item-name{min-width:0;flex:1}
+ .phone #avatar #avatar-item-description{max-width:50%;font-size:11px;line-height:1.3}
+ .phone #avatar .collection-item-actions{flex-wrap:nowrap}
+ .phone #avatar .collection-item-actions :is(a,button){min-width:0;font-size:12px;padding:3px 5px}
  .phone #avatar .fitting-tools{align-content:center}
  .phone #journey:not([hidden]){display:grid;max-width:850px;grid-template-columns:minmax(0,1fr) 46%;grid-template-rows:auto minmax(0,1fr);gap:4px 10px}
  .phone #journey #journey-map{grid-area:1/1/-1/2}

@@ -58,6 +58,23 @@ const base=new URL(process.env.AVATAR_BASE_URL||'http://127.0.0.1:8000/');
     await p.tap('#play-help summary');
     await p.waitForSelector('#play-help[open]');
     await p.tap('#play-menu .sheet-head button');
+    if(width===320){
+     await route('challenge?quest=3');
+     const pair=await p.evaluate(async()=>{
+      const {bestHint}=await import('./puzzle-core.mjs');
+      return bestHint(JSON.parse(localStorage.getItem('teum-quest-v1-3')).run.state).pair;
+     });
+     for(const i of pair)await p.tap('[data-puzzle-index="'+i+'"]');
+     await p.waitForSelector('#puzzle-hint:enabled');
+     await p.tap('#puzzle-settings summary');
+     await p.tap('#puzzle-restart');
+     await p.waitForSelector('#puzzle-cancel-restart');
+     assert(await p.evaluate(()=>{
+      const outer=document.querySelector('#puzzle-restart-notice').getBoundingClientRect();
+      return document.querySelector('#puzzle-cancel-restart').getBoundingClientRect().bottom<=outer.bottom+1;
+     }),'Undo restart must fit inside its notice');
+     await p.tap('#puzzle-cancel-restart');
+    }
     await p.tap('.play-back');
     await p.waitForSelector('#home .quest-row');
     await p.tap('#star-open');
@@ -74,6 +91,16 @@ const base=new URL(process.env.AVATAR_BASE_URL||'http://127.0.0.1:8000/');
     await route('avatar?view=shop');
     await p.waitForSelector('.avatar-item');
     await check(['.avatar-shopping','.avatar-room']);
+    if(width===667){
+     await p.locator('#avatar-items .avatar-item').first().tap();
+     await p.waitForSelector('#avatar-item-action');
+     await check(['#avatar-item-action','#avatar-preview-cancel']);
+     assert(await p.evaluate(()=>{
+      const bar=document.querySelector('#avatar-item-detail').getBoundingClientRect();
+      return document.querySelector('#avatar-item-action').getBoundingClientRect().bottom<=bar.bottom+1;
+     }),'Wear button must be visible in landscape');
+     await p.tap('#avatar-preview-cancel');
+    }
     const room=await p.locator('.avatar-room').boundingBox();
     await p.locator('.avatar-shopping').evaluate(e=>e.scrollTop=e.scrollHeight);
     await frame();

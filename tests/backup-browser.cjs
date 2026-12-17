@@ -67,7 +67,8 @@ async function apply(p){
   // Keep a different free-play board in memory before importing.
   await q.click('#read [data-menu-score-action]');
   await q.waitForSelector('.puzzle-tile');
-  await q.click('header .profile-link');
+  await q.click('#puzzle-settings summary');
+  await q.click('#play-menu a[href="#read?profile=1"]');
   const initial=await saves(q);
   const oldSeed=JSON.parse(initial['teum-puzzle-score-v1']).run.state.seed;
   await q.click('#backup-open');await check(q,'en');
@@ -95,7 +96,8 @@ async function apply(p){
   await q.click('#read [data-menu-score-action]');
   await q.waitForSelector('.puzzle-tile');
   assert.notEqual(JSON.parse((await saves(q))['teum-puzzle-score-v1']).run.state.seed,oldSeed);
-  await q.click('header .profile-link');await q.click('#backup-open');
+  await q.click('#puzzle-settings summary');
+  await q.click('#play-menu a[href="#read?profile=1"]');await q.click('#backup-open');
   await q.click('[data-copy=undo]');await apply(q);
   assert.deepEqual(await saves(q),changed);
   assert.equal(await q.innerText('#pass-name strong'),'Changed');
