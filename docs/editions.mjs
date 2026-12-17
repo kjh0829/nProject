@@ -1,4 +1,5 @@
 import {msg} from './locale.mjs';
+import {additions,newChapters} from './journey-content/chapter-packs.mjs';
 import {regions} from './journey-content/expansion.mjs';
 
 const starters=[
@@ -36,6 +37,18 @@ export const editionItems=editions.flatMap(({id,motif,color,prices,cut,pattern,e
  if(!prices)look.push(entry('gold','top','starlit','{0} 금빛 재킷'));
  return look;
 });
+// Append variants after all original items so existing catalog order is stable.
+// Reuse the fitted studio cuts; the garment renderer applies the new weave.
+for(const [n,set] of editions.entries()){
+ const extra=additions[set.id]||newChapters.find(c=>c.id===set.id)?.levels.slice(4,-1);
+ if(!extra?.length)continue;
+ const variant=(key,slot,base,copy,pattern,color)=>({
+  id:set.id+'-'+key,slot,base:slot+'-'+base,name:msg(copy,set.motif),price:0,
+  edition:set.id,color,pattern,effect:effects[n%effects.length],reward:key
+ });
+ editionItems.push(variant('runway','bottom',sets[(n+3)%sets.length][1],'{0} 런웨이 하의',(n+2)%5,set.color));
+ if(extra.length>=5)editionItems.push(variant('spotlight','top',sets[(n+2)%sets.length][0],'{0} 스포트라이트 재킷',4,set.color));
+}
 export const editionById=id=>editionItems.find(item=>item.id===id);
 
 const classic={

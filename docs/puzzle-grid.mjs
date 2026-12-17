@@ -1,6 +1,6 @@
 // Saves encode boards as flat arrays. Keep a unique area for each supported grid.
 const grids=new Map();
-for(const [cols,rows] of [[5,5],[6,6],[7,7],[6,8]]){
+for(const [cols,rows] of [[5,5],[6,6],[7,7],[6,8],[7,8],[8,8]]){
  const size=cols*rows;
  if(grids.has(size))throw Error('Ambiguous board dimensions');
  grids.set(size,Object.freeze({cols,rows,size,mid:Math.floor(rows/2)}));

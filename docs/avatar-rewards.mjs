@@ -1,3 +1,6 @@
+import {journeyLevels,chapters} from './campaign.mjs';
+import {readJourney} from './journey-saves.mjs';
+import {prizeLabels,milestones} from './stage-prizes.mjs';
 import {recalledPreview} from './earn.mjs';
 import {msg, formatLocale} from './locale.mjs';
 import {claimAvatarGame,readAvatar} from './avatar-store.mjs';
@@ -36,6 +39,17 @@ function suggestedItems(value) {
   return suggestions;
 }
 
+function chapterOffers(game,value){
+  if(game.kind!=='journey')return [];
+  const level=journeyLevels[game.state.level-1];
+  const progress=readJourney().value;
+  if(!level||!progress.records[level.id])return [];
+  const chapter=chapters[level.chapter],ready=milestones(chapter.id,progress);
+  return Object.keys(prizeLabels(chapter)).reverse()
+    .filter(key=>ready[key]).map(key=>itemById(chapter.id+'-'+key))
+    .filter(item=>item&&!value.owned.includes(item.id));
+}
+
 function offerCard(item) {
   const link = document.createElement('a');
   link.className = 'avatar-reward-offer';
@@ -46,7 +60,7 @@ function offerCard(item) {
   const name = document.createElement('strong');
   name.textContent = item.name;
   const price = document.createElement('small');
-  price.textContent = item.price.toLocaleString(formatLocale) + ' P';
+  price.textContent = item.reward?msg('무료로 받기'):item.price.toLocaleString(formatLocale) + ' P';
   link.append(art, name, price);
   return link;
 }
@@ -103,13 +117,18 @@ export async function syncAvatarReward(game, containerId) {
     back.textContent=preview.shortage>0?msg('코디로 돌아가기 · {0} P 부족',preview.shortage):msg('입어 본 코디로 돌아가기 →');
     container.append(back);
   }
-  const items = writable ? suggestedItems(value) : [];
+  const prizes=writable?chapterOffers(game,value):[];
+  const items = prizes.length ? prizes : writable ? suggestedItems(value) : [];
   if (!items.length) return;
 
   const caption = document.createElement('p');
-  caption.textContent = msg('지금 입어볼 수 있는 의상');
+  if(prizes.length){
+    caption.className='stage-prize-count';
+    caption.textContent=msg('이번 지역 무료 의상 {0}벌',prizes.length);
+  }else caption.textContent=msg('지금 입어볼 수 있는 의상');
   const offers = document.createElement('div');
   offers.className = 'avatar-reward-offers';
+  if(prizes.length>3)offers.classList.add('prize-scroll');
   container.append(caption, offers);
   for (const item of items) offers.append(offerCard(item));
   paintOffers(offers, value);

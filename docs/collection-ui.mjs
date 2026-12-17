@@ -3,7 +3,7 @@ import {prizeLinks} from './stage-prizes.mjs';
 import {openEarnings} from './earn.mjs';
 import {scenery} from './landscape.mjs';
 import {msg} from './locale.mjs';
-import {journeyCatalog} from './journey-data.mjs';
+import {journeyCatalog} from './campaign.mjs';
 import {itemById} from './avatar-data.mjs';
 import {avatarBalance} from './avatar-core.mjs';
 import {readAvatar,setAvatarWish} from './avatar-store.mjs';

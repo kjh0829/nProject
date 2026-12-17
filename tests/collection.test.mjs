@@ -45,7 +45,7 @@ console.log('Collection: legacy wallets, atomic batch buy/equip, funds/ownership
 const {catalog,wardrobeSets,visibleItems,collectionCount,rewardStatus}=await import('../docs/wardrobe-core.mjs');
 const {toggleFavorite,claimWardrobeRewards}=await import('../docs/avatar-store.mjs');
 const {outfitEffect}=await import('../docs/editions.mjs');
-const {chapters}=await import('../docs/journey-data.mjs');
+const {chapters}=await import('../docs/campaign.mjs');
 const {starterOutfit}=await import('../docs/avatar-data.mjs');
 const closet={...storage,map:new Map()};
 const progress={version:1,records:{},slots:{}};

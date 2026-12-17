@@ -1,6 +1,7 @@
+import {journeyLevels as campaign} from './campaign.mjs';
 import {grid} from './puzzle-grid.mjs';
 import {designs,tourDesigns} from './journey-designs.mjs';
-import {hitGuardian,canRestore,movable,populate,damage,settle,spread,terrainProgress} from './puzzle-terrain.mjs';
+import {advancePhase,hitGuardian,canRestore,movable,populate,damage,settle,spread,terrainProgress} from './puzzle-terrain.mjs';
 import {questIds,questConfig,validHour,questSeed} from './quest-data.mjs';
 import {msg} from './locale.mjs';
 import {missionGain,missionComplete} from './puzzle-missions.mjs';
@@ -71,7 +72,7 @@ function collapse(s,combo=0){const fresh=[];for(let c=0;c<6;c++){const column=[]
  // Free play compares four refills, older burst rounds three, in the first two waves. Only newly
  // arriving tiles change; every displayed cascade still requires a real match.
  if(s.feel&&combo<=2&&fresh.length){let chosen=copyBoard(s.board),value=matchGroups(chosen).reduce((n,g)=>n+g.length,0);for(let attempt=0;attempt<(s.feel==='free-v2'?3:2);attempt++){const candidate=copyBoard(s.board);for(const i of fresh)candidate[i]=tile(s);const next=matchGroups(candidate).reduce((n,g)=>n+g.length,0);if(next>value){chosen=candidate;value=next;}}s.board=chosen;}}
-export const configFor=s=>s.mode==='quest'?questConfig(s.quest,s.hour):s.mode==='journey'?(s.revision===3?tourDesigns:s.revision===2?designs:journeyLevels)[s.level-1]:stages[s.stage-1];
+export const configFor=s=>s.mode==='quest'?questConfig(s.quest,s.hour):s.mode==='journey'?(s.revision===4?campaign:s.revision===3?tourDesigns:s.revision===2?designs:journeyLevels)[s.level-1]:stages[s.stage-1];
 export function createQuestPuzzle(id,hour,variant=0){
  const config=questConfig(id,hour),seed=questSeed(id,hour,variant);
  const s=createPuzzle(1,seed);
@@ -112,6 +113,13 @@ export function createTourPuzzle(level){
  }
  return s;
 }
+export function createCampaignPuzzle(level){
+ const config=campaign[level-1];
+ if(config.revision!==4)return createTourPuzzle(level);
+ if(!config.inherit)return startJourney(config);
+ const s=createTourPuzzle(level);
+ return {...s,revision:4,seed:'score-journey-v4-'+level,moves:config.moves};
+}
 function startJourney(config){
  if(!config)throw Error('Invalid journey level');
  const level=config.id;
@@ -123,7 +131,7 @@ function startJourney(config){
  s.ice=Array.from({length:config.size||36},(_,i)=>config.ice.includes(i));
  if(config.layout){
   s.rng=hashSeed(s.seed+'-terrain-'+config.variant);
-  s.board=freshBoard(s,config.size);populate(s,config.layout);
+  s.board=freshBoard(s,config.size);populate(s,config.layout,config.delivery);
   if(!legalMoves(s.board).length)resetBoard(s,config);
  }
  return s;
@@ -141,7 +149,7 @@ export function applyMove(original,a,b){
   // A newly created special survives its creation turn unless another existing special hits it.
   for(const i of births.keys())if(expanded.blast.has(i))births.delete(i);
   const clear=config.layout?damage(s.board,expanded.hits,births):expanded.hits.filter(i=>!births.has(i));
-  const bossHit=config.layout?.boss?hitGuardian(s,config,clear):0;
+  const bossHit=config.layout?.boss?hitGuardian(s,config,clear,original.missionCount):0;
   for(const i of clear){if(s.board[i]?.color===config.color)s.collected++;if(s.ice[i]===2)s.ice[i]=true;else if(s.ice[i]){s.ice[i]=false;s.cleared++;}}
   s.score+=clear.length*10*combo+expanded.fired*30;
   frames.push({board:copyBoard(s.board),ice:[...s.ice],clear,collect:clear.filter(i=>s.board[i]?.color===config.color),combo,fired:expanded.fired,created:births.size,births:[...births].map(([at,special])=>({at,special})),effects:expanded.effects,combination:expanded.combination,score:s.score,collected:s.collected,cleared:s.cleared});
@@ -155,12 +163,13 @@ export function applyMove(original,a,b){
    }
    settle(s,config,tile,combo,frame);
    const progress=terrainProgress(s.board,config.mission);
-   if(progress!==null)s.missionCount=progress;
+   if(progress!==null)s.missionCount=config.delivery&&original.cleared<config.ice.length?0:progress;
    if(config.mission)frame.missionCount=s.missionCount;
   }else collapse(s,combo);
   forced=[];groups=matchGroups(s.board);
   if(combo>=40&&groups.length){resetBoard(s,config);groups=[];}
  }
+ advancePhase(s,original,config);
  if(config.layout?.vine){
   spread(s,original.board.filter(t=>t.terrain==='vine').length);
   s.missionCount=terrainProgress(s.board,config.mission);
@@ -175,8 +184,8 @@ export function validSnapshot(s){
  if(s.mode!==undefined&&!['score','journey','quest'].includes(s.mode))return false;if(s.feel!==undefined&&(!['score','journey','quest'].includes(s.mode)||(s.feel!=='burst-v1'&&!(s.mode==='score'&&s.feel==='free-v2'))))return false;
  if(s.mode==='quest'&&(s.stage!==1||s.feel!=='burst-v1'||!questIds.includes(s.quest)||!validHour(s.hour)||
   !Number.isInteger(s.variant)||s.variant<0||s.variant>32||s.seed!==questSeed(s.quest,s.hour,s.variant)))return false;
- if(s.revision!==undefined&&(s.mode!=='journey'||(s.revision===3?tourDesigns[s.level-1]?.revision!==3:s.revision!==2||designs[s.level-1]?.revision!==2)))return false;
- const scoreMode=s.mode==='score';if(scoreMode&&(s.stage!==1||!s.seed.startsWith('score-')))return false;if(s.mode==='journey'&&(!Number.isInteger(s.level)||!journeyLevels[s.level-1]||s.stage!==1||s.seed!=='score-journey-v'+(s.revision||1)+'-'+s.level||s.feel!=='burst-v1'))return false;const config=configFor(s),total=scoreMode?20:config.moves;if(!Number.isInteger(s.rng)||s.rng<1||s.rng>4294967295||!Number.isInteger(s.moves)||s.moves<0||s.moves>total||!['playing','won','lost'].includes(s.status))return false;
+ if(s.revision!==undefined&&(s.mode!=='journey'||(s.revision===4?campaign[s.level-1]?.revision!==4:s.revision===3?tourDesigns[s.level-1]?.revision!==3:s.revision!==2||designs[s.level-1]?.revision!==2)))return false;
+ const scoreMode=s.mode==='score';if(scoreMode&&(s.stage!==1||!s.seed.startsWith('score-')))return false;if(s.mode==='journey'&&(!Number.isInteger(s.level)||!(s.revision===4?campaign:journeyLevels)[s.level-1]||s.stage!==1||s.seed!=='score-journey-v'+(s.revision||1)+'-'+s.level||s.feel!=='burst-v1'))return false;const config=configFor(s),total=scoreMode?20:config.moves;if(!Number.isInteger(s.rng)||s.rng<1||s.rng>4294967295||!Number.isInteger(s.moves)||s.moves<0||s.moves>total||!['playing','won','lost'].includes(s.status))return false;
  if(!['score','collected','cleared'].every(k=>Number.isInteger(s[k])&&s[k]>=0&&s[k]<10000000))return false;
  if(!Array.isArray(s.board)||s.board.length!==(config.size||36)||!canRestore(s.board,config)||!s.board.every(t=>t&&Number.isInteger(t.color)&&(t.color>=0||t.terrain)&&t.color<(s.mode==='quest'||config.layout?4:5)&&[null,'row','col','bomb','rainbow'].includes(t.special)))return false;
  if(!Array.isArray(s.ice)||s.ice.length!==s.board.length||!s.ice.every((x,i)=>(typeof x==='boolean'||x===2&&config.layout?.thick?.includes(i))&&(!x||config.ice.includes(i)))||s.cleared!==config.ice.length-s.ice.filter(Boolean).length)return false;
@@ -188,8 +197,11 @@ export function validSnapshot(s){
   if(s.missionCount>config.mission.target||config.layout.boss.some(i=>
    (s.board[i].terrain==='boss')!==(s.missionCount<config.mission.target)))return false;
  }
+ if(config.phaseAt&&s.missionCount<config.phaseAt&&s.board.some(t=>t.terrain==='box'))return false;
  const progress=terrainProgress(s.board,config.mission);
- if(progress!==null&&progress!==s.missionCount)return false;
+ if(config.delivery&&s.cleared<config.ice.length){
+  if(s.missionCount!==0||s.board.some(t=>t.terrain==='gift'))return false;
+ }else if(progress!==null&&progress!==s.missionCount)return false;
  const won=s.collected>=config.target&&s.cleared>=config.ice.length&&missionComplete(s,config);
  return s.status==='won'?won:s.status==='lost'?s.moves===0&&!won:s.moves>0&&!won&&legalMoves(s.board).length>0;
 }

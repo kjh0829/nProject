@@ -2,7 +2,7 @@
 const colors=['#ff9852','#51bd93','#8b7ce4','#e575ab','#2cb6d5','#e96169','#68a2e9','#ef8baf','#ecae4d','#617ece'];
 export function guardianArt(level,damage){
  const left=level.mission.target-damage;
- return `<span class="guardian" aria-hidden="true">${guardianPortrait(level.chapter,left<=1)}<b>♥ ${left}</b></span>`;
+ return `<span class="guardian${damage>=level.phaseAt?' enraged':''}" aria-hidden="true">${guardianPortrait(level.chapter,left<=1)}<b>♥ ${left}</b></span>`;
 }
 export function guardianPortrait(chapter,hurt=false){
  const shade=colors[chapter%colors.length];

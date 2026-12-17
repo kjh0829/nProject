@@ -70,3 +70,17 @@
 }
 .strike-flare[data-kind=break]::before{background:repeating-conic-gradient(#ffdc76 0 11deg,#fff9ce 12deg 17deg,transparent 18deg 32deg)}
 #read #profile-music{text-align:left;border-radius:0;background:none;border-width:1px 0 0;box-shadow:none;font-weight:650;min-height:52px;padding:0}
+
+/* Two phases and chapter clear rewards */
+#challenge #puzzle-mission.guardian-meter.enraged{background:#8b214c;color:white;border-color:#ffc26a}
+.guardian.enraged svg{filter:drop-shadow(0 0 5px #ff8956) saturate(1.6)}
+.guardian.enraged b{background:#b41e43;color:white;border-color:#ffd786}
+#puzzle-avatar-reward .stage-prize-count{color:#69174d;font-weight:800;font-size:14px}
+#puzzle-avatar-reward .prize-scroll{
+ display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:31%;
+ overflow-x:auto;scroll-snap-type:x proximity;overscroll-behavior-x:contain;min-width:0
+}
+.prize-scroll .avatar-reward-offer{scroll-snap-align:start}
+#challenge #puzzle-board.shaped[data-cols="8"]{--cell-gap:2px}
+#challenge #puzzle-board[data-cols="8"] .special-mark{font-size:11px;line-height:1;padding:1px}
+#journey .star-wardrobe{flex-wrap:wrap}

@@ -7,7 +7,7 @@ import {questIds,questConfig,nextHour} from './quest-data.mjs';
 import {readQuest} from './quest-saves.mjs';
 import {readScore} from './score-saves.mjs';
 import {readJourney,unlockedLevel} from './journey-saves.mjs';
-import {journeyLevels} from './journey-data.mjs';
+import {journeyLevels,stageNumber} from './campaign.mjs';
 import {stageEntry} from './stage-entry.mjs';
 
 const key='teum-fitting-return-v1';
@@ -36,7 +36,7 @@ export function earningOptions(value,progress,run,slots,need=0){
  });
  const next=unlockedLevel(progress);
  if(journeyLevels[next-1]&&!progress.records[next]&&!value.claims['journey:'+next]){
-  choices.push({label:msg('스테이지 {0}',next),detail:msg('첫 클리어'),amount:80,href:stageEntry(progress,next).href});
+  choices.push({label:msg('스테이지 {0}',stageNumber(next)),detail:msg('첫 클리어'),amount:80,href:stageEntry(progress,next).href});
  }
  choices.push({label:msg('자유 플레이'),detail:run?.status==='playing'&&run.turns.length?msg('{0}수 남음',run.moves):msg('실패 없이 20수'),amount:40,repeat:true,href:freePlayLink(run)});
  // Prefer a single sufficient reward, then the largest available amount.

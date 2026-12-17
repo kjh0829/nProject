@@ -46,8 +46,8 @@ export function validateLayout(level){
  const kind=level.mission?.kind;
  if(['gift','box','lock','vine'].includes(kind)&&layout[kind]?.length!==level.mission.target)throw Error('Wrong objective total');
 }
-export function populate(s,layout){
- for(const kind of ['gap','gift','box','vine','boss'])for(const i of layout[kind]||[])s.board[i]=fixed(kind,i);
+export function populate(s,layout,delivery=false){
+ for(const kind of ['gap','gift','box','vine','boss'])for(const i of layout[kind]||[])if(!delivery||kind!=='gift')s.board[i]=fixed(kind,i);
  for(const i of layout.lock||[])s.board[i].terrain='lock';
  for(const i of layout.thick||[])s.ice[i]=2;
 }
@@ -58,6 +58,7 @@ export function canRestore(board,config){
  const cells=board.every((t,i)=>{
   if(!t||layout.gap?.includes(i)&&t.terrain!=='gap')return false;
   if(t.terrain===undefined)return true;
+  if(t.terrain==='box'&&config.phaseBoxes?.includes(i))return t.special===null&&t.color===-1-i;
   if(t.special!==null||!Object.hasOwn(terrainLabels,t.terrain)||!layout[t.terrain])return false;
   if(t.terrain==='gift'){
    const start=-1-t.color;
@@ -132,7 +133,17 @@ export function spread(s,before){
 // The four occupied squares are one obstacle. A wave hits it once, even if
 // multiple beams cross it. Only its final hit opens the central falling lanes.
 // The marked edge changes once per valid swap, not between cascades.
-export function weakPoints(config,turn){
+// Transitions happen after the entire cascade. Newly released gifts and
+// obstacles get a full, visible turn before any further damage.
+export function advancePhase(s,original,config){
+ if(config.delivery&&original.cleared<config.ice.length&&s.cleared===config.ice.length){
+  for(const i of config.layout.gift)s.board[i]=fixed('gift',i);
+ }
+ if(config.phaseAt&&original.missionCount<config.phaseAt&&s.missionCount>=config.phaseAt){
+  for(const i of config.phaseBoxes)s.board[i]=fixed('box',i);
+ }
+}
+export function weakPoints(config,turn,damage=0){
  if(config.pattern===undefined)return [];
  const [a,b,c,d]=config.layout.boss,{cols}=grid(config.size);
  const edges=[[a-cols,b-cols],[b+1,d+1],[d+cols,c+cols],[c-1,a-1]];
@@ -141,17 +152,19 @@ export function weakPoints(config,turn){
  const pairs=[edges[phase],edges[2*(turn%2)],edges[1+2*(turn%2)],
   [edges[phase][0],edges[(phase+2)%4][0]]];
  const open=i=>!config.layout.gap?.includes(i);
- const cells=pairs[config.pattern].filter(open);
+ const second=config.phaseAt&&damage>=config.phaseAt;
+ const cells=pairs[second?(config.pattern+1)%4:config.pattern].filter(open);
  return cells.length?cells:edges.flat().filter(open).slice(0,2);
 }
-export function hitGuardian(state,config,clear){
+export function hitGuardian(state,config,clear,initial=state.missionCount){
  const cells=config.layout.boss;
  if(!cells||state.missionCount>=config.mission.target)return 0;
  const direct=cells.some(i=>clear.includes(i));
  const near=cells.some(i=>neighbors(i,state.board.length).some(j=>clear.includes(j)&&state.board[j].color>=0));
  if(!direct&&!near)return 0;
- const weak=weakPoints(config,state.turns.length).some(i=>clear.includes(i));
- const loss=Math.min(direct||weak?2:1,config.mission.target-state.missionCount);
+ const weak=weakPoints(config,state.turns.length,initial).some(i=>clear.includes(i));
+ const cap=initial<config.phaseAt?config.phaseAt:config.mission.target;
+ const loss=Math.min(direct||weak?2:1,cap-state.missionCount);
  state.missionCount+=loss;
  for(const i of cells){
   const k=clear.indexOf(i);

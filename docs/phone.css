@@ -295,3 +295,4 @@ body.phone[data-view=challenge]{touch-action:pan-y;background:#301439;color:#fff
  .phone #star-fair .fair-rule{grid-area:2/2/3/-1}
  .phone #star-fair .fair-alert+.gold-btn{grid-area:4/2/5/-1}
 }
+.phone #challenge .puzzle-stage.tall-puzzle:has([data-cols="7"]){width:min(100cqw,87.5cqh,480px)}

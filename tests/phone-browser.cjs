@@ -15,7 +15,7 @@ const base=new URL(process.env.AVATAR_BASE_URL||'http://127.0.0.1:8000/');
    await p.waitForSelector('body.phone #home .quest-row');
    // A private context, with no real player data or account.
    await p.evaluate(()=>{
-    const records=Object.fromEntries(Array.from({length:18},(_,i)=>[i+1,{score:400,moves:3,stars:2}]));
+    const records=Object.fromEntries(Array.from({length:75},(_,i)=>[i+1,{score:400,moves:3,stars:2}]));
     localStorage.setItem('teum-journey-v1',JSON.stringify({version:1,records,slots:{}}));
    });
    const frame=()=>p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
@@ -68,12 +68,19 @@ const base=new URL(process.env.AVATAR_BASE_URL||'http://127.0.0.1:8000/');
     await p.locator('.lobby-tasks').evaluate(e=>e.scrollTop=e.scrollHeight);
     await frame();
     assert.deepEqual(await p.locator('#home .avatar-entry').boundingBox(),hero);
-    for(const mode of ['journey=2','journey=11','journey=18','journey=5','quest=3','mode=score']){
+    for(const mode of ['journey=2','journey=11','journey=18','journey=101','journey=75','journey=5','quest=3','mode=score']){
      await route('challenge?'+mode);
      await p.waitForSelector('#puzzle-board .puzzle-tile');
      await check(['.play-back','#puzzle-settings','#puzzle-goals','#puzzle-board','#puzzle-hint','#puzzle-undo']);
      await checkZoomGuard('#puzzle-board');
      await checkZoomGuard('#puzzle-hint');
+     if(mode==='journey=101'||mode==='journey=75'){
+      const cols=mode==='journey=101'?7:8;
+      assert.equal(await p.locator('#puzzle-board .puzzle-tile').count(),8*cols);
+      const label=await p.locator('#puzzle-mission').textContent();
+      assert.match(label,lang==='ko'?/1단계/:/Phase 1/);
+      assert.match(await p.locator('#puzzle-title').textContent(),cols===7?/25$/:/106$/);
+     }
      const board=await p.locator('#puzzle-board').boundingBox();
      const keys=await p.locator('#puzzle-hint').boundingBox();
      assert(board.width>145&&board.height>145);
@@ -112,6 +119,7 @@ const base=new URL(process.env.AVATAR_BASE_URL||'http://127.0.0.1:8000/');
     await p.tap('#star-close');
     await route('journey');
     await checkZoomGuard('#journey-map');
+    assert.equal(await p.locator('.journey-node').count(),10);
     await check(['#journey-map','#journey-region-select','.map-info']);
     const selection=await p.locator('#journey-level-preview').boundingBox();
     await p.locator('#journey-map').evaluate(e=>e.scrollTop=e.scrollHeight);
@@ -153,7 +161,7 @@ const base=new URL(process.env.AVATAR_BASE_URL||'http://127.0.0.1:8000/');
    await checkZoomGuard('main');
    assert.deepEqual(errors,[]);
    await p.close();
-   console.log(engine,lang,'phone portrait, landscape, four board sizes, quests and free play, menus, map, festival and fixed dressing room PASS');
+   console.log(engine,lang,'phone portrait, landscape, six board sizes, quests and free play, menus, map, festival and fixed dressing room PASS');
   }
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

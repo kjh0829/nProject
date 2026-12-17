@@ -26,6 +26,14 @@ export const trails=[
 export function trailFor(chapter,n){
  const trail=trails[chapter];
  if(n===5&&trail)return trail;
+ if(trail&&n>5){
+  const [scene,stops]=trail;
+  const left=stops[0][0]<50?1:-1;
+  return [scene,Array.from({length:n},(_,i)=>{
+   const x=50+left*(i%2?1:-1)*(16+Math.abs(stops[i%5][0]-50)*.44);
+   return [Math.round(x),90-i*80/(n-1)];
+  })];
+ }
  return ['orchard',Array.from({length:n},(_,i)=>[[46,72,40,65,42][i%5],n===1?50:82-i*(68/(n-1))])];
 }
 // The route shares the same viewBox as these node-centered landmarks.
@@ -59,7 +67,7 @@ export function boardPreview(level,state){
  const layout=level.layout||{};
  let drawing='';
  for(let i=0;i<size;i++){
-  const terrain=state?state.board[i].terrain:['gap','gift','box','lock','vine','boss'].find(k=>layout[k]?.includes(i));
+  const terrain=state?state.board[i].terrain:['gap','gift','box','lock','vine','boss'].find(k=>!(level.delivery&&k==='gift')&&layout[k]?.includes(i));
   if(terrain==='gap')continue;
   const ice=state?state.ice[i]:level.ice.includes(i);
   const color=({gift:'#ff779c',box:'#efa453',lock:'#ffdf66',vine:'#60c27b',boss:'#fd8276'})[terrain]||

@@ -1,8 +1,9 @@
 import {msg} from '../locale.mjs';
 import {terrainTips,terrainLabels} from '../puzzle-terrain.mjs';
+import {newChapters} from './chapter-packs.mjs';
 import {tuning} from './tuning.mjs';
 
-export const regions=[
+const originalRegions=[
  ["shell-bay", "조개 해변", "Shell Bay", "gap", "🏝", "파도", "Tide", "#3eafbf"],
  ["apple-pier", "사과 부두", "Apple Pier", "box", "🍎", "사과", "Apple", "#d85454"],
  ["snow-lake", "눈꽃 호수", "Snow Lake", "thick", "❄", "눈꽃", "Frost", "#6596cc"],
@@ -21,6 +22,8 @@ export const regions=[
  ["evergreen", "영원의 숲", "Evergreen Wood", "vine", "🌳", "수풀", "Forest", "#518765"]
 ].map(([id,name,,kind,icon,motif,,color])=>({id,name:msg(name),kind,icon,motif:msg(motif),color}));
 
+export const regions=[...originalRegions,...newChapters.map(({levels,...region})=>region)];
+
 // Indices are row-major. Five layouts per region, followed by a mirrored second series.
 const designs={
  gap:[[14,15,20,21],[0,5,30,35],[8,9,26,27],[6,11,18,23,30,35],[2,3,8,9,26,27,32,33]],
@@ -34,7 +37,7 @@ const designs={
 };
 const mirror=i=>i-i%6+5-i%6;
 const availableIce=[13,22,8,27,10,25,16,19,6,29,9,26,14,21,24,11];
-export const extraPacks=regions.map(({id,name,kind,icon,color},r)=>({
+export const extraPacks=originalRegions.map(({id,name,kind,icon,color},r)=>({
  id,name,icon,color,intro:name,ending:name,
  levels:designs[kind].map((pattern,j)=>{
   const n=r*5+j,level=21+n,later=r>=8;

@@ -1,13 +1,13 @@
-import {prizeLinks} from './stage-prizes.mjs';
+import {prizeLinks,prizeLabels,milestones} from './stage-prizes.mjs';
 import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v11';
 import {msg,formatLocale} from './locale.mjs';
-import {journeyCatalog} from './journey-data.mjs';
+import {journeyCatalog,stageNumber,previousLevel} from './campaign.mjs';
 import {journeyMapState,MAP_PAGE_SIZE} from './journey-catalog.mjs';
 import {readJourney} from './journey-saves.mjs';
 import {readAvatar} from './avatar-store.mjs';
 import {regionPrizes,unlockedPrizes} from './collection-core.mjs';
 import {prizeCopy} from './collection-ui.mjs?canvas=studio-wrap-v11';
-import {tourDesigns as designs} from './journey-designs.mjs';
+import {journeyLevels as designs} from './campaign.mjs';
 import {trailFor,terrainScene,boardPreview,pinPlacement} from './journey-routes.mjs';
 import {pieces,configFor} from './puzzle-core.mjs';
 import {pieceArt} from './soft-graphics.mjs';
@@ -46,7 +46,7 @@ function renderMap(m,v){
  const n=visibleLevels.length;
  const [scene,positions]=trailFor(m.chapterIndex,n);
  region.dataset.scene=scene;
- const cleared=visibleLevels.filter(l=>l.id<=current);
+ const cleared=visibleLevels.filter(l=>stageNumber(l.id)<=stageNumber(current));
  const road=pathFor(positions);
  region.innerHTML=scenery(chapter.id,'map')+terrainScene(scene,positions)+`<svg class="map-road" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">
  <path d="${road}" stroke="#66493742" stroke-width="16"/><path d="${road}" stroke="#fff6d9" stroke-width="12"/>
@@ -57,7 +57,7 @@ function renderMap(m,v){
  region.classList.toggle('extended',long);
  if(long)region.style.height=n*78+'px';
  for(const [index,level] of visibleLevels.entries()){
-  const record=v.records[level.id], locked=level.id>current, active=level.id===current&&!m.complete;
+  const record=v.records[level.id], locked=stageNumber(level.id)>stageNumber(current), active=level.id===current&&!m.complete;
   const el=element('button','journey-node'+(record?' completed':'')+(active?' current':'')+(level.id===selected.id?' is-selected':''));
   el.type='button';
   const boss=designs[level.id-1]?.layout?.boss;
@@ -72,10 +72,10 @@ function renderMap(m,v){
   el.disabled=locked;
   el.style.left=positions[index][0]+'%';
   el.style.top=positions[index][1]+'%';
-  el.setAttribute('aria-label',msg('{0}번 {1}{2}',level.id,(boss?msg('보스전')+' · ':'')+level.name,locked?msg(' 잠김, 이전 스테이지를 통과하세요'):record?msg(' 완료, 별 ')+record.stars+msg('개'):msg(' 도전 가능')));
+  el.setAttribute('aria-label',msg('{0}번 {1}{2}',stageNumber(level.id),(boss?msg('보스전')+' · ':'')+level.name,locked?msg(' 잠김, 이전 스테이지를 통과하세요'):record?msg(' 완료, 별 ')+record.stars+msg('개'):msg(' 도전 가능')));
   el.setAttribute('aria-pressed',String(level.id===selected.id));
   if(active)el.setAttribute('aria-current','step');
-  el.append(element('b','',String(level.id)));
+  el.append(element('b','',String(stageNumber(level.id))));
   if(record)el.append(element('span','node-stars','★'.repeat(record.stars)+'☆'.repeat(3-record.stars)));
   if(locked){const icon=element('i','node-lock');icon.innerHTML=lock;el.append(icon);}
   if(active){
@@ -113,10 +113,10 @@ function preview(level,v,current){
  const {id,color,target,moves,mission,ice}=level,record=v.records[id],entry=stageEntry(v,id);
  const info=element('div','journey-preview-info');
  const header=element('div','preview-heading');
- header.append(element('h2','',msg('스테이지 {0}',id)));
+ header.append(element('h2','',msg('스테이지 {0}',stageNumber(id))));
  const wallet=readAvatar();
  if(record)header.append(element('small','',msg('★ {0} / 3 · 내 최고 {1}점',record.stars,record.score.toLocaleString(formatLocale))));
- else if(id<=current&&wallet.writable&&!wallet.value.claims['journey:'+id])header.append(element('small','',msg('첫 클리어 +80 P')));
+ else if(stageNumber(id)<=stageNumber(current)&&wallet.writable&&!wallet.value.claims['journey:'+id])header.append(element('small','',msg('첫 클리어 +80 P')));
  const goals=element('div','stage-targets');
  const piece=element('span','');
  piece.innerHTML=pieceArt(color);
@@ -133,7 +133,7 @@ function preview(level,v,current){
  const overview=element('div','journey-overview');
  overview.append(boardPreview(level,state),info);
  panel.replaceChildren(overview);
- if(id>current)panel.append(element('p','journey-locked-note',msg('{0}번 스테이지를 통과하면 열려요.',id-1)));
+ if(stageNumber(id)>stageNumber(current))panel.append(element('p','journey-locked-note',msg('{0}번 스테이지를 통과하면 열려요.',stageNumber(previousLevel(id)))));
  else{
   const play=element('a','journey-play',entry.label+' →');
   play.href=entry.href;
@@ -156,7 +156,7 @@ function render(){
  chapters.forEach((c,i)=>{select.options[i].textContent=String(i+1).padStart(2,'0')+'  '+c.name;});
  select.value=chapter.id;
  const stars=chapter.levelIds.reduce((sum,id)=>sum+(v.records[id]?.stars||0),0);
- $('journey-progress').textContent=msg('{0}~{1} 스테이지 · ★ {2}/{3}',chapter.firstLevel,chapter.lastLevel,stars,chapter.levelIds.length*3);
+ $('journey-progress').textContent=msg('{0}~{1} 스테이지 · ★ {2}/{3}',stageNumber(chapter.firstLevel),stageNumber(chapter.lastLevel),stars,chapter.levelIds.length*3);
  setLink($('journey-region-prev'),chapterIndex>0?mapURL(chapters[chapterIndex-1].id):null);
  setLink($('journey-region-next'),chapterIndex<chapters.length-1?mapURL(chapters[chapterIndex+1].id):null);
  const here=chapters[levels[current-1].chapter];
@@ -173,7 +173,8 @@ function render(){
  box.parentElement.hidden=!gift;
  if(gift){
   const earned=unlockedPrizes(v).includes(gift);
-  box.parentElement.querySelector('summary').textContent=msg('별 보상 · 의상 {0}/4',Number(earned)+[5,10,15].filter(n=>stars>=n).length)+' · '+gift.background;
+  const keys=Object.keys(prizeLabels(chapter)),prizes=milestones(chapter.id,v);
+  box.parentElement.querySelector('summary').textContent=msg('별 보상 · 의상 {0}/{1}',keys.filter(k=>prizes[k]).length,keys.length)+' · '+gift.background;
   box.replaceChildren(prizeCopy(gift,earned),prizeLinks(gift.id,v));
  }
  $('journey-save-status').textContent=writable?'':msg('저장 기록을 확인해 주세요.');

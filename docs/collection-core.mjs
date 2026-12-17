@@ -1,7 +1,7 @@
 import {regions} from './journey-content/expansion.mjs';
 import {msg} from './locale.mjs';
 import {avatarSlots,itemById,studioSkins as skins,faces} from './avatar-data.mjs';
-import {journeyCatalog} from './journey-data.mjs';
+import {journeyCatalog} from './campaign.mjs';
 
 export const collectionDefaults = () => ({wish:null,looks:[null,null,null],background:'studio'});
 export const collectionOf = value => value.collection || collectionDefaults();
@@ -15,7 +15,7 @@ export const regionPrizes = [
 export function unlockedPrizes(progress) {
  return regionPrizes.filter(prize => {
   const chapter = journeyCatalog.chapters.find(region => region.id === prize.id);
-  return chapter && chapter.levelIds.every(id => progress.records[id]);
+  return chapter && chapter.legacy.every(id => progress.records[id]);
  });
 }
 export function validOutfit(outfit,owned) {

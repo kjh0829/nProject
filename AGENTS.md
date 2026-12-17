@@ -8,7 +8,7 @@
 
 ## 이어서 작업할 때
 - [회귀 방지 기록](team/REGRESSIONS.md)에서 이번 작업과 관련된 실패 사례와 검사를 먼저 찾는다. 반복될 수 있는 결함은 재현 조건, 원인, 수정, 자동 검사 또는 수동 확인 방법을 함께 남긴다. 새 결정은 작업 기억에, 작업 결과와 한계는 해당 brief에 적는다.
-- [여행 퍼즐 2차 설계](team/briefs/PUZZLE-SHAPES.md)와 [100 스테이지 기준](team/briefs/PUZZLE-100.md)을 따른다. 현재 새 판은 `journey-designs.mjs`에서, 구버전은 `journey-data.mjs`에서 읽는다. 기존 판과 가격은 기기 저장의 일부다. 새 항목은 뒤에 추가하고 `tests/published.json`의 기존 행은 저장 호환성 검토 없이 덮어쓰지 않는다. 검사를 통과하려고 기대값만 바꾸지 않는다.
+- [여행 퍼즐 2차 설계](team/briefs/PUZZLE-SHAPES.md)와 [100 스테이지 기준](team/briefs/PUZZLE-100.md)을 따른다. 현재 판과 표시 순서는 [챕터 업데이트 기준](team/briefs/CAMPAIGN.md)과 `campaign.mjs`를 따른다. 구버전 판은 `journey-data.mjs`와 `journey-designs.mjs`로 복원한다. 기존 판과 가격은 기기 저장의 일부다. 새 항목은 뒤에 추가하고 `tests/published.json`의 기존 행은 저장 호환성 검토 없이 덮어쓰지 않는다. 검사를 통과하려고 기대값만 바꾸지 않는다.
 
 ## 작업 방식
 - 작업을 시작할 때 [프로젝트 작업 기억](team/REQUEST-MEMORY.md)을 읽고 이번 변경에 해당하는 사용자 선호·보류 사항을 확인한다. 새로운 요청에서 다음 작업에도 필요한 결정이 생기면 같은 파일의 관련 항목을 갱신한다. 완료 전에는 이번 수정과 함께 유지해야 할 기준을 실제 결과와 대조한다. 최신 사용자 요청을 우선한다.

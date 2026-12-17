@@ -20,7 +20,8 @@ export function createJourneyCatalog(packs){
 export const MAP_PAGE_SIZE=10;
 export function journeyMapState(catalog,progress,query=''){
  const {chapters,levels}=catalog,params=new URLSearchParams(query);
- let current=1;while(current<levels.length&&progress.records[current])current++;
+ let current=catalog.currentLevel?.(progress)??1;
+ if(!catalog.currentLevel)while(current<levels.length&&progress.records[current])current++;
  const currentLevel=levels[current-1],requested=chapters.findIndex(c=>c.id===params.get('region'));
  const chapterIndex=requested>=0?requested:currentLevel.chapter,chapter=chapters[chapterIndex];
  const pageCount=Math.ceil(chapter.levelIds.length/MAP_PAGE_SIZE),requestedPage=Number(params.get('page'));
@@ -28,5 +29,5 @@ export function journeyMapState(catalog,progress,query=''){
  const page=params.has('page')&&Number.isInteger(requestedPage)&&requestedPage>=1?Math.min(pageCount-1,requestedPage-1):defaultPage;
  const visibleLevels=chapter.levelIds.slice(page*MAP_PAGE_SIZE,(page+1)*MAP_PAGE_SIZE).map(id=>levels[id-1]);
  const requestedLevel=Number(params.get('level')),selected=visibleLevels.find(l=>l.id===requestedLevel)||visibleLevels.find(l=>l.id===current)||visibleLevels[0];
- return {chapterIndex,chapter,page,pageCount,visibleLevels,selected,current,complete:!!progress.records[levels.at(-1).id]};
+ return {chapterIndex,chapter,page,pageCount,visibleLevels,selected,current,complete:!!progress.records[chapters.at(-1).lastLevel]};
 }

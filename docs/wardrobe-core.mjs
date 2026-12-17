@@ -1,13 +1,13 @@
 import {studioItems as avatarItems,avatarThemes} from './avatar-data.mjs';
 import {editions,editionItems} from './editions.mjs';
-import {chapters} from './journey-data.mjs';
-import {milestones} from './stage-prizes.mjs';
+import {chapters} from './campaign.mjs';
+import {milestones,starTargets} from './stage-prizes.mjs';
 import {msg} from './locale.mjs';
 
 export const catalog=[...avatarItems,...editionItems];
 export const setSlots=['top','bottom','shoes'];
 export const wardrobeSets=[...avatarThemes,...editions].map(set=>{
- const pieces=catalog.filter(i=>(i.edition||i.theme)===set.id&&setSlots.includes(i.slot)&&i.reward!=='gold');
+ const pieces=catalog.filter(i=>(i.edition||i.theme)===set.id&&setSlots.includes(i.slot)&&!['gold','runway','spotlight'].includes(i.reward));
  return {...set,pieces,patch:Object.fromEntries(pieces.map(i=>[i.slot,i.id])),
   chapter:chapters.find(c=>c.id===set.id)};
 });
@@ -20,7 +20,7 @@ export function rewardStatus(item,progress){
  // An older or partially cached journey catalog may omit this edition.
  if(!region)return {ready:false,region:{id:'',name:msg('스테이지')},label:msg('지역 정보를 불러올 수 없어요.')};
  const m=milestones(region.id,progress);
- const target={shoe:5,skirt:10,gold:15}[item.reward];
+ const target=starTargets[item.reward];
  const cleared=region.levelIds.filter(id=>progress.records[id]).length;
  return {ready:m[item.reward],region,
   label:m[item.reward]?msg('무료로 받기'):target?'★ '+m.stars+'/'+target:msg('완주 {0}/{1}',cleared,region.levelIds.length)};

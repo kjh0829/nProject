@@ -25,6 +25,7 @@ export function puzzleObjectives(state,config=configFor(state)) {
 }
 
 export function retryAdvice(state,config=configFor(state)) {
+ if(config.delivery&&state.cleared<config.ice.length)return config.subtitle;
  const remaining=puzzleObjectives(state,config).filter(goal=>!goal.complete);
  if(!remaining.length)return msg('모든 목표를 달성했어요.');
  if(remaining.some(goal=>goal.id==='mission'))return missionTips[config.mission.kind];

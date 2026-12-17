@@ -1,3 +1,4 @@
+import './campaign-check.mjs';
 import assert from 'node:assert/strict';
 import {createJourneyPuzzle,createTourPuzzle,applyMove,bestHint,configFor,validSnapshot} from '../docs/puzzle-core.mjs';
 import {tourDesigns} from '../docs/journey-designs.mjs';
