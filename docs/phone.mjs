@@ -143,3 +143,23 @@ mobile.addEventListener('change',layout);
 window.addEventListener('hashchange',route);
 window.addEventListener('resize',()=>{if(mobile.matches&&!byId('journey').hidden)centerNode();});
 layout();
+
+// WebKit also exposes native gestures. Only listen on playing surfaces, never
+// on the document, so the lobby, wardrobe and other festival pages can zoom.
+function guardPlayGestures(surface,active=()=>true){
+ const options={capture:true,passive:false};
+ function block(event){
+  if(event.cancelable&&active())event.preventDefault();
+ }
+ for(const name of ['gesturestart','gesturechange','dblclick']){
+  surface.addEventListener(name,block,options);
+ }
+ function blockPinch(event){
+  if(event.touches.length>1)block(event);
+ }
+ surface.addEventListener('touchstart',blockPinch,options);
+ surface.addEventListener('touchmove',blockPinch,options);
+}
+for(const id of ['challenge','lab','play'])guardPlayGestures(byId(id));
+const festival=byId('star-fair');
+guardPlayGestures(festival,()=>festival.querySelector('.festival-board'));

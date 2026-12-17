@@ -36,9 +36,16 @@ const base=new URL(process.env.AVATAR_BASE_URL||'http://127.0.0.1:8000/');
     },selectors);
     assert.deepEqual(bad,[],lang+' '+JSON.stringify(p.viewportSize())+' '+p.url()+' clipped '+bad);
    };
+   const checkZoomGuard=async(selector,locked)=>{
+    const blocked=await p.locator(selector).first().evaluate(el=>
+     ['gesturestart','gesturechange','dblclick'].map(type=>
+      !el.dispatchEvent(new Event(type,{cancelable:true,bubbles:true}))));
+    assert.deepEqual(blocked,[locked,locked,locked],selector);
+   };
    for(const [width,height] of [[320,568],[390,664],[667,315],[844,390]]){
     await p.setViewportSize({width,height});
     await frame();
+    await checkZoomGuard('.avatar-entry',false);
     await check(['.lobby-main','.lobby-tasks','#star-open']);
     const hero=await p.locator('#home .avatar-entry').boundingBox();
     await p.locator('.lobby-tasks').evaluate(e=>e.scrollTop=e.scrollHeight);
@@ -48,6 +55,8 @@ const base=new URL(process.env.AVATAR_BASE_URL||'http://127.0.0.1:8000/');
      await route('challenge?'+mode);
      await p.waitForSelector('#puzzle-board .puzzle-tile');
      await check(['.play-back','#puzzle-settings','#puzzle-goals','#puzzle-board','#puzzle-hint','#puzzle-undo']);
+     await checkZoomGuard('#puzzle-board',true);
+     await checkZoomGuard('#puzzle-hint',true);
      const board=await p.locator('#puzzle-board').boundingBox();
      const keys=await p.locator('#puzzle-hint').boundingBox();
      assert(board.width>145&&board.height>145);
@@ -78,8 +87,10 @@ const base=new URL(process.env.AVATAR_BASE_URL||'http://127.0.0.1:8000/');
     await p.tap('.play-back');
     await p.waitForSelector('#home .quest-row');
     await p.tap('#star-open');
+    await checkZoomGuard('#star-body [data-mode=boss]',false);
     await p.tap('#star-body [data-mode=boss]');
     await p.waitForSelector('.festival-board');
+    await checkZoomGuard('.festival-board',true);
     await check(['.festival-board','#star-body .gold-btn','#star-close']);
     await p.tap('#star-close');
     await route('journey');
@@ -90,6 +101,7 @@ const base=new URL(process.env.AVATAR_BASE_URL||'http://127.0.0.1:8000/');
     assert.deepEqual(await p.locator('#journey-level-preview').boundingBox(),selection);
     await route('avatar?view=shop');
     await p.waitForSelector('.avatar-item');
+    await checkZoomGuard('.avatar-room',false);
     await check(['.avatar-shopping','.avatar-room']);
     if(width===667){
      await p.locator('#avatar-items .avatar-item').first().tap();

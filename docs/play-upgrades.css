@@ -1,6 +1,8 @@
 /* The surface keeps receiving gestures between buttons and while tiles are disabled. */
-#challenge .puzzle-stage, #challenge #puzzle-board, #challenge .puzzle-tile {
- touch-action:pinch-zoom;
+#challenge, #lab, #play, #star-fair:has(.festival-board) {touch-action:pan-y}
+#challenge .puzzle-stage, #challenge #puzzle-board, #challenge .puzzle-tile,
+#lab #lab-puzzle-board, #play #board {
+ touch-action:none;
  -webkit-user-select:none;
  user-select:none;
  -webkit-touch-callout:none;

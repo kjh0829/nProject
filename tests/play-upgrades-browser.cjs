@@ -21,6 +21,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
     return [x,y,width,height,scrollX,scrollY,document.getElementById('challenge').scrollTop];
    });
    const origin=await position();
+   await checkZoom(page,cdp,a,b);
+   assert.deepEqual(await position(),origin);
+   assert.equal(await page.locator('#puzzle-moves').innerText(),'12');
    await touch('touchStart',a.x+a.width/2,a.y+a.height/2);
    await touch('touchMove',a.x+a.width/2,b.y+b.height/2);
    await page.waitForSelector('.is-dragging');
@@ -116,4 +119,35 @@ async function checkSurface(page,touch,position,width){
  }
  assert.equal(await page.evaluate(()=>scrollY),0);
  console.log(width+'px mobile stage stays fixed during drags inside and outside the board, including landscape PASS');
+}
+
+// Real two-contact input. Start the second contact outside the board after
+// dragging past the swap threshold, then try a normal pinch and a double tap.
+async function checkZoom(page,cdp,a,b){
+ const first={id:1,x:a.x+a.width/2,y:a.y+a.height/2};
+ const moved={...first,y:b.y+b.height/2};
+ const send=(type,...touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
+ const scale=()=>page.evaluate(()=>visualViewport.scale);
+ const initial=await scale();
+ await send('touchStart',first);
+ await send('touchMove',moved);
+ await page.waitForSelector('.is-dragging',{timeout:2500});
+ await send('touchStart',moved,{id:2,x:150,y:24});
+ await send('touchEnd');
+ assert.equal(await page.locator('.is-dragging,.drag-target').count(),0);
+ const board=await page.locator('#puzzle-board').boundingBox();
+ const x=board.x+board.width/2,y=board.y+board.height/2;
+ for(let d=20;d<=120;d+=10){
+  await send(d===20?'touchStart':'touchMove',{id:1,x:x-d,y},{id:2,x:x+d,y});
+  await page.waitForTimeout(18);
+ }
+ await send('touchEnd');
+ for(let tap=0;tap<2;tap++){
+  await send('touchStart',first);
+  await send('touchEnd');
+  await page.waitForTimeout(65);
+ }
+ await page.waitForTimeout(320);
+ assert.equal(await scale(),initial,'Pinching or double tapping zoomed the stage');
+ assert.equal(await page.locator('.puzzle-tile.selected').count(),0);
 }

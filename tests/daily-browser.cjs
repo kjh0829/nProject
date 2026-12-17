@@ -16,7 +16,7 @@ const fs=require('node:fs');
    for(const id of ['play','community']){
     await page.evaluate(id=>location.hash=id,id);await page.waitForFunction(x=>!document.getElementById(x).hidden,id);assert.equal(await overflow(),false,`${width}px ${id} overflow`);assert.equal(await page.locator('#read').isVisible(),false);
    }
-   await page.evaluate(()=>location.hash='play');await page.waitForSelector('#board');assert.equal(await page.locator('#board button').count(),49);assert.equal(await page.locator('#board').evaluate(x=>getComputedStyle(x).touchAction),'manipulation');
+   await page.evaluate(()=>location.hash='play');await page.waitForSelector('#board');assert.equal(await page.locator('#board button').count(),49);assert.equal(await page.locator('#board').evaluate(x=>getComputedStyle(x).touchAction),'none');
    await page.evaluate(()=>window.dispatchEvent(new CustomEvent('teum-game-finished',{detail:{score:600}})));assert.equal(await page.evaluate(()=>localStorage.getItem('teum-daily-v1')),previousDaily);await page.screenshot({path:`test-results/game-${width}.png`,fullPage:true});
    await page.evaluate(()=>location.hash='community');await page.waitForSelector('#open-compose');await page.locator('#open-compose').click();await page.locator('#post-author').fill('QA');await page.locator('#post-title').fill('오늘의 작은 실천');await page.locator('#post-body').fill('함께 가는 작은 자유');await page.locator('#post-form button[type=submit]').click();assert.equal(await page.locator('#detail-title').textContent(),'오늘의 작은 실천');
    await page.goto('http://127.0.0.1:8000/#fire');

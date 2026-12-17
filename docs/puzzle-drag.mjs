@@ -1,11 +1,11 @@
 export function createPuzzleDrag(board,{canPlay,onSwap}) {
  let gesture=null;
  let suppressUntil=0;
- // Older touch engines may not implement pinch-zoom as a standalone value.
- if(!CSS.supports('touch-action','pinch-zoom')){
-  board.addEventListener('touchmove',event=>{
-   if(event.cancelable&&event.touches.length===1)event.preventDefault();
-  },{passive:false});
+ // A second finger can land outside the board, including on another control.
+ function interrupt(event){
+  if(event.pointerType!=='touch'||event.pointerId===gesture?.id)return;
+  suppressUntil=performance.now()+450;
+  cancel();
  }
  function targetFor(start,dx,dy) {
   const horizontal=Math.abs(dx)>=Math.abs(dy);
@@ -21,6 +21,7 @@ export function createPuzzleDrag(board,{canPlay,onSwap}) {
   tile.classList.remove('is-dragging');
   board.querySelector('.drag-target')?.classList.remove('drag-target');
   gesture=null;
+  document.removeEventListener('pointerdown',interrupt,true);
   if(board.hasPointerCapture(id))board.releasePointerCapture(id);
  }
  board.addEventListener('pointerdown',event=>{
@@ -29,6 +30,7 @@ export function createPuzzleDrag(board,{canPlay,onSwap}) {
   const tile=event.target.closest('[data-puzzle-index]');
   if(!tile||tile.disabled)return;
   cancel();suppressUntil=0;
+  if(event.pointerType==='touch')document.addEventListener('pointerdown',interrupt,true);
   gesture={id:event.pointerId,tile,index:Number(tile.dataset.puzzleIndex),x:event.clientX,y:event.clientY,dragging:false};
  });
  board.addEventListener('pointermove',event=>{
