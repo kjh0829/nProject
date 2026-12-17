@@ -1,5 +1,10 @@
 // Keys are the Korean interface copy. Numbered placeholders preserve dynamic values.
 export const english = {
+  "★3 · 절반 이상 남기기, 힌트 한 수까지": "★3 · Keep half your moves and use hints on at most one turn",
+  "힌트 · ★2": "Hint · ★2",
+  "힌트 도움 · 이번 판은 별 2개까지": "Assisted run · up to 2 stars",
+  "다음 수부터 힌트를 쓰면 최대 ★2": "Using hints on another turn limits this run to 2 stars",
+  "힌트": "Hint",
   "의상 보상 {0}/{1}": "Outfits {0}/{1}",
   "시작 배치": "Starting board",
   "이어할 판": "Saved board",

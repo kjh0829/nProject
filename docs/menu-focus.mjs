@@ -1,3 +1,4 @@
+import {outfitLink,freeTrack} from './runway-progress.mjs';
 import {freePlayLink} from './earn.mjs';
 import {stageEntry} from './stage-entry.mjs';
 import {msg, formatLocale} from './locale.mjs';
@@ -12,6 +13,8 @@ import {avatarBalance} from './avatar-core.mjs';
 function refresh(){
  const journey=readJourney(),avatar=readAvatar(),progress=journey.value;
  const map=journeyMapState(journeyCatalog,progress),id=map.current;
+ const prize=document.getElementById('home-prize');
+ if(journey.writable)outfitLink(prize,progress,id);else prize.hidden=true;
  const completed=Object.keys(progress.records).length;
  const stars=Object.values(progress.records).reduce((sum,r)=>sum+r.stars,0);
  const entry=stageEntry(progress,id);
@@ -25,7 +28,10 @@ function refresh(){
  const playing=run?.status==='playing'&&run.turns.length>0,finished=run?.status==='won';
  for(const a of document.querySelectorAll('[data-menu-score-action]'))a.href=freePlayLink(run);
  document.querySelector('[data-menu-score-label]').textContent=(playing?msg('이어하기'):finished?msg('새 판 시작'):msg('실패 없이 20수'))+' →';
- document.querySelector('[data-menu-score-summary]').textContent=(playing?msg('{0}수 남음',run.moves)+' · ':'')+msg('매판 +40~80 P');
+ const rank=freeTrack(avatar.value);
+ const summary=document.querySelector('[data-menu-score-summary]');
+ summary.textContent=(playing?msg('{0}수 남음',run.moves)+' · ':rank.finishes?rank.name+' · ':'')+msg('매판 +40~80 P');
+ document.querySelector('[data-menu-score-action]').dataset.tier=rank.tier;
  document.getElementById('profile-score').textContent=score.writable?msg('내 최고 {0}점',score.value.best.toLocaleString(formatLocale)):msg('저장 기록을 확인해 주세요.');
  const rewarded=Object.hasOwn(avatar.value.claims,'journey:'+id);
  const reward = document.querySelector('[data-menu-reward]');

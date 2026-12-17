@@ -2,6 +2,7 @@
   "files": [
     "access.css",
     "app.webmanifest",
+    "arena.mjs",
     "assets/studio-wardrobe/accessory-b4ecd38fde.webp",
     "assets/studio-wardrobe/bottom-ea95d667e3.webp",
     "assets/studio-wardrobe/fringes-6f1b7a8ac3.webp",
@@ -224,6 +225,8 @@
     "quest-saves.mjs",
     "quest-ui.mjs",
     "quests.css",
+    "regions.mjs",
+    "runway-progress.mjs",
     "runway.css",
     "score-journal.mjs",
     "score-saves.mjs",

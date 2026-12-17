@@ -26,6 +26,15 @@ const steps=[`
    other TEXT REFERENCES players(id) ON DELETE CASCADE,category TEXT,at INTEGER,resolved INTEGER DEFAULT 0,UNIQUE(owner,other));
  CREATE TABLE IF NOT EXISTS counts(visitor TEXT,day INTEGER,kind TEXT,label TEXT,n INTEGER,PRIMARY KEY(visitor,day,kind,label));
  CREATE INDEX IF NOT EXISTS counts_by_day ON counts(day);
+`,`
+ CREATE TABLE IF NOT EXISTS presence(visitor TEXT, day INTEGER, hour INTEGER, region TEXT, seen INTEGER, PRIMARY KEY(visitor,day,hour));
+ CREATE INDEX IF NOT EXISTS presence_time ON presence(seen);
+ CREATE INDEX IF NOT EXISTS presence_day ON presence(day,hour);
+ CREATE TABLE IF NOT EXISTS entries(season INTEGER, owner TEXT REFERENCES players(id) ON DELETE CASCADE, style TEXT, entered INTEGER, PRIMARY KEY(season,owner));
+ CREATE TABLE IF NOT EXISTS ballots(season INTEGER, voter TEXT REFERENCES players(id) ON DELETE CASCADE, candidate TEXT, PRIMARY KEY(season,voter),
+ FOREIGN KEY(season,candidate) REFERENCES entries(season,owner) ON DELETE CASCADE, CHECK(voter<>candidate));
+ CREATE INDEX IF NOT EXISTS ballot_counts ON ballots(season,candidate);
+ CREATE TABLE IF NOT EXISTS settled(season INTEGER PRIMARY KEY);
 `];
 export const schema=steps.length;
 export function transaction(db,fn){

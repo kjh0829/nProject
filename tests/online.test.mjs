@@ -65,9 +65,22 @@ try{
  await req('score',a.c,{key:r.key,path:r.path});
  assert.equal((await req('status',a.c)).user.stars,1);
  await req('exchange',a.c,{},409);
+ const {season}=calendar();
+ await req('season','',null,401);
+ await req('season',a.c,{season:season-1,action:'join'},409);
+ await req('season',a.c,{season,action:'join'});
+ const entry=await req('season',a.c,{season,action:'enter'});
+ assert.equal(entry.score[0].points,r.progress);
+ await req('season',a.c,{season,action:'vote',other:a.id},400);
+ const voted=await req('season',b.c,{season,action:'vote',other:a.id});
+ assert.equal(voted.style[0].points,1);
  await req('report',a.c,{other:b.id,category:'style'});
  await req('connect',a.c,{other:b.id,kind:'block',on:true});
  assert.equal((await req('community',b.c)).list.length,0);
+ assert.equal((await req('season',b.c)).style.length,0);
+ await req('season',b.c,{season,action:'vote',other:a.id},403);
+ await req('publish',a.c,{style:null});
+ assert(!(await req('season',a.c)).joined);
  await req('metrics','',{id:crypto.randomUUID(),event:'visit'});
  assert.equal((await req('checkout',a.c,{})).url,'/test-checkout');
  async function transaction(type,valid=true){

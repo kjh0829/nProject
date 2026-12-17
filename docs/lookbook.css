@@ -34,3 +34,5 @@ body[data-frame-tier]:not([data-frame-tier="0"]) #pass-picture{border-color:var(
  #home .avatar-entry [data-home-avatar] canvas.greeting{animation:home-hop .9s ease-out}
  @keyframes home-hop{0%,100%{translate:0 0}24%{translate:0 -5px}46%{translate:0 0}64%{translate:0 -2px}}
 }
+#lookbook .album-tabs button{font-size:13px;min-width:0;padding:6px 2px;line-height:1.25}
+#lookbook .album-missing{color:#98224c;font-weight:bold}

@@ -1,5 +1,6 @@
 // Only inserted by the same-origin Node host. The Pages build makes no API requests.
 import {language} from './locale.mjs';
+import {regions} from './regions.mjs';
 import {observe} from './online-stats.mjs';
 import {readSlots,epoch,equalSlots} from './backup-guard.mjs';
 import {pack,verify,restore} from './backup-core.mjs';
@@ -36,7 +37,7 @@ function failed(e){
 }
 async function api(path,data){
  const options={credentials:'same-origin',cache:'no-store'};
- if(data)Object.assign(options,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+ if(data)Object.assign(options,{keepalive:path==='metrics',method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
  const response=await fetch('/api/'+path,options);
  if(!response.ok)throw Object.assign(Error(),{status:response.status});
  return response.json();
@@ -49,7 +50,7 @@ function btn(text,fn,parent){
  };
  return el;
 }
-const syncKey='star-sync-owner',analytics='star-consent-v2',rank='star-rank';
+const syncKey='star-sync-owner',analytics='star-consent-v3',rank='star-rank';
 let profile,portrait,changes,allowStats=false;
 note.setAttribute('role','status');
 const resetStats=observe(data=>{
@@ -66,12 +67,19 @@ async function metric(event){
  const id=preference(analytics);
  if(id&&(allowStats||event==='remove'))await api('metrics',{event,id});
 }
+function pulse(){
+ const id=preference(analytics);
+ if(!id||!allowStats||document.hidden)return;
+ api('metrics',{event:'pulse',id,region:preference('star-region')||''}).catch(()=>{});
+}
+setInterval(pulse,60000);
+document.addEventListener('visibilitychange',pulse);
 async function start(){
  const info=await api('status');profile=info.user;
  allowStats=info.analytics;
  document.body.classList.toggle('moon-frame',profile?.items.includes('moon-frame')||false);
  document.body.classList.toggle('aurora-frame',!!profile?.frame);
- if(preference(analytics))void metric('visit').catch(()=>{});
+ pulse();
  return info;
 }
 async function show(){
@@ -81,12 +89,23 @@ async function show(){
  if(preference('star-consent'))btn(t('이전 방문 통계 삭제','Delete old visit history'),async()=>{
   await api('metrics',{id:preference('star-consent'),event:'remove'});set('star-consent',null);await show();
  });
+ if(preference('star-consent-v2'))btn(t('이전 플레이 통계 삭제','Delete previous game analytics'),async()=>{
+  await api('metrics',{id:preference('star-consent-v2'),event:'remove'});set('star-consent-v2',null);await show();
+ });
  if(allowStats||preference(analytics)){
+  add('p',t('동의하면 화면을 보고 있는 동안 1분마다 접속을 확인해요. UTC 시간대와 선택한 국가를 30일 보관합니다.','With consent, a visible tab reports presence each minute. UTC hours and optional region are kept for 30 days.'));
+  if(!preference(analytics)){
+   const label=add('label',t('국가 · 선택 사항 ','Region · optional '));
+   const select=add('select','',label);select.id='star-region';
+   select.add(new Option(t('선택 안 함','Skip'),''));
+   const names=new Intl.DisplayNames([language],{type:'region'});
+   for(const [code,name] of regions.map(c=>[c,names.of(c)]).sort((a,b)=>a[1].localeCompare(b[1],language)))select.add(new Option(name,code));
+  }
   add('p',t('선택 통계는 무작위 기기 ID와 UTC 방문일을 최대 31일, 플레이 시간·스테이지 결과·이탈·포인트·옷 구매와 착용·오류 기기 유형을 30일 보관합니다. 언제든 끄고 삭제할 수 있어요.',
    'Optional statistics keep a random device ID and UTC visits for up to 31 days. Play time, results, exits, points, outfit actions and device types on error stay for 30 days. Turn off to delete.'));
   btn(preference(analytics)?t('통계 끄고 삭제','Remove analytics'):t('서버 통계 동의','Allow analytics'),async()=>{
-   if(preference(analytics)){await metric('remove');set(analytics,null);set('star-since',null);}
-   else{set(analytics,crypto.randomUUID());set('star-since',String(Date.now()));}
+   if(preference(analytics)){await metric('remove');set(analytics,null);set('star-region',null);set('star-since',null);}
+   else{set('star-region',document.getElementById('star-region').value);set(analytics,crypto.randomUUID());set('star-since',String(Date.now()));}
    resetStats();await show();
   });
  }
@@ -113,7 +132,8 @@ async function show(){
  add('p',t('광장에는 번호와 선택한 기본 코디만 표시됩니다. 랭킹에 참여하면 오늘의 점수와 수순을 서버에서 검증합니다.',
  'Share only your player number and base outfit. Ranking submissions send daily moves for score verification.'));
  btn(t('코디 공개 · 갱신','Publish outfit'),async()=>{await api('publish',{style:styleCode(readAvatar().value)});await show();});
- if(user.style)btn(t('코디 비공개','Hide outfit'),async()=>{await api('publish',{style:null});await show();});
+ if(user.style)btn(t('코디 비공개','Hide outfit'),async()=>{if(!confirm(t('출품한 코디가 있으면 시즌 참가와 득표도 삭제됩니다. 계속할까요?','Hiding a contest entry also withdraws it and removes votes. Continue?')))return;await api('publish',{style:null});await show();});
+ btn(t('시즌 순위 · 코디 대회','Season · Style contest'),()=>seasonDesk());
  btn(t('친구 · 코디 투표 · 랭킹','Friends · Votes · Ranking'),community);
  btn(preference(rank)===user.id?t('다음 점수 공개 중지','Stop score uploads'):t('일일 랭킹 참가','Join daily rankings'),()=>{
   set(rank,preference(rank)===user.id?null:user.id);return show();
@@ -161,6 +181,52 @@ async function compare(){
   await show();
  });
  btn(t('뒤로','Back'),show);
+}
+async function seasonDesk(request){
+ let data;
+ try{data=await api('season',request);}
+ catch(error){
+  if(error.status!==409)throw error;
+  message(t('시즌이나 참가 상태가 바뀌어 새로 불러왔어요.','Season or entry changed. Standings refreshed.'));
+  data=await api('season');
+ }
+ clear();btn(t('뒤로','Back'),show);
+ const action=(action,other)=>()=>seasonDesk({action,other,season:data.season});
+ const label=s=>Math.floor(s/4)+' · '+[t('겨울','Winter'),t('봄','Spring'),t('여름','Summer'),t('가을','Autumn')][s%4];
+ add('h3',label(data.season)+' · '+t('시즌 런웨이','Season runway'));
+ add('p',t('마감 ','Ends ')+new Date(data.ends).toISOString().slice(0,10)+' 00:00 UTC');
+ add('p',t('시즌별 일일 최고점 합계와 코디 득표를 따로 겨뤄요. 각 부문 1~3위는 마감 후 서버 별 5·3·1개를 받아요. 동점은 먼저 참가한 순입니다.','Daily best scores add up this season. Scores and outfits rank separately. Top three in each earn 5, 3, 1 server stars after closing. Earlier entry wins ties.'));
+ if(!data.joined){
+  add('p',t('참가하면 계정 번호와 이번 시즌 점수가 공개돼요. 코디 출품은 별도입니다.','Joining publishes your player number and season total. Enter a look separately.'));
+  btn(t('시즌 참가','Join season'),action('join'));
+ }else{
+  if(preference(rank)!==profile.id){
+   add('p',t('별빛 축제의 일일 퍼즐 점수를 보내려면 일일 랭킹에도 참가하세요.','Join daily rankings to submit scores from the festival daily puzzle.'));
+   btn(t('일일 랭킹 참가','Join daily rankings'),()=>{set(rank,profile.id);return seasonDesk();});
+  }
+  if(!data.entered&&profile.style)btn(t('공개한 코디로 출품 · 이번 시즌 고정','Enter public look · locked this season'),action('enter'));
+  if(!profile.style)add('p',t('코디를 공개한 뒤 출품할 수 있어요.','Publish a look before entering it.'));
+  btn(t('참가 취소 · 득표 삭제','Withdraw and delete votes'),action('withdraw'));
+ }
+ for(const kind of ['score','style']){
+  add('h3',kind==='score'?t('누적 점수','Total score'):t('코디 투표 · 한 표, 변경 가능','Outfit vote · one, changeable'));
+  if(!data[kind].length)add('p',t('아직 순위가 없어요.','No entries yet.'));
+  for(const row of data[kind]){
+   const box=add('div',''),mine=row.owner===profile.id;
+   const name=row.rank+' · '+(mine?t('나','You'):row.owner.slice(0,8))+' · '+(row.style?'♥ ':'')+row.points;
+   if(!row.style){add('p',name,box);continue;}
+   btn(name+' ▾',()=>{
+    if(portrait){releaseAvatar(portrait);portrait.remove();}
+    portrait=add('div','',box);portrait.className='star-model';
+    renderAvatar(portrait,decodeStyle(row.style),{decorative:true});
+   },box);
+   if(!mine)btn(row.voted?t('투표 취소','Undo vote'):t('투표','Vote'),action(row.voted?'undo':'vote',row.owner),box);
+  }
+ }
+ for(const reward of data.rewards){
+  const [,s,kind]=reward.ref.split(':');
+  add('p',label(+s)+' · '+(kind==='style'?t('코디','Style'):t('점수','Score'))+' +'+reward.delta+' ★');
+ }
 }
 async function community(){
  const {list,board,blocked}=await api('community');

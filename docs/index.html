@@ -85,6 +85,7 @@ nav a[aria-current="page"]{background:#ddebce;color:#203e34;font-weight:750}
 <button type="button" id="star-open" aria-haspopup="dialog"><b>별빛 축제</b><span id="star-note"></span><span aria-hidden="true">›</span></button>
 <div class="lobby-tasks">
  <div class="quest-panel" data-quests></div>
+ <a class="outfit-next" id="home-prize" hidden></a>
  <div class="collection-wish" data-wish-target></div>
 </div>
 </section>
@@ -169,9 +170,11 @@ nav a[aria-current="page"]{background:#ddebce;color:#203e34;font-weight:750}
 </details></div></div>
 <div id="puzzle-result" class="puzzle-result" hidden><div id="result-player" aria-hidden="true" hidden></div><h2 id="puzzle-result-title" tabindex="-1"></h2>
 <div id="puzzle-stars" class="puzzle-stars" aria-label="이번 판 별 기록"></div>
+<div id="chapter-seal" hidden></div>
 <div id="stage-unlock" hidden></div>
 <div id="puzzle-avatar-reward" class="avatar-game-reward" hidden></div>
 <p id="puzzle-result-copy"></p>
+<a id="result-prize" class="outfit-next" hidden></a>
 <div id="puzzle-result-objectives" class="puzzle-result-objectives" hidden><ul aria-label="이번 판 목표"></ul><p></p></div><div class="collection-wish" data-wish-target></div><p id="puzzle-best" class="puzzle-best"></p><details class="score-history-details" id="puzzle-score-history" hidden><summary>최근 점수 변화</summary><div data-score-history></div></details><div class="result-actions"><button id="puzzle-result-undo" type="button" class="primary" hidden>마지막 한 수 다시 고르기 ↶</button><a id="puzzle-next" class="primary" href="#challenge?stage=2">다음 정거장 →</a><button id="puzzle-retry" type="button" class="secondary">다른 수로 다시</button><button id="puzzle-share" type="button" class="secondary" aria-label="결과·퍼즐 링크 공유"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V2m-5 5 5-5 5 5M6 10H4v11h16V10h-2"/></svg></button></div><div id="puzzle-region-prize" class="collection-finish-prize" hidden></div><p id="puzzle-share-status" class="small" role="status"></p><div id="puzzle-share-copy" class="share-copy" hidden></div></div>
 <div class="puzzle-context"><div id="puzzle-stages" class="stage-pills" aria-label="퍼즐 선택"></div></div><p id="puzzle-save-status" class="puzzle-save-status" role="status"></p></section>
 <section id="lab" class="puzzle-screen lab-screen" hidden aria-labelledby="lab-title">

@@ -1,3 +1,4 @@
+import {arenaTip} from './arena.mjs';
 import {msg,formatLocale} from './locale.mjs';
 import {stageNumber,previousLevel,nextJourneyLevel,chapters} from './campaign.mjs';
 import {boardPreview} from './journey-routes.mjs';
@@ -27,7 +28,7 @@ function button(className,label,text){
 function boardView(level,state){
  const {board,ice,missionCount:damage}=state;
  const {cols,rows}=grid(board.length);
- const weak=damage<level.mission?.target?weakPoints(level,state.turns.length,damage):[];
+ const weak=damage<level.mission?.target?weakPoints(level,state.turns.length,damage,state.arena):[];
  const view=node('div','stage-board');
  view.style.setProperty('--cols',cols);
  view.style.setProperty('--rows',rows);
@@ -138,6 +139,8 @@ export function createStagePreview(step){
   visual.replaceChildren(boardView(level,state));
   detail.replaceChildren(node('strong','zoom-caption',caption),targets(level,state,resume));
   if(tip)detail.append(node('p','zoom-tip',tip));
+  if(state.arena)detail.append(node('p','zoom-tip',arenaTip(level,state.turns.length)));
+  if(level.chapter>0)detail.append(node('p','zoom-tip',msg('★3 · 절반 이상 남기기, 힌트 한 수까지')));
   content.scrollTop=0;
  }
  function open(){

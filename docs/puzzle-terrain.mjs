@@ -1,5 +1,6 @@
 // A cell can hold a fixed obstruction, a bound piece or a falling parcel.
 // Negative colors are never matchable and cannot join a color blast.
+import {arenaKind} from './arena.mjs';
 import {grid,neighbors} from './puzzle-grid.mjs';
 import {msg} from './locale.mjs';
 export const terrainLabels={
@@ -51,13 +52,14 @@ export function populate(s,layout,delivery=false){
  for(const i of layout.lock||[])s.board[i].terrain='lock';
  for(const i of layout.thick||[])s.ice[i]=2;
 }
-export function canRestore(board,config){
+export function canRestore(board,config,arena){
  const layout=config.layout||{};
  const {cols,size}=grid(board.length);
  const parcels=new Set();
  const cells=board.every((t,i)=>{
   if(!t||layout.gap?.includes(i)&&t.terrain!=='gap')return false;
   if(t.terrain===undefined)return true;
+  if(arena&&t.terrain==='vine')return !config.layout.boss.includes(i)&&t.special===null&&t.color===-1-i;
   if(t.terrain==='box'&&config.phaseBoxes?.includes(i))return t.special===null&&t.color===-1-i;
   if(t.special!==null||!Object.hasOwn(terrainLabels,t.terrain)||!layout[t.terrain])return false;
   if(t.terrain==='gift'){
@@ -143,17 +145,19 @@ export function advancePhase(s,original,config){
   for(const i of config.phaseBoxes)s.board[i]=fixed('box',i);
  }
 }
-export function weakPoints(config,turn,damage=0){
+export function weakPoints(config,turn,damage=0,arena=false){
  if(config.pattern===undefined)return [];
  const [a,b,c,d]=config.layout.boss,{cols}=grid(config.size);
  const edges=[[a-cols,b-cols],[b+1,d+1],[d+cols,c+cols],[c-1,a-1]];
+ const mirror=arena&&arenaKind(config,turn)===1;
+ if(mirror)turn=(4-turn%4)%4;
  turn+=config.offset||0;
  const phase=turn%4;
  const pairs=[edges[phase],edges[2*(turn%2)],edges[1+2*(turn%2)],
   [edges[phase][0],edges[(phase+2)%4][0]]];
  const open=i=>!config.layout.gap?.includes(i);
  const second=config.phaseAt&&damage>=config.phaseAt;
- const cells=pairs[second?(config.pattern+1)%4:config.pattern].filter(open);
+ const cells=pairs[mirror?(second?3:0):second?(config.pattern+1)%4:config.pattern].filter(open);
  return cells.length?cells:edges.flat().filter(open).slice(0,2);
 }
 export function hitGuardian(state,config,clear,initial=state.missionCount){
@@ -162,7 +166,7 @@ export function hitGuardian(state,config,clear,initial=state.missionCount){
  const direct=cells.some(i=>clear.includes(i));
  const near=cells.some(i=>neighbors(i,state.board.length).some(j=>clear.includes(j)&&state.board[j].color>=0));
  if(!direct&&!near)return 0;
- const weak=weakPoints(config,state.turns.length,initial).some(i=>clear.includes(i));
+ const weak=weakPoints(config,state.turns.length,initial,state.arena).some(i=>clear.includes(i));
  const cap=initial<config.phaseAt?config.phaseAt:config.mission.target;
  const loss=Math.min(direct||weak?2:1,cap-state.missionCount);
  state.missionCount+=loss;

@@ -1,3 +1,4 @@
+import {cast} from './arena.mjs';
 import {journeyLevels as campaign} from './campaign.mjs';
 import {grid} from './puzzle-grid.mjs';
 import {designs,tourDesigns} from './journey-designs.mjs';
@@ -116,7 +117,11 @@ export function createTourPuzzle(level){
 export function createCampaignPuzzle(level){
  const config=campaign[level-1];
  if(config.revision!==4)return createTourPuzzle(level);
- if(!config.inherit)return startJourney(config);
+ if(!config.inherit){
+  const fresh=startJourney(config);
+  if(config.phaseAt&&config.chapter>=4)fresh.arena=1;
+  return fresh;
+ }
  const s=createTourPuzzle(level);
  return {...s,revision:4,seed:'score-journey-v4-'+level,moves:config.moves};
 }
@@ -170,6 +175,7 @@ export function applyMove(original,a,b){
   if(combo>=40&&groups.length){resetBoard(s,config);groups=[];}
  }
  advancePhase(s,original,config);
+ if(s.arena)frames.at(-1).affected=cast(s,config,b=>!matchGroups(b).length);
  if(config.layout?.vine){
   spread(s,original.board.filter(t=>t.terrain==='vine').length);
   s.missionCount=terrainProgress(s.board,config.mission);
@@ -186,9 +192,13 @@ export function validSnapshot(s){
   !Number.isInteger(s.variant)||s.variant<0||s.variant>32||s.seed!==questSeed(s.quest,s.hour,s.variant)))return false;
  if(s.revision!==undefined&&(s.mode!=='journey'||(s.revision===4?campaign[s.level-1]?.revision!==4:s.revision===3?tourDesigns[s.level-1]?.revision!==3:s.revision!==2||designs[s.level-1]?.revision!==2)))return false;
  const scoreMode=s.mode==='score';if(scoreMode&&(s.stage!==1||!s.seed.startsWith('score-')))return false;if(s.mode==='journey'&&(!Number.isInteger(s.level)||!(s.revision===4?campaign:journeyLevels)[s.level-1]||s.stage!==1||s.seed!=='score-journey-v'+(s.revision||1)+'-'+s.level||s.feel!=='burst-v1'))return false;const config=configFor(s),total=scoreMode?20:config.moves;if(!Number.isInteger(s.rng)||s.rng<1||s.rng>4294967295||!Number.isInteger(s.moves)||s.moves<0||s.moves>total||!['playing','won','lost'].includes(s.status))return false;
+ if(s.arena!==undefined&&(s.arena!==1||s.revision!==4||!config.phaseAt||config.chapter<4))return false;
+ if(s.replaying!==undefined&&(s.replaying!==true||s.mode!=='journey'))return false;
+ if(s.hintTurn!==undefined&&(s.mode!=='journey'||!Number.isInteger(s.hintTurn)||s.hintTurn<0||s.hintTurn>total))return false;
+ if(s.assisted!==undefined&&(s.mode!=='journey'||s.assisted!==true))return false;
  if(!['score','collected','cleared'].every(k=>Number.isInteger(s[k])&&s[k]>=0&&s[k]<10000000))return false;
- if(!Array.isArray(s.board)||s.board.length!==(config.size||36)||!canRestore(s.board,config)||!s.board.every(t=>t&&Number.isInteger(t.color)&&(t.color>=0||t.terrain)&&t.color<(s.mode==='quest'||config.layout?4:5)&&[null,'row','col','bomb','rainbow'].includes(t.special)))return false;
- if(!Array.isArray(s.ice)||s.ice.length!==s.board.length||!s.ice.every((x,i)=>(typeof x==='boolean'||x===2&&config.layout?.thick?.includes(i))&&(!x||config.ice.includes(i)))||s.cleared!==config.ice.length-s.ice.filter(Boolean).length)return false;
+ if(!Array.isArray(s.board)||s.board.length!==(config.size||36)||!canRestore(s.board,config,s.arena)||!s.board.every(t=>t&&Number.isInteger(t.color)&&(t.color>=0||t.terrain)&&t.color<(s.mode==='quest'||config.layout?4:5)&&[null,'row','col','bomb','rainbow'].includes(t.special)))return false;
+ if(!Array.isArray(s.ice)||s.ice.length!==s.board.length||!s.ice.every((x,i)=>(typeof x==='boolean'||x===2&&(s.arena||config.layout?.thick?.includes(i)))&&(!x||config.ice.includes(i)))||s.cleared!==config.ice.length-s.ice.filter(Boolean).length)return false;
  if(!Array.isArray(s.turns)||s.turns.length!==total-s.moves||!s.turns.every(x=>Number.isInteger(x)&&x>=1&&x<=40)||matchGroups(s.board).length)return false;
  if(s.mode==='quest'&&!s.turns.length&&(s.score||s.collected||s.cleared||s.missionCount))return false;
  if(scoreMode)return s.status==='won'?s.moves===0:s.status==='playing'&&s.moves>0&&legalMoves(s.board).length>0;
@@ -224,7 +234,20 @@ export function dailySeed(date){
  // A known-solvable fallback still gives everyone the same board for that date.
  const fallback='teum-stage-3';dailySeeds.set(date,fallback);return fallback;
 }
-export function starsFor(state){if(state.mode==='score'||state.status!=='won')return 0;const total=configFor(state).moves;return state.moves>=Math.ceil(total/2)?3:state.moves>=Math.ceil(total/4)?2:1;}
+export function hintCounts(state){
+ return state.mode==='journey'&&configFor(state).chapter>0;
+}
+export function useHint(state,automatic=false){
+ if(!hintCounts(state)||state.status!=='playing')return;
+ if(automatic||(state.hintTurn!==undefined&&state.hintTurn!==state.turns.length))state.assisted=true;
+ state.hintTurn=state.turns.length;
+}
+export function starsFor(state){
+ if(state.mode==='score'||state.status!=='won')return 0;
+ const total=configFor(state).moves;
+ const stars=state.moves>=Math.ceil(total/2)?3:state.moves>=Math.ceil(total/4)?2:1;
+ return state.assisted?Math.min(2,stars):stars;
+}
 export function hintValue(state,turn){const first=turn.frames[0];if(!first)return {value:-Infinity,collected:0,ice:0,specials:0};if(state.mode==='score')return {value:first.score-state.score+first.created*10,collected:0,ice:0,specials:first.created};const config=configFor(state),collected=Math.min(config.target,first.collected)-Math.min(config.target,state.collected),ice=first.cleared-state.cleared,specials=first.created;const mission=config.mission?Math.min(Math.max(0,config.mission.target-state.missionCount),Math.max(0,turn.state.missionCount-state.missionCount)):0;if(config.layout){
  const after=turn.state;
  const delivered=config.layout.gift?state.board.reduce((points,t,i)=>t.terrain==='gift'?points+(after.board.findIndex(x=>x.terrain==='gift'&&x.color===t.color)-i)/grid(state.board.length).cols:points,0):0;

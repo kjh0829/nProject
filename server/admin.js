@@ -14,6 +14,23 @@ function table(title,rows){
   for(const key of keys)el('td',['at','starts','ends'].includes(key)?new Date(r[key]).toLocaleString():r[key]??'—',row);
  }
 }
+function chart(title,values,labels){
+ const chart=el('section','');chart.className='plot';el('h2',title,chart);
+ const bars=el('div','',chart);bars.className='bars';
+ const max=Math.max(1,...values);
+ const caption=el('output','',chart);
+ values.forEach((n,i)=>{
+  const text=labels[i]+' · '+n;
+  const col=el('button','',bars);
+  col.setAttribute('aria-label',text);col.title=text;col.style.setProperty('--height',100*n/max+'%');
+  col.onfocus=col.onmouseenter=col.onclick=()=>{caption.textContent=text;};
+ });
+ const axis=el('div','',chart);
+ axis.className='axis';
+ for(const i of [...new Set([0,Math.floor(values.length/2),values.length-1])])el('small',labels[i],axis);
+ const peak=values.indexOf(max);
+ caption.textContent=peak<0?'아직 기록이 없습니다.':'최대 '+labels[peak]+' · '+max;
+}
 function render(){
  $('desk').hidden=false;$('login').hidden=true;
  $('mode').textContent=data.readOnly?'조회 전용':'변경 권한';
@@ -26,19 +43,30 @@ function render(){
  if(page==='현황'){
   el('h2','통계에 동의한 브라우저 · UTC 기준');
   const cards=el('section','');
-  ['오늘','최근 7일','최근 30일'].forEach((s,i)=>el('b',data.stats.active[i],el('article',s,cards)));
+  const {live,active,today,days,hours,countries}=data.stats;
+  ['최근 2분','오늘','최근 7일','최근 30일'].forEach((s,i)=>el('b',[live,...active][i],el('article',s,cards)));
+  el('p','최근 2분은 화면이 열린 브라우저의 접속 신호 기준입니다. 실제 인원과 다를 수 있어요.');
+  const dates=Array.from({length:30},(_,i)=>today-29+i);
+  const times=Array.from({length:24},(_,i)=>i);
+  chart('일별 방문 브라우저 · 최근 30일',dates.map(day=>days.find(x=>x.day===day)?.n||0),dates.map(d=>new Date(d*86400000).toISOString().slice(5,10)));
+  chart('시간대별 접속 · 30일간 일별 기기 수 합계',times.map(h=>hours.find(x=>x.hour===h)?.n||0),times.map(h=>h+'시 UTC'));
+  const names=new Intl.DisplayNames(['ko'],{type:'region'});
+  table('국가별 브라우저 · 최근 30일 마지막 선택',countries.map(c=>({국가:c.region?names.of(c.region):'미선택',기기:c.n})));
   table('이전 방문자 중 오늘 다시 방문',data.stats.cohort.map(({sample,returned},i)=>({방문일:[1,7,30][i]+'일 전',표본:sample,재방문:returned||0,비율:sample?Math.round(100*returned/sample)+'%':'—'})));
+  table('기기 포인트로 의상 구매 · 최근 30일',[{활동기기:active[2],구매기기:data.stats.buyers,구매비율:active[2]?Math.round(100*data.stats.buyers/active[2])+'%':'—'}]);
   const stages=new Map();
-  const labels={play:'모드 완주',buy:'의상 구매',wear:'착용',earned:'적립 P',spent:'사용 P',seconds:'조작 시간(초)',firstBuySeconds:'동의 후 첫 구매(초)',error:'실행 오류'};
+  const labels={questStart:'퀘스트 첫수',questWin:'퀘스트 완료',play:'모드 완주',buy:'의상 구매',wear:'착용',earned:'적립 P',spent:'사용 P',seconds:'조작 시간(초)',firstBuySeconds:'동의 후 첫 구매(초)',error:'실행 오류'};
   const others=[];
-  for(const {kind,label,total,sample} of data.stats.counts){
-   if(['won','lost','leave'].includes(kind)){
-    const entry=stages.get(label)||{won:0,lost:0,leave:0};
-    entry[kind]=total;stages.set(label,entry);
+  for(const {kind,label,total,sample,stage} of data.stats.counts){
+   if(stage){
+    const entry=stages.get(stage)||{won:0,lost:0,leave:0,start:0,retry:0};
+    entry[kind]=total;stages.set(stage,entry);
    }else others.push({구분:labels[kind]||kind,항목:label,합계:total,참여기기:sample,기기당평균:(total/sample).toFixed(1)});
   }
-  table('스테이지 · 최근 30일',[...stages].sort((a,b)=>a[0]-b[0]).map(([id,{won,lost,leave}])=>({
-   단계:id,성공:won,실패:lost,중간이탈:leave,완주중성공률:won+lost?Math.round(100*won/(won+lost))+'%':'—'
+  const stalled=[...stages].filter(([,s])=>s.leave+s.lost).sort(([,a],[,b])=>b.leave+b.lost-a.leave-a.lost).slice(0,5);
+  if(stalled.length)chart('실패 + 중간이탈 건수 상위 판',stalled.map(([,s])=>s.leave+s.lost),stalled.map(([id])=>'스테이지 '+id));
+  table('스테이지 · 최근 30일',[...stages].sort((a,b)=>a[0]-b[0]).map(([id,{start,retry,won,lost,leave}])=>({
+   단계:id,첫수:start,재도전:retry,성공:won,실패:lost,중간이탈:leave,완주중성공률:won+lost?Math.round(100*won/(won+lost))+'%':'—'
   })));
   table('이용 기록 · 최근 30일',others);
   table('서버 재화 흐름',data.stats.economy);table('테스트 주문',data.orders);
@@ -50,6 +78,9 @@ function render(){
   table('디스크·메모리 잔여 MB와 1분 부하', [data.system]);table('백업 파일',data.backups);table('관리자 작업 기록',data.audit);
  }
 }
+setInterval(()=>{
+ if(token&&data&&page==='현황'&&!document.hidden&&!busy&&!document.activeElement?.closest('.plot'))void load();
+},60000);
 async function load(options={}){
  if(busy)return;
  busy=true;$('status').textContent='조회 중…';

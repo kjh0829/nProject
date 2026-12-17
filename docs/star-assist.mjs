@@ -27,6 +27,6 @@ export function offerHelp(s,config,retry){
  }
  if(losses[keyOf(s)]<2||!losses[keyOf(s)])return;
  button.hidden=false;
- button.textContent=helping(s)?t('힌트 없이 재도전','Retry without hints'):t('매 수 힌트로 재도전','Retry with hints each turn');
+ button.textContent=helping(s)?t('힌트 없이 재도전','Retry without hints'):(s.mode==='journey'&&config.chapter>0?t('매 수 힌트로 재도전 · 최대 ★2','Retry with hints · up to ★2'):t('매 수 힌트로 재도전','Retry with hints each turn'));
  button.onclick=()=>{assist=helping(s)?null:keyOf(s);retry();};
 }

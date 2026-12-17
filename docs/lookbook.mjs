@@ -30,7 +30,7 @@ function display(){
  summary.append(make('b',total+' / '+rows.length),make('strong',tiers[tier]+t(' 프로필 테두리',' profile frame')),
   make('small',next?t(next+'세트 완성 시 다음 테두리','Next frame at '+next+' sets'):t('모든 테두리 획득','All frames unlocked')));
  const tabs=make('div',null,'album-tabs');
- const filters=[t('전체','All'),t('지역','Regions'),t('완성','Complete')];
+ const filters=[t('전체','All'),t('지역','Regions'),t('완성','Complete'),t('한 벌 남음','One left')];
  filters.forEach((name,i)=>{
   const b=make('button',name);
   b.setAttribute('aria-pressed',String(i===filter));
@@ -38,7 +38,7 @@ function display(){
   tabs.append(b);
  });
  const list=make('div',null,'album-list');
- const sorted=rows.filter(r=>filter===0||(filter===1?!!r.set.chapter:r.count===3))
+ const sorted=rows.filter(r=>filter===0||(filter===1?!!r.set.chapter:filter===2?r.count===3:r.count===2))
   .sort((a,b)=>Number(b.featured)-Number(a.featured)||((b.count%3)-(a.count%3)));
  for(const {set,count,cost,featured} of sorted){
   const b=make('button',null,'album-row');
@@ -52,11 +52,15 @@ function display(){
   copy.append(make('strong',set.name));
   const detail=count===3?t('입어보기','Try on'):set.chapter?rewardStatus(missing[0],journey)?.label:
    t('남은 의상 ','Remaining · ')+cost+' P';
+  if(count===2)copy.append(make('small',missing[0].name,'album-missing'));
   copy.append(make('small',detail));
   const progress=make('span',count===3?'✓ 3/3':count+'/3','album-ratio');
   if(count===3)b.classList.add('complete');
   b.append(badge,copy,progress);
   b.onclick=()=>{
+   if(filter===3){
+    dialog.close();location.hash='avatar?item='+missing[0].id;return;
+   }
    const picker=document.getElementById('edition-picker');
    dialog.close();picker.value=set.id;
    picker.dispatchEvent(new Event('change'));
@@ -66,6 +70,7 @@ function display(){
   list.append(b);
  }
  if(!sorted.length)list.append(make('p',t('상의·하의·신발을 모아 첫 테두리를 열어 보세요.','Collect a top, bottom and shoes from one set to unlock your first frame.')));
+ if(filter===3&&!sorted.length)list.append(make('p',t('두 벌을 모은 세트가 여기에 표시돼요.','Sets with two pieces appear here.')));
  const hint=make('p',seasonal?t('이번 계절의 홈 장식을 획득했어요.','Seasonal home charm unlocked.'):
   t('계절 세트를 모으면 이번 계절 동안 홈에 장식이 생겨요. 세트를 눌러 미리 입어 보세요.','Collect the seasonal set for a home charm this season. Tap a set to preview it.'));
  dialog.replaceChildren(header,summary,hint,tabs,list);dialog.scrollTop=0;

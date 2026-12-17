@@ -22,3 +22,5 @@
 ## 확인
 
 `node tests/online.test.mjs`는 메모리 DB와 서명된 테스트 입력으로 API를 확인한다. `node tests/online-browser.cjs`는 Playwright Chromium과 테스트 로그인 대역으로 직접 설정 화면을 열고 서버 저장 및 복원을 확인한다. 실제 OAuth 발급이나 Stripe 결제 결과는 아니다.
+
+[시즌 순위와 코디 대회, 운영실 통계 기준](../team/briefs/RUNWAY-SEASONS.md)을 참고한다. 기존 기기의 통계 동의를 재사용하지 않는다.

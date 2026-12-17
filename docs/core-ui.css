@@ -157,7 +157,7 @@
   }
 }
 
-#puzzle-result[data-cleared] #puzzle-result-copy,
+#puzzle-result[data-cleared] #puzzle-result-copy:empty,
 #puzzle-result[data-cleared] #puzzle-result-objectives {
   display: none;
 }

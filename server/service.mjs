@@ -1,3 +1,4 @@
+import {seasonView,participate,settle} from './season.mjs';
 import {recordScore,balance,exchangeFrame} from './account.mjs';
 import {metric} from './analytics.mjs';
 import {openDatabase,transaction} from './database.mjs';
@@ -16,6 +17,8 @@ export function service({path,origin,env=process.env,login=providers(env,origin)
  const run=(sql,...args)=>db.prepare(sql).run(...args);
  const clean=()=>{
   run('DELETE FROM metrics WHERE day<?',calendar().day-30);
+  if(env.COMMUNITY!=='off')settle(db,calendar().season);
+  run('DELETE FROM presence WHERE day<?',calendar().day-29);
   run('DELETE FROM counts WHERE day<?',calendar().day-29);
   run('DELETE FROM challenges WHERE expires<?',Date.now());
   run('DELETE FROM sessions WHERE expires<?',Date.now());
@@ -30,9 +33,9 @@ export function service({path,origin,env=process.env,login=providers(env,origin)
  async function call({path,method,headers,raw=Buffer.alloc(0),query=new URLSearchParams()}){
   requireOk(/^(?:(?:auth|callback)\/(?:apple|google)|[a-z]+)$/.test(path),404);
   const [route,provider]=path.split('/');
-  if(env.COMMUNITY==='off'&&['community','publish','connect','report','score','exchange'].includes(route))requireOk(false,404);
+  if(env.COMMUNITY==='off'&&['season','community','publish','connect','report','score','exchange'].includes(route))requireOk(false,404);
 
-  const now=Date.now(),{day}=calendar(now);
+  const now=Date.now(),{day,season}=calendar(now);
   const cookies=Object.fromEntries((headers.cookie||'').split(';').map(k=>k.trim().split('=')));
   const sid=digest(cookies.session||'');
   const user=one('SELECT p.id,p.style,p.revision FROM sessions s JOIN players p ON p.id=s.owner WHERE s.hash=? AND s.expires>?',sid,now);
@@ -89,6 +92,11 @@ export function service({path,origin,env=process.env,login=providers(env,origin)
    return {body:{ok:true}};
   }
   requireOk(user,401);
+  if(route==='season'){
+   settle(db,season);
+   if(body)participate(db,user,season,body,requireOk);
+   return {body:seasonView(db,uid,season)};
+  }
   if(route==='save'&&!body){
    const row=one('SELECT revision,save FROM players WHERE id=?',uid);
    return {body:{revision:row.revision,copy:JSON.parse(row.save)}};
@@ -118,11 +126,13 @@ export function service({path,origin,env=process.env,login=providers(env,origin)
   if(route==='publish'){
    requireOk(body.style===null||decodeStyle(body.style));
    run('UPDATE players SET style=? WHERE id=?',body.style,uid);
+   if(!body.style)run('DELETE FROM entries WHERE style IS NOT NULL AND owner=?',uid);
    if(!body.style)run("DELETE FROM connections WHERE other=? AND kind='vote'",uid);
   }else if(route==='connect'){
    requireOk(['vote','friend','block'].includes(body.kind)&&body.other!==uid&&typeof body.on==='boolean');
    requireOk(one('SELECT 1 FROM players WHERE id=? AND (style IS NOT NULL OR ?)',body.other,Number(body.kind==='block'&&!body.on)));
    if(body.kind!=='block')requireOk(!one("SELECT 1 FROM connections WHERE kind='block' AND ((owner=? AND other=?) OR (owner=? AND other=?))",uid,body.other,body.other,uid),403);
+   if(body.kind==='block'&&body.on)run('DELETE FROM ballots WHERE (voter=? AND candidate=?) OR (candidate=? AND voter=?)',uid,body.other,uid,body.other);
    if(body.on)run('INSERT OR IGNORE INTO connections VALUES(?,?,?)',uid,body.other,body.kind);
    else run('DELETE FROM connections WHERE owner=? AND other=? AND kind=?',uid,body.other,body.kind);
   }else if(route==='score'){

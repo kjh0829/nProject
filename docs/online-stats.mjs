@@ -18,6 +18,13 @@ export function observe(send,enabled){
  window.addEventListener('teum-played-turn',({detail:d})=>{
   if(!enabled())return;
   activity();
+  if(d.first&&d.mode==='journey')count(d.retry?'retry':'start',d.level);
+  if(d.first&&d.mode==='quest')count('questStart',d.quest);
+  // Record the decision before the finish animation, even if the player switches tabs.
+  if(d.status!=='playing'){
+   if(d.mode==='journey')count(d.status==='won'?'won':'lost',d.level);
+   if(d.mode==='quest'&&d.status==='won')count('questWin',d.quest);
+  }
   stage=d.mode==='journey'&&d.status==='playing'?d.level:null;
  });
  const leave=()=>{if(stage)count('leave',stage);stage=null;stop();};
@@ -28,7 +35,7 @@ export function observe(send,enabled){
   if(!enabled())return;
   stop();stage=null;
   count('play',d.mode);
-  if(d.mode==='journey')count(d.won?'won':'lost',d.level);
+
  });
  window.addEventListener('teum-game-restored',()=>{wallet=undefined;});
  window.addEventListener('teum-avatar-changed',()=>{
