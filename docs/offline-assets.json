@@ -191,6 +191,7 @@
     "orchard.css",
     "outfit-export.mjs",
     "phone.css",
+    "phone.gestures.mjs",
     "phone.mjs",
     "play-stats.mjs",
     "play-upgrades.css",

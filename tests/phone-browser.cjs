@@ -36,16 +36,33 @@ const base=new URL(process.env.AVATAR_BASE_URL||'http://127.0.0.1:8000/');
     },selectors);
     assert.deepEqual(bad,[],lang+' '+JSON.stringify(p.viewportSize())+' '+p.url()+' clipped '+bad);
    };
-   const checkZoomGuard=async(selector,locked)=>{
+   const checkZoomGuard=async selector=>{
     const blocked=await p.locator(selector).first().evaluate(el=>
      ['gesturestart','gesturechange','dblclick'].map(type=>
       !el.dispatchEvent(new Event(type,{cancelable:true,bubbles:true}))));
-    assert.deepEqual(blocked,[locked,locked,locked],selector);
+    assert.deepEqual(blocked,[true,true,true],selector);
    };
+   const cdp=engine==='chromium'?await p.context().newCDPSession(p):null;
+   async function pinch(selector){
+    if(!cdp)return;
+    const {x,y,width,height}=await p.locator(selector).first().boundingBox();
+    const center=Math.round(x+width/2),row=Math.round(y+height/2);
+    const reach=Math.min(110,center-2,p.viewportSize().width-center-2);
+    assert(reach>45);
+    for(let d=10;d<=reach;d+=8){
+     await cdp.send('Input.dispatchTouchEvent',{type:d===10?'touchStart':'touchMove',
+      touchPoints:[{id:1,x:center-d,y:row},{id:2,x:center+d,y:row}]});
+     await frame();
+    }
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    await frame();
+    assert.equal(await p.evaluate(()=>visualViewport.scale),1,selector);
+   }
    for(const [width,height] of [[320,568],[390,664],[667,315],[844,390]]){
     await p.setViewportSize({width,height});
     await frame();
-    await checkZoomGuard('.avatar-entry',false);
+    await checkZoomGuard('.avatar-entry');
+    if(width===390)await pinch('.avatar-entry');
     await check(['.lobby-main','.lobby-tasks','#star-open']);
     const hero=await p.locator('#home .avatar-entry').boundingBox();
     await p.locator('.lobby-tasks').evaluate(e=>e.scrollTop=e.scrollHeight);
@@ -55,8 +72,8 @@ const base=new URL(process.env.AVATAR_BASE_URL||'http://127.0.0.1:8000/');
      await route('challenge?'+mode);
      await p.waitForSelector('#puzzle-board .puzzle-tile');
      await check(['.play-back','#puzzle-settings','#puzzle-goals','#puzzle-board','#puzzle-hint','#puzzle-undo']);
-     await checkZoomGuard('#puzzle-board',true);
-     await checkZoomGuard('#puzzle-hint',true);
+     await checkZoomGuard('#puzzle-board');
+     await checkZoomGuard('#puzzle-hint');
      const board=await p.locator('#puzzle-board').boundingBox();
      const keys=await p.locator('#puzzle-hint').boundingBox();
      assert(board.width>145&&board.height>145);
@@ -87,13 +104,14 @@ const base=new URL(process.env.AVATAR_BASE_URL||'http://127.0.0.1:8000/');
     await p.tap('.play-back');
     await p.waitForSelector('#home .quest-row');
     await p.tap('#star-open');
-    await checkZoomGuard('#star-body [data-mode=boss]',false);
+    await checkZoomGuard('#star-body [data-mode=boss]');
     await p.tap('#star-body [data-mode=boss]');
     await p.waitForSelector('.festival-board');
-    await checkZoomGuard('.festival-board',true);
+    await checkZoomGuard('.festival-board');
     await check(['.festival-board','#star-body .gold-btn','#star-close']);
     await p.tap('#star-close');
     await route('journey');
+    await checkZoomGuard('#journey-map');
     await check(['#journey-map','#journey-region-select','.map-info']);
     const selection=await p.locator('#journey-level-preview').boundingBox();
     await p.locator('#journey-map').evaluate(e=>e.scrollTop=e.scrollHeight);
@@ -101,7 +119,18 @@ const base=new URL(process.env.AVATAR_BASE_URL||'http://127.0.0.1:8000/');
     assert.deepEqual(await p.locator('#journey-level-preview').boundingBox(),selection);
     await route('avatar?view=shop');
     await p.waitForSelector('.avatar-item');
-    await checkZoomGuard('.avatar-room',false);
+    await checkZoomGuard('.avatar-room');
+    if(width===390){
+     await pinch('.avatar-room');
+     await p.tap('#avatar-zoom');
+     await p.waitForSelector('#avatar-zoom-dialog[open]');
+     await checkZoomGuard('#avatar-zoom-stage');
+     await p.tap('#avatar-zoom-close');
+     await route('read?profile=1');
+     await checkZoomGuard('#read');
+     await route('avatar?view=shop');
+     await p.waitForSelector('.avatar-item');
+    }
     await check(['.avatar-shopping','.avatar-room']);
     if(width===667){
      await p.locator('#avatar-items .avatar-item').first().tap();
@@ -120,6 +149,8 @@ const base=new URL(process.env.AVATAR_BASE_URL||'http://127.0.0.1:8000/');
     assert.equal(await p.evaluate(()=>scrollY),0);
     await route('home');
    }
+   await p.goto(new URL('about/',base).href);
+   await checkZoomGuard('main');
    assert.deepEqual(errors,[]);
    await p.close();
    console.log(engine,lang,'phone portrait, landscape, four board sizes, quests and free play, menus, map, festival and fixed dressing room PASS');

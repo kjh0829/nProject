@@ -1,4 +1,5 @@
-/* Keep browsing routes and magnification available outside the app shell. */
+/* Let lists and dialogs scroll in both axes, without browser touch zoom. */
+html{touch-action:pan-x pan-y}
 .phone{--edge-l:env(safe-area-inset-left,0px);--edge-r:env(safe-area-inset-right,0px);--edge-t:env(safe-area-inset-top,0px);--edge-b:env(safe-area-inset-bottom,0px)}
 html:has(body.phone:is([data-view=home],[data-view=avatar],[data-view=journey],[data-view=challenge])){
  overflow:hidden;overscroll-behavior:none
