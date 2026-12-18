@@ -64,6 +64,14 @@ const base=new URL(process.env.AVATAR_BASE_URL||'http://127.0.0.1:8000/');
     await checkZoomGuard('.avatar-entry');
     if(width===390)await pinch('.avatar-entry');
     await check(['.lobby-main','.lobby-tasks','#star-open']);
+    const target=p.locator('#home-prize');
+    if(await target.isVisible()){
+     await check(['#home-prize']);
+     assert(await target.evaluate(el=>{
+      const r=el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+     }),'Next outfit must remain tappable above the quest list');
+    }
     const hero=await p.locator('#home .avatar-entry').boundingBox();
     await p.locator('.lobby-tasks').evaluate(e=>e.scrollTop=e.scrollHeight);
     await frame();
@@ -78,6 +86,10 @@ const base=new URL(process.env.AVATAR_BASE_URL||'http://127.0.0.1:8000/');
       const cols=mode==='journey=101'?7:8;
       assert.equal(await p.locator('#puzzle-board .puzzle-tile').count(),8*cols);
       const label=await p.locator('#puzzle-mission').textContent();
+      if(mode==='journey=75'){
+       assert.match(label,lang==='ko'?/4수 후 덩굴 공격/:/Vine in 4 moves/);
+       assert.match(await p.locator('#puzzle-mission').evaluate(el=>getComputedStyle(el).backgroundImage),/linear-gradient/);
+      }
       assert.match(label,lang==='ko'?/1단계/:/Phase 1/);
       assert.match(await p.locator('#puzzle-title').textContent(),cols===7?/25$/:/106$/);
      }

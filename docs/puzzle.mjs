@@ -1,5 +1,6 @@
-import {outfitLink,freeBadge} from './runway-progress.mjs';
-import {arenaLabel,arenaTip} from './arena.mjs';
+import {stageDrape,dressSample,rememberStop,stitchGoal} from './atelier.mjs';
+import {outfitLink,freeBadge,nextOutfit} from './runway-progress.mjs';
+import {arenaLabel,arenaTip,arenaKind} from './arena.mjs';
 import {trackResult,offerHelp,helping} from './star-assist.mjs';
 import {installMusic} from './puzzle-music.mjs';
 import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v11';
@@ -41,7 +42,7 @@ setupQuests();
 installMusic();
 let state,config,key='',selected=-1,hints=[],busy=false,generation=0,focusIndex=0,mode='stage',dailyDate='',undoState=null,restartBackup=null,scoreBaseline=0;
 function readProgress(){try{const p=JSON.parse(localStorage.getItem(PROGRESS)||'null');if(p&&p.version===1&&p.stages&&p.daily&&typeof p.stages==='object'&&typeof p.daily==='object')return p;}catch{}return {version:1,stages:{},daily:{}};}
-function storeRun(){
+function storeRun(beforeWin=null){
  $('puzzle-save-status').removeAttribute('data-error');
  if(mode==='quest'){
   const restart=restartBackup?.key===key?{state:restartBackup.state,undo:restartBackup.undo}:null;
@@ -51,7 +52,7 @@ function storeRun(){
   questSaved=ok;
   return;
  }
- void syncAvatarReward({kind:mode,state,date:dailyDate},'puzzle-avatar-reward');if(mode==='journey'){const ok=saveJourney({state,undo:undoState,restart:restartBackup?.key===key?{state:restartBackup.state,undo:restartBackup.undo}:null});$('puzzle-save-status').toggleAttribute('data-error',!ok);$('puzzle-save-status').textContent=ok?'':msg('스테이지를 저장하지 못했어요. 기존 기록은 유지됩니다.');window.dispatchEvent(new Event('teum-journey-saved'));return;}if(mode==='score'){const ok=saveScore({state,undo:undoState,restart:restartBackup?.key===key?{state:restartBackup.state,undo:restartBackup.undo}:null,baseline:scoreBaseline});$('puzzle-save-status').toggleAttribute('data-error',!ok);$('puzzle-save-status').textContent=ok?msg('자유 플레이 진행·이전 한 수·내 최고 기록을 이 브라우저에 저장해요.'):msg('점수 모드를 저장하지 못했어요. 기존 데이터는 덮어쓰지 않았습니다.');window.dispatchEvent(new Event('teum-run-saved'));return;}if(saveRun({key,state,undo:undoState,restart:restartBackup?.key===key?{state:restartBackup.state,undo:restartBackup.undo}:null})){window.dispatchEvent(new Event('teum-run-saved'));$('puzzle-save-status').textContent=msg('스테이지별 진행과 최근 14개 날짜 도전을 이 브라우저에 저장해요.');}else{$('puzzle-save-status').setAttribute('data-error','');$('puzzle-save-status').textContent=msg('진행을 저장하지 못했어요. 기존 저장은 덮어쓰지 않았습니다. 브라우저 저장 공간과 설정을 확인해주세요.');}}
+ void syncAvatarReward({kind:mode,state,date:dailyDate},'puzzle-avatar-reward',beforeWin);if(mode==='journey'){const ok=saveJourney({state,undo:undoState,restart:restartBackup?.key===key?{state:restartBackup.state,undo:restartBackup.undo}:null});$('puzzle-save-status').toggleAttribute('data-error',!ok);$('puzzle-save-status').textContent=ok?'':msg('스테이지를 저장하지 못했어요. 기존 기록은 유지됩니다.');window.dispatchEvent(new Event('teum-journey-saved'));return;}if(mode==='score'){const ok=saveScore({state,undo:undoState,restart:restartBackup?.key===key?{state:restartBackup.state,undo:restartBackup.undo}:null,baseline:scoreBaseline});$('puzzle-save-status').toggleAttribute('data-error',!ok);$('puzzle-save-status').textContent=ok?msg('자유 플레이 진행·이전 한 수·내 최고 기록을 이 브라우저에 저장해요.'):msg('점수 모드를 저장하지 못했어요. 기존 데이터는 덮어쓰지 않았습니다.');window.dispatchEvent(new Event('teum-run-saved'));return;}if(saveRun({key,state,undo:undoState,restart:restartBackup?.key===key?{state:restartBackup.state,undo:restartBackup.undo}:null})){window.dispatchEvent(new Event('teum-run-saved'));$('puzzle-save-status').textContent=msg('스테이지별 진행과 최근 14개 날짜 도전을 이 브라우저에 저장해요.');}else{$('puzzle-save-status').setAttribute('data-error','');$('puzzle-save-status').textContent=msg('진행을 저장하지 못했어요. 기존 저장은 덮어쓰지 않았습니다. 브라우저 저장 공간과 설정을 확인해주세요.');}}
 function recordResult(){if(mode==='quest'||state.status==='playing'||mode==='score'||mode==='journey')return;const p=readProgress(),record={score:state.score,moves:config.moves-state.moves,won:state.status==='won',stars:starsFor(state)};
  if(mode==='daily'){const old=p.daily[dailyDate];p.daily[dailyDate]={...record,score:Math.max(Number(old?.score)||0,record.score),won:!!old?.won||record.won,stars:Math.max(recordStars(old?.won?old:null,config.id),record.stars),moves:record.won?Math.min(old?.won?(Number(old.moves)||Infinity):Infinity,record.moves):old?.won?old.moves:record.moves};const keys=Object.keys(p.daily).sort().slice(-90);p.daily=Object.fromEntries(keys.map(k=>[k,p.daily[k]]));}
  else if(state.status==='won'){const old=p.stages[config.id];p.stages[config.id]={score:Math.max(Number(old?.score)||0,record.score),moves:Math.min(Number(old?.moves)||Infinity,record.moves),stars:Math.max(recordStars(old,config.id),record.stars)};}
@@ -130,8 +131,10 @@ function paintStats(snapshot=state,animate=false){$('puzzle-score').hidden=mode=
    if(label)mission.textContent+=' · '+label;
   }
   mission.classList.toggle('enraged',second);
+  mission.style.setProperty('--hp',Math.max(0,100-100*snapshot.missionCount/config.mission.target)+'%');
+  mission.classList.toggle('imminent',!!state.arena&&state.turns.length<16&&state.turns.length%4===3&&snapshot.missionCount<config.mission.target&&arenaKind(config,state.turns.length)!==1);
  }else{
-  mission.classList.remove('enraged');
+  mission.classList.remove('enraged','imminent');
   if(config.delivery)mission.textContent=snapshot.cleared<config.ice.length?msg('1단계 · 얼음을 모두 깨세요'):msg('2단계 · 선물 배달 {0}/{1}',snapshot.missionCount,config.mission.target);
  }
  if(mode==='score'){$('puzzle-target-icon').textContent=msg('이번 점수 · 시작 전 최고 ')+scoreBaseline.toLocaleString(formatLocale);$('puzzle-collected').textContent=snapshot.score.toLocaleString(formatLocale)+msg('점');$('puzzle-ice-wrap').hidden=true;$('puzzle-goals').style.gridTemplateColumns='1fr auto';$('puzzle-moves').textContent=state.moves;$('puzzle-score').textContent=snapshot.score+msg('점');$('puzzle-goal-fill').style.width=(20-state.moves)*5+'%';return;}$('puzzle-collected').textContent=`${Math.min(snapshot.collected,config.target)} / ${config.target}`;$('puzzle-target-icon').innerHTML=pieceArt(config.color)+pieces[config.color].name;$('puzzle-ice').textContent=`${snapshot.cleared} / ${config.ice.length}`;$('puzzle-ice-wrap').hidden=!config.ice.length;$('puzzle-goals').style.gridTemplateColumns=config.ice.length?'1fr 1fr auto':'1fr auto';$('puzzle-moves').textContent=state.moves;$('puzzle-score').textContent=snapshot.score+msg('점');$('puzzle-goal-fill').style.width=Math.min(100,snapshot.collected/config.target*100)+'%';}
@@ -166,6 +169,8 @@ function result(){
   if(won&&record){
    const chapter=chapters[config.chapter],end=isJourneyChapterEnd(config.id);
    outfitLink(prize,progress,end&&id?id:config.id);
+   const wallet=readAvatar().value;
+   if(!prize.hidden)dressSample(prize,wallet);
    if(end){
     const total=chapter.levelIds.reduce((sum,n)=>sum+(progress.records[n]?.stars||0),0);
     seal.textContent='✦  '+chapter.name+'   ·   ★ '+total+'/'+chapter.levelIds.length*3+'  ✦';
@@ -187,6 +192,7 @@ function result(){
  if(mode==='score'){const done=state.status!=='playing';$('puzzle-result').hidden=!done;if(!done)return;const best=readScore().value.best;$('puzzle-result-title').textContent=state.score>scoreBaseline?msg('내 최고 기록을 넘었어요!'):msg('자유 플레이, 이번 기록');finale.setStars('',msg('점수 모드는 별 평가 없음'));$('puzzle-best').textContent=msg('내 최고 ')+Math.max(best,state.score).toLocaleString(formatLocale)+msg('점 · 다른 사람과 비교하지 않는 개인 기록');$('puzzle-result-copy').textContent='✦ '+freeBadge(readAvatar().value)+' · '+state.score.toLocaleString(formatLocale)+msg('점 · 20번 이동 · 최고 ')+Math.max(0,...state.turns)+msg('연쇄')+(scoreBaseline?msg(' · 시작 전 최고 ')+scoreBaseline.toLocaleString(formatLocale)+msg('점'):msg(' · 첫 점수 도전'));$('puzzle-next').hidden=false;$('puzzle-next').href='#challenge?mode=score';$('puzzle-next').textContent=msg('다음 자유 플레이 →');return;}const finished=state.status!=='playing';$('puzzle-result').hidden=!finished;if(!finished)return;const win=state.status==='won',stars=starsFor(state);finale.setStars(win?'★'.repeat(stars)+'☆'.repeat(3-stars):msg('다음 한 수를 찾아봐요'),win?msg("이번 판 별 {0}개 / 3개", stars):msg('미완료'));const p=readProgress(),best=mode==='daily'?p.daily[dailyDate]:p.stages[config.id];$('puzzle-best').textContent=best?(mode==='daily'?msg('이 날짜 내 기록'):msg('이 스테이지 내 기록'))+msg(" · 최고 {0}점", Number(best.score)||0)+(best.won||mode==='stage'?msg(" · 최소 {0}번 이동", best.moves):''):msg('첫 기록에 도전 중이에요.');$('puzzle-result-title').textContent=win?msg('한 정거장, 가뿐하게 통과!'):msg('이번엔 여기까지. 한 번 더?');$('puzzle-result-copy').textContent=msg("{0}점 · {1}번 이동 · 최고 {2}연쇄. {3}", state.score.toLocaleString(formatLocale), config.moves-state.moves, Math.max(0,...state.turns), win?msg('잘 맞는 한 수를 찾았어요.'):msg('같은 시작 보드로 다른 수를 찾아보세요.'));const next=$('puzzle-next');next.hidden=!win;next.href=mode==='stage'?(config.id<5?'#challenge?stage='+nextJourneyLevel(config.id):'#challenge?daily='+dayKey()):'#challenge?stage=1';next.textContent=mode==='stage'?(config.id<5?msg('다음 정거장 →'):msg('오늘의 도전으로 →')):msg('스테이지 도전하기 →');}
 function restartNotice(){$('puzzle-restart-notice').hidden=!restartBackup||restartBackup.key!==key;}
 function render(){
+ stageDrape($('challenge'),mode==='journey'?chapters[config.chapter].id:mode==='score'?'meteor':'glass-garden',!!config.phaseAt);
  const hint=$('puzzle-hint');
  const limited=hintCounts(state);
  const warning=limited&&!state.assisted&&state.hintTurn!==undefined&&state.hintTurn!==state.turns.length;
@@ -204,6 +210,7 @@ function render(){
  offerHelp(state,config,requestRestart);
  if(state.status==='won')refreshAvatarBadges();$('puzzle-hint').disabled=busy||state.status!=='playing';$('puzzle-undo').disabled=busy||state.status==='won'||!undoState;guide.update(state);}
 function initialize(force=false,freshScore=false){newClear=false;drag?.cancel();guide.clear();const route=routeConfig();
+if(route)stitchGoal($('puzzle-board').parentElement,route.mode==='journey'?nextOutfit(readJourney().value,route.id):null);
 if(route)fx.setLook(outfitEffect(readAvatar().value.equipped));
 if(route?.mode==='journey'&&route.retry){
  force=true;
@@ -310,8 +317,10 @@ async function choose(i) {
  undoState = state;
  restartBackup = null;
  state = turn.state;
- newClear=mode==='journey'&&state.status==='won'&&!readJourney().value.records[config.id];
- storeRun();
+ const beforeWin=mode==='journey'&&state.status==='won'?readJourney().value:null;
+ newClear=!!beforeWin&&!beforeWin.records[config.id];
+ storeRun(beforeWin);
+ if(newClear)rememberStop(config.id);
  if(['journey','score','quest'].includes(mode)){
   window.dispatchEvent(new CustomEvent('teum-played-turn',{detail:{
    first:state.turns.length===1,quest:state.quest,retry:!!state.replaying,
@@ -339,7 +348,7 @@ async function choose(i) {
   $('puzzle-live').textContent = frame.combo > 1 ? msg("{0}연쇄!", frame.combo) :
    frame.combination || (frame.created ? msg('특수 조각이 생겼어요!') : frame.fired ? msg('특수 조각 발동!') : msg('매치 성공!'));
   const reduced = document.body.classList.contains('gentle')||matchMedia('(prefers-reduced-motion: reduce)').matches;
-  await pause(reduced ? 0 : (frame.combination||frame.combo===5?95:0)+Math.max(76, (frame.fired ? 172 : 125) - Math.min(5, frame.combo - 1) * 9));
+  await pause(reduced ? 0 : (frame.bossDown||frame.combo===12?145:frame.combination||frame.combo===5?72:0)+Math.max(60,(frame.fired?162:120)-Math.min(9,frame.combo-1)*11));
  }
  if (token !== generation) return;
  paintBoard();

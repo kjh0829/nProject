@@ -94,3 +94,17 @@ appendChapter(fixture,pack21);
 assert.equal(fixture.chapters.at(-1).firstLevel,order.length+1);
 assert.throws(()=>appendChapter(fixture,pack21));
 console.log(order.length+' stages, '+deliveries+' deliveries, '+guardians+' guardian phases, rewards and full backup PASS');
+
+// The atelier pass only changes new runs. Preserve every move, board and
+// target of the old revision when resuming, undoing or restoring a backup.
+for(const id of [6,7,8,9,11,12,13,14,16,17,18,19]){
+ const original=createTourPuzzle(id);
+ const resumed=applyMove(original,...bestHint(original).pair).state;
+ const next=createCampaignPuzzle(id);
+ assert(validJourneySlot({state:resumed,undo:original},id));
+ assert.equal(configFor(resumed),configFor(original));
+ assert(configFor(original).target<configFor(next).target);
+ assert.deepEqual(next.board,original.board);
+ assert.equal(next.rng,original.rng);
+}
+assert(order.slice(5,20).filter(id=>records[id].moves<=5).length<=3);

@@ -15,7 +15,9 @@ export function arenaKind(level,turn){
 export function arenaLabel(level,turn){
  const kind=arenaKind(level,turn);
  if(kind===1)return titles[kind];
- return turn>=16?'':titles[kind]+' '+(4-turn%4);
+ if(turn>=16)return '';
+ const left=4-turn%4;
+ return t(left+'수 후 '+titles[kind]+' 공격',titles[kind]+' in '+left+(left===1?' move':' moves'));
 }
 export function arenaTip(level,turn){
  const kind=arenaKind(level,turn);

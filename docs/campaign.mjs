@@ -62,6 +62,13 @@ function challenge(base,id,index){
 }
 
 export const journeyLevels=[...tourDesigns];
+// Only these former v2/v3 stages switch to v4. Keep their original layouts
+// and random sequence. An in-flight save still resolves to its own version.
+const atelierTargets={6:32,7:32,8:16,9:38,11:44,12:46,13:18,14:22,16:20,17:30,18:52,19:24};
+for(const [id,target] of Object.entries(atelierTargets)){
+ const old=tourDesigns[id-1];
+ journeyLevels[id-1]={...old,inherit:true,revision:4,target,moves:Math.max(old.moves,16)};
+}
 export const chapters=published.chapters.map(c=>{
  const extra=additions[c.id]||[],boss=tourDesigns[c.lastLevel-1];
  if(boss.layout?.boss)journeyLevels[boss.id-1]=guardian(boss);

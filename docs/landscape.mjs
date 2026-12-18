@@ -1,4 +1,5 @@
 // Only fixed, locally authored shapes and palette values enter this illustration.
+import {fabric,skyline,runway} from './atelier-art.mjs';
 import {regions} from './journey-content/expansion.mjs';
 const palettes = {
  'citrus-lane':['#88ceed','#fff3cd','#8cc9bb','#69a895','#bddb86','#749e58','#3e8059','#ffac36'],
@@ -13,9 +14,10 @@ export function scenery(id, prefix) {
  // Keep landmarks upright on a taller map while stretching the distant terrain.
  const place=(x,y,s,shape)=>group(x,y,s,map?`<g transform="scale(1 .55)">${shape}</g>`:shape);
  const region=regions.find(r=>r.id===id);
- const [sky,mist,far,hill,grass,light,dark,fruit]=palettes[id]||(region?
+ const [sky,mist,,weather]=fabric(id);
+ const [,,far,hill,grass,light,dark,fruit]=palettes[id]||(region?
   [region.color,'#ffedcf',region.color+'84',region.color+'ca','#f6d99f',region.color,'#443655',region.color]:palettes['citrus-lane']);
- const night=id==='starlight-station', glass=id==='glass-garden', prism=id==='prism-workshop';
+ const night=weather==='star', glass=id==='glass-garden', prism=id==='prism-workshop';
  const cloud='<path d="M0 0q2-9 14-9 6-22 26-12 11-20 29-4 14-2 19 12 21-1 23 13Z" fill="#fffcf1"/>';
  const tree=`<path d="M-3 0l-2-43h9L3 0Z" fill="#896255"/>
  <path fill="${dark}" d="M0-12Q-37-9-29-38Q-36-56-19-60Q-12-84 9-73Q30-73 27-48Q44-17 8-17Z"/>
@@ -41,17 +43,23 @@ export function scenery(id, prefix) {
  const bridge=`<path d="M-16 0v-40Q46-87 110-40V0H89Q46-75 4 0Z" fill="#fff2ca"/><path d="M-20-40Q46-93 114-40" fill="none" stroke="#8f667d" stroke-width="8"/>`;
  const crystals=group(44,0,1.6,gem)+group(70,0,1,gem)+group(15,0,.8,gem);
  const sites={gap:lighthouse,box:market,thick:crystals,gift:house,lock:station,portal:bridge,belt:market,vine:greenhouse};
- const landmark=region?sites[region.kind]:prism?crystals:night?station:glass?greenhouse:house;
+ const custom={
+  'ribbon-post':house,'brass-tower':station,'moon-bridge':bridge,'melon-market':market,'ivy-maze':greenhouse,
+  'cocoa-hill':house,aurora:crystals,'lemon-fair':market,'rose-gate':bridge,'shell-bay':lighthouse,
+  'apple-pier':market,'snow-lake':crystals,'coral-reef':crystals,meteor:station
+ };
+ const landmark=custom[id]||(region?sites[region.kind]:prism?crystals:night?station:glass?greenhouse:house);
  const spark='<path fill="#fff9bb" d="M0-7Q0 0 5 0Q0 0 0 7Q0 0-5 0Q0 0 0-7"/>';
  return `<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 520 340" preserveAspectRatio="${map?'none':'xMidYMid slice'}">
  <defs><linearGradient id="${prefix}-sky" x2="0" y2="1"><stop stop-color="${sky}"/><stop offset="1" stop-color="${mist}"/></linearGradient></defs>
  <path fill="url(#${prefix}-sky)" d="M0 0H520V228H0Z"/>
  <g transform="translate(402 68) scale(1 ${map ? .55 : 1}) translate(-402 -68)"><circle cx="402" cy="68" r="44" fill="#fff6cf" opacity=".25"/><circle cx="402" cy="68" r="32" fill="#fff5c3"/>
  ${night?'<circle cx="415" cy="60" r="28" fill="#75669e"/>':''}
- </g><g fill="#fff" opacity="${night ? .22 : .76}">${place(-19,84,1.36,cloud)}${place(105,48,.76,cloud)}${place(355,108,1.6,cloud)}${place(440,57,1,cloud)}</g>
+ </g><g class="atelier-clouds" fill="#fff" opacity="${night ? .22 : .76}">${place(-19,84,1.36,cloud)}${place(105,48,.76,cloud)}${place(355,108,1.6,cloud)}${place(440,57,1,cloud)}</g>
  ${repeat(night?44:12,i=>place((i*133+33)%514,12+(i*67)%130,.48+(i%5)*.14,spark))}
  <path d="M0 144Q43 99 92 118L117 100Q143 84 209 140Q267 88 332 142L423 110Q478 66 520 127V225H0" fill="${far}"/>
  <path d="M0 161Q79 123 177 167Q219 150 322 175Q451 112 520 149V236H0" fill="${hill}"/>
+ ${skyline(id,prefix)}
  <path fill="${night?'#928ec2':'#96d6d7'}" d="M0 176H520V250H0Z"/>
  <path d="M44 185h125m-35 15h65m81-11h21m13 16h98m-252 8h97" stroke="#fff5dc" opacity=".65" stroke-width="3" stroke-linecap="round"/>
  ${place(34,179,.80,landmark)}${place(118,183,.65,tree)}${place(4,188,.99,tree)}
@@ -63,5 +71,6 @@ export function scenery(id, prefix) {
  ${place(39,271,1.53,tree)}${place(490,252,1.44,tree)}
  <path d="M0 275q19-32 47-5 59-16 54 36 46-14 54 34H0M520 252q-42-38-67 12-36-10-35 38-43-12-50 38h152" fill="${dark}"/>
  ${repeat(32,i=>place((i%2?490:14)+(i%2?-1:1)*((i*37)%115),265+(i*17)%75,.6+(i%4)*.17,`<path d="M0 3q5 15 12 5Q6 6 0 12" fill="${grass}"/><path d="M0 0q-10-6-3-8 2-7 6 0 7 2-3 8" fill="${i%3?'#fff4bc':'#ffad98'}"/>`))}
+ ${map?'':runway(id,prefix)}
  </svg>`;
 }

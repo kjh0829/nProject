@@ -1,0 +1,110 @@
+/* A shared stage, with the avatar and prize as separate keyboard targets. */
+.catwalk{position:relative;min-height:0;isolation:isolate;container-type:inline-size}
+#home .catwalk .avatar-entry>.runway-title{width:25%;left:3%;top:5%;max-height:36%}
+#home .catwalk .avatar-entry:before{background:radial-gradient(ellipse,#60274766,transparent 70%);width:32%;bottom:2%;height:8%}
+#home .catwalk #star-pet{width:15%;right:10%;bottom:5%;filter:drop-shadow(0 3px 1px #62144845)}
+#home .catwalk #home-region-badge:not(:empty){top:46%;right:2%;font-size:10px;padding:3px 6px}
+#home .catwalk #home-prize:not([hidden]){
+ position:absolute;inset:5% 3% auto auto;z-index:4;display:grid;grid-template-columns:auto auto;
+ align-items:center;justify-items:center;gap:0 4px;min-height:44px;margin:0;padding:5px 8px;
+ border:1px solid #fff9dc;border-radius:16px;color:#572140;background:linear-gradient(#fffef6,#ffe2be);
+ font-size:12px;box-shadow:0 3px 0 #9d50575e,0 5px 10px #3d20432b
+}
+#home-prize small,#home-prize strong{position:absolute;clip-path:inset(50%);white-space:nowrap;width:1px;height:1px;overflow:hidden}
+#home-prize b{grid-area:1/2;font-size:12px}
+#home-prize .outfit-track{grid-area:2/2;width:100%;margin:0;align-self:start}
+.sewn-sample{display:block;width:44px;height:44px;position:relative;flex:none}
+.sewn-sample canvas.avatar-sprite{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.sewn-sample .avatar-render-fallback{display:none}
+#home-prize .sewn-sample{grid-area:1/1/3/2;width:clamp(31px,9cqw,49px);height:clamp(31px,9cqw,49px)}
+#home .play-mode-stage{background:linear-gradient(165deg,#f54875,#c11458 76%)}
+#home .play-mode-random{background:linear-gradient(165deg,#12b8ac,#006f7d 76%)}
+#home .play-mode-card>svg,.week-links svg{stroke-linejoin:round;filter:drop-shadow(0 2px 1px #4b204345)}
+#home .catwalk .home-outfit-link{min-height:36px}
+@media(max-height:620px){
+ #home .catwalk #home-region-badge:not(:empty){top:auto;bottom:2%;right:1%;max-width:30%}
+ #home .catwalk #star-pet{width:11%;right:22%;bottom:19%}
+ #home .catwalk #home-prize:not([hidden]){padding:2px 5px}
+}
+#journey .journey-region>svg:nth-child(2){opacity:.61}
+.map-fog{position:absolute;inset:0 0 auto;pointer-events:none;background:linear-gradient(180deg,#dfebffe8,#fff0e494 66%,transparent)}
+#journey .journey-node.completed b{background:radial-gradient(circle at 35% 20%,#fff7bf,#ffc146 68%,#ed9034)}
+#journey .boss-node b{width:57px;height:55px;border-color:#ffedaa;box-shadow:0 0 0 3px #783455,0 6px #542449}
+#journey .boss-node.locked b{background:linear-gradient(#776386,#45365e);color:white}
+#journey .stitched .map-road path:last-child{stroke:#ff8a44;stroke-dasharray:7 6}
+.boss-sample{position:absolute;left:calc(100% + 10px);top:8%;pointer-events:none;border-radius:12px;background:#fff7e2;box-shadow:0 2px 0 #99595b;border:2px solid #ffcd75}
+.boss-sample.sample-left{right:calc(100% + 10px);left:auto}
+.boss-sample .sewn-sample{width:36px;height:36px}
+.current.pin-on-right .boss-sample:not(.sample-left),.current.pin-on-left .boss-sample.sample-left{top:-85%}
+/* The board itself stays fixed. Scenery always paints beneath controls. */
+#challenge .puzzle-box{
+ position:relative;isolation:isolate;--sky:#653473;--mist:#ffd592;--thread:#ee8281;
+ background:linear-gradient(175deg,#2a183c 4%,transparent 41%,#291539 95%),linear-gradient(135deg,var(--sky),var(--thread))
+}
+#challenge .puzzle-box.showdown{background:radial-gradient(ellipse at center,var(--sky),#241331 76%)}
+#challenge .puzzle-box .wings{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden;border-radius:inherit;color:var(--mist);background:linear-gradient(112deg,transparent 10%,#fff2d522 10%,transparent 37%),linear-gradient(-112deg,transparent 10%,#fff2d522 10%,transparent 37%)}
+.wings svg{position:absolute;fill:currentColor;opacity:.52}
+#challenge .puzzle-box #puzzle-board{box-shadow:inset 0 3px 12px #13081e,0 0 0 2px #ffdca3,0 0 0 4px #73395c,0 6px 13px #240e364f}
+#challenge .puzzle-box #puzzle-mission.guardian-meter{
+ background:linear-gradient(90deg,#ffcf71 var(--hp),#402941 0) bottom/100% 4px no-repeat,#51304f;
+ color:#fff9eb;border-color:#ffdeb886;box-shadow:0 2px #220e2b66
+}
+#challenge .puzzle-box #puzzle-mission.guardian-meter.enraged{background-color:#932943}
+#challenge .puzzle-box #puzzle-mission.guardian-meter.imminent{background-color:#a12646;outline:2px solid #ffe397}
+#challenge #puzzle-board .special-mark{font-size:clamp(12px,3.8vw,18px);padding:0 2px}
+#challenge #puzzle-board .tailor-mark{position:absolute;inset:9%;width:82%;height:82%;pointer-events:none;z-index:1}
+#challenge #puzzle-board [data-special=bomb] .piece-art,#challenge #puzzle-board [data-special=rainbow] .piece-art{opacity:.5}
+#challenge .puzzle-stage .puzzle-burst[data-chain="5"]{color:#fff5bd;text-shadow:0 2px #a92159,0 0 8px #de1f76}
+#puzzle-result #result-prize:not([hidden]){grid-template-columns:44px minmax(0,1fr) auto}
+#result-prize .sewn-sample{grid-area:1/1/3/2}
+#result-prize strong,#result-prize small{grid-column:2}
+#result-prize b{grid-area:1/3/3/4}
+#puzzle-result .just-unlocked{border:2px solid #e3952d;background:linear-gradient(145deg,#ffdc8c,#fff8de 57%,#ffc9bd)}
+#puzzle-result .just-unlocked small{font-weight:bold;color:#8c2243;font-size:11px}
+#home .catwalk .avatar-entry [data-home-avatar] canvas.greeting{animation:none}
+#puzzle-result[data-cleared] #result-player{background:linear-gradient(105deg,transparent 35%,#ffffde88 36%,transparent 60%),linear-gradient(#563778,#ed8da7 74%,#fdd483 75%,#c63e64);box-shadow:0 3px #a24c5b}
+#puzzle-result .is-short li[data-complete=false]{background:linear-gradient(to right,#ef6d83 var(--met),#f7dcd6 0) bottom/100% 4px no-repeat,#fff0df;padding-bottom:8px}
+#puzzle-result .is-short li[data-complete=false] strong{background:#a71e45;color:white;padding:3px 6px;border-radius:8px}
+/* Keep notifications in the title strip, outside board and action hit areas. */
+body[data-view=challenge]>#award-note{top:calc(5px + env(safe-area-inset-top));bottom:auto;max-width:min(44vw,340px);padding:4px 8px;font-size:11px;line-height:15px;max-height:38px;overflow:hidden}
+body[data-view=avatar]>#award-note{top:calc(4px + env(safe-area-inset-top));bottom:auto;max-width:55vw;font-size:12px;padding:5px}
+@keyframes breeze{to{transform:translate(12px,6px)}}
+@keyframes confetti-drift{from{translate:0 -16px;rotate:-9deg}to{translate:-16px 18px;rotate:18deg}}
+@keyframes breathe{50%{transform:scaleY(1.006) translateX(.45px)}}
+@keyframes catwalk-enter{from{transform:translateY(-7px) scale(.82);opacity:.25}68%{transform:translateY(1px) scale(1.04)}}
+@keyframes sew-track{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+@keyframes urgent-pulse{50%{box-shadow:0 0 11px #ffa471}}
+@media(prefers-reduced-motion:no-preference){
+ html:not(.compact-fx) body:not(.gentle) .atelier-clouds{animation:breeze 11s ease-in-out infinite alternate}
+ html:not(.compact-fx) body:not(.gentle) :is(.drift,.wings svg){animation:confetti-drift 6s ease-in-out alternate infinite;transform-origin:center}
+ body:not(.gentle) #home [data-home-avatar]{transform-origin:50% 96%;animation:breathe 4s ease-in-out infinite}
+ body:not(.gentle) .is-celebrating :is(#result-player,.just-unlocked,.sewn-sample){animation:catwalk-enter .7s ease-out both}
+ body:not(.gentle) .is-celebrating .outfit-track{animation:sew-track .8s .1s both}
+ body:not(.gentle) #challenge .guardian-meter.imminent{animation:urgent-pulse .8s ease-in-out infinite}
+}
+.compact-fx #challenge .piece-art,.compact-fx #challenge .puzzle-tile{filter:none!important;transition:none!important}
+.compact-fx #challenge .special-mark{animation:none!important}
+.chain-stitch{position:absolute;inset:2%;border-radius:18px;border:3px dashed currentColor;box-shadow:inset 0 0 24px currentColor;pointer-events:none}
+#challenge .puzzle-laser{outline:2px dashed #fff4bc;outline-offset:-2px}
+#challenge .puzzle-box .wings .horizon{width:100%;height:min(22%,130px);left:0;top:auto;bottom:13%;opacity:.32;animation:none;mask-image:linear-gradient(black 70%,transparent)}
+#challenge .thread-flight{position:absolute;transform-origin:left;border-top:2px dashed #fff2b0;pointer-events:none}
+#challenge .button-spark{border:2px solid #fff1ae;box-shadow:0 0 7px #ffce4e;border-radius:50%}
+#challenge .button-spark:after{content:"";position:absolute;inset:30% 12%;border-inline:2px solid #6b2454}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.gentle) .is-celebrating #result-prize canvas,body:not(.gentle) .is-celebrating .just-unlocked canvas{animation:weave .85s .15s backwards}
+}
+@keyframes weave{from{clip-path:inset(100% 0 0);filter:brightness(2)}65%{clip-path:inset(var(--unfinished,0%) 0 0);filter:brightness(1.15)}to{clip-path:inset(0)}}
+@media(max-height:680px){#challenge .puzzle-box .wings .horizon{opacity:.14}}
+.stitch-goal{display:none}
+@container (min-aspect-ratio:1/3) and (max-aspect-ratio:5/7) and (min-height:440px){
+ .phone #challenge .puzzle-stage:not(.tall-puzzle) .stitch-goal{
+  display:flex;position:absolute;left:50%;bottom:calc(100% + 13px);translate:-50% 0;align-items:center;
+  gap:8px;padding:4px 12px 4px 7px;border-radius:24px;background:#281531b8;color:#fff3e5;
+  border:1px dashed #ffdfa28a;white-space:nowrap;font-size:12px;pointer-events:none
+ }
+ .stitch-goal svg{width:30px;height:30px}
+ .stitch-goal b{color:#ffdb7d}
+}
+#puzzle-result .avatar-reward-offers:has(>.just-unlocked:only-child){display:block}
+#puzzle-result .just-unlocked:only-child{display:grid;grid-template-columns:70px 1fr;align-items:center;gap:1px 10px;text-align:left}
+#puzzle-result .just-unlocked:only-child .avatar-reward-art{grid-row:1/3}

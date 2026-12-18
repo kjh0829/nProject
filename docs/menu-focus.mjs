@@ -1,3 +1,4 @@
+import {dressSample} from './atelier.mjs';
 import {outfitLink,freeTrack} from './runway-progress.mjs';
 import {freePlayLink} from './earn.mjs';
 import {stageEntry} from './stage-entry.mjs';
@@ -15,6 +16,7 @@ function refresh(){
  const map=journeyMapState(journeyCatalog,progress),id=map.current;
  const prize=document.getElementById('home-prize');
  if(journey.writable)outfitLink(prize,progress,id);else prize.hidden=true;
+ if(!prize.hidden&&!prize.closest('[hidden]'))dressSample(prize,avatar.value);
  const completed=Object.keys(progress.records).length;
  const stars=Object.values(progress.records).reduce((sum,r)=>sum+r.stars,0);
  const entry=stageEntry(progress,id);
@@ -52,6 +54,7 @@ function refresh(){
  }
 }
 document.getElementById('profile-sound').addEventListener('click',()=>{document.getElementById('puzzle-sound').click();refresh();});
+window.addEventListener('teum-avatar-art-ready',e=>{if(!e.detail?.target)refresh();});
 window.addEventListener('teum-sound-setting',()=>queueMicrotask(refresh));
 window.addEventListener('teum-journey-saved',refresh);
 window.addEventListener('hashchange',refresh);

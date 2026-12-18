@@ -20,7 +20,7 @@ nav a[aria-current="page"]{background:#ddebce;color:#203e34;font-weight:750}
 <script type="module" src="./phone.gestures.mjs"></script>
 <meta name="apple-mobile-web-app-title" content="Runway Pop">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes"></head><body class="soft-theme" data-view="home">
+<meta name="mobile-web-app-capable" content="yes"><link rel="stylesheet" href="./atelier.css"></head><body class="soft-theme" data-view="home">
 <header><div class="bar">
 <a class="logo" href="#home"><img src="./icons/runway-64.png" alt="" width="32" height="32">런웨이팝</a>
 <nav aria-label="메인 메뉴"><a href="#home"><svg class="rp-nav" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M3 11L12 3L21 11V21H15V14H9V21H3Z"/></svg>홈</a><a href="#journey"><svg class="rp-nav" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M4 22V4Q8 1 12 4T21 4V15Q17 18 12 15T4 15"/></svg>스테이지</a><a href="#avatar"><svg class="rp-nav" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M10 5a2 2 0 1 1 2 2v3L2 17q-1 2 1 2h18q2 0 1-2L12 10"/></svg>꾸미기<span id="gift-dot" hidden></span></a></nav>
@@ -50,6 +50,7 @@ nav a[aria-current="page"]{background:#ddebce;color:#203e34;font-weight:750}
 <section id="home" aria-label="홈">
 <div id="welcome-look" hidden><button id="first-open" type="button">첫 캐릭터 만들기</button><button id="first-skip" type="button">건너뛰기</button></div>
 <div class="lobby-main">
+ <div class="catwalk">
  <a class="avatar-entry" href="#avatar">
   <span class="landscape" id="home-landscape" aria-hidden="true"></span>
   <img class="runway-title" src="./icons/runway-logo.webp" alt="" width="600" height="400" fetchpriority="high">
@@ -60,6 +61,8 @@ nav a[aria-current="page"]{background:#ddebce;color:#203e34;font-weight:750}
   <span class="home-outfit-link">내 코디 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M4 3H13V12" fill="none" stroke="currentColor" stroke-width="2"/></svg></span>
   <span class="collection-home-badge" id="home-region-badge"></span>
  </a>
+ <a class="outfit-next" id="home-prize" hidden></a>
+ </div>
  <div class="play-mode-grid" aria-label="플레이 방식 선택">
   <a class="play-mode-card play-mode-stage" data-menu-journey-action href="#challenge?journey=1">
    <strong data-menu-journey-label>스테이지 1</strong><span data-menu-journey-summary></span><small data-menu-reward></small>
@@ -85,7 +88,6 @@ nav a[aria-current="page"]{background:#ddebce;color:#203e34;font-weight:750}
 <button type="button" id="star-open" aria-haspopup="dialog"><b>별빛 축제</b><span id="star-note"></span><span aria-hidden="true">›</span></button>
 <div class="lobby-tasks">
  <div class="quest-panel" data-quests></div>
- <a class="outfit-next" id="home-prize" hidden></a>
  <div class="collection-wish" data-wish-target></div>
 </div>
 </section>

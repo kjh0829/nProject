@@ -40,6 +40,7 @@ export function outfitLink(el,progress,id){
  if(!next){el.removeAttribute('href');el.replaceChildren();return;}
  const {item,chapter,unit,done,target}=next;
  el.href='#avatar?item='+item.id;
+ el.dataset.sample=item.id;
  const name=document.createElement('strong'),label=document.createElement('small'),amount=document.createElement('b');
  name.textContent=item.name+' ›';
  label.textContent=t('다음 의상 · 입어보기','Next look · Try on');
@@ -48,5 +49,6 @@ export function outfitLink(el,progress,id){
  track.className='outfit-track';
  track.style.setProperty('--fill',Math.round(done/target*100)+'%');
  el.style.setProperty('--ink',chapter.color);
+ el.style.setProperty('--unfinished',(100-Math.round(done/target*100))+'%');
  el.replaceChildren(label,name,amount,track);
 }

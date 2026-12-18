@@ -1,3 +1,4 @@
+import {dressSample,movePin} from './atelier.mjs';
 import {prizeLinks,prizeLabels,milestones} from './stage-prizes.mjs';
 import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v11';
 import {msg,formatLocale} from './locale.mjs';
@@ -50,6 +51,12 @@ function renderMap(m,v){
  <path d="${road}" stroke="#66493742" stroke-width="16"/><path d="${road}" stroke="#fff6d9" stroke-width="12"/>
  <path d="${road}" stroke="#c3ab9c" stroke-width="3" stroke-dasharray="2 8"/>
  <path d="${pathFor(positions.slice(0,cleared.length))}" stroke="#f6ac41" stroke-width="7"/></svg>`;
+ const last=positions[cleared.length-1];
+ const fog=element('div','map-fog');
+ fog.style.height=(last?Math.max(0,last[1]-3):100)+'%';
+ fog.setAttribute('aria-hidden','true');
+ if(cleared.length<n)region.append(fog);
+ region.classList.toggle('stitched',chapter.levelIds.every(id=>v.records[id]));
  const track=element('div','journey-path');
  const long=n>5;
  region.classList.toggle('extended',long);
@@ -65,6 +72,11 @@ function renderMap(m,v){
    crown.setAttribute('aria-hidden','true');
    crown.innerHTML='<svg viewBox="0 0 40 23"><path d="M6 21L2 4L13 10L20 1L27 10L38 4L34 21Z" fill="#ffce51" stroke="#834240" stroke-width="2"/><path d="M20 7l4 6-4 5-4-5Z" fill="#e04b71"/></svg>';
    el.append(crown);
+   const sample=element('span','boss-sample');
+   sample.dataset.sample=chapter.id+'-top';
+   sample.setAttribute('aria-hidden','true');
+   sample.classList.toggle('sample-left',positions[index][0]>50);
+   el.append(sample);
   }
   el.dataset.level=level.id;
   el.classList.toggle('locked',locked);
@@ -89,6 +101,9 @@ function renderMap(m,v){
  region.append(track);
  $('journey-map').replaceChildren(region);
  const portrait=track.querySelector('.map-player');
+ const sample=track.querySelector('.boss-sample');
+ if(sample)dressSample(sample,readAvatar().value);
+ if(portrait)movePin(portrait,visibleLevels,positions,current,region);
  if(portrait)renderAvatar(portrait,readAvatar().value,{decorative:true,framing:'portrait',mini:true});
 }
 

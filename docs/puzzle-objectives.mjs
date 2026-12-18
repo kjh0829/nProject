@@ -87,6 +87,7 @@ export function createObjectiveFeedback(section) {
   summary.classList.toggle('is-short',lost);
   list.replaceChildren(...goals.sort((a,b)=>Number(a.complete)-Number(b.complete)).map(goal=>{
    const item=document.createElement('li');item.dataset.complete=String(goal.complete);
+   item.style.setProperty('--met',Math.min(100,100*goal.count/goal.total)+'%');
    const label=document.createElement('span');const boss=goal.id==='mission'&&config.mission.kind==='boss';
    const icon=goal.id==='ice'?'❄ ':goal.id==='mission'?(boss?'♛ ':'✦ '):'';
    label.textContent=icon+goal.label+(boss?'':' '+goal.count+' / '+goal.total);

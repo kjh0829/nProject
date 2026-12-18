@@ -1,6 +1,6 @@
 import {msg} from './locale.mjs';
 import {guardianPortrait} from './guardian.mjs';
-import {specialMarks} from './puzzle-specials.mjs';
+import {specialBadge} from './tile-art.mjs';
 // Presentation only: no changes to puzzle rules, random sequence or saved state.
 export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
   const get=id=>document.getElementById(prefix+id);
@@ -16,11 +16,13 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
   controls.append(sound);
   let enabled = false, context, bannerEpoch = 0;
   const animations = new Set(), timers = new Set();
+  const compact=document.documentElement.classList.contains('compact-fx');
+  const budget=compact?22:72;
   let particles = 0, look=null;
   function sparkle(point){
     if(!look)return;
     const n=look.full?6:2;
-    for(let k=0;k<n&&particles<72;k++){
+    for(let k=0;k<n&&particles<budget;k++){
       const dot=document.createElement('i'),angle=Math.PI*2*k/n-.7;
       dot.className='outfit-sparkle'+(look.full?' complete':'');
       dot.style.left=point.x+'px';dot.style.top=point.y+'px';
@@ -36,13 +38,13 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
       later(()=>{dot.remove();particles--;},420);
     }
   }
-  // One cameo per cascade, away from the combo banner and the matched tiles.
+  // Short cheering cameo, away from the centre of the board.
   function cheer(point,width){
     const badge=document.createElement('span');
     badge.className='guardian-cheer';
     badge.style[point.x<width/2?'right':'left']='3%';
-    badge.style.setProperty('--aura',look.color);
-    badge.innerHTML=guardianPortrait(look.guardian);
+    badge.style.setProperty('--aura',look?.color||'#ffce65');
+    badge.innerHTML=guardianPortrait(look?.guardian??0);
     layer.append(badge);
     animate(badge,[
       {transform:'translateY(35%) rotate(-16deg) scale(.3)',opacity:0},
@@ -115,7 +117,11 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
     try {
       if (context.state === 'suspended') void context.resume().catch(() => {});
       const start = context.currentTime;
-      const root = Math.min(combo - 1, 6) * 2;
+      const root = [0,2,4,7,9,12,14,16,17,19,21,24][Math.min(combo,12)-1]||0;
+      if(!win&&[5,8,12].includes(combo)){
+        playNote('sine',combo===12?270:215,55,start,.048,.17,.21);
+        playNote('sine',1080,1440,start+.07,.018,.11,.14);
+      }
       const ordinary = combo >= 3 ? [root, root + 7] : [root];
       const notes = win ? [0, 4, 7, 12] : specialNotes[kind] || ordinary;
       if (!win) {
@@ -161,14 +167,14 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
     await Promise.all(animations.map(animation => animation?.finished.catch(() => {})));
   }
   function clear(){stopEncore?.();bannerEpoch++;for(const a of animations)a.cancel();animations.clear();for(const t of timers)clearTimeout(t);timers.clear();particles=0;layer.replaceChildren(banner);collection.replaceChildren();banner.textContent='';banner.className='puzzle-burst';stage.classList.remove('is-winning');}
-  function particle(x,y,color,k,level=1){if(particles>=72)return;particles++;const dot=document.createElement('i');dot.className='puzzle-particle';dot.style.left=x+'px';dot.style.top=y+'px';dot.style.background=color;dot.style.borderRadius=k%2?'60% 10% 60% 30%':'50%';layer.append(dot);const angle=k*Math.PI/3,radius=30+Math.min(level,5)*7;animate(dot,[{transform:'translate(-50%,-50%) scale(1)',opacity:1},{transform:`translate(${Math.cos(angle)*radius-4}px,${Math.sin(angle)*radius+18}px) scale(.2)`,opacity:0}],{duration:430,easing:'ease-out',fill:'forwards'});later(()=>{dot.remove();particles--;},450);}
+  function particle(x,y,color,k,level=1){if(particles>=budget)return;particles++;const dot=document.createElement('i');dot.className='puzzle-particle';dot.style.left=x+'px';dot.style.top=y+'px';dot.style.background=color;dot.style.borderRadius=k%2?'60% 10% 60% 30%':'50%';layer.append(dot);const angle=k*Math.PI/3,radius=30+Math.min(level,5)*7;animate(dot,[{transform:'translate(-50%,-50%) scale(1)',opacity:1},{transform:`translate(${Math.cos(angle)*radius-4}px,${Math.sin(angle)*radius+18}px) scale(.2)`,opacity:0}],{duration:430,easing:'ease-out',fill:'forwards'});later(()=>{dot.remove();particles--;},450);}
   async function anticipate(frame){if(reduced()||!visible()||!frame.fired||frame.combo>1)return;const active=[];for(const effect of (frame.effects||[]).slice(0,8)){const tile=board.children[effect.at];if(tile){const a=animate(tile,[{transform:'scale(1)',filter:'brightness(1)'},{transform:'scale(1.13)',filter:'brightness(1.2)',offset:.65},{transform:'scale(1.13)',filter:'brightness(1.2)'}],{duration:mainBoard?72:90,easing:'ease-in-out'});if(a)active.push(a.finished.catch(()=>{}));}}await Promise.all(active);}
   function frame(frame,previous){if(!visible())return;const epoch=++bannerEpoch,effects=frame.effects||[],primary=effects[0]?.type||'';tone(frame.combo,false,frame.bossDown?'break':frame.bossHit===2?'critical':frame.bossHit?'guardian':primary,frame.clear.length);
     for(const animation of animations)if(animation.effect?.target===banner)animation.cancel();
     const points = frame.score - (previous?.score || 0);
     const comboText = frame.combo > 1 ? msg("{0}연쇄!", frame.combo) : '';
     const bannerText = mainBoard
-      ? frame.combination || (frame.combo >= 3 ? comboText : '')
+      ? frame.bossDown?'★ K.O. ★':frame.combo>=12?'RUNWAY POP! '+comboText:frame.combination || (frame.combo >= 3 ? comboText : '')
       : frame.bonus ? `BONUS! +${points}` : frame.combination ||
         (comboText ? `${comboText} +${points}` : frame.fired ? 'SPECIAL!' : frame.created ? 'SPECIAL READY!' : `+${points}`);
     banner.textContent = bannerText;
@@ -181,7 +187,7 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
       {transform: 'translate(-50%,-8px) scale(.97)', opacity: 0}
     ], {duration: 480, fill: 'forwards'});
     const score=get('puzzle-score');animate(score,[{transform:'scale(1)'},{transform:'scale(1.15)',color:'#ffe3a6'},{transform:'scale(1)'}],{duration:300});
-    for(const birth of frame.births||[]){const tile=board.children[birth.at];if(!tile)continue;tile.dataset.special=birth.special;tile.querySelector('.special-mark')?.remove();const mark=document.createElement('span');mark.className='special-mark';mark.textContent=specialMarks[birth.special];mark.setAttribute('aria-hidden','true');tile.append(mark);animate(tile,[{transform:'scale(.85)'},{transform:'scale(1.15)'},{transform:'scale(1)'}],{duration:350});}
+    for(const birth of frame.births||[]){const tile=board.children[birth.at];if(!tile)continue;tile.dataset.special=birth.special;specialBadge(tile,birth.special);animate(tile,[{transform:'scale(.85)'},{transform:'scale(1.15)'},{transform:'scale(1)'}],{duration:350});}
     if(frame.bossHit){
       const guardian=board.querySelector('.guardian');
       if(guardian){
@@ -201,7 +207,17 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
       // A single accent at the impact site. Animate only the overlay, never
       // the board or its input coordinates.
       const anchor=frame.bossHit&&board.querySelector('.guardian-anchor');
-      if(anchor||(frame.clear.length&&[3,5,8].includes(frame.combo))){
+      if([3,5,8,12].includes(frame.combo)||frame.bossDown){
+        const shade=frame.bossDown?'#ff7892':frame.combo>=8?'#74f6ea':'#ffce67';
+        const ribbon=document.createElement('i');
+        ribbon.className='chain-stitch';
+        ribbon.style.color=shade;
+        layer.append(ribbon);
+        animate(ribbon,[{opacity:0,transform:'scale(.83)'},{opacity:1,offset:.36},{opacity:0,transform:'scale(1.04)'}],{duration:440,easing:'ease-out',fill:'forwards'});
+        later(()=>ribbon.remove(),470);
+        if(frame.combo===8||frame.combo===12)cheer(center(frame.clear[0]??0),bounds.width);
+      }
+      if(anchor||(frame.clear.length&&[3,5,8,12].includes(frame.combo))){
         const p=center(frame.bossHit&&anchor?Number(anchor.dataset.puzzleIndex):frame.clear[Math.floor(frame.clear.length/2)]);
         const hit=document.createElement('span');
         hit.className='strike-flare';
@@ -219,7 +235,7 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
       }
       if(frame.clear.length&&(frame.combination||frame.combo===5||look?.full&&frame.combo===3)){
         const p=center(frame.clear[Math.floor(frame.clear.length/2)]);
-        const count=frame.combination?16:10;
+        const count=compact?5:frame.combination?16:10;
         for(let i=0;i<count;i++){
           const dot=document.createElement('b'),a=Math.PI*2*i/count;
           dot.textContent=look?.full?look.symbol:i%2?'✦':'✧';
@@ -253,23 +269,33 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
       }
     }
     const collectTime = mainBoard ? 235 : 520;
+    if(mainBoard&&frame.collect?.length){
+      const streak=document.createElement('i');
+      streak.className='thread-flight';
+      const start=center(frame.collect[0]),target=get('puzzle-collected').getBoundingClientRect();
+      const dx=target.x-bounds.x+target.width/2-start.x,dy=target.y-bounds.y+target.height/2-start.y;
+      streak.style.cssText='left:'+start.x+'px;top:'+start.y+'px;width:'+Math.hypot(dx,dy)+'px;rotate:'+Math.atan2(dy,dx)+'rad';
+      collection.append(streak);
+      animate(streak,[{transform:'scaleX(0)',opacity:1},{transform:'scaleX(1)',offset:.76,opacity:.78},{opacity:0}],{duration:collectTime,fill:'forwards'});
+      later(()=>streak.remove(),collectTime+20);
+    }
     const destination=get('puzzle-collected')?.getBoundingClientRect();if((frame.collect||frame.clear).length)later(()=>animate(get('puzzle-collected'),[{transform:'scale(1)'},{transform:'scale(1.12)',color:'#ffe1a5'},{transform:'scale(1)'}],{duration:155}),collectTime);
-    if(destination){for(const i of (frame.collect||frame.clear.slice(0,3)).slice(0,4)){const p=center(i),dot=document.createElement('i');dot.className='puzzle-collection-spark';dot.style.background=colors[frame.board[i].color];collection.append(dot);const dx=destination.x-bounds.x+destination.width/2,dy=destination.y-bounds.y+destination.height/2;animate(dot,[{transform:`translate(${p.x}px,${p.y}px) scale(1)`,opacity:1},{transform:`translate(${(p.x+dx)/2+25}px,${Math.min(p.y,dy)-25}px) scale(.8)`,opacity:1,offset:.55},{transform:`translate(${dx}px,${dy}px) scale(.2)`,opacity:0}],{duration:collectTime,easing:'ease-in-out',fill:'forwards'});later(()=>dot.remove(),collectTime+20);}}
+    if(destination){for(const i of (frame.collect||frame.clear.slice(0,3)).slice(0,4)){const p=center(i),dot=document.createElement('i');dot.className='puzzle-collection-spark';if(mainBoard)dot.classList.add('button-spark');dot.style.background=colors[frame.board[i].color];collection.append(dot);const dx=destination.x-bounds.x+destination.width/2,dy=destination.y-bounds.y+destination.height/2;animate(dot,[{transform:`translate(${p.x}px,${p.y}px) scale(1)`,opacity:1},{transform:`translate(${(p.x+dx)/2+25}px,${Math.min(p.y,dy)-25}px) scale(.8)`,opacity:1,offset:.55},{transform:`translate(${dx}px,${dy}px) scale(.2)`,opacity:0}],{duration:collectTime,easing:'ease-in-out',fill:'forwards'});later(()=>dot.remove(),collectTime+20);}}
     const particleCount = mainBoard
-      ? Math.min(frame.combo >= 3 || frame.fired ? 5 : frame.combo + 1, Math.floor(48 / Math.max(1, frame.clear.length)))
+      ? Math.min(frame.combo >= 3 || frame.fired ? 5 : frame.combo + 1, Math.floor((compact?16:48) / Math.max(1, frame.clear.length)))
       : Math.min(6, 3 + frame.combo);
     for (const i of frame.clear) {
       const p = center(i);
       for (let k = 0; k < particleCount; k++) particle(p.x, p.y, colors[frame.board[i].color]||'#ffcb84', k, frame.combo);
     }
     let beams=0;
-    for(const effect of effects.slice(0,16)){const p=center(effect.at),flash=document.createElement('i');flash.className='puzzle-energy '+effect.type;flash.dataset.effect=effect.type;flash.style.left=p.x+'px';flash.style.top=p.y+'px';layer.append(flash);const size=effect.type==='nova'?bounds.width*2:effect.type==='mega'?p.w*5:effect.type==='bomb'?p.w*3: p.w*1.8;flash.style.width=size+'px';flash.style.height=size+'px';animate(flash,[{opacity:.8,transform:'translate(-50%,-50%) scale(.1)'},{opacity:0,transform:'translate(-50%,-50%) scale(1)'}],{duration:480,easing:'ease-out',fill:'forwards'});later(()=>flash.remove(),500);
+    for(const effect of effects.slice(0,compact?7:16)){const p=center(effect.at),flash=document.createElement('i');flash.className='puzzle-energy '+effect.type;flash.dataset.effect=effect.type;flash.style.left=p.x+'px';flash.style.top=p.y+'px';layer.append(flash);const size=effect.type==='nova'?bounds.width*2:effect.type==='mega'?p.w*5:effect.type==='bomb'?p.w*3: p.w*1.8;flash.style.width=size+'px';flash.style.height=size+'px';animate(flash,[{opacity:.8,transform:'translate(-50%,-50%) scale(.1)'},{opacity:0,transform:'translate(-50%,-50%) scale(1)'}],{duration:480,easing:'ease-out',fill:'forwards'});later(()=>flash.remove(),500);
       if(['rocket','link','portal'].includes(effect.type)){for(const target of (effect.targets||[]).slice(0,effect.type==='link'?1:3)){const q=center(effect.type==='link'?(effect.targets||[]).at(-1):target),object=document.createElement('i');object.className='puzzle-traveler '+effect.type;object.textContent=effect.type==='rocket'?'➤':effect.type==='portal'?'◎':'⌁';layer.append(object);animate(object,[{transform:`translate(${p.x}px,${p.y}px) rotate(-30deg) scale(.8)`,opacity:1},{transform:`translate(${(p.x+q.x)/2+20}px,${Math.min(p.y,q.y)-35}px) rotate(20deg) scale(1.3)`,opacity:1,offset:.5},{transform:`translate(${q.x}px,${q.y}px) rotate(75deg) scale(.3)`,opacity:0}],{duration:520,easing:'ease-in-out',fill:'forwards'});later(()=>object.remove(),540);}}
       if(effect.type==='belt'){const points=effect.targets||[];for(let n=0;n<points.length;n++){const at=points[n],next=points[n+1],source=center(at),target=next===undefined?{x:source.x+15,y:source.y}:center(next);animate(board.children[at],[{transform:'translate(0,0)',opacity:1},{transform:`translate(${target.x-source.x}px,${target.y-source.y}px)`,opacity:next===undefined?0:1}],{duration:270,fill:'forwards'});}}
       if(effect.type==='vortex'){const points=effect.targets||[];for(let n=0;n<points.length;n++){const at=points[n];if(frame.clear.includes(at))continue;const source=center(at),target=center(points[(n+1)%points.length]);animate(board.children[at],[{transform:'translate(0,0)'},{transform:`translate(${target.x-source.x}px,${target.y-source.y}px)`}],{duration:300,easing:'ease-in-out',fill:'forwards'});}flash.classList.add('spiral');animate(flash,[{transform:'translate(-50%,-50%) rotate(0) scale(.2)',opacity:.8},{transform:'translate(-50%,-50%) rotate(270deg) scale(1.7)',opacity:0}],{duration:500,fill:'forwards'});}
       const targets=effect.targets||[];
       if(['row','col','cross','wide-cross'].includes(effect.type)){const vertical=effect.type==='col';const axes=effect.type==='row'||effect.type==='col'?[vertical]:[false,true];for(const v of axes){const beam=document.createElement('i');beam.className='puzzle-laser '+(v?'vertical':'horizontal')+(effect.type==='wide-cross'?' wide':'');beam.dataset.effect=effect.type;beam.style.left=(v?p.x:0)+'px';beam.style.top=(v?0:p.y)+'px';layer.append(beam);animate(beam,[{opacity:0,filter:'blur(4px)'},{opacity:.95,filter:'blur(0)',offset:.25},{opacity:0,filter:'blur(2px)'}],{duration:440,fill:'forwards'});later(()=>beam.remove(),470);}}
-      if(['color','nova','link'].includes(effect.type)){for(const target of (effect.type==='link'?targets.slice(-1):targets)){if(beams++>=40)break;const q=center(target),from=mainBoard&&effect.type==='color'?q:p,to=from===q?p:q,dx=to.x-from.x,dy=to.y-from.y,angle=Math.atan2(dy,dx),beam=document.createElement('i');beam.className='puzzle-color-beam';beam.style.left=from.x+'px';beam.style.top=from.y+'px';beam.style.width=Math.hypot(dx,dy)+'px';layer.append(beam);animate(beam,[{transform:`rotate(${angle}rad) scaleX(0)`,opacity:.9},{transform:`rotate(${angle}rad) scaleX(1)`,opacity:.8,offset:.45},{transform:`rotate(${angle}rad) scaleX(1)`,opacity:0}],{duration:480,fill:'forwards'});later(()=>beam.remove(),500);}}
+      if(['color','nova','link'].includes(effect.type)){for(const target of (effect.type==='link'?targets.slice(-1):targets)){if(beams++>=(compact?12:40))break;const q=center(target),from=mainBoard&&effect.type==='color'?q:p,to=from===q?p:q,dx=to.x-from.x,dy=to.y-from.y,angle=Math.atan2(dy,dx),beam=document.createElement('i');beam.className='puzzle-color-beam';beam.style.left=from.x+'px';beam.style.top=from.y+'px';beam.style.width=Math.hypot(dx,dy)+'px';layer.append(beam);animate(beam,[{transform:`rotate(${angle}rad) scaleX(0)`,opacity:.9},{transform:`rotate(${angle}rad) scaleX(1)`,opacity:.8,offset:.45},{transform:`rotate(${angle}rad) scaleX(1)`,opacity:0}],{duration:480,fill:'forwards'});later(()=>beam.remove(),500);}}
     }
     if(frame.combination||frame.combo>=(mainBoard?3:2)||frame.clear.length>=6){const kick=Math.min(3,1+frame.combo*.4);animate(mainBoard?layer:board,[{transform:'translate(0,0)'},{transform:`translate(${-kick}px,1px)`,offset:.2},{transform:`translate(${kick}px,-1px)`,offset:.5},{transform:'translate(0,0)'}],{duration:130});}
     if(frame.clear.length&&(frame.clear.length>=6||frame.combo>=(mainBoard?3:2))){const pts=frame.clear.map(center),ring=document.createElement('i');ring.className='puzzle-hit-ring';ring.style.left=(pts.reduce((n,p)=>n+p.x,0)/pts.length)+'px';ring.style.top=(pts.reduce((n,p)=>n+p.y,0)/pts.length)+'px';const diameter=Math.min(260,90+frame.clear.length*4);ring.style.width=diameter+'px';ring.style.height=diameter+'px';layer.append(ring);animate(ring,[{transform:'translate(-50%,-50%) scale(.15)',opacity:.65},{transform:'translate(-50%,-50%) scale(1)',opacity:0}],{duration:260,easing:'ease-out',fill:'forwards'});later(()=>ring.remove(),280);}
@@ -284,17 +310,18 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
     later(()=>{if(epoch===bannerEpoch)banner.classList.remove('show');},650);
   }
   async function drop(previous){if(!previous||reduced()||!visible())return;const cols=Number(board.dataset.cols)||6;const step=board.children[cols]?.getBoundingClientRect().y-board.children[0]?.getBoundingClientRect().y;if(!step)return;const cleared=new Set(previous.clear),active=[];
+    const fallTime=Math.max(64,150-12*((previous.combo||1)-1));
     if(previous.from){
       previous.from.forEach((from,i)=>{
         if(from===null||from===i)return;
         const dx=from===-1?0:from%cols-i%cols;
         const dy=from===-1?-1:(from/cols|0)-(i/cols|0);
-        const a=animate(board.children[i],[{transform:'translate('+dx*step+'px,'+dy*step+'px)',opacity:from===-1?.35:1},{transform:'scale(1.06,.95)',offset:.8},{transform:'scale(1)',opacity:1}],{duration:155,easing:'ease-out'});
+        const a=animate(board.children[i],[{transform:'translate('+dx*step+'px,'+dy*step+'px)',opacity:from===-1?.35:1},{transform:'scale(1.06,.95)',offset:.8},{transform:'scale(1)',opacity:1}],{duration:mainBoard?fallTime:155,easing:'ease-out'});
         if(a)active.push(a.finished.catch(()=>{}));
       });
       await Promise.all(active);return;
     }
-    const fall=rows=>{const survivors=rows.filter(r=>!cleared.has(r.i));for(let n=rows.length-1;n>=0;n--){const entry=rows[n],from=survivors.pop(),distance=from?entry.r-from.r:n+1;if(!distance)continue;const a=animate(board.children[entry.i],[{transform:`translateY(${-distance*step}px)`,opacity:from?1:.4},{transform:'translateY(0) scale(1.06,.93)',opacity:1,offset:.79},{transform:'translateY(0)',opacity:1}],{duration:mainBoard?Math.max(76,133-Math.min(6,(previous.combo||1)-1)*9):180,easing:'cubic-bezier(.24,.74,.38,1)'});if(a)active.push(a.finished.catch(()=>{}));}};
+    const fall=rows=>{const survivors=rows.filter(r=>!cleared.has(r.i));for(let n=rows.length-1;n>=0;n--){const entry=rows[n],from=survivors.pop(),distance=from?entry.r-from.r:n+1;if(!distance)continue;const a=animate(board.children[entry.i],[{transform:`translateY(${-distance*step}px)`,opacity:from?1:.4},{transform:'translateY(0) scale(1.06,.93)',opacity:1,offset:.79},{transform:'translateY(0)',opacity:1}],{duration:mainBoard?Math.min(128,fallTime):180,easing:'cubic-bezier(.24,.74,.38,1)'});if(a)active.push(a.finished.catch(()=>{}));}};
     for(let c=0;c<6;c++){let rows=[];for(let r=0;r<6;r++){const i=r*6+c;if(previous.boxes?.[i]||previous.chains?.[i]){fall(rows);rows=[];}else rows.push({r,i});}fall(rows);}await Promise.all(active);
   }
   // This is a projection of the saved win. No board changes or additional receipts.

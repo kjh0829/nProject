@@ -2,7 +2,7 @@ import {journeyLevels,chapters} from './campaign.mjs';
 import {readJourney} from './journey-saves.mjs';
 import {prizeLabels,milestones} from './stage-prizes.mjs';
 import {recalledPreview} from './earn.mjs';
-import {msg, formatLocale} from './locale.mjs';
+import {language,msg, formatLocale} from './locale.mjs';
 import {claimAvatarGame,readAvatar} from './avatar-store.mjs';
 import {avatarBalance} from './avatar-core.mjs';
 import {studioItems as avatarItems,itemById} from './avatar-data.mjs';
@@ -76,7 +76,7 @@ function paintOffers(container, value) {
   }
 }
 
-export async function syncAvatarReward(game, containerId) {
+export async function syncAvatarReward(game, containerId, beforeWin=null) {
   const container = document.getElementById(containerId);
   if (!container) return;
   const epoch = (epochs.get(containerId) || 0) + 1;
@@ -130,7 +130,18 @@ export async function syncAvatarReward(game, containerId) {
   offers.className = 'avatar-reward-offers';
   if(prizes.length>3)offers.classList.add('prize-scroll');
   container.append(caption, offers);
-  for (const item of items) offers.append(offerCard(item));
+  // Only highlight a newly crossed threshold. Existing unclaimed looks
+  // keep their usual links and never earn a second receipt.
+  const previous=beforeWin&&prizes.length?milestones(chapters[journeyLevels[game.state.level-1].chapter].id,beforeWin):null;
+  const fresh=item=>previous&&previous[item.reward]===false;
+  for (const item of [...items].sort((a,b)=>Number(fresh(b))-Number(fresh(a)))) {
+    const card=offerCard(item);
+    if(fresh(item)){
+      card.classList.add('just-unlocked');
+      card.querySelector('small').textContent=language==='en'?'New · Claim free':'신규 · 받기';
+    }
+    offers.append(card);
+  }
   paintOffers(offers, value);
 }
 

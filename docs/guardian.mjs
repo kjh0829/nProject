@@ -2,9 +2,9 @@
 const colors=['#ff9852','#51bd93','#8b7ce4','#e575ab','#2cb6d5','#e96169','#68a2e9','#ef8baf','#ecae4d','#617ece'];
 export function guardianArt(level,damage){
  const left=level.mission.target-damage;
- return `<span class="guardian${damage>=level.phaseAt?' enraged':''}" aria-hidden="true">${guardianPortrait(level.chapter,left<=1)}<b>♥ ${left}</b></span>`;
+ return `<span class="guardian${damage>=level.phaseAt?' enraged':''}" aria-hidden="true">${guardianPortrait(level.chapter,left<=1,damage>=level.phaseAt)}<b>♥ ${left}</b></span>`;
 }
-export function guardianPortrait(chapter,hurt=false){
+export function guardianPortrait(chapter,hurt=false,angry=false){
  const shade=colors[chapter%colors.length];
  const crest=[
   '<path d="M46 32C21 32 20 10 20 10Q43 7 46 32M45 32Q53 7 76 12Q72 32 45 32" fill="#84d46c"/>',
@@ -20,6 +20,7 @@ export function guardianPortrait(chapter,hurt=false){
  <ellipse cx="48" cy="51" rx="31" ry="23" fill="#ffefcf" stroke="none"/>
  <path d="M17 42Q21 30 33 27" stroke="#fff" stroke-width="5" opacity=".7" stroke-linecap="round"/>
  ${crest}${eyes}
+ ${angry&&!hurt?'<path d="M25 36l13 5m20 0 13-5" fill="none" stroke-linecap="round"/>':''}
  <path d="M42 54Q48 61 54 54" stroke-linecap="round" fill="none"/>
  <path d="M23 56h5m40 0h5" stroke="#ff938a" stroke-linecap="round" stroke-width="4"/>
  <ellipse cx="16" cy="72" rx="10" ry="9" fill="${shade}"/><ellipse cx="80" cy="72" rx="10" ry="9" fill="${shade}"/>
