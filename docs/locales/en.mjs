@@ -1,5 +1,9 @@
 // Keys are the Korean interface copy. Numbered placeholders preserve dynamic values.
 export const english = {
+  "언어 / Language":"Language","언어 선택 / Language":"Choose language",
+  "배경을 적용했어요.":"Background applied.",
+  "이벤트 및 보상":"Events & rewards","사진·공유":"Photo & share","세트 도감":"Sets","지역별 배경":"Region backgrounds",
+  "기기 통계 및 동의":"Device statistics & consent","새 소식":"Updates","대표 목표":"Main goal","즐겨찾기에 추가 후 목표로 지정할 수 있어요.":"Save as a favorite to set a goal.",
   "★3 · 절반 이상 남기기, 힌트 한 수까지": "★3 · Keep half your moves and use hints on at most one turn",
   "힌트 · ★2": "Hint · ★2",
   "힌트 도움 · 이번 판은 별 2개까지": "Assisted run · up to 2 stars",
@@ -30,7 +34,7 @@ export const english = {
   "이용 안내와 개인정보": "Terms & privacy",
   "런웨이팝은 무료 퍼즐과 캐릭터 꾸미기 서비스입니다. 포인트와 의상은 게임 안에서만 사용하며 현금으로 바꾸거나 판매할 수 없습니다.": "Runway Pop is a free puzzle and dress-up game. Points and clothes are for in-game use only. They cannot be exchanged for money or sold.",
   "현재 공개 체험판은 로그인 없이 이용합니다. 진행 상황, 외모, 닉네임, 선택한 통계와 백업은 이 브라우저에 저장됩니다. 브라우저 데이터 삭제 전 파일로 내보내세요.": "No account is needed for this public preview. Progress, looks, your nickname, optional stats and backups stay in this browser. Export a backup before clearing browser data.",
-  "설정에서 기기 통계를 끄거나 오프라인 파일을 삭제할 수 있습니다. 코디 코드는 외모와 기본 의상 정보만 포함합니다. 공유한 코드와 백업 파일은 받는 사람이 열 수 있습니다.": "Turn off device stats or remove offline files in Settings. Style codes include only appearance and base outfit. Anyone who receives a code or backup can open it.",
+  "내 프로필의 통계에서 기기 통계를 끌 수 있습니다. 오프라인 파일은 설정에서 삭제할 수 있습니다. 코디 코드는 외모와 기본 의상 정보만 포함합니다. 공유한 코드와 백업 파일은 받는 사람이 열 수 있습니다.": "Turn off device stats under My profile → Stats. Remove offline files in Settings. Style codes include only appearance and base outfit. Anyone who receives a code or backup can open it.",
   "서비스 운영을 방해하거나 다른 사람을 사칭하지 마세요. 업데이트에 따라 콘텐츠가 바뀔 수 있습니다. 이 공개 버전에는 유료 결제와 광고가 없습니다.": "Do not disrupt the service or impersonate others. Content can change with updates. This public version has no paid transactions or ads.",
   "호스팅 제공자는 접속 요청을 처리합니다. 문의는 프로젝트 이슈를 이용하세요. 공개 이슈에 개인정보나 백업 파일을 올리지 마세요.": "Our host processes connection requests. Contact us through project issues. Never post personal details or backups in a public issue.",
   "GitHub 개인정보 처리방침": "GitHub privacy statement",

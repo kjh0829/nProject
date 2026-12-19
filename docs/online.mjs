@@ -201,7 +201,7 @@ async function seasonDesk(request){
   btn(t('시즌 참가','Join season'),action('join'));
  }else{
   if(preference(rank)!==profile.id){
-   add('p',t('별빛 축제의 일일 퍼즐 점수를 보내려면 일일 랭킹에도 참가하세요.','Join daily rankings to submit scores from the festival daily puzzle.'));
+   add('p',t('오늘의 퍼즐 점수를 보내려면 일일 랭킹에도 참가하세요.','Join daily rankings to submit scores from the festival daily puzzle.'));
    btn(t('일일 랭킹 참가','Join daily rankings'),()=>{set(rank,profile.id);return seasonDesk();});
   }
   if(!data.entered&&profile.style)btn(t('공개한 코디로 출품 · 이번 시즌 고정','Enter public look · locked this season'),action('enter'));

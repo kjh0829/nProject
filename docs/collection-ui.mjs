@@ -21,7 +21,7 @@ export function prizeCopy(prize,unlocked) {
  const box=element('div','collection-prize-copy');
  box.append(element('span','collection-prize-symbol',prize.symbol),
   element('strong','',prize.badge),
-  element('p','',prize.background+msg(' 배경 · ')+prize.prop+msg(' 장식')));
+  element('p','',prize.background));
  if(unlocked){
   const link=element('a','',msg('기념 배경 고르기 →'));
   link.href='#avatar?reward='+prize.id;
@@ -45,10 +45,6 @@ function render() {
    const region=journeyCatalog.chapters.find(c=>c.id===background);
    room.style.background=region&&region.firstLevel>20?'linear-gradient(160deg,'+region.color+',#fff1d7)':'';
   }
-  if(room.classList.contains('avatar-entry'))continue;
-  let prop=room.querySelector('.collection-room-prop');
-  if(!prop){prop=element('span','collection-room-prop');prop.setAttribute('aria-hidden','true');room.append(prop);}
-  prop.textContent=selected?.symbol||'';
  }
  for(const el of document.querySelectorAll('[data-home-avatar]')) {
   if(document.body.dataset.view==='home')renderAvatar(el,value,{decorative:true,onReady:()=>greet(el,value)});

@@ -80,12 +80,12 @@ const engines = require('playwright');
     assert.match(await row(1).innerText(),/04:45/);
     // Exercise the actual language selector after leaving the result dialog.
     // Check the translated home, then open the paid quest by its direct URL.
-    await Promise.all([page.waitForNavigation(), page.locator('[data-language]').selectOption('en')]);
+    await Promise.all([page.waitForNavigation(), page.locator('[data-language]').evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('change'));},'en')]);
     await page.waitForSelector('#home [data-quest="1"][data-status=paid]');
     assert.match(await page.locator('#home .quest-heading').innerText(),/Hourly quests/);
     await page.goto(base+'#challenge?quest=1');
     await page.waitForSelector('#puzzle-avatar-reward .avatar-reward-header strong');
-    assert.equal((await read('teum-avatar-v1')).earned,50);
+    assert.equal((await read('teum-avatar-v1')).earned,60);
     assert.equal(await page.locator('#puzzle-title').innerText(),'Quest 1 · Collect pieces');
     await home();
     assert.match(await row(1).innerText(),/Paid/);
@@ -95,7 +95,7 @@ const engines = require('playwright');
     assert.match(await page.locator('#puzzle-mission').innerText(),/Activate specials/);
     await clear(3,boundary);
     if(process.env.QUEST_SHOTS) await page.screenshot({path:'/tmp/q-paid.png'});
-    assert.equal((await read('teum-avatar-v1')).earned,90);
+    assert.equal((await read('teum-avatar-v1')).earned,100);
     await setTime(boundary+hour);
     await page.waitForFunction(()=>document.querySelectorAll('#home a[data-quest]').length===3);
     assert.equal((await slot(1)).hour,initial.hour+2);

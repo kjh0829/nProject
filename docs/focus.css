@@ -1,0 +1,41 @@
+/* Keep the two primary modes above quests and reserve one row for events. */
+#home #star-open{margin:0}
+#home .catwalk #home-prize{cursor:pointer}
+#home #welcome-look select,.locale-choice select{min-height:44px;width:auto;background:#fffaf2;color:#652048;border:1px solid #ead0ca;border-radius:12px;padding:5px 8px;font:inherit;font-size:14px}
+#home #welcome-look select{font-size:12px;max-width:25%}
+#home #welcome-look button{padding-inline:6px;font-size:14px}
+#read .locale-choice{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.profile-options[hidden],#edition-picker[hidden],#profile-stats-extra[hidden]{display:none!important}
+[data-week=news][data-dot]::after{content:"";display:inline-block;background:#db2759;border-radius:50%;width:7px;height:7px;margin-left:6px}
+#star-fair .star-tabs{grid-template-columns:1fr 1.45fr}
+#star-fair .weekly{margin-bottom:22px}
+.weekly h3,#fabric-tools h3,#code-tools h3{font-size:16px}
+.weekly .week-goal{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto;gap:9px;border-bottom:1px solid #e6dace;padding:10px 0}
+#star-fair .weekly .week-claim:not(:disabled){color:#fff;background:#732558}
+#star-fair .week-art canvas{max-width:100%}
+#star-fair .week-preview{font-size:13px}
+#star-fair .week-preview p{margin:4px 0}
+#profile-stats-extra{margin:14px 0}
+#profile-stats-extra summary{padding:14px 0;cursor:pointer;font-weight:bold}
+#profile-stats-extra .score-history-bars{max-width:100%}
+#fitting-sheet .star-tools input{grid-column:1/-1;min-width:0;font-size:16px;padding:10px;background:white;color:#452443;border:1px solid #d8bfc8;border-radius:10px}
+#fitting-sheet .star-choices button{min-width:0;font-size:12px;padding:6px 2px}
+#fitting-sheet .star-choices button[aria-pressed=true]{background:#63244a;color:#fff}
+#avatar .edition-row #lookbook-open:has(+[hidden]){max-width:none;flex:1;background:#faeee9;color:#612546;border:1px solid #eed7cd}
+#avatar .edition-row #lookbook-open{white-space:nowrap;font-size:12px}
+#puzzle-result .result-awards{font-size:13px;color:#6b327c;text-align:center;padding:5px;background:#f4e9ff;border-radius:10px}
+#star-banner{pointer-events:none}
+@media(min-width:850px){
+ body:not(.phone) #home .lobby-main{grid-area:2/1/5/2}
+ body:not(.phone) #home .quest-panel{grid-area:2/2}
+ body:not(.phone) #home #star-open{grid-area:3/2}
+ body:not(.phone) #home .collection-wish{grid-area:4/2}
+}
+@media(max-width:350px){#home #welcome-look button{font-size:12px}}
+#read .profile-options [data-week=news]{background:none;border:none;border-bottom:1px solid #ead0ca;text-align:left;font:inherit;font-weight:bold;color:inherit;min-height:48px;padding:0}
+#home #welcome-look select{padding-inline:4px;min-width:84px}
+@media(orientation:portrait) and (min-height:700px){
+ .phone #home .lobby-main .avatar-entry{height:clamp(175px,calc(65svh - 247px),400px)}
+ .phone #home #welcome-look[hidden]+.lobby-main .avatar-entry{height:clamp(200px,calc(65svh - 212px),410px)}
+ .phone #home .quest-row{min-height:50px}
+}

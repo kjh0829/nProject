@@ -1,4 +1,3 @@
-import {grade} from './style-code.mjs';
 import {openEarnings,rememberPreview,recalledPreview} from './earn.mjs';
 import {openPanel,availableGifts} from './fitting-tools.mjs';
 import {guardianPortrait} from './guardian.mjs';
@@ -58,6 +57,7 @@ function clearPreview(){
 }
 function filters(open){
  $('avatar-shop-filters').hidden=!open;
+ picker.hidden=!open&&!currentSet();
  $('filter-toggle').setAttribute('aria-expanded',String(open));
 }
 function resetFilters(){
@@ -95,6 +95,8 @@ function renderSets(v,outfit){
  picker.options[0].textContent=msg('전체 컬렉션')+' · '+msg('세트 {0}/{1}',complete,wardrobeSets.length);
  const set=currentSet(),info=$('set-progress');
  $('edition-set').hidden=info.hidden=!set;
+ picker.hidden=!set&&$('avatar-shop-filters').hidden;
+ $('lookbook-open').textContent=msg('세트 도감')+' · '+complete+'/'+wardrobeSets.length;
  for(const b of document.querySelectorAll('[data-avatar-slot]')){
   b.hidden=!!(filter==='claim'||filter==='rewards'||set?.chapter||set?.prices)&&!setSlots.includes(b.dataset.avatarSlot);
  }
@@ -171,8 +173,6 @@ function renderItems(v,outfit,progress,enabled){
   const reward=rewardStatus(it,progress);
   const card=document.createElement('div');
   card.className='garment';
-  card.dataset.grade=grade(it);
-  card.title=[msg('일반'),msg('희귀'),msg('특별')][grade(it)];
   const b=document.createElement('button');
   b.type='button';
   b.className='avatar-item'+(chosen?' selected':'');
@@ -265,8 +265,8 @@ function renderCheckout(v,outfit,progress,enabled){
   title.append(chip);
  }
  const wished=item&&collectionOf(v).wish===item.id;
- wish.hidden=!item||item.reward||v.owned.includes(item.id);
- wish.textContent=wished?msg('목표 해제'):'🎯 '+msg('구매 목표');
+ wish.hidden=!item||item.reward||v.owned.includes(item.id)||(!wished&&!collectionOf(v).favorites?.includes(item.id));
+ wish.textContent=wished?msg('목표 해제'):'🎯 '+msg('대표 목표');
  wish.disabled=!enabled;
  wish.setAttribute('aria-pressed',String(!!wished));
  const fx=outfitEffect(outfit);
@@ -415,11 +415,11 @@ function renderBackgrounds(value,enabled){
  for(const prize of [{id:'studio',background:msg('기본 피팅룸'),name:msg('기본'),symbol:'○'},...regionPrizes]){
   const available=prize.id==='studio'||unlocked.some(p=>p.id===prize.id);
   const button=document.createElement('button');button.type='button';button.dataset.background=prize.id;
-  button.textContent=prize.symbol+' '+prize.background+(available?(prize.badge?' · '+prize.badge+msg(' 배지 · ')+prize.prop:''):' · '+prize.name+msg(' 완주로 해금'));
+  button.textContent=prize.symbol+' '+prize.background+(available?(prize.badge?' · '+prize.badge:''):' · '+prize.name+msg(' 완주로 해금'));
   button.disabled=!enabled||!available;
   const selectedBackground=unlocked.some(p=>p.id===collectionOf(value).background)?collectionOf(value).background:'studio';
   button.setAttribute('aria-pressed',String(selectedBackground===prize.id));
-  button.onclick=()=>void mutate(()=>setAvatarBackground(prize.id),msg('기념 배경과 장식을 적용했어요.'));
+  button.onclick=()=>void mutate(()=>setAvatarBackground(prize.id),msg('배경을 적용했어요.'));
   container.append(button);
  }
 }

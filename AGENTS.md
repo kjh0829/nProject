@@ -20,11 +20,11 @@
 
 ## 현재 구현과 배포
 - `docs/`가 GitHub Pages 배포 디렉터리다. 현재 메인 앱은 `docs/index.html`이다.
-- 주 메뉴는 홈 `#home`, 스테이지 `#journey`, 꾸미기 `#avatar` 세 개다. 사람 아이콘 `#read?profile=1`에 [프로필](team/briefs/PROFILE.md)과 설정을 둔다. `#read`와 `#read?help=1`은 캐릭터를 불러오지 않는 가벼운 기록·도움말로 유지한다. 예전 `#arcade`는 홈으로 연결한다. 보조 게임과 식사 도구는 기존 직접 주소 및 저장 호환을 유지한다.
+- 주 메뉴는 홈 `#home`, 스테이지 `#journey`, 꾸미기 `#avatar` 세 개다. 사람 아이콘 `#read?profile=1`에 [프로필](team/briefs/PROFILE.md)과 설정을 둔다. `#read`와 `#read?help=1`은 캐릭터를 불러오지 않는 가벼운 기록·도움말로 유지한다. 예전 `#arcade`는 홈으로 연결한다. [메뉴 정리 기준](team/briefs/FOCUS.md)에 따라 이전 보조 게임과 식사 도구 주소는 홈으로 연결하고 개인 저장을 보존한다.
 - [게임 백업](team/briefs/GAME-BACKUP.md)은 프로필 → 설정 → 데이터 관리에 둔다. 활성 게임 저장 구조 변경 시 `docs/backup-guard.mjs`의 대상 키와 `backup-core.mjs`의 버전 호환성을 검토하고 `tests/backup.test.mjs`, `tests/backup-browser.cjs`로 이전과 복구를 확인한다.
 - 화면 전환과 스크롤 복원은 `docs/navigation.mjs`가 담당한다. 스테이지 지도와 플레이 화면은 상단부터 보여준다. 퀘스트 진입과 이탈에는 WebKit 재접속을 위해 브라우저 기본 해시 이동을 유지한다.
-- 식사 데이터·계산·UI는 `docs/meal-data.mjs`, `meal-core.mjs`, `meals.mjs`, `meals.css`에 있다. 기록 키는 `teum-meals-v1`이며 사진을 포함해 브라우저에만 저장한다.
-- 새 퍼즐 엔진은 `docs/puzzle-core.mjs`, UI는 `docs/puzzle.mjs`다. 이야기는 `docs/story-data.mjs`, `docs/story.mjs`에 둔다. 퍼즐 변경 시 `node tests/puzzle.test.mjs`와 관련 모바일 CI를 확인한다.
+- 식사 데이터·계산은 `docs/meal-data.mjs`, `docs/meal-core.mjs`에 남기고 화면은 보관했다. 기록 키는 `teum-meals-v1`이며 사진을 포함해 브라우저에만 저장한다.
+- 새 퍼즐 엔진은 `docs/puzzle-core.mjs`, UI는 `docs/puzzle.mjs`다. 이전 선택극 화면은 `archive/retired/story.mjs`에 보관한다. 퍼즐 변경 시 `node tests/puzzle.test.mjs`와 관련 모바일 CI를 확인한다.
 - 외부 RSS 수집: `scripts/update-feeds.py`. 자동화: `.github/workflows/refresh-feeds.yml`.
 - `docs/feeds.json`은 자동 생성 결과다. 원본을 꾸며 넣지 않고 수집 스크립트를 수정한다.
 - GitHub 저장소의 최신 파일과 SHA를 먼저 확인한다. 실행 환경의 Git 체크아웃이 원격 최신과 같다고 가정하지 않는다.
@@ -49,17 +49,17 @@
 - 모바일 검증 기준 폭은 360px와 390px이며 가로 넘침, 키보드 포커스, 버튼 터치 영역을 살핀다.
 - 실행 환경이나 브라우저 도구 오류를 우회해 검증 성공으로 보고하지 않는다.
 
-- 혼자 쓰는 식탁 도구는 `docs/meal-solo-core.mjs`, `meal-solo.mjs`, `meal-solo.css`. 별도 키 `teum-meal-solo-v1`에 재료·계획·최대 1,000개 식사 일지를 저장한다. 기존 레시피·사진 데이터는 보존한다. 일지 CSV는 레시피/사진 백업이 아니다.
+- 혼자 쓰는 식탁 도구는 `docs/meal-solo-core.mjs`에 계산 규칙만 유지한다. 별도 키 `teum-meal-solo-v1`에 재료·계획·최대 1,000개 식사 일지를 저장한다. 기존 레시피·사진 데이터는 보존한다. 일지 CSV는 레시피/사진 백업이 아니다.
 
-- 상단 메뉴만 표시한다. `docs/hub.mjs`는 기존 식사 도구 직접 주소에서만 식사 요약을 갱신한다.
+- 이전 식사·장보기·기믹 도전 화면과 전용 UI 테스트는 `archive/retired`에 보관한다. 엔진과 검증용 공통 모듈은 docs에 유지한다.
 
-- 장바구니 최적화기는 `docs/cart-{data,core,worker}.mjs`, `cart.mjs`, `cart.css`다. 10개 기획 예시 내 1~7끼 조합을 전수 비교하며 실제 시장 최저가가 아니다. 포장 단위 구매비와 사용량 원가를 구분한다. 별도 키 `teum-cart-v1`에 재고/진행/최근 6개 계획을 저장한다. 구매·조리 명시 동작만 재고에 반영하고 마지막 동작만 되돌린다. 기존 식탁 도구/저장 키는 보존한다. [범위와 검증](team/briefs/CART-OPTIMIZER.md).
+- 이전 장바구니 계산 규칙은 `docs/cart-{data,core}.mjs`에 있다. 10개 기획 예시 내 1~7끼 조합을 전수 비교하며 실제 시장 최저가가 아니다. 포장 단위 구매비와 사용량 원가를 구분한다. 별도 키 `teum-cart-v1`에 재고/진행/최근 6개 계획을 저장한다. 구매·조리 명시 동작만 재고에 반영하고 마지막 동작만 되돌린다. 기존 식탁 도구/저장 키는 보존한다. [범위와 검증](team/briefs/CART-OPTIMIZER.md).
 
 - 소프트 아케이드 디자인은 `docs/soft-theme.css`, `soft-theme.mjs`, `soft-graphics.mjs`가 담당한다. 홈은 게임과 코디 중심이며 꾸미기는 독립 탭이다. 퍼즐 아이콘은 고정 벡터이고 접근성 이름과 게임 판정/저장은 기존 엔진을 유지한다. [디자인 결정](team/briefs/SOFT-ARCADE.md).
 
 - 특수 조각 규칙은 `docs/puzzle-specials.mjs`(4개 직선 방향 번개, T/L 폭탄, 5개 직선 무지개와 특수 교환 조합), `puzzle-fx.mjs`는 해당 프레임 effects/births/combination만 표현한다. 변경 시 puzzle-specials 단위/브라우저 검사와 기존 점수·저장·모션 회귀를 실행한다. 저장된 row/bomb과 새 col/rainbow를 모두 검증한다.
 
-- `#lab` 기믹 도전은 별도 `puzzle-lab.mjs` 엔진, `lab.mjs` 화면, `lab-saves.mjs` 저장이다. 키 `teum-puzzle-lab-v1`만 쓰고 일반 점수/스테이지 판은 기존 규칙을 유지한다. 충전 스킬은 이동을 쓰지 않으므로 undo는 actions 차이도 검증한다. 보너스는 엔진에서 1회 계산해 저장하고, UI는 프레임만 재생한다. 새 기믹 변경 시 lab 단위/브라우저 및 기존 특수/점수/모션 회귀를 확인한다.
+- 기믹 도전은 `puzzle-lab.mjs` 엔진과 `lab-saves.mjs` 검증을 유지한다. 키 `teum-puzzle-lab-v1`만 쓰고 일반 점수/스테이지 판은 기존 규칙을 유지한다. 충전 스킬은 이동을 쓰지 않으므로 undo는 actions 차이도 검증한다. 보너스는 엔진에서 1회 계산해 저장하고, UI는 프레임만 재생한다. 새 기믹 변경 시 lab 단위/브라우저 및 기존 특수/점수/모션 회귀를 확인한다.
 
 - 20수 새 판의 연쇄 프로필은 `burst-v1`이다. 이전 저장판/같은 판 재시작은 기존 프로필을 유지하며 기믹 엔진은 `createScorePuzzle(seed,false)`로 기존 RNG를 보존한다. 변경 시 `tests/burst.test.mjs`와 점수/기믹 테스트를 확인한다. 결정 기록: `team/briefs/BURST-FEEL.md`.
 
@@ -69,7 +69,7 @@
 
 - 아바타 #avatar는 avatar-{data,core,art,store,reward-core,rewards}.mjs와 avatar.mjs/avatar.css에 있다. 키 teum-avatar-v1에 포인트/claim/구매/장비를 함께 저장한다. 게임 완료 상태 검증과 claim 중복 방지를 거쳐 지급하고 일반 게임 종료 이벤트만으로 지급하지 않는다. 공개된 아이템 ID/가격/기본 무료품을 이관 없이 변경하지 않는다. tests/avatar.test.mjs와 avatar-browser.cjs, 기존 게임/집중 회귀를 확인한다. [설계](team/briefs/AVATAR-WARDROBE.md).
 
-- 홈에 식사 피드·레시피 작성·장보기 카드를 다시 노출하지 않는다. 기존 식사 예시와 상세 경로, 개인 데이터는 유지한다.
+- 홈에 식사 피드·레시피 작성·장보기 카드를 다시 노출하지 않는다. 기존 식사 예시와 개인 데이터는 유지한다.
 
 - B안 캐릭터는 avatar-art.mjs의 정지 래스터 레이어 합성이다. avatar-layers.mjs의 atlas source/target 좌표와 avatar-rig.mjs의 확대/겹침 규격을 따른다. assets/avatar-art/wardrobe-v1/ 원본 PNG를 보존하며 도형 캐릭터로 축약하지 않는다. 각 부위는 독립 원화이며 상의별 몸체 가림과 신발 좌우 배치를 확인한다. 아이템 ID/가격/지갑 키는 유지한다. tests/avatar-cel.test.mjs, avatar-cel-browser.cjs와 기존 구매/보상 검사를 확인한다.
 
@@ -93,7 +93,7 @@
 
 - 목표 피드백은 `puzzle-objectives.mjs/css`의 표현 계층이다. 결과의 부족분은 실제 config/state에서 계산하며 20수 점수판에는 수집 목표를 표시하지 않는다. 실패 결과의 마지막 한 수 복원은 기존 undo 슬롯을 사용하고 보상/별/클리어 기록을 지급하지 않는다. `tests/puzzle-objectives-browser.cjs`에서 모바일/가로 집중 모드·실제 실패/복원·저장 재열기·미션 힌트를 확인한다.
 
-- 이전 기록 보관함(`legacy-archive`)과 내부 식사/읽기/일기/실험 메뉴는 사용자 요청으로 제거했다. 관련 daily UI와 피드 조회/착시 UI도 메인에서 제거했으며 다시 노출하지 않는다. 기존 브라우저 저장 키와 예전 직접 주소의 식사·게임·게시판 기능은 유지한다. 게임/코디 기록을 제공한다.
+- 이전 기록 보관함(`legacy-archive`)과 내부 식사/읽기/일기/실험 메뉴는 사용자 요청으로 제거했다. 관련 daily UI와 피드 조회/착시 UI도 메인에서 제거했으며 다시 노출하지 않는다. 기존 브라우저 저장 키는 보존하고 예전 식사·게임·게시판 주소는 홈으로 보낸다. 게임/코디 기록을 제공한다.
 
 - 홈에서 현재 스테이지와 랜덤 한 판(20수)을 나란히 표시하고 퀘스트 3개는 그 아래에서 고른다. `round=new`는 완료된 랜덤 판에만 한 번 적용한다. 최근 점수 기록은 랜덤 판 결과에 둔다. 브라우저에서 site-review, navigation, stage-flow, journey-map, score-mode, quests 검사를 확인한다.
 

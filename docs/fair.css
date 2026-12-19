@@ -2,17 +2,12 @@
 :root{--night:#38294f;--iris:#63418f;--dawn:#ffdf88;--paper:#fffaf2}
 .logo svg{filter:drop-shadow(0 2px 0 #e1b282)}
 #star-loading{position:absolute;left:42%;top:36%;font-size:50px;color:#ffcb5b;text-shadow:0 2px 2px #764276;animation:star-pulse 1s alternate infinite}
-#star-pet,#star-prop{position:absolute;width:21%;bottom:7%;right:11%;z-index:2;pointer-events:none}
-#star-prop{width:17%;right:auto;left:13%;bottom:20%;z-index:1}
-.star-pet{display:block;width:100%;overflow:visible}
-#home #star-open,#avatar #style-open{border:0;display:flex;align-items:center;justify-content:center;min-height:44px;width:100%;border-radius:14px;gap:8px;font-size:14px;font-weight:650;line-height:1.25;cursor:pointer}
+#home #star-open{border:0;display:flex;align-items:center;justify-content:center;min-height:44px;width:100%;border-radius:14px;gap:8px;font-size:14px;font-weight:650;line-height:1.25;cursor:pointer}
 #home #star-open{margin:12px 0 0;padding:9px 14px;color:var(--paper);background:radial-gradient(circle at 43% 18%,#ffd586 1px,transparent 2px),radial-gradient(circle at 65% 88%,#ffe3a4 1px,transparent 2px),linear-gradient(115deg,#362655,#584390)}
 #home #star-open b{white-space:nowrap;font-size:15px}
 #star-open b::before{content:'✦';color:var(--dawn);margin-right:6px}
 #star-note{color:#ffe7a4;font-size:13px;margin-left:auto;text-align:right}
 #star-open span:last-child{font-size:22px;line-height:1}
-#avatar #style-open{background:#ece3f3;color:#553a76;margin:8px 0;padding:8px}
-#avatar #style-open::after{content:'›';font-size:18px}
 #avatar .garment[data-grade]:not([data-grade="0"]) .avatar-item-art::after{content:'◆';position:absolute;bottom:2px;right:3px;font-size:14px;color:#7954b4;text-shadow:0 0 2px white;pointer-events:none}
 #avatar .garment[data-grade="2"] .avatar-item-art::after{content:'★';color:#af5a1c}
 #avatar .avatar-item-art{position:relative}
@@ -43,11 +38,9 @@
 .fair-art{display:block;flex:0 0 46px}
 .fair-art svg{width:100%;max-width:50px;display:block;margin:auto}
 .star-choices{grid-template-columns:repeat(4,minmax(0,1fr))}
-#star-fair .star-choices button{padding:7px 2px;font-size:12px}
 .star-choices b,.star-choices small{display:block;overflow-wrap:anywhere}
 .star-choices small{font-size:11px;margin-top:3px}
 .star-tools{grid-template-columns:repeat(2,minmax(0,1fr))}
-#star-fair .star-tools input{grid-column:1/-1;min-width:0;font-size:16px;background:#fff;border:1px solid #cec0d6;cursor:text}
 .star-model{height:182px;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 85%,#fff7db,#ede3f2);border-radius:16px;margin:8px 0}
 .star-model canvas{height:180px}
 .fair-count,.fair-lead{display:flex;align-items:center;gap:8px}
@@ -76,11 +69,9 @@ body.gentle *,body.gentle *::after,body.gentle *::before{animation:none!importan
 #puzzle-result .star-help{width:100%;min-height:44px;border-radius:10px;background:#ffe5a1;color:#452b60;margin:7px 0;padding:8px}
 #puzzle-result .star-help[hidden]{display:none}
 @keyframes star-pulse{to{transform:rotate(16deg) scale(1.15)}}
-@keyframes star-pet{20%,80%{transform:translateY(-5px) rotate(3deg)}50%{transform:translateY(-2px) rotate(-4deg)}}
 @keyframes star-enter{from{opacity:.3;transform:translateY(7px)}}
 @keyframes star-prize{from{transform:translate(-50%,-12px) scale(.85)}50%{transform:translate(-50%,0) scale(1.08)}}
 @media(prefers-reduced-motion:no-preference){
- .pet-body{transform-origin:42px 70px;animation:star-pet 3s ease-in-out infinite alternate}
  #star-banner{animation:star-prize .42s ease-out}
  #star-fair[open],:is(#avatar,#journey,#read,#home):not([hidden]){animation:star-enter .2s ease-out}
  .logo svg{animation:star-pulse 3s ease-in-out alternate infinite}
@@ -88,7 +79,6 @@ body.gentle *,body.gentle *::after,body.gentle *::before{animation:none!importan
 @media(prefers-reduced-motion:reduce){#star-loading{animation:none}}
 .near-miss{color:#983769;font-size:14px}
 @media(max-width:405px){html[lang=en] #avatar #avatar-slots{grid-template-columns:repeat(3,minmax(0,1fr))}}
-#avatar:has([data-avatar-tab=shop][aria-pressed=true]) #style-open{display:none}
 body.aurora-frame #read #pass-picture{border:4px double #6fbdce;box-shadow:0 0 0 3px #dfabef,0 0 19px #edacfb}
 .online{overflow-wrap:anywhere}
 .online button{overflow-wrap:anywhere}

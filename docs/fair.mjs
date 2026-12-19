@@ -1,9 +1,7 @@
 import {language} from './locale.mjs';
-import {readAvatar,saveFair} from './avatar-store.mjs';
-import {readJourney} from './journey-saves.mjs';
-import {currentFair,rewards} from './fair-core.mjs';
-import {petArt,propArt} from './fair-art.mjs';
-import {grade} from './style-code.mjs';
+import {readAvatar,claimVisit} from './avatar-store.mjs';
+import {currentFair,targets} from './fair-core.mjs';
+import {period,currentWeek,goals} from './week-core.mjs';
 import {itemById} from './avatar-data.mjs';
 export const t=(ko,en)=>language==='en'?en:ko;
 const $=id=>document.getElementById(id);
@@ -37,22 +35,21 @@ function flash(text){
 }
 function update(announce=false){
  const wallet=readAvatar().value,f=currentFair(wallet);
- f.unlocked=rewards(f,readJourney().value.records);
- $('star-pet').innerHTML=petArt(f.pet);
- $('star-prop').innerHTML=propArt(f.decor);
- $('star-note').textContent=f.returning?t('복귀 선물 +40 P','Welcome gift +40 P'):f.daily?
-  t('주간 보스 ','Weekly boss ')+f.damage+'/100':t('오늘의 퍼즐 +20 P','Daily puzzle +20 P');
+ const r=currentWeek(wallet);
+ const ready=goals.filter(({target},i)=>r.counts[i]===target&&!(r.paid&(1<<i))).length+Number(f.xp>=targets[f.pass]);
+ $('star-open').dataset.tab=ready?'pass':'play';
+ $('star-note').textContent=ready?t('보상 받기','Claim rewards')+' · '+ready:
+  !f.daily?t('오늘의 퍼즐 +20 P','Daily puzzle +20 P'):f.damage<100?t('주간 보스 ','Weekly boss ')+f.damage+'/100':t('시즌 진행 ','Season ')+f.stages+'/4';
  if(announce){
-  const fresh=wallet.owned.filter(i=>!old.has(i)).map(itemById).sort((a,b)=>grade(b)-grade(a));
+  const fresh=wallet.owned.filter(i=>!old.has(i)).map(itemById);
   if(fresh.length&&!document.querySelector('dialog[open]')){
-   const g=grade(fresh[0]);
-   flash(['✦ ','✧✦ ','★✧★ '][g]+fresh[0].name+(fresh.length>1?' +'+(fresh.length-1):'')+t(' 획득',' unlocked'));
+   flash('✦ '+fresh[0].name+(fresh.length>1?' +'+(fresh.length-1):'')+t(' 획득',' unlocked'));
   }
  }
  old=new Set(wallet.owned);
 }
 async function open(page){
- const btn=page==='play'?$('star-open'):$('style-open');
+ const btn=$('star-open');
  btn.disabled=true;
  try{
   pending??=import('./fair-view.mjs');
@@ -61,32 +58,40 @@ async function open(page){
  }catch(e){pending=null;flash(t('다시 열어 주세요.','Please try again.'));}
  finally{btn.disabled=false;}
 }
-$('star-open').onclick=()=>open('play');
-$('style-open').onclick=()=>open('style');
+$('star-open').onclick=()=>open($('star-open').dataset.tab);
+
 $('star-close').onclick=()=>dialog.close();
-window.addEventListener('hashchange',()=>{if(dialog.open)dialog.close();});
+window.addEventListener('hashchange',()=>{$('star-banner').hidden=true;if(dialog.open)dialog.close();});
 window.addEventListener('teum-avatar-changed',()=>update(true));
 window.addEventListener('storage',e=>{if(!e.key||e.key==='teum-avatar-v1')update();});
 window.addEventListener('teum-played-turn',({detail:d})=>{
  if(prefs.buzz&&d.chain>=3&&!motion.matches)navigator.vibrate?.(d.chain>=5?[15,35,28]:16);
 });
-let today=0;
-function visit(){
- const wallet=readAvatar();
- if(!wallet.writable)return;
- const f=currentFair(wallet.value);
- if(f.day===today)return;
- today=f.day;
- if(wallet.value.fair?.day!==today)void saveFair({type:'visit'});
- update();
+let paying=false;
+async function visit(){
+ if(paying||document.hidden||document.body.dataset.view!=='home')return;
+ const {writable,value}=readAvatar(),f=currentFair(value);
+ if(!writable)return;
+ if(value.routine?.last===period().day&&value.fair?.day===f.day&&!f.returning){update();return;}
+ paying=true;
+ try{
+  const r=await claimVisit();
+  if(!r.ok||document.body.dataset.view!=='home')return;
+  const parts=[];
+  if(r.attendance)parts.push(t('자동 출석','Check-in')+' +'+r.attendance+' P');
+  if(r.returnBonus)parts.push(t('복귀 선물','Welcome back')+' +'+r.returnBonus+' P');
+  if(parts.length){
+   const note=$('star-note');
+   note.textContent=parts.join(' · ');
+   setTimeout(()=>update(),2500);
+  }
+ }finally{paying=false;}
 }
 update();
-// An empty wallet is initialized by the wardrobe before the first visit write.
-// Joining the festival is optional. Legacy users keep unchanged saves until then.
-function checkDay(){if(readAvatar().value.fair)visit();else update();}
-window.addEventListener('pageshow',checkDay);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkDay();});
-setInterval(()=>{if(!document.hidden)checkDay();},60000);
+for(const event of ['pageshow','hashchange','teum-local-day'])window.addEventListener(event,visit);
+document.addEventListener('visibilitychange',visit);
+setInterval(visit,60000);
+void visit();
 const hero=document.querySelector('[data-home-avatar]');
 const loading=new MutationObserver(()=>{
  if(hero.querySelector('canvas,[data-avatar-render-state=failed]')){

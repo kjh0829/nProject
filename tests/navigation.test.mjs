@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import {routeFor,navView,rememberPosition} from '../docs/navigation-core.mjs';
 import {challengeHistory,dailyAction} from '../docs/challenge-history.mjs';
-assert.deepEqual(routeFor(''),{view:'home',key:'#home'});assert.deepEqual(routeFor('#challenge?stage=2'),{view:'challenge',key:'#challenge?stage=2'});assert.equal(routeFor('#not-a-page').view,'home');assert.equal(navView('community'),'read');assert.equal(navView('story'),'home');
-for(const route of ['cart','meal-lab','meal','saved-meals','meal-compose'])assert.equal(navView(route),'read');assert.equal(navView('avatar'),'avatar');assert.equal(navView('journey'),'journey');
+assert.deepEqual(routeFor(''),{view:'home',key:'#home'});assert.deepEqual(routeFor('#challenge?stage=2'),{view:'challenge',key:'#challenge?stage=2'});assert.equal(routeFor('#not-a-page').view,'home');
+for(const route of ['cart','meal-lab','meal','saved-meals','meal-compose','community','story','lab','play'])assert.deepEqual(routeFor('#'+route),{view:'home',key:'#home'});assert.equal(navView('avatar'),'avatar');assert.equal(navView('journey'),'journey');
 for (const path of ['#arcade','#fire', '#fire-life', '#fire-life?budget=200']) assert.deepEqual(routeFor(path), {view:'home',key:'#home'});
 const positions=new Map();rememberPosition(positions,'#home',430);rememberPosition(positions,'#story',210);rememberPosition(positions,'#home',580);assert.equal(positions.get('#home'),580);rememberPosition(positions,'#cart',-1);assert.equal(positions.get('#cart'),0);rememberPosition(positions,'#read',NaN);assert.equal(positions.has('#read'),false);for(let n=0;n<100;n++)rememberPosition(positions,'#challenge?daily='+n,n);assert.equal(positions.size,64);
 const progress={daily:{'2027-01-01':{won:true,score:1000,moves:6,stars:3},'2026-12-31':{won:false,score:300,moves:18}}};

@@ -16,7 +16,10 @@ const assert=require('node:assert/strict');
    };
    const read=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('teum-avatar-v1')));
    await p.click('#star-open');await p.waitForSelector('.star-entry');await check();
-   for(const mode of ['daily','season','boss','endless']){
+   assert.equal(await p.locator('.star-entry').count(),3);
+   assert.equal(await p.locator('.star-tabs button').count(),2);
+   assert.equal(await p.locator('#star-pet,#style-open,[data-mode=endless],.star-choices').count(),0);
+   for(const mode of ['daily','season','boss']){
     await p.click('[data-mode="'+mode+'"]');await check();
     for(let i=0;i<10;i++){
      await p.click('#star-body .gold-btn');
@@ -28,19 +31,26 @@ const assert=require('node:assert/strict');
     await p.waitForSelector('.fair-alert + button');await p.click('.star-back');
    }
    const w=await read();
-   assert.equal(w.fair.serial,4);assert(w.fair.damage>0&&w.fair.run===1);
+   assert.equal(w.fair.serial,3);assert(w.fair.damage>0&&w.fair.run===0);
    await p.locator('.star-tabs button').nth(1).click();await check();
    await p.click('.star-step:enabled');
    await p.waitForFunction(()=>JSON.parse(localStorage.getItem('teum-avatar-v1')).fair.pass===1);
-   await p.locator('.star-tabs button').last().click();await check();
-   await p.locator('.star-choices').first().locator('button').nth(2).click();
-   await p.waitForFunction(()=>JSON.parse(localStorage.getItem('teum-avatar-v1')).fair.pet===2);
+   await p.click('#star-close');
+   await p.click('header nav a[href="#avatar"]');
+   await p.click('[data-sheet=avatar-base-look]');
+   await p.waitForSelector('#fabric-tools .star-choices');
+   assert.equal(await p.locator('#fabric-tools .star-choices button').count(),4);
+   await p.locator('#fabric-tools .star-choices button').nth(3).click();
+   await p.waitForSelector('#fabric-tools canvas');
+   assert.equal((await read()).fair.style,0);
+   await p.click('#fitting-sheet [data-dismiss]');
+   await p.click('[data-sheet=outfit-export]');
    const before=await read();
    await p.fill('.star-tools input','AK1.ivory.smile.hair-cocoa..top-mint.bottom-denim.shoes-canvas.');
    await p.locator('.star-tools button').last().click();
    await p.waitForSelector('.star-model [data-item=top-mint]',{state:'attached'});
    assert.deepEqual(await read(),before);
-   await p.reload();await p.waitForSelector('#star-pet svg');assert.deepEqual((await read()).fair,before.fair);
+   await p.reload();await p.waitForSelector('#avatar-stage canvas');assert.deepEqual((await read()).fair,before.fair);
    assert.deepEqual(errors,[]);console.log('PASS',lang,width);
    await p.close();
   }

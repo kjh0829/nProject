@@ -10,8 +10,31 @@ const note=document.getElementById('award-note'),settings=document.getElementByI
 const active=()=>location.hash==='#read?profile=1';
 let latestGroup,model=snapshot(),view,loading,refreshTimer,noticeTimer,writeFailed=false;
 
+const queue=new Map();
+function presentAwards(){
+ if(!queue.size||document.body.dataset.view!=='challenge')return;
+ const result=document.querySelector('.puzzle-finale[open] #puzzle-result:not([hidden])');
+ if(!result)return;
+ const list=[...queue.values()];
+ let line=result.querySelector('.result-awards');
+ if(!line){
+  line=document.createElement('p');line.className='result-awards';line.setAttribute('role','status');
+  result.querySelector('.result-actions').before(line);
+ }
+ line.textContent='✦ '+list[0].name+(list.length>1?' +'+(list.length-1):'')+' · +'+list.length*awardXP+' XP';
+}
+const finale=document.querySelector('.puzzle-finale');
+if(finale){
+ new MutationObserver(presentAwards).observe(finale,{attributes:true,attributeFilter:['open']});
+ finale.addEventListener('close',()=>{queue.clear();document.querySelector('.result-awards')?.remove();});
+}
+window.addEventListener('hashchange',()=>{queue.clear();document.querySelector('.result-awards')?.remove();note.hidden=true;});
 function notify(awards){
  if(!active()){link.dataset.earned='';latestGroup=awards[0].group;}
+ if(document.body.dataset.view==='challenge'){
+  for(const award of awards)queue.set(award.id,award);
+  presentAwards();return;
+ }
  // A modal is in the top layer. Keep the status inside it until it closes.
  const modal=document.querySelector('dialog[open]');
  if(modal){
@@ -30,7 +53,9 @@ function refresh(){
  if(model.complete&&model.writable&&next.complete&&next.writable){
   const prior=new Set(model.earned.map(a=>a.id));
   const unlocked=next.earned.filter(a=>!prior.has(a.id));
-  if(unlocked.length)notify(unlocked);
+  // The automatic home check-in already reports its points.
+  const notices=unlocked.filter(a=>document.body.dataset.view!=='home'||!a.id.startsWith('days-'));
+  if(notices.length)notify(notices);
  }
  model=next;
  if(active()&&view){view.render(model,writeFailed,latestGroup);latestGroup=undefined;}
@@ -41,6 +66,7 @@ async function navigate(){
  document.getElementById('record-hub-heading').textContent=open?msg('내 프로필'):msg('내 기록과 설정');
  document.getElementById('open-pass').hidden=open;
  settings.hidden=!open;
+ document.querySelector('.profile-options').hidden=open;
  hub.hidden=!open;
  if(!open){view?.leave();return;}
  delete link.dataset.earned;
@@ -59,7 +85,7 @@ async function navigate(){
  }
  refresh();
 }
-settings.onclick=()=>{const button=document.getElementById('profile-sound');button.scrollIntoView({block:'center'});button.focus({preventScroll:true});};
+settings.onclick=()=>{location.hash='read';};
 window.addEventListener('teum-played-turn',async({detail})=>{
  if(detail.chain<=model.profile.chain&&detail.points<=model.profile.turnBest)return;
  writeFailed=!await updateProfile({type:'turn',chain:detail.chain,points:detail.points});

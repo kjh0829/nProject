@@ -23,9 +23,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await page.locator('#puzzle-settings').evaluate(details=>details.open=true);await page.locator('#puzzle-restart').click();assert.equal((await saved()).run.state.moves,20);await page.reload();await page.waitForSelector('#puzzle-cancel-restart');await page.locator('#puzzle-cancel-restart').click();assert.equal((await saved()).run.state.moves,19);
  for(let i=0;i<19;i++)await move();const final=await saved();assert.equal(final.run.state.status,'won');assert.equal(final.run.state.turns.length,20);assert.equal(final.best,final.run.state.score);assert.equal(await page.locator('#puzzle-next').textContent(),'다음 자유 플레이 →');assert.equal(await page.locator('#puzzle-stars').textContent(),'');
  await page.reload();await page.waitForSelector('#puzzle-next');assert.equal((await saved()).history.length,1);
- await page.locator('#puzzle-score-history summary').click();
- assert.equal(await page.locator('#puzzle-score-history li').count(),1);
- await page.locator('#puzzle-score-history summary').click();await page.locator('#puzzle-retry').click();assert.equal((await saved()).run.baseline,final.best);assert.equal((await saved()).run.state.moves,20);await page.locator('#puzzle-cancel-restart').click();assert.equal((await saved()).run.state.moves,0);await page.screenshot({path:`test-results/score-mode-${width}.png`,fullPage:true});
+ assert.equal(await page.locator('#puzzle-score-history').count(),0);
+ assert.equal(await page.locator('[data-score-history] li').count(),1);
+ await page.locator('#puzzle-retry').click();assert.equal((await saved()).run.baseline,final.best);assert.equal((await saved()).run.state.moves,20);await page.locator('#puzzle-cancel-restart').click();assert.equal((await saved()).run.state.moves,0);await page.screenshot({path:`test-results/score-mode-${width}.png`,fullPage:true});
  await page.locator('#puzzle-next').click();const next=await saved();assert.notEqual(next.run.state.seed,initial.run.state.seed);assert.equal(next.run.state.moves,20);assert.equal(next.best,final.best);assert.equal(next.run.baseline,final.best);
  // A completed round opens a new random board from either entry screen; reloads and stale links keep active play.
  await page.locator('header nav a[href="#home"]').click();

@@ -13,15 +13,16 @@ const fs=require('node:fs');
    assert.equal(await page.evaluate(()=>localStorage.getItem('teum-daily-v1')),previousDaily);
    const overflow=()=>page.evaluate(()=>document.documentElement.scrollWidth>innerWidth);assert.equal(await overflow(),false,`${width}px read overflow`);
    await page.screenshot({path:`test-results/read-${width}.png`,fullPage:true});
-   for(const id of ['play','community']){
-    await page.evaluate(id=>location.hash=id,id);await page.waitForFunction(x=>!document.getElementById(x).hidden,id);assert.equal(await overflow(),false,`${width}px ${id} overflow`);assert.equal(await page.locator('#read').isVisible(),false);
+   for(const id of ['play','community','story']){
+    await page.goto('http://127.0.0.1:8000/#'+id);await page.waitForSelector('#home');
+    assert.equal(new URL(page.url()).hash,'#home');
+    assert.equal(await page.locator('#'+id).count(),0);
+    assert.equal(await overflow(),false);
    }
-   await page.evaluate(()=>location.hash='play');await page.waitForSelector('#board');assert.equal(await page.locator('#board button').count(),49);assert.equal(await page.locator('#board').evaluate(x=>getComputedStyle(x).touchAction),'none');
-   await page.evaluate(()=>window.dispatchEvent(new CustomEvent('teum-game-finished',{detail:{score:600}})));assert.equal(await page.evaluate(()=>localStorage.getItem('teum-daily-v1')),previousDaily);await page.screenshot({path:`test-results/game-${width}.png`,fullPage:true});
-   await page.evaluate(()=>location.hash='community');await page.waitForSelector('#open-compose');await page.locator('#open-compose').click();await page.locator('#post-author').fill('QA');await page.locator('#post-title').fill('오늘의 작은 실천');await page.locator('#post-body').fill('함께 가는 작은 자유');await page.locator('#post-form button[type=submit]').click();assert.equal(await page.locator('#detail-title').textContent(),'오늘의 작은 실천');
+   assert.equal(await page.evaluate(()=>localStorage.getItem('teum-daily-v1')),previousDaily);
    await page.goto('http://127.0.0.1:8000/#fire');
    await page.waitForFunction(()=>document.body.dataset.view==='home');
-   await page.goBack();await page.waitForFunction(()=>document.body.dataset.view==='community');assert.deepEqual(errors,[],`Browser errors at ${width}px`);await context.close();console.log(`${width}px: no overflow; removed archive, unchanged legacy notes, tabs, direct legacy game/community and retired route fallback passed`);
+   assert.deepEqual(errors,[],`Browser errors at ${width}px`);await context.close();console.log(`${width}px: no overflow; removed archive, unchanged legacy notes, tabs, retired game/community and retired route fallback passed`);
   }
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

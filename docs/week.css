@@ -1,40 +1,7 @@
-#home .week-links:not([hidden]){
- display:grid;grid-template-columns:1.15fr 1.15fr .85fr;align-items:center;
- background:#fffaf1;border:1px solid #e0d4c7;border-radius:15px;margin-top:16px;
-}
-#home .week-links button{
- position:relative;min-height:50px;display:flex;align-items:center;justify-content:center;
- gap:6px;cursor:pointer;color:#463651;background:transparent;border:0;
- font:inherit;font-weight:750;font-size:13px;line-height:1.35;padding:4px;border-radius:13px;
- touch-action:manipulation;
-}
-.week-links button+button::before{content:"";position:absolute;left:0;height:22px;border-left:1px solid #e0d4c7}
-.week-links button[data-dot]::after{content:"";position:absolute;right:7px;top:7px;width:7px;height:7px;border-radius:50%;background:#c63553}
-.week-links svg{stroke:#523d59;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;fill:none;width:22px;flex-shrink:0}
-.week-links span{display:grid;justify-items:center;gap:1px}
-.week-links small{font-size:11px;color:#785028;font-variant-numeric:tabular-nums}
-#home .week-links button:active{background:#eee5fa}
-@media(max-width:370px){
- #home .week-links button{font-size:12px;gap:3px}
- .week-links svg{width:18px}
- .week-links button[data-dot]::after{right:4px;top:5px}
-}
 @media(max-width:849px){#home .quest-panel{margin-top:17px}}
 #week-dialog{padding-bottom:max(20px,env(safe-area-inset-bottom));color:#3b2e46}
 #week-dialog h2{font-size:20px}
 #week-dialog p{font-size:13px;line-height:1.6;margin:9px 0;color:#685672}
-#week-dialog .week-stamps{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:16px 0;padding:0;list-style:none}
-.week-stamps li{
- display:grid;place-content:center;text-align:center;aspect-ratio:1;border:1px dashed #af99bb;
- background:#fffdf7;border-radius:50%;color:#796489;font-weight:bold;font-size:13px
-}
-.week-stamps li.done{background:#664795;color:white;border:1px solid #664795}
-.week-stamps li:last-child{border:2px solid #d39a29;background:#ffe6a1;color:#6a4013;font-size:11px}
-.week-stamps li.today{outline:2px solid #895db8;outline-offset:1px}
-#week-dialog .week-claim{background:#644394;color:white;padding:8px 14px;min-width:84px}
-#week-dialog .week-claim:disabled{background:#e8e2ef;color:#514260}
-#week-dialog .day-reward{width:100%;font-size:15px}
-#week-dialog .week-goal{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;border-bottom:1px solid #e6dace;padding:11px 0}
 .week-goal strong{font-size:14px;line-height:1.4}
 .week-goal small{display:block;color:#704a1c;margin-top:4px;font-weight:bold}
 .week-goal progress{width:100%;display:block;height:6px;margin-top:5px;accent-color:#7052a2}
@@ -42,7 +9,7 @@
 .week-preview{display:grid;grid-template-columns:30% 1fr;gap:13px;align-items:center;margin-top:16px;border-radius:15px;padding:12px;background:#ede7f5}
 .week-art{display:grid;place-items:center;height:148px}
 .week-art canvas{width:100%;height:148px;object-fit:contain}
-#week-dialog .week-preview p{font-size:12px;margin:6px 0}
+#star-fair .week-preview p{font-size:12px;margin:6px 0}
 #week-dialog #week-status{color:#185943;font-weight:bold}
 #week-dialog article{padding:16px 0 6px;border-bottom:1px solid #e1d5c9}
 #week-dialog article:last-child{border:0}

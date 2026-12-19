@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {period,trialOutfit,currentWeek,updateWeek,validRoutine} from '../docs/week-core.mjs';
 import {emptyAvatar,validAvatar,avatarBalance} from '../docs/avatar-core.mjs';
 import {itemById} from '../docs/avatar-data.mjs';
-import {readAvatar,claimWeek,claimAvatarGame,purchaseAvatar,AVATAR_KEY} from '../docs/avatar-store.mjs';
+import {readAvatar,claimVisit,claimWeek,claimAvatarGame,purchaseAvatar,AVATAR_KEY} from '../docs/avatar-store.mjs';
 import {bestHint,applyMove,createScorePuzzle} from '../docs/puzzle-core.mjs';
 import {newQuestBoard} from '../docs/quest-saves.mjs';
 import {questHour} from '../docs/quest-data.mjs';
@@ -37,6 +37,27 @@ assert(!validRoutine({...v.routine,paid:8}));
 assert(!validRoutine({...v.routine,counts:[7,0,0]}));
 assert(!validRoutine({...v.routine,trial:1}));
 const store=new Map(),storage={getItem:k=>store.get(k)??null,setItem:(k,x)=>store.set(k,x)};
+// The local attendance and UTC return clock share a single wallet write.
+{
+ const rows=new Map();let writes=0;
+ const local={getItem:k=>rows.get(k)??null,setItem:(k,v)=>{rows.set(k,v);writes++;}};
+ const visit=i=>claimVisit(local,()=>start(i));
+ const first=await visit(0);
+ assert.equal(first.value.welcomeLook,true);
+ assert.equal(first.attendance,10);assert.equal(first.returnBonus,0);
+ assert.equal((await visit(0)).attendance,0);assert.equal(writes,1);
+ for(let i=1;i<6;i++)await visit(i);
+ const old=readAvatar(local).value;
+ Object.assign(old.fair,{pet:3,decor:2,unlocked:1023,style:3});
+ rows.set(AVATAR_KEY,JSON.stringify(old));
+ const seventh=await visit(12);
+ assert.equal(seventh.attendance,50);assert.equal(seventh.returnBonus,40);
+ assert.equal(seventh.value.earned,150);assert.equal(writes,7);
+ assert.deepEqual([seventh.value.fair.pet,seventh.value.fair.decor,seventh.value.fair.style],[3,2,3]);
+ assert.equal((await visit(12)).value.earned,150);assert.equal(writes,7);
+ rows.set(AVATAR_KEY,'{invalid');
+ assert.equal((await visit(13)).ok,false);assert.equal(writes,7);
+}
 const original=Date.now;
 let now=start(0);
 Date.now=()=>now;

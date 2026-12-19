@@ -44,14 +44,14 @@ const server=createServer(async(req,res)=>{
     await p.waitForSelector('.greeting',{state:'detached'});
     assert.equal(await face(),before);
    }
-   await route('read');
+   await route('read?profile=1');await p.locator('.pass-tabs button').nth(2).click();
    await p.click('#playtest summary');
    await p.click('#playtest button');
-   await p.click('#offline summary');
+   await route('read');await p.click('#offline summary');
    await p.click('#pack-save');
    await p.waitForSelector('#pack-remove',{timeout:60000}).catch(async e=>{throw Error((await p.innerText('#pack-status'))+' '+e);});
    await fits();
-   if(lang==='en')assert.doesNotMatch(await p.innerText('#read'),/[가-힣]/);
+   if(lang==='en')assert.doesNotMatch((await p.innerText('#read')).replace('한국어',''),/[가-힣]/);
    await p.evaluate(()=>{
     const records=Object.fromEntries(Array.from({length:4},(_,i)=>[i+1,{score:400,moves:3,stars:2}]));
     localStorage.setItem('teum-journey-v1',JSON.stringify({version:1,records,slots:{}}));
@@ -86,12 +86,12 @@ const server=createServer(async(req,res)=>{
    await p.locator('.guide-tile').first().tap();
    await p.locator('.guide-tile').last().tap();
    await p.waitForFunction(()=>JSON.parse(localStorage.getItem('teum-journey-v1')).slots[5]?.state.turns.length===1);
-   await route('read');
+   await route('read?profile=1');await p.locator('.pass-tabs button').nth(2).click();
    await p.click('#playtest summary');
    await p.waitForFunction(()=>document.querySelector('#playtest output')?.textContent.match(/1수|1 moves?/));
    await p.click('#playtest button');
    assert.equal(await p.evaluate(()=>localStorage.getItem('teum-playtest-v1')),null);
-   await p.click('#offline summary');
+   await route('read');await p.click('#offline summary');
    await p.waitForSelector('#pack-remove');
    await p.click('#pack-save');
    await p.waitForFunction(()=>/확인한 뒤|Check your connection/.test(document.getElementById('pack-status').textContent));

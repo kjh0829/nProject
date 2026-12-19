@@ -29,7 +29,7 @@ function translateDocument() {
 
 if (language === 'en') translateDocument();
 
-for (const picker of document.querySelectorAll('[data-language]')) {
+for (const picker of document.querySelectorAll('[data-language],[data-first-language]')) {
   picker.value = language;
   picker.addEventListener('change', () => {
     rememberLanguage(picker.value);

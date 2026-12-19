@@ -1,6 +1,4 @@
 import {msg, formatLocale} from './locale.mjs';
-import {readAvatar} from './avatar-store.mjs';
-import {freeBadge} from './runway-progress.mjs';
 import {readScore} from './score-saves.mjs';
 export function updateScoreChase(score,baseline,active) {
  const box=document.getElementById('score-chase');box.hidden=!active;
@@ -13,8 +11,6 @@ function render(){
  const saved=readScore();
  for(const box of document.querySelectorAll('[data-score-history]')){
   box.replaceChildren();
-  const badge=document.createElement('strong');badge.className='free-badge';
-  badge.textContent='✦ '+freeBadge(readAvatar().value);box.append(badge);
   const title=document.createElement('h3');title.textContent=msg('최근 10판 점수');box.append(title);
   const note=document.createElement('p');note.className='score-history-note';note.textContent=msg('같은 판의 재도전은 최고 점수를 표시해요. 오래된 기록부터 최근 순서입니다.');box.append(note);
   if(!saved.writable||!saved.value.history.length){const p=document.createElement('p');p.textContent=saved.writable?msg('자유 플레이를 마치면 점수 변화가 여기에 쌓여요.'):msg('점수 기록을 읽지 못했어요.');box.append(p);continue;}

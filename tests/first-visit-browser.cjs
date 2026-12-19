@@ -57,7 +57,7 @@ const {chromium}=require('playwright');
    await page.click('.puzzle-finale[open] .return-look');
    for(const id of ['top-mint','hat-beret'])await page.waitForSelector('#avatar-stage [data-item='+id+']',{state:'attached'});
    const after=await wallet();
-   assert.equal(after.earned,20);assert.equal(after.spent,0);assert.deepEqual(after.equipped,first.equipped);
+   assert.equal(after.earned,30);assert.equal(after.spent,0);assert.deepEqual(after.equipped,first.equipped);
    await page.click('#avatar-item-action');
    await page.waitForFunction(()=>JSON.parse(localStorage.getItem('teum-avatar-v1')).spent===120);
    assert.equal((await wallet()).equipped.hat,'hat-beret');

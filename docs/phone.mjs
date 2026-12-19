@@ -131,7 +131,7 @@ function layout(){
   place(context,menu);
   place(byId('puzzle-subtitle'),menu,actions);
   const shop=byId('avatar').querySelector('.avatar-shopping');
-  for(const node of [byId('style-open'),shop.querySelector('.edition-row'),byId('set-progress')]){
+  for(const node of [shop.querySelector('.edition-row'),byId('set-progress')]){
    place(node,shop,byId('avatar-status'));
   }
   for(const node of document.querySelectorAll('#avatar .avatar-art-credit,#avatar>.avatar-earning,#avatar>.small'))place(node,shop);

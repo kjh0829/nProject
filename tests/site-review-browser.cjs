@@ -42,18 +42,18 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   await page.locator(nav+' a[href="#home"]').click();
   assert((await page.locator('#home [data-menu-journey-action]').textContent()).includes('이어하기'));
   await page.locator('header .profile-link').click();
-  assert((await page.locator('[data-menu-progress]').textContent()).includes('현재 스테이지 1'));
+  await page.waitForSelector('#pass-avatar canvas');assert.equal(await page.locator('[data-menu-progress]').count(),0);
   assert.equal(await page.locator('#life-tools,#fire,#fire-life,a[href^="#fire"],a[href*="journal/"]').count(),0);
   assert.equal(await page.locator('#legacy-archive,#food-tools-archive,#read-archive,#prototype-archive,#daily-home,#external-feeds').count(),0);
   assert.equal(await page.locator('#read a[href="#saved-meals"],#read a[href="#community"],#read a[href="#play"]').count(),0);
   assert.equal(await page.locator('#read .score-history-details').count(),0);
-  await page.locator('#profile-help summary').click();
+  await page.click('#open-settings');await page.locator('#profile-help summary').click();
   assert(await page.locator('#profile-help p').first().isVisible());
   assert.equal(await page.evaluate(()=>localStorage.getItem('teum-journey-v1')),saved);
   await page.locator('header .profile-link').click();await page.screenshot({path:`test-results/review-records-${width}.png`,fullPage:true});
   // Existing direct addresses continue to resolve and select their new parent tab.
-  for(const [route,tab]of [['cart','read'],['avatar?view=reference','avatar'],['journey','journey']]){
-   await page.goto('http://127.0.0.1:8000/#'+route);await page.waitForFunction(v=>document.body.dataset.view===v,route.split('?')[0]);
+  for(const [route,tab]of [['cart','home'],['avatar?view=reference','avatar'],['journey','journey']]){
+   await page.goto('http://127.0.0.1:8000/#'+route);await page.waitForFunction(v=>document.body.dataset.view===v,tab);
    assert.equal(await page.locator(tab==='read'?'header .profile-link':nav+` a[href="#${tab}"]`).getAttribute('aria-current'),'page');
   }
   assert.equal(await page.locator('#avatar-reference-menu').count(),0);
@@ -67,7 +67,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await page.evaluate(v=>localStorage.setItem('teum-journey-v1',v),progress);
  await page.reload();await page.waitForFunction(()=>document.querySelector('#home [data-menu-journey-action]').getAttribute('href')==='#challenge?journey=2');
  assert((await page.locator('#home [data-menu-journey-label]').textContent()).includes('스테이지 2'));
- await page.locator('header .profile-link').click();assert((await page.locator('[data-menu-progress]').textContent()).includes('1개 클리어 · 별 3개'));
+ await page.locator('header .profile-link').click();await page.waitForSelector('#pass-avatar canvas');assert.equal(await page.locator('.pass-goal[data-earned=true]').count()>0,true);
  assert.equal(await page.evaluate(()=>localStorage.getItem('teum-journey-v1')),progress);
  await page.close();console.log('Returning cleared stage selects next unlocked stage and preserves save PASS');
  }finally{await browser.close();}

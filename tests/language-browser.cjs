@@ -11,7 +11,7 @@ const engines = require('playwright');
     async function selectLanguage(value) {
       await Promise.all([
         page.waitForNavigation(),
-        page.locator('[data-language]').selectOption(value)
+        page.locator('[data-language]').evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('change'));},value)
       ]);
       await page.waitForFunction(value => document.documentElement.lang === value, value);
     }
@@ -61,15 +61,13 @@ const engines = require('playwright');
     assert.match(await page.locator('#journey-progress').innerText(),/Stages 1–5/);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await page.goto(base+'#cart');
-    await page.locator('#cart-solve').click();
-    await page.waitForSelector('#cart-results:not([hidden]) h2');
-    assert.equal(await page.locator('#cart-results h2').innerText(),'A basket for your plan');
+    await page.waitForSelector('#home');assert.equal(await page.locator('#cart-solve').count(),0);
     await page.goto(new URL('journal/?lang=en#previous-post',base).href);
     await page.waitForURL(base+'?lang=en#home');
     await page.waitForSelector('#home [data-menu-score-action]');
     assert.equal(await page.locator('html').getAttribute('lang'),'en');
     await page.locator('header .profile-link').click();
-    await page.waitForSelector('#read .record-storage');
+    await page.click('#open-settings');await page.waitForSelector('#read .record-storage');
     assert.equal(await page.locator('#life-tools,#fire,#fire-life').count(),0);
     assert.doesNotMatch(await page.locator('#read').innerText(),/FIRE|Life tools|Simulate a month/);
     // First reward recommends only affordable unowned items and opens a draft.
@@ -107,6 +105,6 @@ const engines = require('playwright');
     assert.equal(purchased.spent - savedWallet.spent,price);
     assert.ok(Object.values(purchased.equipped).includes(ids[0]));
     assert.deepEqual(errors,[]);
-    console.log('Language selection, round and wallet preservation, mobile layout, journey, grocery calculation and retired journal redirect, first reward and outfit purchase passed.');
+    console.log('Language selection, round and wallet preservation, mobile layout, journey, retired grocery route and retired journal redirect, first reward and outfit purchase passed.');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode=1; });

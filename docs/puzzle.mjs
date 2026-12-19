@@ -155,7 +155,7 @@ window.addEventListener('teum-avatar-changed',()=>{
 function result(){
  const seal=$('chapter-seal'),prize=$('result-prize');
  seal.hidden=true;prize.hidden=true;
- resultPlayer();$('stage-unlock').hidden=true;$('puzzle-score-history').hidden=mode!=='score';$('puzzle-reopen-result').hidden=state.status==='playing';if(mode==='quest'){questResult(state,questCompletedAt,finale,questSaved);return;}
+ resultPlayer();$('stage-unlock').hidden=true;$('puzzle-reopen-result').hidden=state.status==='playing';if(mode==='quest'){questResult(state,questCompletedAt,finale,questSaved);return;}
  if(mode==='journey'){
   const done=state.status!=='playing';
   $('puzzle-result').hidden=!done;

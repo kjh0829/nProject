@@ -71,10 +71,12 @@ export function mount(root){
   else say(failure);
  };
  title.onclick=()=>select(1,true);
+ const extras=document.getElementById('profile-stats-extra');
+ panel.after(extras);
  const labels=[t('업적','Achievements'),t('칭호','Titles'),t('통계','Stats')];
  labels.forEach((label,i)=>tabs.append(button(label,()=>select(i))));
  function select(i,focus=false){
-  tab=i;
+  tab=i;extras.hidden=i!==2;
   titlesKey=null;
   [...tabs.children].forEach((item,k)=>item.setAttribute('aria-pressed',k===i));
   panel.replaceChildren();

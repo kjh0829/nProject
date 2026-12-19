@@ -1,6 +1,6 @@
-import {updateFair} from './fair-core.mjs';
+import {currentFair,updateFair} from './fair-core.mjs';
 import {allowSave} from './backup-guard.mjs';
-import {countGame,updateWeek} from './week-core.mjs';
+import {countGame,updateWeek,period} from './week-core.mjs';
 import {itemById} from './avatar-data.mjs';
 import {editionById} from './editions.mjs';
 import {milestones} from './stage-prizes.mjs';
@@ -61,7 +61,7 @@ export const toggleFavorite=(id,storage)=>transact(v=>{
  if(!itemById(id))return {ok:false,reason:'invalid',value:v};
  const collection=collectionOf(v),ids=new Set(collection.favorites||[]);
  if(!ids.delete(id))ids.add(id);
- return {ok:true,value:{...v,collection:{...collection,favorites:[...ids]}}};
+ return {ok:true,value:{...v,collection:{...collection,favorites:[...ids],wish:collection.wish===id&&!ids.has(id)?null:collection.wish}}};
 },storage);
 export const setAvatarWish=(id,storage)=>transact(v=>wishAvatar(v,id),storage);
 export const saveLook=(index,name,patch,storage)=>transact(v=>saveAvatarLook(v,index,name,patch),storage);
@@ -87,4 +87,17 @@ export const saveFair=(action,storage)=>transact(v=>{
  const journey=readJourney(storage);
  if(!journey.writable)return {ok:false,reason:'storage',value:v};
  return updateFair(v,action,journey.value.records);
+},storage);
+
+// Re-read both clocks and both balances inside the same wallet lock.
+// Old saves start their return clock on the first eligible visit.
+export const claimVisit=(storage,clock=Date.now)=>transact((value,exists)=>{
+ const now=clock(),today=period(now);
+ const wallet=exists?value:{...value,welcomeLook:true};
+ const stamp=updateWeek(wallet,{...today,key:'checkin'},now);
+ const checked=stamp.ok?stamp.value:wallet;
+ const f=currentFair(checked,now);
+ const visit=updateFair(checked,{type:f.returning?'return':'visit'},{},now);
+ if(!visit.ok)return visit;
+ return {...visit,attendance:stamp.points||0,returnBonus:visit.pay};
 },storage);

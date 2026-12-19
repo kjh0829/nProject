@@ -26,6 +26,11 @@ export function openPanel(key){
  $('fitting-message').textContent='';
  if(!sheet.open)sheet.showModal();
  sheet.scrollTop=0;
+ if(['avatar-base-look','outfit-export'].includes(key)){
+  void import('./wardrobe-tools.mjs').then(({mount})=>{
+   if(sheet.open&&!sections.get(key).panel.hidden)mount(key,sheet);
+  }).catch(()=>{$('fitting-message').textContent=msg('다시 시도해 주세요.');});
+ }
 }
 for(const b of document.querySelectorAll('[data-dismiss]'))b.onclick=()=>b.closest('dialog').close();
 for(const d of [sheet,first,$('earn-dialog')])d.addEventListener('click',event=>{
