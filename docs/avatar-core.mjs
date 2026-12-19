@@ -1,3 +1,4 @@
+import {validDyes} from './atelier-color.mjs';
 import {validFair} from './fair-core.mjs';
 import {validRoutine,routinePoints} from './week-core.mjs';
 import {questHour,validQuestClaim} from './quest-data.mjs';
@@ -9,7 +10,7 @@ export const emptyAvatar=()=>({version:1,welcome:WELCOME_POINTS,earned:0,spent:0
 export const avatarBalance=v=>v.welcome+v.earned-v.spent;
 const object=v=>v&&typeof v==='object'&&!Array.isArray(v);
 export function validAvatar(v){
- if(!v||v.version!==1||v.welcome!==WELCOME_POINTS||!['earned','spent'].every(k=>Number.isSafeInteger(v[k])&&v[k]>=0&&v[k]<1e9)||!Array.isArray(v.owned)||new Set(v.owned).size!==v.owned.length||!v.owned.every(id=>!!itemById(id))||!object(v.equipped)||!object(v.claims)||!object(v.purchases)||!skins.some(s=>s.id===v.skin)||!faces.some(f=>f.id===v.face)||avatarBalance(v)<0)return false;
+ if(!v||!validDyes(v.dyes)||v.version!==1||v.welcome!==WELCOME_POINTS||!['earned','spent'].every(k=>Number.isSafeInteger(v[k])&&v[k]>=0&&v[k]<1e9)||!Array.isArray(v.owned)||new Set(v.owned).size!==v.owned.length||!v.owned.every(id=>!!itemById(id))||!object(v.equipped)||!object(v.claims)||!object(v.purchases)||!skins.some(s=>s.id===v.skin)||!faces.some(f=>f.id===v.face)||avatarBalance(v)<0)return false;
  if(v.firstHair!==undefined&&(!welcomeHair.includes(v.firstHair)||!v.owned.includes(v.firstHair)||Object.hasOwn(v.purchases,v.firstHair)))return false;
  if(v.collection !== undefined && !validCollection(v.collection,v.owned))return false;
  if(!avatarItems.filter(i=>!i.price).every(i=>v.owned.includes(i.id)))return false;
@@ -63,17 +64,21 @@ export function wishAvatar(value,id) {
  return {ok:true,value:{...value,collection:{...collectionOf(value),wish:id}}};
 }
 export function saveAvatarLook(value,index,name,patch={}) {
- if (!validAvatar(value) || !Number.isInteger(index) || index < 0 || index > 2 ||
+ if (!validAvatar(value) || !Number.isInteger(index) || index < 0 || index > 5 ||
      typeof name !== 'string' || !name.trim() || name.trim().length > 30) return fail(value,'invalid');
  const equipped = {...value.equipped,...patch};
  if (!validOutfit(equipped,value.owned)) return fail(value,'not-owned');
  const looks = [...collectionOf(value).looks];
- looks[index] = {name:name.trim(),skin:value.skin,face:value.face,equipped};
+ looks[index] = {name:name.trim(),skin:value.skin,face:value.face,dyes:{...value.dyes},fabric:value.fair?.style||0,equipped};
  return {ok:true,value:{...value,collection:{...collectionOf(value),looks}}};
 }
 export function loadAvatarLook(value,index) {
- if (!validAvatar(value) || !Number.isInteger(index) || index < 0 || index > 2) return fail(value,'invalid');
+ if (!validAvatar(value) || !Number.isInteger(index) || index < 0 || index > 5) return fail(value,'invalid');
  const look = collectionOf(value).looks[index];
  if (!validAvatar(value) || !look || !validOutfit(look.equipped,value.owned)) return fail(value,'invalid');
- return {ok:true,value:{...value,skin:look.skin,face:look.face,equipped:{...look.equipped}}};
+ const next={...value,skin:look.skin,face:look.face,dyes:{...look.dyes},equipped:{...look.equipped}};
+ if(value.fair&&look.fabric!==undefined&&(!look.fabric||value.fair.unlocked&(1<<(5+look.fabric)))){
+  next.fair={...value.fair,style:look.fabric};
+ }
+ return {ok:true,value:next};
 }

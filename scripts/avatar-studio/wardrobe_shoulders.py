@@ -4,7 +4,7 @@ from math import atan2, cos, pi, sin
 import numpy as np
 
 # Pixel centre, half-width, slope and camera-space depth of each upper arm.
-HEMS = {-1: (264, 344, 22, .36, -21.40), 1: (399, 331, 21, -.29, -21.95)}
+HEMS = {-1: (264, 344, 22, .36, -21.40), 1: (394, 331, 19, -.23, -21.95)}
 FRONT_DROP = 4.2
 
 

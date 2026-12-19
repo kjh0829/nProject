@@ -27,6 +27,7 @@ def command_line():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--blend", type=Path)
+    parser.add_argument("--library-only", action="store_true", help="Prepare the fitted scene without rendering samples")
     parser.add_argument("--draft", action="store_true")
     parser.add_argument("--outfit", choices=OUTFITS, action="append")
     return parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
@@ -842,11 +843,10 @@ def sleeves(fabric, cuff, trim=None):
 # Both garments turn gradually under the rib cage. The open, tailored coat
 # settles against the waist sooner than the closed fleece front.
 BODICE_SECTIONS = [
-    # height, fleece ease, coat ease
-    (3.50,.000,.000), (3.64,.067,.004), (3.76,.167,.085),
-    (3.86,.175,.089), (3.96,.206,.126), (4.04,.279,.211),
-    (4.10,.303,.250), (4.16,.247,.234), (4.23,.116,.166),
-    (4.30,.048,.088), (4.39,.000,.000),
+    (3.50,.000,.000), (3.64,.060,.022), (3.76,.106,.058),
+    (3.86,.130,.084), (3.96,.147,.110), (4.04,.159,.128),
+    (4.10,.153,.125), (4.16,.131,.113), (4.23,.095,.088),
+    (4.30,.047,.050), (4.39,.000,.000),
 ]
 
 
@@ -862,11 +862,11 @@ def tailored_fold(point, angle, strength=1, coat=False):
     panel = exp(-((side+.46)/.44)**2)
     far_panel = exp(-((side-.40)/.47)**2)
     roundness = exp(-((z-4.015-.070*side)/.188)**2)
-    y -= front*(.84*ease + roundness*(.171*panel+.060*far_panel))
+    y -= front*(.84*ease + roundness*(.052*panel+.018*far_panel))
     # Cloth bridges the lower curve and picks up a diagonal tension fold
     # where the near side seam turns towards the waist.
     diagonal = (z-3.83+.12*side)/.082
-    y -= front*.033*panel*(exp(-diagonal**2)-.62*exp(-(diagonal+.94)**2))
+    y -= front*.0105*panel*(exp(-diagonal**2)-.62*exp(-(diagonal+.94)**2))
     waist = exp(-((z-3.655)/.142)**2)
     x -= .023*side*waist
     y += .034*front*waist
@@ -897,7 +897,7 @@ def paint_fabric_turn(obj):
         below = exp(-((z-height)/.082)**2)
         near_side = exp(-((x+.19)/.39)**2)
         facing = smooth_range(-y,-.02,.27)
-        sample.value = .74*below*near_side*facing
+        sample.value = .213*below*near_side*facing
 
 
 def garment_front(obj):
@@ -1244,8 +1244,8 @@ def fit_pose():
 # Torso rows also have a centre shift and width factor.
 TORSO_FIT = [
     (208, 185, 0, .86), (247, 218, 0, .88), (278, 248, 1, .92),
-    (308, 278, 1, .95), (346, 318, 9, 1.035), (376, 351, 15, 1.05),
-    (412, 388, 18, .97), (438, 419, 14, .90), (460, 460, 10, 1.12),
+    (308, 278, 1, .95), (346, 318, 8, 1.01), (376, 351, 13, 1.00),
+    (412, 388, 15, .99), (438, 419, 14, .94), (460, 460, 10, 1.12),
     (489, 508, 10, 1.27), (527, 545, 10, 1.21), (582, 591, 10, 1.13),
     (624, 627, 7, 1.07), (690, 691, 0, 1), (770, 770, 0, 1),
 ]
@@ -1284,8 +1284,8 @@ SILHOUETTE_HEIGHTS = [
 # The neckline and ankle keep their fit. The waist and calf taper gradually.
 TAILORING_PROFILE = [
     (239, 1, 1), (257, .884, .96), (278, .742, .895),
-    (294, .746, .882), (311, .795, .889), (335, .861, .891),
-    (355, .866, .884), (392, .851, .872), (430, .873, .891),
+    (294, .746, .882), (311, .808, .889), (335, .828, .891),
+    (355, .838, .884), (392, .851, .872), (430, .873, .891),
     (472, .904, .927), (510, .941, .954), (552, .957, .975),
     (592, .948, .981), (642, .949, .991), (710, .934, .997),
     (790, .904, 1), (850, .936, 1), (899, 1, 1),
@@ -1545,6 +1545,8 @@ def main():
                 if area.type == "VIEW_3D":
                     area.spaces.active.region_3d.view_perspective = "CAMERA"
         bpy.ops.wm.save_as_mainfile(filepath=str(args.blend.resolve()))
+    if args.library_only:
+        return
     for name in args.outfit or OUTFITS:
         select(groups, *OUTFITS[name])
         scene.render.filepath = str((args.output/f"{name}.png").resolve())

@@ -1,12 +1,13 @@
-import {studioItems as avatarItems,avatarThemes} from './avatar-data.mjs';
+import {avatarItems,longHair,avatarThemes,nocturne} from './avatar-data.mjs';
 import {editions,editionItems} from './editions.mjs';
 import {chapters} from './campaign.mjs';
 import {milestones,starTargets} from './stage-prizes.mjs';
 import {msg} from './locale.mjs';
 
-export const catalog=[...avatarItems,...editionItems];
+export const catalog=[...avatarItems,...longHair,...editionItems,...nocturne];
+const waltz={id:'nocturne',name:msg('밤의 왈츠'),color:'#8572bb',prices:nocturne.slice(0,3).map(i=>i.price)};
 export const setSlots=['top','bottom','shoes'];
-export const wardrobeSets=[...avatarThemes,...editions].map(set=>{
+export const wardrobeSets=[...avatarThemes,...editions,waltz].map(set=>{
  const pieces=catalog.filter(i=>(i.edition||i.theme)===set.id&&setSlots.includes(i.slot)&&!['gold','runway','spotlight'].includes(i.reward));
  return {...set,pieces,patch:Object.fromEntries(pieces.map(i=>[i.slot,i.id])),
   chapter:chapters.find(c=>c.id===set.id)};

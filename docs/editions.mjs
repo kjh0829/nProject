@@ -52,6 +52,7 @@ for(const [n,set] of editions.entries()){
 export const editionById=id=>editionItems.find(item=>item.id===id);
 
 const classic={
+ nocturne:['stars','#8270bb'],
  blossom:['petals','#ed739a'],coast:['waves','#1796bc'],starlit:['stars','#6660ba'],
  forest:['leaves','#428659'],cafe:['prism','#a35d38']
 };

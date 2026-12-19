@@ -5,21 +5,29 @@ function weave(item){
  const gold=item.reward==='gold';
  return (data,k,x,y)=>{
   const light=(data[k]*.3+data[k+1]*.57+data[k+2]*.13)/255;
-  const u=(x+Math.floor(y/32)%2*16)%32-16,v=y%32-16;
+  // Let the pattern bend with the folds. Use smaller accents on the
+  // bodice so the collar and buttons remain the main details.
+  const warp=Math.round((light-.5)*5);
+  const u=(x+warp+Math.floor(y/32)%2*16)%32-16,v=(y+warp)%32-16;
   const edge=Math.abs(u)+Math.abs(v);
   const glint=gold?(Math.abs(u*v)<8&&edge<10||y%28===0):[
    (x+y)%27<3, u*u+v*v<13, edge===6||edge===7,
-   y%30<2||x%30<2,Math.abs(u*v)<6&&edge<8
+   y%30<2||x%30<2,Math.abs(u*v)<6&&edge<8,
+   (item.slot==='shoes'?y<943:y<301||y>425)&&Math.abs(u*v)<7&&edge<8
   ][item.pattern];
-  const shade=item.slot==='bottom'?.68:1;
+  // Vary the fabric thread with the fold while keeping the original ink.
+  const grain=(((x+Math.floor(light*5))%4===0?1:0)-(y%4===0?1:0))*2.4;
+  const shade=item.custom?1:item.slot==='bottom'?.76:1;
   for(let i=0;i<3;i++){
-   const base=glint?[255,223,144][i]:rgb[i]*shade;
-   data[k+i]=Math.round(base*(.23+light*.87)+Math.max(0,light-.67)*164+(glint?24:0));
+   const thread=glint?(gold?.72:item.pattern===5?.68:.32):0;
+   const base=rgb[i]*shade*(1-thread)+[255,223,144][i]*thread;
+   data[k+i]=Math.round(base*(.19+light*.94)+Math.max(0,light-.69)*146+thread*20+grain);
   }
  };
 }
-export async function drawFabric(ctx,bitmap,sprite,upper,lower,bottomSprite,texture){
+export async function drawFabric(ctx,bitmap,sprite,upper,lower,bottomSprite,texture,bib,hem=513,waist){
  const [,x,y,sx,sy,w,h]=sprite;
+ const visible=waist&&!bib;
  const cut=document.createElement('canvas');
  cut.width=w;cut.height=h;
  try{
@@ -28,16 +36,20 @@ export async function drawFabric(ctx,bitmap,sprite,upper,lower,bottomSprite,text
   const picture=c.getImageData(0,0,w,h),d=picture.data;
   let mask;
   if(bottomSprite){
-   const [sheet,bx,by,tx,ty,bw,bh]=bottomSprite;
    c.clearRect(0,0,w,h);
-   c.drawImage(await texture(sheet),tx,ty,bw,bh,bx-x,by-y,bw,bh);
+   for(const [sheet,bx,by,tx,ty,bw,bh] of (visible?[waist]:[bottomSprite,bib].filter(Boolean))){
+    c.drawImage(await texture(sheet),tx,ty,bw,bh,bx-x,by-y,bw,bh);
+   }
    mask=c.getImageData(0,0,w,h).data;
   }
   const a=upper&&weave(upper),b=lower&&weave(lower);
   for(let j=0;j<h;j++)for(let i=0;i<w;i++){
    const k=(j*w+i)*4;
    if(!d[k+3])continue;
-   const isBottom=mask&&mask[k+3]>0&&(y+j>513||
+   // Visibility plates stop at row 660, below the longest coat.
+   // The old masks remain a fallback for cached catalogs and tucked bibs.
+   const isBottom=visible ? y+j>=660||mask[k+3]>=128 :
+    mask&&mask[k+3]>0&&(y+j>hem||
     Math.abs(d[k]-mask[k])+Math.abs(d[k+1]-mask[k+1])+Math.abs(d[k+2]-mask[k+2])<58);
    (isBottom?b:a)?.(d,k,x+i,y+j);
   }

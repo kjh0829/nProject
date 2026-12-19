@@ -153,6 +153,11 @@ def fit_print(pattern, form, strength=.65, garment=None, collar_margin=False):
     result=target.copy()
     light=target[:,:,:3].astype(float) @ [.27,.59,.14]
     factor=np.clip(1+strength*(light/np.percentile(light[outline],73)-1),.46,1.10)
+    if garment=="stripe":
+        # The cream pattern already includes painted folds. A second dark
+        # pass under the yoke reads as a hard ridge on a paper-doll torso.
+        yoke = np.exp(-((X-349)/68)**4-((Y-357)/52)**4)
+        factor += yoke*(.66*np.maximum(0,1-factor)+.048)
     if collar_margin:
         # The raised and scooped edges are sewn to individual patterns after
         # projection. Keep the pigment around the neck for those new surfaces.

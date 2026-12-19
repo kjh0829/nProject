@@ -1,3 +1,4 @@
+import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v11';
 import {albumFor} from './lookbook-core.mjs';
 import {readAvatar} from './avatar-store.mjs';
 import {readJourney} from './journey-saves.mjs';
@@ -15,7 +16,23 @@ const make=(tag,text,cls)=>{
  return el;
 };
 let filter=0;
+const stamps=new Map();
+const observer=new IntersectionObserver(entries=>{
+ for(const {target,isIntersecting} of entries){
+  const value=stamps.get(target);
+  if(!value)continue;
+  if(isIntersecting&&dialog.open)renderAvatar(target,value,{mini:true,decorative:true});
+  else releaseAvatar(target);
+ }
+},{root:dialog});
+function clearStamps(){
+ observer.disconnect();
+ for(const el of stamps.keys())releaseAvatar(el);
+ stamps.clear();
+}
+dialog.addEventListener('close',clearStamps);
 function display(){
+ clearStamps();
  const wallet=readAvatar().value,journey=readJourney().value;
  const {rows,total,tier,next,season}=albumFor(wallet);
  const title=make('h2',t('세트 도감','Set album'));
@@ -46,7 +63,11 @@ function display(){
   b.style.setProperty('--swatch',set.color);
   const badge=make('span',null,'album-stamp');
   badge.setAttribute('aria-hidden','true');
-  badge.innerHTML='<svg viewBox="0 0 50 52"><path d="M16 6 6 11 1 22l9 5 3-5v23h24V22l3 5 9-5-5-11-10-5Q25 16 16 6Z" fill="var(--swatch)" stroke="#483650" stroke-width="2" stroke-linejoin="round"/><path d="M15 6Q25 23 35 6M14 41H36" fill="none" stroke="#fff5da" stroke-width="3"/><path fill="#fff6d9" d="m25 19 2 6 6 2-6 2-2 6-2-6-6-2 6-2Z"/></svg>';
+  // Preserve the player's face and hair. Show the set's own fabric and shoes.
+  const {hair,tips,eyes}=wallet.dyes||{};
+  stamps.set(badge,{...wallet,dyes:{hair,tips,eyes},fair:undefined,
+   equipped:{...wallet.equipped,...set.patch,accessory:null,hat:null}});
+  observer.observe(badge);
   const copy=make('span'),missing=set.pieces.filter(it=>!wallet.owned.includes(it.id));
   if(featured)copy.append(make('small',seasonNames[season]+t(' 추천',' picks'),'album-season'));
   copy.append(make('strong',set.name));

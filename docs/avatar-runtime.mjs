@@ -21,7 +21,7 @@ export const isAvatarArtReady=()=>!!renderer&&!failed;
 export const hasAvatarPreview=target=>records.get(target)?.canvas?.width>0;
 export function ensureAvatarArt(){
  if(failed)return Promise.reject(Error(msg('캐릭터 미리보기를 다시 불러온 뒤 시도해 주세요.')));
- if(!pending)pending=import('./avatar-wardrobe-renderer.mjs?v=11').then(module=>{if(typeof module.renderAvatarCanvas!=='function')throw Error('Missing avatar renderer');renderer=module;queueMicrotask(()=>signal(null));return module;}).catch(error=>{failed=true;notice();signal(null);throw Error(msg('캐릭터 미리보기를 다시 불러온 뒤 시도해 주세요.'),{cause:error});});
+ if(!pending)pending=import('./avatar-wardrobe-renderer.mjs?v=12').then(module=>{if(typeof module.renderAvatarCanvas!=='function')throw Error('Missing avatar renderer');renderer=module;queueMicrotask(()=>signal(null));return module;}).catch(error=>{failed=true;notice();signal(null);throw Error(msg('캐릭터 미리보기를 다시 불러온 뒤 시도해 주세요.'),{cause:error});});
  return pending;
 }
 export async function createAvatarImage(value,options={}){try{const module=await ensureAvatarArt();return await module.renderAvatarCanvas(value,options);}catch(error){throw Error(msg('캐릭터 미리보기를 다시 불러온 뒤 시도해 주세요.'),{cause:error});}}
@@ -34,7 +34,7 @@ export function renderAvatar(target,value={},options={}){
  }
  const framing=options.framing||'full';
  const size=options.thumbnail?{width:192,height:192}:options.mini?{width:152,height:280}:framing==='slot'?{width:420,height:420}:framing==='portrait'?{width:400,height:650}:options.zoom?{width:656,height:1536}:{width:560,height:1312};
- const key=JSON.stringify([value.skin,value.face,value.fair?.style,value.equipped,options.outfit,framing,options.focusSlot,!!options.zoom,!!options.thumbnail]);
+ const key=JSON.stringify([value.skin,value.face,value.dyes,options.frame,!!options.mini,value.fair?.style,value.equipped,options.outfit,framing,options.focusSlot,!!options.zoom,!!options.thumbnail]);
  const previous=records.get(target);if(previous?.key===key){if(previous.canvas)options.onReady?.();return;}
  if(previous)release(previous);
  const record={target,key,canvas:null};records.set(target,record);fallback(target,'loading');

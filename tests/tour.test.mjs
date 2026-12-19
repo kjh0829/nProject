@@ -42,7 +42,7 @@ for(const config of tourDesigns){
 }
 assert.deepEqual([bosses,patterns.size,relief],[20,4,12]);
 const sets=albumFor({owned:[]}).rows;
-assert.equal(sets.length,30);
+assert.equal(sets.length,31);
 for(const [tier,count] of [0,1,3,10,30].entries()){
  const owned=sets.slice(0,count).flatMap(r=>r.set.pieces.map(p=>p.id));
  const album=albumFor({owned});

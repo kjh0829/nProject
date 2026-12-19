@@ -36,6 +36,7 @@ async function transact(update,storage){
 export const ensureAvatar=storage=>transact((value,exists)=>({ok:true,value:exists?value:{...value,welcomeLook:true}}),storage);
 export const purchaseAvatar=(id,storage)=>transact(v=>buyAvatarItem(v,id),storage);
 export const equipAvatar=(slot,id,storage)=>transact(v=>wearAvatarItem(v,slot,id),storage);
+export const setDyes=(dyes,storage)=>transact(value=>({ok:true,value:{...value,dyes:{...dyes}}}),storage);
 export const setAvatarLook=(key,id,storage)=>transact(v=>changeAvatarLook(v,key,id),storage);
 export const claimAvatarGame=(game,storage)=>{let receipt;try{receipt=avatarGameReceipt(game);}catch{return Promise.resolve({ok:false,reason:'ineligible'});}return receipt?transact(v=>countGame(grantAvatarReward(v,receipt)),storage):Promise.resolve({ok:false,reason:'ineligible'});};
 
@@ -86,7 +87,12 @@ export const claimWeek=(action,storage)=>transact((v,exists)=>updateWeek(exists?
 export const saveFair=(action,storage)=>transact(v=>{
  const journey=readJourney(storage);
  if(!journey.writable)return {ok:false,reason:'storage',value:v};
- return updateFair(v,action,journey.value.records);
+ const result=updateFair(v,action,journey.value.records);
+ if(result.ok&&action.type==='style'&&v.dyes){
+  const {top,bottom,shoes,...dyes}=v.dyes;
+  result.value={...result.value,dyes};
+ }
+ return result;
 },storage);
 
 // Re-read both clocks and both balances inside the same wallet lock.

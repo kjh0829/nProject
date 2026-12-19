@@ -2,11 +2,11 @@ const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const base=process.env.AVATAR_BASE_URL||'http://127.0.0.1:8000/';
-const renderer='**/avatar-wardrobe-renderer.mjs?v=11';
+const renderer='**/avatar-wardrobe-renderer.mjs?v=12';
 
 (async()=>{
  const {emptyAvatar,dressAvatar}=await import('../docs/avatar-core.mjs');
- const wallet=dressAvatar(emptyAvatar(),{hat:'hat-beret'}).value;
+ const wallet=await require('./avatar-visit.cjs')(dressAvatar(emptyAvatar(),{hat:'hat-beret'}).value);
  const progress={version:1,records:{},slots:{}};
  const saved={'teum-avatar-v1':JSON.stringify(wallet),'teum-journey-v1':JSON.stringify(progress),'teum-fire-quick-v1':'{"test":"untouched"}'};
  const browser=await chromium.launch({headless:true});
@@ -55,7 +55,7 @@ const renderer='**/avatar-wardrobe-renderer.mjs?v=11';
     for(const at of pair)await page.locator(`[data-puzzle-index="${at}"]`).click();
     await page.waitForFunction(()=>!document.querySelector('#puzzle-hint').disabled||!document.querySelector('#puzzle-result').hidden);
    }
-   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('teum-avatar-v1')).earned===80);
+   await page.waitForFunction(before=>JSON.parse(localStorage.getItem('teum-avatar-v1')).earned===before+80,wallet.earned);
    const result=await page.evaluate(()=>JSON.parse(localStorage.getItem('teum-avatar-v1')));
    assert.equal(result.spent,wallet.spent);assert.deepEqual(result.owned,wallet.owned);assert.deepEqual(result.equipped,wallet.equipped);
    assert.equal(await page.evaluate(()=>localStorage.getItem('teum-fire-quick-v1')),saved['teum-fire-quick-v1']);

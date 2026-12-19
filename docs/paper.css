@@ -1,0 +1,60 @@
+/* Keep the model centered between the fitting controls at narrow widths. */
+#avatar .avatar-room .fitting-tools{gap:6px;align-content:center}
+#avatar .avatar-room #mix-dye,#avatar .avatar-room #mix-random{color:#fffaf5;background:#853e61;border-color:#703451;box-shadow:0 2px #5e2a46}
+#avatar .avatar-room #avatar-preview-label{font:inherit;font-size:11px;cursor:pointer;border:none;max-width:36%;padding:5px 8px;line-height:1.15;min-height:34px}
+#avatar-preview-label::after{content:' · ' attr(data-mode);font-weight:700}
+#avatar .avatar-room #avatar-stage.detail{display:grid;place-items:center;max-width:42%;margin:auto;align-self:center;overflow:hidden;border-radius:70px}
+#avatar-stage.detail .avatar-sprite,.mix-model canvas,.look-stamp canvas,.album-stamp canvas{
+ width:100%;height:100%;object-fit:contain;min-height:0;min-width:0;display:block;filter:none}
+#avatar .avatar-stage-actions{gap:4px}
+#avatar .avatar-stage-actions button{flex:0 1 auto;min-width:0;line-height:1.1;padding:4px 9px}
+#avatar .avatar-stage-actions #avatar-undo{min-width:40px;font-size:20px}
+#avatar-before[aria-pressed=true]{background:#6f3254;color:white}
+#fitting-sheet .collection-look{display:grid;grid-template-columns:48px minmax(0,1fr) auto auto;gap:6px;margin:4px 0;padding:7px 0}
+#fitting-sheet .collection-look button{padding:5px 7px;font-size:12px}
+#mix-shelf button{margin:2px 4px 4px 0}
+.look-stamp,#lookbook .album-stamp{display:grid;place-items:center;height:92px;overflow:hidden;border-radius:12px;background:#f5e9e4;color:#946a7d;font:italic 22px Georgia,serif}
+#lookbook .album-stamp{height:104px;background:color-mix(in srgb,var(--swatch) 21%,#fffbef)}
+#lookbook .album-row{grid-template-columns:64px minmax(0,1fr) auto;padding:7px 4px}
+#lookbook .album-stamp .avatar-render-fallback,.look-stamp .avatar-render-fallback{font:11px sans-serif}
+.mix-room[open]{--wine:#7f3453;--paper:#fffaf3;max-height:97dvh}
+.mix-room .mix-head,.mix-actions{display:flex;align-items:center;justify-content:space-between;gap:6px;position:sticky;z-index:2;background:var(--paper);top:0;padding:6px 0}
+.mix-room .mix-head button{background:none;width:44px;font-size:24px}
+.mix-room .mix-head h2{color:var(--wine);font-size:19px}
+.mix-room button{min-width:0;line-height:1.2;color:#64344c;background:#f5e7e4}
+.mix-room button[aria-pressed=true],.mix-room button.mix-primary{background:var(--wine);color:#fff}
+.mix-room button:disabled{opacity:.55}
+.mix-stage{height:clamp(150px,34dvh,335px);border-radius:60% 60% 14px 14px/32% 32% 14px 14px;position:relative;overflow:hidden;
+ background:radial-gradient(ellipse at center,#fff8e9,#efd6cf);border-bottom:3px double #d4a693}
+.mix-model{height:100%;display:flex;justify-content:center;align-items:center}
+.mix-room .mix-stage button{position:absolute;bottom:6px;font-size:12px;background:#fff9f0e6;min-height:36px;color:#71395a}
+.mix-room .mix-stage .mix-compare{left:5px}
+.mix-room .mix-stage .mix-focus{right:5px}
+.mix-tools{margin-top:12px}
+.mix-parts,.mix-locks,.mix-swatches{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+.mix-locks{grid-template-columns:repeat(3,minmax(0,1fr))}
+.mix-room .mix-parts button{padding:3px;font-size:12px}
+.mix-room .mix-swatches button{display:grid;place-items:center;background:none;padding:0}
+.mix-room .mix-swatches button::before{content:'';display:block;width:32px;height:32px;border-radius:50%;background:var(--ink);box-shadow:inset 0 0 0 1px #38192730}
+.mix-room .mix-swatches button[aria-pressed=true]::before{box-shadow:0 0 0 2px white,0 0 0 4px var(--wine)}
+.mix-room .mix-color{font-size:13px;color:#783d56;text-align:center;font-weight:700;margin:10px 0 4px}
+.mix-room .mix-daily{width:100%;background:#f8edcf;color:#674522}
+.mix-room p{font-size:13px;line-height:1.4;margin:10px 0;color:#684961}
+.mix-room label{display:flex;min-height:44px;align-items:center;gap:8px;font-weight:600;font-size:13px}
+#mix-shop{width:19px;height:19px;accent-color:var(--wine)}
+.mix-room .mix-note{text-align:center;font-size:12px;margin:8px 0}
+.mix-room .mix-actions{top:auto;bottom:0;padding:4px 0}
+.mix-room .mix-actions button{flex:1 1 auto;font-size:13px;padding:6px}
+.mix-room .mix-actions .mix-primary{flex-grow:2}
+@media(max-height:730px){
+ #avatar .avatar-room .fitting-tools{inset:39px 6px 4px;gap:4px}
+ #avatar .avatar-room .fitting-tools button{min-height:clamp(30px,5svh,40px)}
+ .mix-room .mix-stage{height:29dvh}
+ .mix-room .mix-tools{margin-top:6px}
+}
+@media(max-width:355px){
+ #avatar .avatar-stage-actions button{font-size:11px;padding:3px 5px}
+ #fitting-sheet .collection-look{grid-template-columns:42px minmax(0,1fr) auto auto;gap:4px}
+ .mix-room .mix-parts{gap:2px}
+ .mix-room .mix-parts button{font-size:11px}
+}

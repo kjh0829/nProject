@@ -3,7 +3,7 @@ import {emptyAvatar,validAvatar,dressAvatar,wishAvatar,saveAvatarLook,loadAvatar
 import {collectionOf,unlockedPrizes} from '../docs/collection-core.mjs';
 import {purchaseAndWearAvatar,saveLook,loadLook,setAvatarWish,setAvatarBackground,readAvatar} from '../docs/avatar-store.mjs';
 const base=emptyAvatar(),before=JSON.stringify(base);
-assert(validAvatar(base));assert.equal(collectionOf(base).looks.length,3);
+assert(validAvatar(base));assert.equal(collectionOf(base).looks.length,6);
 assert.equal(dressAvatar(base,{hat:'hat-beret',top:'top-mint'}).reason,'funds');
 assert.equal(JSON.stringify(base),before);
 assert.equal(dressAvatar(base,{top:'hat-beret'}).ok,false);

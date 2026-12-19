@@ -1,4 +1,6 @@
-import {studioSkin} from './studio-palette.mjs?v=2';
+import {finishHair} from './atelier-paint.mjs';
+import {palette as ink} from './atelier-color.mjs';
+import {studioSkin} from './studio-palette.mjs?v=3';
 import {drawFabric} from './wardrobe-fabric.mjs';
 import {editionById} from './editions.mjs';
 import {msg} from './locale.mjs';
@@ -24,7 +26,7 @@ function catalog(long) {
     if (!response.ok) throw Error(msg('옷장 이미지 목록을 열 수 없어요.'));
     return response.json();
   };
-  manifest ??= Promise.all([load('manifest.json?v=10'), load('outfits-v1.json?v=7')])
+  manifest ??= Promise.all([load('manifest.json?v=11'), load('outfits-v1.json?v=8')])
     .then(([parts, outfits]) => ({...parts,...outfits}))
     .catch(error => { manifest = undefined; throw error; });
   if (!long) return manifest;
@@ -191,8 +193,8 @@ async function paint(value, options) {
   current();
   const outfit = {...equipped},fabric={};
   for(const slot of ['top','bottom','shoes']){
-    const edition=editionById(outfit[slot]);
-    if(edition){fabric[slot]=edition;outfit[slot]=edition.base;}
+    const edition=editionById(outfit[slot])||itemById(outfit[slot]);
+    if(edition?.base){fabric[slot]=edition;outfit[slot]=edition.base;}
   }
   // Festival dyes reuse the original paired garment masks and studio lighting.
   const style=value.fair?.style;
@@ -200,6 +202,10 @@ async function paint(value, options) {
     ['top','bottom','shoes'].every(slot=>equipped[slot]===value.equipped?.[slot])){
     const palette=[null,['#42bba0','#364b89','#78d7bd'],['#ff845b','#ad4255','#ffbd72'],['#523476','#252042','#ae85ed']][style];
     if(palette)['top','bottom','shoes'].forEach((slot,i)=>{fabric[slot]={slot,color:palette[i],pattern:[0,1,2,4][style]};});
+  }
+  for(const slot of ['top','bottom','shoes']){
+    const color=ink[value.dyes?.[slot]];
+    if(color)fabric[slot]={...fabric[slot],slot,color,custom:true};
   }
   const skin = skins.some(s => s.id === value.skin) ? value.skin : 'peach';
   const face = faces.some(f => f.id === value.face) ? value.face : 'smile';
@@ -221,18 +227,29 @@ async function paint(value, options) {
       const bitmap = await texture(sheet);
       current();
       const propStyle=key===outfit.accessory && itemById(key).style;
-      if(options.breeze&&(key===wornHair(outfit)||key===outfit.hair+'-back')){
+      if(key===wornHair(outfit)||key===outfit.hair+'-back'){
+        const hat=key===wornHair(outfit)&&outfit.hat;
+        const stencil=hat&&layers[key+'-dye'];
         ctx.save();
-        ctx.translate(333,112);
-        ctx.rotate((key.endsWith('-back') ? .018 : .009)*options.breeze);
-        ctx.drawImage(bitmap,sx,sy,width,height,left-333,top-112,width,height);
+        if(options.breeze){
+          ctx.translate(333,112);
+          ctx.rotate((key.endsWith('-back') ? .018 : .009)*options.breeze);
+          ctx.translate(-333,-112);
+        }
+        if(hat&&(!stencil||value.dyes?.hair==null&&value.dyes?.tips==null)||options.thumbnail&&!value.dyes){
+          ctx.drawImage(bitmap,sx,sy,width,height,left,top,width,height);
+        }else{
+          await finishHair(ctx,bitmap,layers[key],stencil,texture,value.dyes,longCuts.has(outfit.hair));
+          current();
+        }
         ctx.restore();
-      }else if(sourceSkin!==skin&&key.startsWith(sourceSkin+'-')){
-        studioSkin(ctx,bitmap,layers[key],skin);
+      }else if(key.includes('-face-')||sourceSkin!==skin&&key.startsWith(sourceSkin+'-')){
+        studioSkin(ctx,bitmap,layers[key],skin,key.includes('-face-')?face:null,value.dyes?.eyes);
       }else if(key===outfit.top+'_'+outfit.bottom&&(fabric.top||fabric.bottom)){
-        await drawFabric(ctx,bitmap,layers[key],fabric.top,fabric.bottom,layers[outfit.bottom],texture);
+        await drawFabric(ctx,bitmap,layers[key],fabric.top,fabric.bottom,layers[outfit.bottom],texture,
+          outfit.bottom==='bottom-overall'?layers['overall-bib']:null,outfit.top==='top-night'?645:513,layers[outfit.top+'-waist']);
         current();
-      }else if(key===outfit.shoes&&fabric.shoes||key===outfit.bottom&&fabric.bottom){
+      }else if(key===outfit.shoes&&fabric.shoes||(key===outfit.bottom||key==='denim-cuffs'||key==='overall-bib')&&fabric.bottom){
         await drawFabric(ctx,bitmap,layers[key],key===outfit.shoes?fabric.shoes:fabric.bottom);
       }else if (propStyle==='bag' || propStyle==='bird') {
         const perched=propStyle==='bird';

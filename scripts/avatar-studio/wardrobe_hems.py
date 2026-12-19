@@ -10,6 +10,7 @@ from wardrobe_collar import camera_pixel_size
 # Lowest ring, half-width, depth, fold count, fold relief. The waistband
 # is shared with the dressed torso. The cloth below the hip is pattern-specific.
 SKIRTS = {
+    "nocturne": (1.28, .83, .44, 16, .044),
     "check":   (2.32, .70, .37, 14, .050),
     "blossom": (2.27, .75, .40, 12, .043),
     "coast":   (2.37, .72, .37, 10, .055),

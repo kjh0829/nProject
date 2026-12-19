@@ -65,7 +65,15 @@ export const longHair=[
  ['twins','벚꽃 트윈테일',120],
  ['moon','달빛 반묶음',140]
 ].map(([key,name,price])=>({id:'hair-'+key,slot:'hair',name:msg(name),price,style:'long'}));
-export const studioItems=[...avatarItems,...longHair];
+// Studio-only cuts and enamel pins never enter the retired SVG renderer.
+export const nocturne=[
+ {id:'top-nocturne',slot:'top',name:msg('별자수 니트'),price:90,style:'knit',color:'#eed9f1',base:'top-blossom',pattern:5,theme:'nocturne'},
+ {id:'bottom-nocturne',slot:'bottom',name:msg('밤하늘 롱스커트'),price:100,style:'skirt',color:'#8270bb',theme:'nocturne'},
+ {id:'shoes-nocturne',slot:'shoes',name:msg('달빛 앵클부츠'),price:60,style:'boots',color:'#705992',base:'shoes-red',pattern:5,theme:'nocturne'},
+ {id:'acc-camellia',slot:'accessory',name:msg('동백꽃 브로치'),price:40,style:'brooch',color:'#db4979'},
+ {id:'acc-satin',slot:'accessory',name:msg('진주 리본 브로치'),price:40,style:'brooch',color:'#3d315f'}
+];
+export const studioItems=[...avatarItems,...longHair,...nocturne];
 export const studioSkins=[...skins,
  {id:'ivory',name:msg('아이보리'),color:'#ffe0bc'},
  {id:'porcelain',name:msg('도자기빛'),color:'#fff0df'},

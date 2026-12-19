@@ -1,10 +1,15 @@
+import {validDyes} from './atelier-color.mjs';
 import {regions} from './journey-content/expansion.mjs';
 import {msg} from './locale.mjs';
 import {avatarSlots,itemById,studioSkins as skins,faces} from './avatar-data.mjs';
 import {journeyCatalog} from './campaign.mjs';
 
-export const collectionDefaults = () => ({wish:null,looks:[null,null,null],background:'studio'});
-export const collectionOf = value => value.collection || collectionDefaults();
+export const collectionDefaults = () => ({wish:null,looks:Array(6).fill(null),background:'studio'});
+export function collectionOf(value) {
+ const c=value.collection || collectionDefaults();
+ // Expand only on a subsequent save. Reading a legacy wallet never rewrites it.
+ return c.looks.length===3 ? {...c,looks:[...c.looks,null,null,null]} : c;
+}
 export const regionPrizes = [
  {id:'citrus-lane',name:msg('귤빛 골목'),background:msg('햇살 우체국'),badge:msg('첫 편지 배달부'),prop:msg('황금 편지함'),symbol:'✉'},
  {id:'glass-garden',name:msg('유리 온실'),background:msg('초록빛 온실'),badge:msg('온실의 정원사'),prop:msg('유리 꽃 화분'),symbol:'❋'},
@@ -28,8 +33,8 @@ export function validCollection(collection,owned) {
    new Set(collection.favorites).size===collection.favorites.length && collection.favorites.every(id=>!!itemById(id))) &&
   (collection.wish === null || !!itemById(collection.wish)) &&
   ['studio',...regionPrizes.map(p => p.id)].includes(collection.background) &&
-  Array.isArray(collection.looks) && collection.looks.length === 3 && collection.looks.every(look => look === null ||
-   look && typeof look.name === 'string' && look.name.trim().length > 0 && look.name.length <= 30 &&
+  Array.isArray(collection.looks) && [3,6].includes(collection.looks.length) && collection.looks.every(look => look === null ||
+   look && validDyes(look.dyes) && (look.fabric===undefined||[0,1,2,3].includes(look.fabric)) && typeof look.name === 'string' && look.name.trim().length > 0 && look.name.length <= 30 &&
    skins.some(s => s.id === look.skin) && faces.some(f => f.id === look.face) && validOutfit(look.equipped,owned));
 }
 export function outfitPrice(value,patch) {

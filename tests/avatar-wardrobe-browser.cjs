@@ -11,9 +11,9 @@ const assert = require('node:assert/strict');
     const report = await page.evaluate(async () => {
       const {buildAvatarQaPlan} = await import('./avatar-qa.mjs');
       const {avatarItems, skins, studioSkins, longHair, faces, starterOutfit} = await import('./avatar-data.mjs');
-      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=11');
+      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=12');
       const assets=new URL('./assets/studio-wardrobe/',location.href);
-      const atlas=await (await fetch(new URL('manifest.json?v=10',assets))).json();
+      const atlas=await (await fetch(new URL('manifest.json?v=11',assets))).json();
       const lengths=await (await fetch(new URL('long-hair-v2.json',assets))).json();
       Object.assign(atlas,lengths);
       const plan = buildAvatarQaPlan();
@@ -368,11 +368,13 @@ const assert = require('node:assert/strict');
       let bibFits=0;
       for(const {id:top,style} of tops) {
         const worn=await patch({...overalls,top},bibBox);
+        // Probe inside the re-fitted far edge (x=413/414/408 at the
+        // three heights). The previous x=422 is now sleeve or open air.
         const anchors=[[375,349],[386,332]];
         if(style!=='coat') anchors.push([286,270],[296,280],[299,295],[305,319],
           [379,266],[391,282],[396,291],[401,307],
-          [297,332],[415,332],[292,345],[304,345],[414,345],[422,345],
-          [300,365],[416,365]);
+          [297,332],[411,332],[292,345],[304,345],[405,345],[412,345],
+          [300,365],[406,365]);
         for(const [x,y] of anchors) {
           if(distance(sample(worn,bibBox,x,y),sample(bibPrint,bibBox,x,y))>26)
             throw Error(top+' lost the bib print or its fastening at '+x+','+y);

@@ -121,7 +121,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   await page.waitForFunction(index=>!!JSON.parse(localStorage.getItem('teum-avatar-v1')).collection.looks[index],i);
  }
  await page.reload();
- assert.equal(await page.innerText('#looks-count'),'3/3');
+ assert.equal(await page.innerText('#looks-count'),'3/6');
  console.log('Owned regional tops, passive browsing, favorite persistence, sticky action, free reward and all three slots PASS');
  await page.locator('[data-sheet=collection-prizes]').click();
  for(const id of ['citrus-lane','glass-garden','starlight-station','prism-workshop']){

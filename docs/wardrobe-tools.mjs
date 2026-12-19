@@ -26,7 +26,8 @@ export function mount(key,sheet){
  sheet.addEventListener('close',()=>releaseAvatar(host),{once:true});
  const render=(value,style)=>{
   host.append(preview);
-  renderAvatar(preview,{...value,fair:{style}},{decorative:true});
+  const {hair,tips,eyes}=value.dyes||{};
+  renderAvatar(preview,{...value,dyes:{hair,tips,eyes},fair:{style}},{decorative:true});
  };
  if(sharing){
   note.textContent=t('외모와 기본 착장만 공유돼요.','Only appearance and base outfit are shared.');

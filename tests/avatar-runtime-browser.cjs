@@ -10,7 +10,12 @@ const base=process.env.AVATAR_BASE_URL||'http://127.0.0.1:8000/';
  try{for(const width of [360,390]){
   const context=await browser.newContext({viewport:{width,height:844},deviceScaleFactor:3,isMobile:true,hasTouch:true,reducedMotion:'reduce'}),page=await context.newPage(),errors=[],crashes=[],requests=[];
   page.on('pageerror',e=>errors.push(e.message));page.on('crash',()=>crashes.push('renderer crashed'));page.on('request',r=>requests.push(r.url()));
-  await page.addInitScript(()=>{localStorage.setItem('teum-fire-quick-v1','{"test":"preserve"}');});
+  const {emptyAvatar}=await import('../docs/avatar-core.mjs');
+  const checkedIn=await require('./avatar-visit.cjs')(emptyAvatar());
+  await page.addInitScript(start=>{
+   if(!localStorage.getItem('teum-avatar-v1'))localStorage.setItem('teum-avatar-v1',JSON.stringify(start));
+   localStorage.setItem('teum-fire-quick-v1','{"test":"preserve"}');
+  },checkedIn);
   await page.goto(base+'#read');
   await page.waitForFunction(()=>localStorage.getItem('teum-avatar-v1'));
   assert.equal(await page.locator('canvas.avatar-raster').count(),0);
@@ -24,26 +29,29 @@ const base=process.env.AVATAR_BASE_URL||'http://127.0.0.1:8000/';
     await page.click(item.price?'[data-avatar-tab=shop]':'[data-avatar-tab=wardrobe]');
     await page.locator(`[data-avatar-item="${item.id}"]`).click();
     await page.waitForSelector(`#avatar-stage [data-item="${item.id}"]`,{state:'attached'});
-    const stats=await page.evaluate(async()=>{const {avatarCanvasStats}=await import('./avatar-wardrobe-renderer.mjs?v=11');const {avatarPreviewStats}=await import('./avatar-runtime.mjs?canvas=studio-wrap-v11');return{...avatarCanvasStats(),...avatarPreviewStats(),svg:document.querySelectorAll('#avatar-stage svg,#avatar-items svg').length};});
+    const stats=await page.evaluate(async()=>{const {avatarCanvasStats}=await import('./avatar-wardrobe-renderer.mjs?v=12');const {avatarPreviewStats}=await import('./avatar-runtime.mjs?canvas=studio-wrap-v11');return{...avatarCanvasStats(),...avatarPreviewStats(),svg:document.querySelectorAll('#avatar-stage svg,#avatar-items svg').length};});
     assert.equal(stats.svg,0);assert(stats.texturePixels<=stats.limits.texturePixels);assert(stats.canvasPixels<4_000_000,'Visible preview buffers exceeded 16 MB');
    }
   }
   for(const skin of ['peach','honey','cocoa','rose'])for(const face of ['smile','sparkle','calm']){
-   await page.evaluate(async({skin,face})=>{const {renderAvatarCanvas}=await import('./avatar-wardrobe-renderer.mjs?v=11');const c=await renderAvatarCanvas({skin,face},{width:400,height:900});const ctx=c.getContext('2d'),data=ctx.getImageData(0,0,c.width,c.height).data;let opaque=0;for(let i=3;i<data.length;i+=4)if(data[i]>180)opaque++;c.width=c.height=0;if(opaque<5000)throw Error('Empty native Canvas artwork');},{skin,face});
+   await page.evaluate(async({skin,face})=>{const {renderAvatarCanvas}=await import('./avatar-wardrobe-renderer.mjs?v=12');const c=await renderAvatarCanvas({skin,face},{width:400,height:900});const ctx=c.getContext('2d'),data=ctx.getImageData(0,0,c.width,c.height).data;let opaque=0;for(let i=3;i<data.length;i+=4)if(data[i]>180)opaque++;c.width=c.height=0;if(opaque<5000)throw Error('Empty native Canvas artwork');},{skin,face});
   }
   for(let n=0;n<12;n++){
    await nav('avatar');await page.waitForSelector('#avatar-stage canvas');
    await page.evaluate(async()=>{const image=document.querySelector('#avatar-stage canvas');const {navigateTo}=await import('./navigation.mjs');navigateTo('#read');await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));if(image.width!==0||image.height!==0)throw Error('Hidden preview retained its backing buffer');});
    await nav('home');await page.waitForSelector('[data-home-avatar] canvas');await nav('journey');
    await page.waitForSelector('.map-player canvas');
-   assert.equal(await page.locator('canvas.avatar-raster').count(),1);
+   // The map displays both the player and the chapter's unlock sample.
+   await page.waitForSelector('.sewn-sample canvas');
+   assert.equal(await page.locator('.map-player canvas,.sewn-sample canvas').count(),2);
+   assert.equal(await page.locator('canvas.avatar-raster').count(),2);
    assert.equal(await page.locator('#avatar canvas,[data-home-avatar] canvas').count(),0);
   }
   await nav('avatar');await page.waitForSelector('#avatar-stage canvas');
-  await page.waitForFunction(async()=>!(await import('./avatar-wardrobe-renderer.mjs?v=11')).avatarCanvasStats().queued);
+  await page.waitForFunction(async()=>!(await import('./avatar-wardrobe-renderer.mjs?v=12')).avatarCanvasStats().queued);
   await page.evaluate(()=>window.dispatchEvent(new Event('pagehide')));
   assert.equal(await page.locator('canvas.avatar-raster').count(),0);
-  assert.equal(await page.evaluate(async()=> (await import('./avatar-wardrobe-renderer.mjs?v=11')).avatarCanvasStats().texturePixels),0);
+  assert.equal(await page.evaluate(async()=> (await import('./avatar-wardrobe-renderer.mjs?v=12')).avatarCanvasStats().texturePixels),0);
   await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
   await page.waitForSelector('#avatar-stage canvas');
   await page.click('[data-sheet=outfit-export]');await page.locator('#outfit-export-button').click();await page.waitForSelector('#outfit-export-preview img');

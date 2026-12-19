@@ -26,6 +26,7 @@ export function openPanel(key){
  $('fitting-message').textContent='';
  if(!sheet.open)sheet.showModal();
  sheet.scrollTop=0;
+ if(key==='collection-looks')window.dispatchEvent(new Event('teum-looks-open'));
  if(['avatar-base-look','outfit-export'].includes(key)){
   void import('./wardrobe-tools.mjs').then(({mount})=>{
    if(sheet.open&&!sections.get(key).panel.hidden)mount(key,sheet);

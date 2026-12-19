@@ -70,7 +70,7 @@ const server=createServer(async(req,res)=>{
    const wallet=()=>p.evaluate(()=>localStorage.getItem('teum-avatar-v1'));
    const before=await wallet();
    await p.click('#lookbook-open');
-   assert.equal(await p.locator('.album-row').count(),30);
+   assert.equal(await p.locator('.album-row').count(),31);
    await fits();
    await p.click('.album-row[data-set=cafe]');
    await p.waitForSelector('#avatar-stage canvas');

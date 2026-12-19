@@ -108,7 +108,7 @@ def fitted_fabric(art,hat,cut):
     return portion(lining),portion(1-lining)
 
 
-def dress_head(hair,art,hat,cut,face):
+def dress_head(hair,art,hat,cut,face,stencil=False):
     back,front=fitted_fabric(art,hat,cut)
     y,x=np.mgrid[BOX[1]:BOX[3],BOX[0]:BOX[2]]
     # Compress the volume under the crown; taper to zero above the eyes.
@@ -133,6 +133,13 @@ def dress_head(hair,art,hat,cut,face):
     # Light from the studio key stops at the decorated band. Its shadow is
     # confined to the fringe, including the near lock below a tilted crown.
     alpha=np.asarray(front.getchannel("A"))/255
+    if stencil:
+        coverage = hair.getchannel("A")
+        visible = np.asarray(fitted.getchannel("A"))*(1-alpha)
+        coverage.paste(Image.fromarray(np.uint8(np.rint(visible))),BOX[:2])
+        ink = Image.new("RGBA",hair.size,"white")
+        ink.putalpha(coverage)
+        return ink
     shade=ndimage.gaussian_filter(ndimage.shift(alpha,(3.2,1.1),order=1),1.75)
     painted=np.array(fitted)
     painted[:,:,:3]=np.rint(painted[:,:,:3]*(1-shade[:,:,None]*np.array([.14,.19,.19])))
