@@ -20,6 +20,8 @@ const engines=require('playwright');
   await page.click('#edition-set');
   await page.waitForSelector('#avatar-stage [data-item="citrus-lane-shoe"]',{state:'attached'});
   await page.click('#avatar-item-action');
+  for(const slot of ['top','skirt','shoe'])await page.click('[data-piece="citrus-lane-'+slot+'"]');
+  await page.click('#reward-choice .choice-confirm');
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('teum-avatar-v1')).owned.includes('citrus-lane-shoe'));
   assert.equal((await get('teum-avatar-v1')).equipped.shoes,'shoes-canvas');
   await page.click('#lookbook-open');await page.click('.album-row[data-set=citrus-lane]');

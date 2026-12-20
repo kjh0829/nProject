@@ -103,3 +103,26 @@
 #avatar .avatar-zoom-heading button{flex-shrink:0;font-size:13px;padding:6px 9px}
 #avatar #zoom-hair[aria-pressed=true]{background:#84325c;color:#fff}
 #avatar #avatar-zoom-stage canvas{width:100%;height:100%;object-fit:contain}
+
+#reward-choice{width:min(420px,94vw);max-height:94dvh;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;padding:16px;border:1px solid #e9bac1;border-radius:24px;background:#fffaf4;color:#49263f;box-shadow:0 20px 80px #310f3544}
+#reward-choice::backdrop{background:#29163388;backdrop-filter:blur(4px)}
+#reward-choice header{position:static;display:flex;align-items:center;justify-content:space-between;padding:0;background:none;border:none;box-shadow:none}
+#reward-choice h2{font-size:19px;margin:0}
+#reward-choice header button{min-height:36px;width:36px;padding:0;font-size:23px;line-height:1;border-radius:50%;background:#f5e6e4;color:#743751}
+#reward-choice p{margin:5px 0 10px;font-size:13px;line-height:1.45;color:#785268}
+#reward-choice .choice-models,#reward-choice .choice-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;text-align:center}
+#reward-choice .choice-models>div{background:radial-gradient(ellipse at 50% 38%,#fffdf6,#f8e4dc);border-radius:18px;padding:6px}
+#reward-choice .choice-models>div+div{background:radial-gradient(ellipse at 50% 38%,#fffdf6,#e2e9f4)}
+#reward-choice .choice-figure{height:clamp(135px,32dvh,295px);display:grid;place-items:center}
+#reward-choice canvas{height:100%;width:100%;min-height:0;object-fit:contain}
+#reward-choice strong{font-size:14px}
+#reward-choice .choice-row button{margin-top:8px;color:#552e49;border:1px solid #dfc7d0;border-radius:12px;min-height:48px;line-height:1.3;font-size:13px;word-break:keep-all;overflow-wrap:anywhere;padding:7px 5px;background:white}
+#reward-choice .choice-row [aria-pressed=true]{border-color:#a2285b;box-shadow:inset 0 0 0 1px #a2285b;background:#ffe6ef;color:#7b1546}
+#reward-choice .choice-row [aria-pressed=true]::before{content:'✓ ';font-weight:900}
+#reward-choice .choice-confirm{background:#9b285a;color:white;width:100%;min-height:46px;border-radius:14px}
+#reward-choice .choice-confirm:disabled{background:#ecdce3;color:#744f62;opacity:1}
+@media(max-width:355px),(max-height:640px){
+ #reward-choice{padding:10px}
+ #reward-choice .choice-figure{height:25dvh}
+ #reward-choice .choice-row button{font-size:12px;min-height:42px}
+}

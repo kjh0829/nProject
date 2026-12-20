@@ -1,3 +1,6 @@
+import {chooseRewards} from './reward-choice.mjs';
+import {choiceKey} from './outfit-choices.mjs';
+import {isFor} from './menswear.mjs';
 import {mountStudio,updateStudio} from './runway-studio.mjs';
 import {switchModel} from './avatar-store.mjs';
 import {openMix,detailFrame} from './mix-room.mjs';
@@ -5,8 +8,8 @@ import {openEarnings,rememberPreview,recalledPreview} from './earn.mjs';
 import {openPanel,availableGifts} from './fitting-tools.mjs';
 import {guardianPortrait} from './guardian.mjs';
 import {outfitEffect} from './editions.mjs';
-import {catalog,wardrobeSets,setSlots,collectionCount,rewardStatus,visibleItems} from './wardrobe-core.mjs';
-import {msg, formatLocale} from './locale.mjs';
+import {catalog,wardrobeSets,setsFor,activeItem,setSlots,collectionCount,rewardStatus,visibleItems} from './wardrobe-core.mjs';
+import {language,msg, formatLocale} from './locale.mjs';
 import {collectionOf,outfitPrice,regionPrizes,unlockedPrizes} from './collection-core.mjs';
 import {readJourney} from './journey-saves.mjs';
 import {avatarSlots,itemById,studioSkins as skins,faces} from './avatar-data.mjs';
@@ -20,18 +23,23 @@ const picker=$('edition-picker'), grid=$('avatar-items');
 let tab='wardrobe',slot='top',draft={},selected=null,pose='idle',busy=false,ready=false;
 let comparing=false,detail=false;
 const undo=[];
-const previewKey='runway-fitting-shelf-v1';
-let shelf;
-try{
- const parsed=JSON.parse(sessionStorage.getItem(previewKey));
- if(parsed&&Object.keys(parsed).length===avatarSlots.length&&avatarSlots.every(({id})=>
-  itemById(parsed[id])?.slot===id||parsed[id]===null&&['hat','accessory'].includes(id)))shelf=parsed;
-}catch{}
+let currentBody,linkedChoice,shelf;
+const previewKey=()=>currentBody==='male'?'runway-fitting-shelf-men-v1':'runway-fitting-shelf-v1';
+function readPreview(){
+ try{
+  const parsed=JSON.parse(sessionStorage.getItem(previewKey()));
+  if(parsed&&Object.keys(parsed).length===avatarSlots.length&&avatarSlots.every(({id})=>{
+   const item=itemById(parsed[id]);
+   return item?.slot===id&&isFor(item,currentBody)||parsed[id]===null&&['hat','accessory'].includes(id);
+  }))return parsed;
+ }catch{}
+ return null;
+}
 function keepPreview(outfit){
  shelf=outfit;
  try{
-  if(shelf)sessionStorage.setItem(previewKey,JSON.stringify(shelf));
-  else sessionStorage.removeItem(previewKey);
+  if(shelf)sessionStorage.setItem(previewKey(),JSON.stringify(shelf));
+  else sessionStorage.removeItem(previewKey());
  }catch{}
 }
 function checkpoint(){
@@ -55,7 +63,7 @@ function previewOutfit(outfit){
 }
 mountStudio(async body=>{
  const result=await mutate(()=>switchModel(body),msg('캐릭터를 바꿨어요.'),true);
- if(result?.ok){slot='hair';render();}
+ if(result?.ok){slot='top';render();}
 });
 $('mix-dye').onclick=()=>openMix('dye',{...readAvatar().value.equipped,...draft},slot);
 $('mix-random').onclick=()=>openMix('shuffle',{...readAvatar().value.equipped,...draft},slot,previewOutfit);
@@ -90,7 +98,7 @@ $('rack-toggle').onclick=()=>{
  $('rack-toggle').textContent=open?msg('한 줄 보기'):msg('전체 보기');
  grid.scrollLeft=grid.scrollTop=0;
 };
-const currentSet=()=>wardrobeSets.find(s=>s.id===picker.value);
+const currentSet=()=>setsFor(readAvatar().value).find(s=>s.id===picker.value);
 const setOptions=new Map();
 picker.append(new Option('',''),new Option(msg('기본 컬렉션'),'classic'));
 for(const [title,sets] of [
@@ -102,7 +110,7 @@ for(const [title,sets] of [
  group.label=title;
  for(const set of sets){
   const option=new Option(set.name,set.id);
-  setOptions.set(set,option);
+  setOptions.set(set.id,option);
   group.append(option);
  }
  picker.append(group);
@@ -143,7 +151,8 @@ function switchTab(next){
 }
 function renderSets(v,outfit){
  let complete=0;
- for(const [set,option] of setOptions){
+ for(const set of setsFor(v)){
+  const option=setOptions.get(set.id);
   const n=collectionCount(set,v.owned);
   if(n===3)complete++;
   option.textContent=(n===3?'✓ ':'')+set.name+' · '+n+'/3';
@@ -227,7 +236,7 @@ function renderItems(v,outfit,progress,enabled){
  $('avatar-slots').hidden=filter==='claim';
  for(const it of items){
   const worn=v.equipped[it.slot]===it.id,chosen=outfit[it.slot]===it.id;
-  const reward=rewardStatus(it,progress);
+  const reward=rewardStatus(it,progress,v);
   const card=document.createElement('div');
   card.className='garment';
   const b=document.createElement('button');
@@ -300,8 +309,8 @@ function renderCheckout(v,outfit,progress,enabled){
  const changes=Object.keys(draft).filter(key=>outfit[key]!==v.equipped[key]);
  const pending=changes.map(k=>itemById(outfit[k])).filter(i=>i&&!v.owned.includes(i.id));
  const rewards=pending.filter(i=>i.reward);
- const locked=rewards.find(i=>!rewardStatus(i,progress).ready);
- const claimable=rewards.filter(i=>rewardStatus(i,progress).ready);
+ const locked=rewards.find(i=>!rewardStatus(i,progress,v).ready);
+ const claimable=rewards.filter(i=>rewardStatus(i,progress,v).ready);
  const cost=outfitPrice(v,draft),shortage=cost-avatarBalance(v);
  const item=itemById(selected),action=$('avatar-item-action'),go=$('avatar-go'),wish=$('avatar-wish');
  const detail=$('avatar-item-detail');
@@ -338,10 +347,10 @@ function renderCheckout(v,outfit,progress,enabled){
  action.disabled ||= !!locked||shortage>0;
  action.onclick=()=>mutate(()=>purchaseAndWearAvatar(patch),cost?msg('코디 구매·착용을 저장했어요.'):msg('코디를 적용했어요.'),true);
  if(locked){
-  const {region,label}=rewardStatus(locked,progress);
+  const {region,label,claimed}=rewardStatus(locked,progress,v);
   note=region.name+' · '+label;
   action.hidden=true;
-  go.hidden=false;
+  go.hidden=!!claimed;
   go.href='#journey?region='+region.id;
   go.textContent=msg('지도 보기');
  }else if(shortage>0){
@@ -354,30 +363,45 @@ function renderCheckout(v,outfit,progress,enabled){
  if(claimable.length){
   action.hidden=false;
   action.disabled=!enabled;
-  action.textContent=msg('무료로 받기')+(claimable.length>1?' ×'+claimable.length:'');
-  if(!locked)note=msg('보상만 받고 지금 입은 옷은 유지해요.');
-  action.onclick=async()=>{
-   const result=await mutate(()=>claimWardrobeRewards(claimable.map(i=>i.id)),msg('보상을 내 옷장에 담았어요.'));
-   if(!result?.ok)return;
-   for(const i of claimable)delete draft[i.slot];
-   if(!locked&&!cost){
+  action.textContent=(language==='en'?'Choose reward':'보상 선택')+(claimable.length>1?' ×'+claimable.length:'');
+  if(!locked)note=language==='en'?'One version per piece. Your look stays on.':'부위마다 여성복·남성복 중 하나를 받아요.';
+  const region=rewardStatus(claimable[0],progress,v).region;
+  action.onclick=()=>chooseRewards(v,claimable,region.name,async ids=>{
+   const selectedItems=ids.map(itemById);
+   const message=selectedItems.every(i=>i.body==='male')?(language==='en'?'Added to the men’s closet.':'남성 옷장에 담았어요.'):
+    selectedItems.every(i=>!i.body)?(language==='en'?'Added to the women’s closet.':'여성 옷장에 담았어요.'):msg('보상을 내 옷장에 담았어요.');
+   const result=await mutate(()=>claimWardrobeRewards(ids),message);
+   if(!result?.ok)return result;
+   resetTools();
+   for(const i of claimable)if(selectedItems.some(p=>choiceKey(p)===choiceKey(i)))delete draft[i.slot];
+   if(!Object.keys(draft).some(k=>draft[k]!==result.value.equipped[k])){
     const group=picker.value;
-    tab='wardrobe';
-    draft={};
-    resetFilters();
+    tab='wardrobe';draft={};resetFilters();
     if(group===claimable[0].edition)picker.value=group;
     slot=claimable[0].slot;
     grid.scrollLeft=grid.scrollTop=0;
    }
    selected=null;
    render();
-  };
+   return result;
+  });
+  if(enabled&&linkedChoice&&claimable.some(i=>i.id===linkedChoice)){
+   linkedChoice=null;
+   action.onclick();
+  }
  }
  $('avatar-item-description').textContent=note.trim();
 }
 function render(){
  if(document.body.dataset.view!=='avatar'){clearPreview();return;}
- const {value:v,writable,exists}=readAvatar(),outfit={...v.equipped,...draft};
+ const {value:v,writable,exists}=readAvatar();
+ const body=v.body||'female';
+ if(currentBody&&currentBody!==body){
+  resetTools();draft={};selected=null;resetFilters();tab='wardrobe';
+  releaseAvatar(grid);
+ }
+ if(currentBody!==body){currentBody=body;shelf=readPreview();}
+ const outfit={...v.equipped,...draft};
  const progress=readJourney().value;
  const preview=Object.keys(draft).some(key=>draft[key]!==v.equipped[key]);
  if(!preview)comparing=false;
@@ -405,7 +429,7 @@ function render(){
  $('avatar-preview-label').classList.toggle('is-preview',preview&&!comparing);
  updateStudio(v,enabled);
  $('avatar-points').textContent=writable&&exists?avatarBalance(v).toLocaleString(formatLocale):'—';
- $('avatar-owned-count').textContent=msg('수집 {0}/{1}',v.owned.length,catalog.length);
+ $('avatar-owned-count').textContent=msg('수집 {0}/{1}',v.owned.filter(id=>isFor(itemById(id),body)).length,catalog.filter(i=>isFor(i,body)).length);
  $('avatar-save-note').textContent=writable?msg('포인트·구매한 옷·착장은 이 브라우저에 저장됩니다.'):msg('저장 공간을 읽지 못했어요. 기존 데이터는 보존하며 구매와 착장을 저장할 수 없습니다.');
  for(const [key,value] of Object.entries({avatarTab:tab,avatarSlot:slot,avatarPose:pose,availability:filter})){
   const attr=key.replace(/[A-Z]/g,c=>'-'+c.toLowerCase());
@@ -570,7 +594,9 @@ $('edition-set').onclick=()=>{
 function loadLinkedItem(){
  resetTools();
  const query=new URLSearchParams(location.hash.split('?')[1]);
- const item=itemById(query.get('item'));
+ const request=itemById(query.get('item'));
+ const item=request&&activeItem(request,readAvatar().value);
+ linkedChoice=query.get('choose')==='1'&&item?.reward?item.id:null;
  resetFilters();
  say('');
  tab=(item?!readAvatar().value.owned.includes(item.id):query.get('view')==='shop')?'shop':'wardrobe';

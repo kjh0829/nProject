@@ -64,14 +64,14 @@ function display(){
   const badge=make('span',null,'album-stamp');
   badge.setAttribute('aria-hidden','true');
   // Preserve the player's face and hair. Show the set's own fabric and shoes.
-  const {hair,tips,eyes}=wallet.dyes||{};
-  stamps.set(badge,{...wallet,dyes:{hair,tips,eyes},fair:undefined,
+  const {hair,tips,fade,eyes}=wallet.dyes||{};
+  stamps.set(badge,{...wallet,dyes:{hair,tips,fade,eyes},fair:undefined,
    equipped:{...wallet.equipped,...set.patch,accessory:null,hat:null}});
   observer.observe(badge);
   const copy=make('span'),missing=set.pieces.filter(it=>!wallet.owned.includes(it.id));
   if(featured)copy.append(make('small',seasonNames[season]+t(' 추천',' picks'),'album-season'));
   copy.append(make('strong',set.name));
-  const detail=count===3?t('입어보기','Try on'):set.chapter?rewardStatus(missing[0],journey)?.label:
+  const detail=count===3?t('입어보기','Try on'):set.chapter?rewardStatus(missing[0],journey,wallet)?.label:
    t('남은 의상 ','Remaining · ')+cost+' P';
   if(count===2)copy.append(make('small',missing[0].name,'album-missing'));
   copy.append(make('small',detail));

@@ -1,0 +1,32 @@
+// Blender bakes three independent light passes. The dye only changes the fabric,
+// keeping the collar, piping, metal buttons and laces legible across palettes.
+export function paintMenswear(ctx,bitmap,plate,item,override){
+ const [,x,y,sx,sy,w,h]=plate;
+ const cut=document.createElement('canvas');
+ cut.width=w;cut.height=h;
+ try{
+  const c=cut.getContext('2d',{willReadFrequently:true});
+  c.drawImage(bitmap,sx,sy,w,h,0,0,w,h);
+  const image=c.getImageData(0,0,w,h), d=image.data;
+  const color=override?.color||item.color;
+  const dye=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16));
+  const weight=override||!item.edition&&!item.theme?1:item.slot==='bottom'?.56:item.slot==='shoes'?.79:.96;
+  const pearl=[255,249,232],metal=[255,203,100],pattern=override?.pattern??item.pattern;
+  for(let k=0;k<d.length;k+=4){
+   if(!d[k+3])continue;
+   const r=d[k]/255,g=d[k+1]/255,b=d[k+2]/255;
+   const px=x+k/4%w,py=y+Math.floor(k/(4*w));
+   const u=(px+Math.round(6*r)+Math.floor(py/29)%2*14)%29-14,v=py%29-14;
+   const mark=pattern===0?(px+py)%27<2:pattern===1?u*u+v*v<10:pattern===2?Math.abs(u)+Math.abs(v)===6:
+    pattern===3?u===0||v===0:pattern===4?Math.abs(u*v)<5&&Math.abs(u)+Math.abs(v)<7:false;
+   const thread=mark&&r>.4&&item.slot!=='shoes'?.19:0;
+   const shine=Math.max(0,r-.75)*84;
+   for(let i=0;i<3;i++){
+    const cloth=weight*dye[i]*(1-thread)+metal[i]*thread;
+    d[k+i]=cloth*r*1.12+pearl[i]*g+metal[i]*b+shine;
+   }
+  }
+  c.putImageData(image,0,0);
+  ctx.drawImage(cut,x,y);
+ }finally{cut.width=cut.height=0;}
+}

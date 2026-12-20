@@ -1,7 +1,8 @@
+import {isFor} from './menswear.mjs';
 import {avatarSlots,itemById} from './avatar-data.mjs';
 import {palette,channels} from './atelier-color.mjs';
 import {outfitPrice} from './collection-core.mjs';
-import {catalog,wardrobeSets} from './wardrobe-core.mjs';
+import {catalog,setsFor} from './wardrobe-core.mjs';
 import {readAvatar,setDyes} from './avatar-store.mjs';
 import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v11';
 import {language} from './locale.mjs';
@@ -32,7 +33,7 @@ export function detailFrame(slot,outfit){
   eyes:[247,91,177,174],hat:portrait,
   closeup:outfit.hat?[212,21,246,397]:[212,75,246,397],
   hair:itemById(outfit.hair)?.style==='long'?[180,24,300,512]:portrait,
-  top:[155,68,361,556],
+  top:outfit.top?.startsWith('m-')?[135,64,385,553]:[155,68,361,556],
   bottom:outfit.bottom==='bottom-overall'?[155,219,360,735]:
    (itemById(outfit.bottom)?.style==='pants'||outfit.bottom==='bottom-nocturne')?[167,382,332,594]:[168,360,345,343],
   shoes:[160,763,342,284],
@@ -144,7 +145,7 @@ export function openMix(mode,initial,part,accept){
  const shuffle=button(t('섞기','Shuffle'),()=>{
   for(const {id} of avatarSlots){
    if(locked.has(id))continue;
-   const options=catalog.filter(i=>i.slot===id&&i.id!==outfit[id]&&
+   const options=catalog.filter(i=>isFor(i,v.body)&&i.slot===id&&i.id!==outfit[id]&&
     (v.owned.includes(i.id)||withShop&&!i.reward)).map(i=>i.id);
    if(['hat','accessory'].includes(id)&&outfit[id])options.push(null);
    if(options.length)outfit[id]=options[Math.floor(Math.random()*options.length)];
@@ -162,7 +163,7 @@ export function openMix(mode,initial,part,accept){
    original=false;draw();
   }
  };
- const sets=wardrobeSets.filter(s=>!s.chapter);
+ const sets=setsFor(v).filter(s=>!s.chapter);
  const today=sets[Math.floor(Date.now()/86400000)%sets.length];
  const daily=button(t('오늘의 테마','Today’s theme')+' · '+today.name+'  ↗',()=>{
   for(const [id,piece] of Object.entries(today.patch))if(!locked.has(id))outfit[id]=piece;

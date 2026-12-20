@@ -1,3 +1,4 @@
+import {matchingOutfit} from './menswear.mjs';
 import {validDyes} from './atelier-color.mjs';
 import {regions} from './journey-content/expansion.mjs';
 import {msg} from './locale.mjs';
@@ -39,6 +40,6 @@ export function validCollection(collection,owned) {
 }
 export function outfitPrice(value,patch) {
  const outfit = {...value.equipped,...patch};
- if (!validOutfit(outfit, Object.values(outfit).filter(Boolean))) return null;
+ if (!matchingOutfit(outfit,value.body)||!validOutfit(outfit, Object.values(outfit).filter(Boolean))) return null;
  return Object.values(outfit).reduce((total,id) => total + (id && !value.owned.includes(id) ? itemById(id).price : 0),0);
 }

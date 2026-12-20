@@ -4,6 +4,10 @@ on:
     branches: [master, 'fix/ios-avatar-*']
     paths:
       - 'docs/avatar*'
+      - 'docs/menswear*'
+      - 'docs/reward-choice.mjs'
+      - 'docs/outfit-choices.mjs'
+      - 'tests/outfit-choices*'
       - 'docs/collection*'
       - 'docs/outfit-export.mjs'
       - 'docs/index.html'
@@ -54,7 +58,7 @@ jobs:
     container:
       image: mcr.microsoft.com/playwright:v1.56.1-noble
       options: --ipc=host
-    timeout-minutes: 10
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -70,6 +74,7 @@ jobs:
         env:
           AVATAR_BROWSER: ${{ matrix.engine }}
         run: |
+          node tests/outfit-choices.test.mjs
           python3 -m http.server 8000 --directory docs > "$RUNNER_TEMP/avatar-native-http.log" 2>&1 &
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/language-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/phone-browser.cjs
@@ -78,6 +83,7 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/quests-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/stage-flow-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/expansion-browser.cjs
+          NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/outfit-choices-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/board-designs-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/avatar-runtime-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/avatar-wardrobe-browser.cjs
@@ -99,6 +105,7 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/quests-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/stage-flow-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/expansion-browser.cjs
+          NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/outfit-choices-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/board-designs-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/avatar-runtime-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/avatar-wardrobe-browser.cjs

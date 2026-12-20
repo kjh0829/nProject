@@ -1,3 +1,4 @@
+import {adaptOutfit} from './outfit-choices.mjs';
 import {language} from './locale.mjs';
 import {period,currentWeek,trialOutfit,dailyPoints,seventhBonus,goals,goalPoints} from './week-core.mjs';
 import {readAvatar,claimWeek,AVATAR_KEY} from './avatar-store.mjs';
@@ -95,7 +96,7 @@ function weekly(r,today,ready,value){
   }
   body.append(row);
  });
- const outfit=trialOutfit(r.week);
+ const outfit=adaptOutfit(trialOutfit(r.week),value.body);
  const trial=node('div','','week-preview'),art=node('div','','week-art'),details=node('div');
  details.append(node('strong',text('이번 주 무료 체험','Free this week')),
   node('p',[itemById(outfit.top).name,itemById(outfit.bottom).name].join(' · ')),

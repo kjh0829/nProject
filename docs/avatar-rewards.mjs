@@ -1,3 +1,5 @@
+import {chosenPiece} from './outfit-choices.mjs';
+import {activeItem} from './wardrobe-core.mjs';
 import {journeyLevels,chapters} from './campaign.mjs';
 import {readJourney} from './journey-saves.mjs';
 import {prizeLabels,milestones} from './stage-prizes.mjs';
@@ -27,7 +29,7 @@ export function refreshAvatarBadges() {
 }
 
 function suggestedItems(value) {
-  const affordable = avatarItems.filter(item => !value.owned.includes(item.id) && item.price <= avatarBalance(value));
+  const affordable = avatarItems.map(item=>activeItem(item,value)).filter(item => !value.owned.includes(item.id) && item.price <= avatarBalance(value));
   const wish = affordable.find(item => item.id === collectionOf(value).wish);
   const suggestions = wish ? [wish] : [];
   for (const slot of ['top', 'bottom', 'hat', 'shoes', 'hair', 'accessory']) {
@@ -46,21 +48,21 @@ function chapterOffers(game,value){
   if(!level||!progress.records[level.id])return [];
   const chapter=chapters[level.chapter],ready=milestones(chapter.id,progress);
   return Object.keys(prizeLabels(chapter)).reverse()
-    .filter(key=>ready[key]).map(key=>itemById(chapter.id+'-'+key))
-    .filter(item=>item&&!value.owned.includes(item.id));
+    .filter(key=>ready[key]).map(key=>activeItem(itemById(chapter.id+'-'+key),value))
+    .filter(item=>item&&!chosenPiece(value,item));
 }
 
 function offerCard(item) {
   const link = document.createElement('a');
   link.className = 'avatar-reward-offer';
-  link.href = '#avatar?item=' + item.id;
+  link.href = '#avatar?item=' + item.id + (item.reward?'&choose=1':'');
   link.dataset.rewardItem = item.id;
   const art = document.createElement('span');
   art.className = 'avatar-reward-art';
   const name = document.createElement('strong');
   name.textContent = item.name;
   const price = document.createElement('small');
-  price.textContent = item.reward?msg('무료로 받기'):item.price.toLocaleString(formatLocale) + ' P';
+  price.textContent = item.reward?(language==='en'?'Choose reward':'보상 선택'):item.price.toLocaleString(formatLocale) + ' P';
   link.append(art, name, price);
   return link;
 }
@@ -124,7 +126,7 @@ export async function syncAvatarReward(game, containerId, beforeWin=null) {
   const caption = document.createElement('p');
   if(prizes.length){
     caption.className='stage-prize-count';
-    caption.textContent=msg('이번 지역 무료 의상 {0}벌',prizes.length);
+    caption.textContent=language==='en'?'Choose a women’s or men’s piece · '+prizes.length:'여성복·남성복 중 선택 · '+prizes.length+'개';
   }else caption.textContent=msg('지금 입어볼 수 있는 의상');
   const offers = document.createElement('div');
   offers.className = 'avatar-reward-offers';
@@ -138,7 +140,7 @@ export async function syncAvatarReward(game, containerId, beforeWin=null) {
     const card=offerCard(item);
     if(fresh(item)){
       card.classList.add('just-unlocked');
-      card.querySelector('small').textContent=language==='en'?'New · Claim free':'신규 · 받기';
+      card.querySelector('small').textContent=language==='en'?'New · Choose':'신규 · 선택';
     }
     offers.append(card);
   }

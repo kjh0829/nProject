@@ -195,7 +195,7 @@ function render(){
   const earned=unlockedPrizes(v).includes(gift);
   const keys=Object.keys(prizeLabels(chapter)),prizes=milestones(chapter.id,v);
   box.parentElement.querySelector('summary').textContent=msg('의상 보상 {0}/{1}',keys.filter(k=>prizes[k]).length,keys.length);
-  box.replaceChildren(prizeCopy(gift,earned),prizeLinks(gift.id,v));
+  box.replaceChildren(prizeCopy(gift,earned),prizeLinks(gift.id,v,readAvatar().value));
  }
  showSelection(true);
  $('journey-save-status').textContent=writable?'':msg('저장 기록을 확인해 주세요.');

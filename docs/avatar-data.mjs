@@ -1,4 +1,5 @@
-import {editionById} from './editions.mjs';
+import {tailor} from './menswear.mjs';
+import {editionById,editionItems,editions} from './editions.mjs';
 import {msg} from './locale.mjs';
 export const avatarSlots=[{id:'hair',name:msg('머리')},{id:'hat',name:msg('모자')},{id:'top',name:msg('상의')},{id:'bottom',name:msg('하의')},{id:'shoes',name:msg('신발')},{id:'accessory',name:msg('소품')}];
 export const skins=[{id:'peach',name:msg('복숭아빛'),color:'#f4c8a2'},{id:'honey',name:msg('꿀빛'),color:'#c99262'},{id:'cocoa',name:msg('코코아빛'),color:'#8e5e49'},{id:'rose',name:msg('장밋빛'),color:'#f4d6c4'}];
@@ -97,7 +98,7 @@ export const studioSkins=[...skins,
  {id:'rosy',name:msg('로지 화이트'),color:'#ffe1d8'}
 ];
 export function itemById(id){
- const standard=studioItems.find(i=>i.id===id);
+ const standard=mensIndex.get(id)||studioItems.find(i=>i.id===id);
  if(standard)return standard;
  const variant=editionById(id);
  if(variant)return {...avatarItems.find(i=>i.id===variant.base),...variant};
@@ -131,3 +132,7 @@ export const avatarThemes=[
     "color": "#d1b89b"
   }
 ];
+
+export const mensItems=tailor([...studioItems,...editionItems],[...avatarThemes,...editions]);
+const mensIndex=new Map(mensItems.map(item=>[item.id,item]));
+export const maleStarter={...starterOutfit,hair:'hair-part',top:'m-top-stripe',bottom:'m-bottom-denim',shoes:'m-shoes-canvas'};

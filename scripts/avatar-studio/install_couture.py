@@ -9,7 +9,7 @@ def install(sources):
     for source in sources:
         records=json.loads((source/'cuts.json').read_text())
         for key,entry in records.items():
-            book=books[0 if '-face-' in key or key.split('_')[0].split('@')[0] in short else 1]
+            book=books[0 if key.startswith('mens-') or '-face-' in key or key.split('_')[0].split('@')[0] in short else 1]
             book[key]=entry
             if not (root/entry[0]).exists():
                 shutil.copyfile(source/entry[0],root/entry[0])

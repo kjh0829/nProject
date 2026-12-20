@@ -1,35 +1,49 @@
-import {avatarItems,longHair,avatarThemes,nocturne,runwayHair} from './avatar-data.mjs';
+import {avatarItems,longHair,avatarThemes,nocturne,runwayHair,mensItems,itemById} from './avatar-data.mjs';
 import {editions,editionItems} from './editions.mjs';
 import {chapters} from './campaign.mjs';
 import {milestones,starTargets} from './stage-prizes.mjs';
-import {msg} from './locale.mjs';
+import {chosenPiece} from './outfit-choices.mjs';
+import {isFor,forBody} from './menswear.mjs';
+import {language,msg} from './locale.mjs';
 
-export const catalog=[...avatarItems,...longHair,...editionItems,...nocturne,...runwayHair];
+export const catalog=[...avatarItems,...longHair,...editionItems,...nocturne,...runwayHair,...mensItems];
 const waltz={id:'nocturne',name:msg('밤의 왈츠'),color:'#8572bb',prices:nocturne.slice(0,3).map(i=>i.price)};
 export const setSlots=['top','bottom','shoes'];
 export const wardrobeSets=[...avatarThemes,...editions,waltz].map(set=>{
- const pieces=catalog.filter(i=>(i.edition||i.theme)===set.id&&setSlots.includes(i.slot)&&!['gold','runway','spotlight'].includes(i.reward));
+ const pieces=catalog.filter(i=>!i.body&&(i.edition||i.theme)===set.id&&setSlots.includes(i.slot)&&!['gold','runway','spotlight'].includes(i.reward));
  return {...set,pieces,patch:Object.fromEntries(pieces.map(i=>[i.slot,i.id])),
   chapter:chapters.find(c=>c.id===set.id)};
 });
+const mensSets=wardrobeSets.map(set=>{
+ const pieces=set.pieces.map(it=>itemById(forBody(it,'male')));
+ return {...set,pieces,patch:Object.fromEntries(pieces.map(i=>[i.slot,i.id]))};
+});
+export const setsFor=value=>value.body==='male'?mensSets:wardrobeSets;
+export const activeItem=(item,value)=>itemById(forBody(item,value.body));
+export function availableGifts(value,progress){
+ return catalog.filter(i=>i.reward&&isFor(i,value.body)&&!value.owned.includes(i.id)&&rewardStatus(i,progress,value).ready);
+}
 export function collectionCount(set,owned){
  return set.pieces.filter(i=>owned.includes(i.id)).length;
 }
-export function rewardStatus(item,progress){
+export function rewardStatus(item,progress,value){
  if(!item.reward)return null;
  const region=chapters.find(c=>c.id===item.edition);
  // An older or partially cached journey catalog may omit this edition.
  if(!region)return {ready:false,region:{id:'',name:msg('스테이지')},label:msg('지역 정보를 불러올 수 없어요.')};
+ if(value&&!value.owned.includes(item.id)&&chosenPiece(value,item)){
+  return {ready:false,claimed:true,region,label:item.body==='male'?(language==='en'?'Women’s claimed':'여성복 수령 완료'):(language==='en'?'Men’s claimed':'남성복 수령 완료')};
+ }
  const m=milestones(region.id,progress);
  const target=starTargets[item.reward];
  const cleared=region.levelIds.filter(id=>progress.records[id]).length;
  return {ready:m[item.reward],region,
-  label:m[item.reward]?msg('무료로 받기'):target?'★ '+m.stars+'/'+target:msg('완주 {0}/{1}',cleared,region.levelIds.length)};
+  label:m[item.reward]?(language==='en'?'Choose a style':'보상 선택'):target?'★ '+m.stars+'/'+target:msg('완주 {0}/{1}',cleared,region.levelIds.length)};
 }
 export function visibleItems({value,tab,slot,filter,group,favoritesOnly,query,sort,balance}){
  const favorites=value.collection?.favorites||[];
  const items=catalog.filter(i=>{
-  if(i.slot!==slot||value.owned.includes(i.id)!==(tab==='wardrobe'))return false;
+  if(!isFor(i,value.body)||i.slot!==slot||value.owned.includes(i.id)!==(tab==='wardrobe'))return false;
   if(group&&(i.edition||i.theme||'classic')!==group)return false;
   if(favoritesOnly&&!favorites.includes(i.id))return false;
   if(tab==='shop'&&filter==='affordable'&&(i.reward||i.price>balance))return false;

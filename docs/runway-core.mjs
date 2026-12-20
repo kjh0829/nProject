@@ -1,16 +1,19 @@
+import {maleBasics,validCloset,validChoices} from './outfit-choices.mjs';
 import {collectionOf,validCollection,validOutfit} from './collection-core.mjs';
-import {faces,studioSkins,starterOutfit} from './avatar-data.mjs';
+import {faces,studioSkins,starterOutfit,maleStarter} from './avatar-data.mjs';
 import {validDyes} from './atelier-color.mjs';
 
 export const modelOf=v=>v.body??'female';
 export const models=['female','male'];
 export function validRunway(v){
+ if(!validChoices(v)||!validCloset(v.body,v.equipped,v.collection?.looks))return false;
+ if(v.separate!==undefined&&v.separate!==true)return false;
  if(v.body!==undefined&&!models.includes(v.body))return false;
  if(v.stamps!==undefined&&(!Number.isSafeInteger(v.stamps?.last)||v.stamps.last<0||
     !Number.isSafeInteger(v.stamps.total)||v.stamps.total<1||v.stamps.total>v.stamps.last+1))return false;
  const p=v.partner;
  if(p===undefined)return true;
- return !!p && p.body===(modelOf(v)==='female'?'male':'female')&&
+ return !!p && validCloset(p.body,p.equipped,p.looks)&&p.body===(modelOf(v)==='female'?'male':'female')&&
   studioSkins.some(i=>i.id===p.skin)&&faces.some(i=>i.id===p.face)&&validDyes(p.dyes)&&
   [0,1,2,3].includes(p.fabric)&&validOutfit(p.equipped,v.owned)&&
   validCollection({looks:p.looks,background:'studio',wish:null},v.owned);
@@ -23,14 +26,14 @@ export function otherModel(v){
  if(v.partner)return v.partner;
  const male=modelOf(v)==='female';
  return {body:male?'male':'female',skin:v.skin,face:'smile',dyes:{},fabric:0,
-  equipped:{...starterOutfit,hair:male?'hair-part':starterOutfit.hair},looks:Array(6).fill(null)};
+  equipped:{...(male?maleStarter:starterOutfit)},looks:Array(6).fill(null)};
 }
 export function changeModel(v,body){
  if(!models.includes(body))return {ok:false,reason:'invalid',value:v};
  if(body===modelOf(v))return {ok:true,value:v};
  const {looks,fabric,...next}=otherModel(v);
  const result={...v,...next,partner:currentModel(v),collection:{...collectionOf(v),looks},
-  owned:[...new Set([...v.owned,'hair-part'])]};
+  separate:true,owned:[...new Set([...v.owned,...maleBasics])]};
  if(v.fair)result.fair={...v.fair,style:fabric&&v.fair.unlocked&(1<<(5+fabric))?fabric:0};
  return {ok:true,value:result};
 }

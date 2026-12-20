@@ -11,9 +11,9 @@ const assert = require('node:assert/strict');
     const report = await page.evaluate(async () => {
       const {buildAvatarQaPlan} = await import('./avatar-qa.mjs');
       const {avatarItems, runwayHair, skins, studioSkins, longHair, faces, starterOutfit} = await import('./avatar-data.mjs');
-      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=12');
+      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=13');
       const assets=new URL('./assets/studio-wardrobe/',location.href);
-      const atlas=await (await fetch(new URL('manifest.json?v=12',assets))).json();
+      const atlas=await (await fetch(new URL('manifest.json?v=13',assets))).json();
       const lengths=await (await fetch(new URL('long-hair-v2.json?v=3',assets))).json();
       Object.assign(atlas,lengths);
       const plan = buildAvatarQaPlan();

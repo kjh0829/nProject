@@ -2,7 +2,7 @@
 // after reviewing them. Existing entries require a migration before any change.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {studioItems as avatarItems} from '../docs/avatar-data.mjs';
+import {studioItems as avatarItems,mensItems} from '../docs/avatar-data.mjs';
 import {editionItems} from '../docs/editions.mjs';
 import {journeyLevels} from '../docs/journey-data.mjs';
 import {designs} from '../docs/journey-designs.mjs';
@@ -13,8 +13,8 @@ const levels=Object.fromEntries(journeyLevels.map(({id,chapterId,color,target,ic
  [id,hash([chapterId,color,target,ice,layout,moves,mission?.kind,mission?.target,createClassicJourneyPuzzle(id)])]));
 const revision2=Object.fromEntries(designs.filter(d=>d.revision===2).map(({id,chapterId,color,target,ice,layout,moves,mission})=>
  [id,hash([chapterId,color,target,ice,layout,moves,mission?.kind,mission?.target,createJourneyPuzzle(id)])]));
-const items=Object.fromEntries([...avatarItems,...editionItems].map(i=>
- [i.id,[i.slot,i.price,i.reward||null,i.base||null]]));
+const items=Object.fromEntries([...avatarItems,...editionItems,...mensItems].map(i=>
+ [i.id,[i.slot,i.price,i.reward||null,i.plate||i.base||null]]));
 const actual={levels,items,revision2};
 const published=JSON.parse(readFileSync(new URL('published.json',import.meta.url)));
 for(const group of Object.keys(actual)){

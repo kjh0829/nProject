@@ -1,0 +1,48 @@
+// Permanent item IDs are paired by source, never by the translated name.
+import {language,msg} from './locale.mjs';
+const t=(ko,en)=>language==='en'?en:ko;
+export const garmentSlots=['top','bottom','shoes'];
+const cuts={
+ top:['jacket',t(['블루종','바시티 재킷','타이 블레이저','후디','금장 제복'],['Blouson','Varsity jacket','Blazer & tie','Hoodie','Gala coat'])],
+ bottom:['pants',t(['테이퍼드 진','트랙 팬츠','카고 팬츠','슬랙스'],['Tapered jeans','Track pants','Cargo pants','Slacks'])],
+ shoes:['kicks',t(['로우탑','레이스업 부츠','로퍼'],['Low tops','Lace-up boots','Loafers'])]
+};
+const themes={
+ blossom:[1,3,2],coast:[0,1,0],starlit:[2,3,2],forest:[3,2,1],cafe:[2,0,2],nocturne:[4,3,1],
+ 'citrus-lane':[1,1,0],'glass-garden':[0,2,1],'starlight-station':[2,3,2],'prism-workshop':[3,0,0],
+ 'shell-bay':[0,0,0],'apple-pier':[1,2,1],'snow-lake':[3,1,1],'ribbon-post':[2,0,2],
+ 'brass-tower':[2,3,1],'moon-bridge':[0,3,2],'melon-market':[3,0,0],'ivy-maze':[0,2,1],
+ 'coral-reef':[1,1,0],'cocoa-hill':[2,0,2],aurora:[3,2,1],'kite-field':[1,2,0],
+ 'rose-gate':[2,3,2],meteor:[0,1,1],'lemon-fair':[1,0,0],evergreen:[3,2,1],
+ 'rose-silk':[2,3,2],'deep-sea':[0,1,0],'ice-crystal':[3,2,1],'prism-light':[1,0,0],'night-sky':[4,3,1]
+};
+const plain={
+ 'top-stripe':[0,'#466787','인디고','Indigo'],'top-mint':[3,'#539d94','민트','Mint'],
+ 'top-coral':[1,'#b94754','체리','Cherry'],'top-night':[2,'#383856','네이비','Navy'],
+ 'bottom-denim':[0,'#425270','워시드','Washed'],'bottom-lilac':[1,'#7879ac','라일락','Lilac'],
+ 'bottom-check':[3,'#504258','플럼','Plum'],'bottom-overall':[2,'#84755b','샌드','Sand'],
+ 'shoes-canvas':[0,'#60718c','클래식','Classic'],'shoes-red':[1,'#883939','체리','Cherry'],
+ 'shoes-lilac':[2,'#6a547e','라일락','Lilac'],'shoes-star':[1,'#9b6937','황혼','Dusk']
+};
+const seed=id=>[...id].reduce((n,c)=>(n*31+c.charCodeAt(0))>>>0,17);
+export function tailor(items,sets){
+ const byId=new Map(sets.map(s=>[s.id,s]));
+ return items.filter(it=>garmentSlots.includes(it.slot)).map(it=>{
+  const {id,slot,price,theme,edition,reward,effect}=it;
+  const group=theme||edition, set=byId.get(group), basic=plain[id];
+  const [prefix,names]=cuts[slot], n=seed(group||id);
+  const index=basic?.[0]??themes[group]?.[garmentSlots.indexOf(slot)]??n%(reward&&slot==='top'?4:names.length);
+  const cut=reward==='gold'?4:reward==='spotlight'?(index+2)%4:reward==='runway'?(index+2)%4:index;
+  const motif=basic?t(basic[2],basic[3]):set?.motif||set?.name||msg('밤의 왈츠');
+  const accent=reward==='spotlight'?t('무대 ','Show '):reward==='runway'?t('런웨이 ','Runway '):'';
+  return {id:'m-'+id,source:id,body:'male',slot,price,theme,edition,reward,effect,
+   name:motif+' '+accent+names[cut],style:slot==='bottom'?'pants':slot==='shoes'&&cut===1?'boots':prefix,
+   plate:'mens-'+prefix+cut,color:basic?.[1]||set?.color||it.color,
+   pattern:basic?null:it.pattern??n%5};
+ });
+}
+export const isFor=(item,body)=>!garmentSlots.includes(item?.slot)||(item.body||'female')===(body||'female');
+export const forBody=(item,body)=>!item||isFor(item,body)?item?.id:body==='male'?'m-'+item.id:item.source;
+export function matchingOutfit(outfit,body){
+ return garmentSlots.every(k=>typeof outfit?.[k]==='string'&&outfit[k].startsWith('m-')===(body==='male'));
+}

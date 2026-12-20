@@ -3,7 +3,7 @@ import {readAvatar,saveFirstLook,skipFirstLook} from './avatar-store.mjs';
 import {welcomeHair} from './avatar-core.mjs';
 import {itemById,studioSkins,faces} from './avatar-data.mjs';
 import {renderAvatar,releaseAvatar,hasAvatarPreview} from './avatar-runtime.mjs?canvas=studio-wrap-v11';
-import {catalog,rewardStatus} from './wardrobe-core.mjs';
+import {availableGifts} from './wardrobe-core.mjs';
 import {readJourney} from './journey-saves.mjs';
 
 const $=id=>document.getElementById(id);
@@ -76,9 +76,7 @@ $('first-save').onclick=async()=>{
 };
 first.onclose=()=>releaseAvatar($('first-art'));
 window.addEventListener('teum-avatar-art-ready',e=>{if(!e.detail?.target)drawFirst();});
-export function availableGifts(value,progress){
- return catalog.filter(i=>i.reward&&!value.owned.includes(i.id)&&rewardStatus(i,progress).ready);
-}
+export {availableGifts};
 function refresh(){
  const {value,writable}=readAvatar();
  $('welcome-look').hidden=!writable||!value.welcomeLook||!!value.spent;

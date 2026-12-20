@@ -3,14 +3,14 @@ import {currentFair,updateFair} from './fair-core.mjs';
 import {allowSave} from './backup-guard.mjs';
 import {countGame,updateWeek,period} from './week-core.mjs';
 import {itemById} from './avatar-data.mjs';
-import {editionById} from './editions.mjs';
+import {choiceKey,chosenPiece,migrateShared} from './outfit-choices.mjs';
 import {milestones} from './stage-prizes.mjs';
 import {collectionOf,unlockedPrizes} from './collection-core.mjs';
 import {readJourney} from './journey-saves.mjs';
 import {welcomeHair,emptyAvatar,validAvatar,buyAvatarItem,wearAvatarItem,changeAvatarLook,grantAvatarReward,dressAvatar,wishAvatar,saveAvatarLook,loadAvatarLook} from './avatar-core.mjs';
 import {avatarGameReceipt} from './avatar-reward-core.mjs';
 export const AVATAR_KEY='teum-avatar-v1';
-export function readAvatar(storage){try{storage??=globalThis.localStorage;const raw=storage.getItem(AVATAR_KEY);if(raw===null)return {value:emptyAvatar(),writable:true,exists:false};const value=JSON.parse(raw);if(!validAvatar(value))throw Error();return {value,writable:true,exists:true};}catch{return {value:emptyAvatar(),writable:false,exists:false};}}
+export function readAvatar(storage){try{storage??=globalThis.localStorage;const raw=storage.getItem(AVATAR_KEY);if(raw===null)return {value:emptyAvatar(),writable:true,exists:false};const value=migrateShared(JSON.parse(raw));if(!validAvatar(value))throw Error();return {value,writable:true,exists:true};}catch{return {value:emptyAvatar(),writable:false,exists:false};}}
 async function transact(update,storage){
  const work=()=>{
   try{
@@ -46,18 +46,23 @@ function grantPieces(v,items,storage){
  if(!rewards.length)return {ok:true,value:v};
  const progress=readJourney(storage);
  if(!progress.writable||rewards.some(i=>!milestones(i.edition,progress.value)?.[i.reward]))return {ok:false,reason:'locked',value:v};
- return {ok:true,value:{...v,owned:[...v.owned,...new Set(rewards.map(i=>i.id))]}};
+ const choices={...v.choices};
+ for(const item of rewards){
+  const key=choiceKey(item);
+  if(chosenPiece(v,item)||choices[key]&&choices[key]!==item.id)return {ok:false,reason:'chosen',value:v};
+  choices[key]=item.id;
+ }
+ return {ok:true,value:{...v,choices,owned:[...v.owned,...new Set(rewards.map(i=>i.id))]}};
 }
 export const claimWardrobeRewards=(ids,storage)=>transact(v=>{
- const items=ids.map(editionById);
+ const items=Array.isArray(ids)?ids.map(itemById):[];
  if(!items.length||items.some(i=>!i?.reward))return {ok:false,reason:'invalid',value:v};
  return grantPieces(v,items,storage);
 },storage);
 export const purchaseAndWearAvatar=(patch,storage)=>transact(v=>{
- const grant=grantPieces(v,Object.values(patch||{}).map(editionById),storage);
- if(!grant.ok)return grant;
- const result=dressAvatar(grant.value,patch);
- return result.ok?result:{...result,value:v};
+ // Previewing or applying a look must never use up a stage choice.
+ if(Object.values(patch||{}).some(id=>itemById(id)?.reward&&!v.owned.includes(id)))return {ok:false,reason:'locked',value:v};
+ return dressAvatar(v,patch);
 },storage);
 export const toggleFavorite=(id,storage)=>transact(v=>{
  if(!itemById(id))return {ok:false,reason:'invalid',value:v};

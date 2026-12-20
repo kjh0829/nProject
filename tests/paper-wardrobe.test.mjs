@@ -48,7 +48,7 @@ assert.equal(albumFor({owned:previous.flatMap(s=>Object.values(s.patch))}).tier,
 const load=file=>JSON.parse(readFileSync(new URL('../docs/assets/studio-wardrobe/'+file,import.meta.url)));
 const parts={...load('manifest.json'),...load('long-hair-v2.json')};
 const outfits=load('outfits-v1.json');
-const slot=id=>catalog.filter(i=>i.slot===id);
+const slot=id=>catalog.filter(i=>i.slot===id&&!i.body);
 let pairs=0;
 for(const top of slot('top'))for(const bottom of slot('bottom')){
  const key=(top.base||top.id)+'_'+(bottom.base||bottom.id);
@@ -60,5 +60,5 @@ for(const hair of slot('hair'))for(const hat of slot('hat')){
  const key=hair.id+'_'+hat.id;
  assert(parts[key]&&parts[key+'-dye'],key);
 }
-for(const item of catalog)assert(parts[item.base||item.id],item.id);
+for(const item of catalog)assert(parts[item.plate||item.base||item.id],item.id);
 console.log(pairs+' compatible combinations, '+slot('hair').length*slot('hat').length+' dye masks, 6 looks, prior unlocks and wallet safety PASS');

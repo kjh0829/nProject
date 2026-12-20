@@ -1,4 +1,5 @@
-import {msg} from './locale.mjs';
+import {chosenPiece} from './outfit-choices.mjs';
+import {language,msg} from './locale.mjs';
 import {chapters} from './campaign.mjs';
 
 export const starTargets={shoe:5,skirt:10,gold:15,spotlight:24};
@@ -18,15 +19,19 @@ export function prizeLabels(chapter){
  if(chapter.extra.length>=5)labels.spotlight=msg('★24 재킷');
  return labels;
 }
-export function prizeLinks(region,progress){
+export function prizeLinks(region,progress,wallet){
  const rewards=milestones(region,progress);
  const links=document.createElement('div');
  links.className='star-wardrobe';
  for(const [key,copy] of Object.entries(prizeLabels(chapters.find(c=>c.id===region)))){
   const link=document.createElement('a');
   link.classList.toggle('earned',rewards[key]);
-  link.href='#avatar?item='+region+'-'+key;
-  link.textContent=(rewards[key]?'✓ ':'')+copy;
+  const id=region+'-'+key;
+  const picked=wallet&&chosenPiece(wallet,{id});
+  const choose=rewards[key]&&!picked;
+  link.href='#avatar?item='+id+(choose?'&choose=1':'');
+  const tag=picked?(picked===id?(language==='en'?'Women':'여성복'):(language==='en'?'Men':'남성복')):'';
+  link.textContent=(picked?'✓ ':'')+copy+(choose?(language==='en'?' · Choose':' · 선택'):tag?' · '+tag:'');
   links.append(link);
  }
  return links;

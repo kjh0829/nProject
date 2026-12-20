@@ -1,4 +1,5 @@
-import {fitRunwayBody} from './runway-fit.mjs';
+import {paintMenswear} from './menswear-paint.mjs';
+import {forBody,garmentSlots} from './menswear.mjs';
 import {finishHair} from './atelier-paint.mjs';
 import {palette as ink} from './atelier-color.mjs';
 import {studioSkin} from './studio-palette.mjs?v=3';
@@ -27,7 +28,7 @@ function catalog(long) {
     if (!response.ok) throw Error(msg('옷장 이미지 목록을 열 수 없어요.'));
     return response.json();
   };
-  manifest ??= Promise.all([load('manifest.json?v=12'), load('outfits-v1.json?v=8')])
+  manifest ??= Promise.all([load('manifest.json?v=13'), load('outfits-v1.json?v=8')])
     .then(([parts, outfits]) => ({...parts,...outfits}))
     .catch(error => { manifest = undefined; throw error; });
   if (!long) return manifest;
@@ -135,7 +136,14 @@ function framing(options, outfit, layers) {
   return framing({},outfit,layers);
 }
 
-function costume(outfit, skin, expression, options) {
+function costume(outfit, skin, expression, options, male) {
+  if(male){
+    const {top,bottom,shoes,hair,accessory}=outfit;
+    const perched=itemById(accessory)?.style==='bird';
+    if(options.framing==='slot'&&garmentSlots.includes(options.focusSlot))return [outfit[options.focusSlot]];
+    return [itemById(hair)?.style==='long'&&hair+'-back',skin+'-hands',skin+'-face-'+expression,
+      bottom,shoes,top,!perched&&accessory,wornHair(outfit),perched&&accessory].filter(Boolean);
+  }
   const {top, bottom, shoes, accessory} = outfit;
   // The picker shows the garment itself so a long coat cannot obscure a skirt's print.
   if (options.framing === 'slot' && options.focusSlot === 'bottom') {
@@ -190,12 +198,17 @@ async function paint(value, options) {
   };
   current();
   const equipped = fittedOutfit(options.outfit || value.equipped);
+  const male=value.body==='male';
+  for(const slot of garmentSlots)equipped[slot]=forBody(itemById(equipped[slot]),value.body);
   const layers=await catalog(longCuts.has(equipped.hair));
   current();
-  const outfit = {...equipped},fabric={};
+  const outfit = {...equipped},fabric={},tailored={};
   for(const slot of ['top','bottom','shoes']){
     const edition=editionById(outfit[slot])||itemById(outfit[slot]);
-    if(edition?.base){fabric[slot]=edition;outfit[slot]=edition.base;}
+    if(male){
+      tailored[edition.plate]=edition;
+      outfit[slot]=edition.plate;
+    }else if(edition?.base){fabric[slot]=edition;outfit[slot]=edition.base;}
   }
   // Festival dyes reuse the original paired garment masks and studio lighting.
   const style=value.fair?.style;
@@ -221,9 +234,7 @@ async function paint(value, options) {
     const ctx = canvas.getContext('2d');
     if (!ctx) throw Error(msg('캐릭터를 그릴 수 없어요.'));
     ctx.setTransform(canvas.width/w,0,0,canvas.height/h,-x*canvas.width/w,-y*canvas.height/h);
-    for (const key of costume(outfit, sourceSkin, face, options)) {
-      const male=value.body==='male';
-      if(male && key===wornHair(outfit))fitRunwayBody(canvas,[x,y,w,h]);
+    for (const key of costume(outfit, sourceSkin, face, options,male)) {
       const plate=male && key.includes('-face-')?layers[key+'-male']:layers[key];
       const [sheet, left, top, sx, sy, width, height] = plate;
       if (left+width <= x || left >= x+w || top+height <= y || top >= y+h) continue;
@@ -238,7 +249,10 @@ async function paint(value, options) {
       bitmap??=await texture(sheet);
       current();
       const propStyle=key===outfit.accessory && itemById(key).style;
-      if(key===wornHair(outfit)||key===outfit.hair+'-back'){
+      if(tailored[key]){
+        const item=tailored[key];
+        paintMenswear(ctx,bitmap,plate,item,fabric[item.slot]);
+      }else if(key===wornHair(outfit)||key===outfit.hair+'-back'){
         const hat=key===wornHair(outfit)&&outfit.hat;
         const stencil=hat&&layers[key+'-dye'];
         ctx.save();
@@ -265,7 +279,7 @@ async function paint(value, options) {
         await drawFabric(ctx,bitmap,layers[key],key===outfit.shoes?fabric.shoes:fabric.bottom);
       }else if (propStyle==='bag' || propStyle==='bird') {
         const perched=propStyle==='bird';
-        const surface=perched ? wornHair(outfit) : outfit.top+'_'+outfit.bottom;
+        const surface=perched ? wornHair(outfit) : male?outfit.top:outfit.top+'_'+outfit.bottom;
         await drawShoulderAccessory(ctx, bitmap, layers[key], layers[surface], perched);
         current();
       } else {

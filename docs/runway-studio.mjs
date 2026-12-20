@@ -31,7 +31,7 @@ export function mountStudio(change){
  }
  $('avatar-title').parentNode.after(picker(),daily);
  const panel=document.querySelector('.avatar-base-look');
- panel.querySelector('summary').after(picker(),el('p',t('보유품과 포인트는 함께 쓰고, 코디는 각각 6벌씩 저장해요.','Share items and points. Save six looks for each model.')));
+ panel.querySelector('summary').after(picker(),el('p',t('의상과 저장 코디 6벌은 캐릭터별로 관리해요. 헤어·모자·소품과 포인트는 함께 써요.','Each model has separate clothes and six looks. Hair, hats, accessories and points are shared.')));
  const link=el('button',title,'runway-day-inline');
  link.onclick=()=>{$('fitting-sheet').close();daily.click();};
  panel.querySelector('#fabric-tools').before(link);

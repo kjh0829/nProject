@@ -1,3 +1,5 @@
+import {readAvatar} from './avatar-store.mjs';
+import {activeItem} from './wardrobe-core.mjs';
 import {language} from './locale.mjs';
 import {chapters,journeyLevels,currentLevel} from './campaign.mjs';
 import {milestones,starTargets,prizeLabels} from './stage-prizes.mjs';
@@ -38,7 +40,8 @@ export function outfitLink(el,progress,id){
  const next=nextOutfit(progress,id);
  el.hidden=!next;
  if(!next){el.removeAttribute('href');el.replaceChildren();return;}
- const {item,chapter,unit,done,target}=next;
+ const {chapter,unit,done,target}=next;
+ const item=activeItem(next.item,readAvatar().value);
  el.href='#avatar?item='+item.id;
  el.dataset.sample=item.id;
  const name=document.createElement('strong'),label=document.createElement('small'),amount=document.createElement('b');

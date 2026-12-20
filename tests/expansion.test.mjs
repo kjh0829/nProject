@@ -6,7 +6,7 @@ import {milestones} from '../docs/stage-prizes.mjs';
 import {editionItems,boutiques,outfitEffect} from '../docs/editions.mjs';
 import {itemById,avatarItems} from '../docs/avatar-data.mjs';
 import {emptyAvatar,validAvatar,grantAvatarReward,buyAvatarItem,avatarBalance} from '../docs/avatar-core.mjs';
-import {purchaseAndWearAvatar,AVATAR_KEY} from '../docs/avatar-store.mjs';
+import {claimWardrobeRewards,purchaseAndWearAvatar,AVATAR_KEY} from '../docs/avatar-store.mjs';
 import {JOURNEY_KEY,emptyJourney} from '../docs/journey-saves.mjs';
 
 assert.throws(()=>validateLayout({ice:[],layout:{gap:[1],gift:[7]}}));
@@ -61,11 +61,16 @@ for(const stars of [1,2,3]){
  const m=milestones(region,progress);
  assert.deepEqual([m.top,m.shoe,m.skirt,m.gold],[true,true,stars>=2,stars===3]);
  storage.setItem(JOURNEY_KEY,JSON.stringify(progress));
+ const claim=await claimWardrobeRewards(Object.values(prize),storage);
+ assert.equal(claim.ok,stars>=2);
  const result=await purchaseAndWearAvatar(prize,storage);
  assert.equal(result.ok,stars>=2);
  if(!result.ok)assert(!memory.has(AVATAR_KEY));
  else assert(validAvatar(result.value)&&avatarBalance(result.value)===100&&outfitEffect(result.value.equipped).full);
 }
+assert(!(await claimWardrobeRewards([region+'-gold'],{...storage,setItem(){throw Error('full');}})).ok);
+assert(!JSON.parse(memory.get(AVATAR_KEY)).owned.includes(region+'-gold'));
+assert((await claimWardrobeRewards([region+'-gold'],storage)).ok);
 const saved=memory.get(AVATAR_KEY);
 assert.equal((await purchaseAndWearAvatar({top:region+'-gold',bottom:'night-sky-skirt'},storage)).reason,'funds');
 assert.equal(memory.get(AVATAR_KEY),saved);

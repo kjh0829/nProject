@@ -1,3 +1,4 @@
+import {isFor} from './menswear.mjs';
 import {greet,rest} from './home-expression.mjs';
 import {prizeLinks} from './stage-prizes.mjs';
 import {openEarnings} from './earn.mjs';
@@ -52,7 +53,8 @@ function render() {
  }
  const badge=document.getElementById('home-region-badge');
  badge.textContent=selected?selected.symbol+' '+selected.badge:prizes.length?prizes.at(-1).symbol+' '+prizes.at(-1).badge:'';
- const wish=itemById(collection.wish);
+ const targetItem=itemById(collection.wish);
+ const wish=isFor(targetItem,value.body)&&targetItem;
  for(const target of document.querySelectorAll('[data-wish-target]')) {
   target.replaceChildren();target.hidden=!wish;
   if(!wish)continue;
@@ -78,7 +80,7 @@ function render() {
  const prize=prizes.find(p=>progress.value.records[level]&&prizeLastLevel(p.id)===level);
  resultBox.hidden=!location.hash.startsWith('#challenge?')||!prize;
  resultBox.replaceChildren();
- if(prize)resultBox.append(element('h3','',msg('지역 완주 기념품')),prizeCopy(prize,true),prizeLinks(prize.id,progress.value));
+ if(prize)resultBox.append(element('h3','',msg('지역 완주 기념품')),prizeCopy(prize,true),prizeLinks(prize.id,progress.value,value));
  if(location.hash.startsWith('#avatar')&&query.has('reward')) {
   document.querySelector('.collection-prizes').open=true;
  }

@@ -73,6 +73,8 @@ const {chromium}=require('playwright');
    assert.equal(await page.locator('.garment.claimable').count(),4);
    await page.locator('.claimable .avatar-item').first().click();
    await page.click('#avatar-item-action');
+   await page.locator('#reward-choice [data-piece]').first().click();
+   await page.click('#reward-choice .choice-confirm');
    await page.waitForFunction(()=>document.getElementById('gift-dot').textContent==='3');
    assert.equal((await wallet()).spent,120);
    assert.deepEqual(errors,[]);
