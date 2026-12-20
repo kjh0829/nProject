@@ -5,8 +5,8 @@ import {createAvatarImage} from './avatar-runtime.mjs?canvas=studio-wrap-v11';
 import {collectionOf,unlockedPrizes} from './collection-core.mjs';
 import {readJourney} from './journey-saves.mjs';
 
-export async function createOutfitCard(value,name,prize) {
- const character=await createAvatarImage(value,{width:600,height:960});
+export async function createOutfitCard(value,name,prize,pair) {
+
  const canvas=document.createElement('canvas');canvas.width=900;canvas.height=1200;
  const context=canvas.getContext('2d');
  if(!context)throw Error(msg('이미지 저장을 지원하지 않는 브라우저입니다.'));
@@ -21,10 +21,18 @@ export async function createOutfitCard(value,name,prize) {
  context.fillStyle=dark?'#ffe39b':'#851344';
  context.font='bold 32px sans-serif';context.fillText(msg('런웨이팝'),62,64);
  context.fillStyle=dark?'#fff4dc':'#4d3b5b';
- context.font='18px sans-serif';context.fillText(msg('별빛 배달 여행 · 내 코디'),62,100);
- context.fillStyle='#52465c30';context.beginPath();context.ellipse(450,1023,180,28,0,0,Math.PI*2);context.fill();
- context.drawImage(character,450-character.width/2,110);character.width=character.height=0;
- if(prize){
+ context.font='18px sans-serif';context.fillText(pair?'DUO  /  RUNWAY POP':msg('별빛 배달 여행 · 내 코디'),62,100);
+ const positions=pair?[259,641]:[450];
+ for(const [i,cx] of positions.entries()){
+  const model=pair?pair[i]:value;
+  const character=await createAvatarImage(model,{width:pair?395:600,height:960,highResolution:true});
+  context.fillStyle='#52465c30';context.beginPath();context.ellipse(cx,1023,pair?141:180,28,0,0,Math.PI*2);context.fill();
+  if(pair&&i===1){context.save();context.translate(cx*2,0);context.scale(-1,1);}
+  context.drawImage(character,cx-character.width/2,110);
+  if(pair&&i===1)context.restore();
+  character.width=character.height=0;
+ }
+ if(prize&&!pair){
   context.fillStyle='#fff5cfbb';context.beginPath();context.roundRect(696,871,135,140,26);context.fill();
   context.fillStyle='#9f743b';context.font='70px sans-serif';context.textAlign='center';context.fillText(prize.symbol,764,970);
  }
@@ -46,7 +54,7 @@ button.addEventListener('click',async()=>{
   if(!avatar.writable)throw Error(msg('저장된 코디를 읽지 못했어요.'));
   const prize=unlockedPrizes(readJourney().value).find(p=>p.id===collectionOf(avatar.value).background);
   const name=document.getElementById('outfit-card-name').value;
-  const blob=await createOutfitCard(avatar.value,name,prize);
+  const blob=await createOutfitCard(avatar.value,name,prize,document.getElementById('duo-studio').getPair?.());
   if(imageURL)URL.revokeObjectURL(imageURL);
   imageURL=URL.createObjectURL(blob);
   const image=new Image();image.src=imageURL;image.alt=(name.trim()||msg('나의 별빛 코디'))+msg(' · 저장할 코디 카드');

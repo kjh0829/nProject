@@ -1,5 +1,7 @@
 # 런웨이팝의 작은 제품팀
 
+[헤어와 두 캐릭터의 옷장](briefs/HAIR-STUDIO.md) · 촬영 그룹, 확대, 두 사람의 저장과 화보, 오늘의 코디
+
 [종이인형 옷장과 염색](briefs/PAPER-WARDROBE.md) · 체형과 촬영 기준, 미리보기, 6칸 저장, 새 세트
 
 [모바일 한 화면 플레이](briefs/PHONE.md) · [런웨이팝 브랜드](briefs/RUNWAY-POP.md) · [AWS 이전 전 출시 점검표](briefs/LAUNCH.md) · [서버 설치·복원](../ops/README.md)

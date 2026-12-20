@@ -1,5 +1,22 @@
 // Keys are the Korean interface copy. Numbered placeholders preserve dynamic values.
 export const english = {
+  "헤어 확대": "Zoom hair",
+  "캐릭터를 바꿨어요.": "Model changed.",
+  "안개꽃 시스루 웨이브": "Misty wispy waves",
+  "밤비단 히메컷": "Midnight hime cut",
+  "헤이즐 허쉬컷": "Hazel layered shag",
+  "아몬드 로우 포니": "Almond low pony",
+  "장미 리본 반묶음": "Rose ribbon half-up",
+  "꿀빛 양갈래 땋은 머리": "Honey twin braids",
+  "잉크 보브컷": "Ink bob",
+  "오로라 장발": "Aurora cascade",
+  "내추럴 가르마": "Natural part",
+  "미드나잇 섀도펌": "Midnight curls",
+  "블루 댄디컷": "Blue dandy cut",
+  "모카 애즈펌": "Mocha comma hair",
+  "서리빛 은발": "Frost silver",
+  "바람결 장발": "Windswept long hair",
+
   "밤의 왈츠": "Midnight Waltz",
   "진주 리본 브로치": "Pearl bow pin",
   "동백꽃 브로치": "Camellia brooch",

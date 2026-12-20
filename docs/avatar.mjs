@@ -1,3 +1,5 @@
+import {mountStudio,updateStudio} from './runway-studio.mjs';
+import {switchModel} from './avatar-store.mjs';
 import {openMix,detailFrame} from './mix-room.mjs';
 import {openEarnings,rememberPreview,recalledPreview} from './earn.mjs';
 import {openPanel,availableGifts} from './fitting-tools.mjs';
@@ -51,6 +53,10 @@ function previewOutfit(outfit){
  tab=pending?'shop':'wardrobe';detail=false;reveal=true;
  browse();revealRack();
 }
+mountStudio(async body=>{
+ const result=await mutate(()=>switchModel(body),msg('캐릭터를 바꿨어요.'),true);
+ if(result?.ok){slot='hair';render();}
+});
 $('mix-dye').onclick=()=>openMix('dye',{...readAvatar().value.equipped,...draft},slot);
 $('mix-random').onclick=()=>openMix('shuffle',{...readAvatar().value.equipped,...draft},slot,previewOutfit);
 $('avatar-before').onclick=()=>{comparing=!comparing;render();};
@@ -389,10 +395,15 @@ function render(){
  $('avatar-preview-label').dataset.mode=detail?msg('전신'):msg('자세히');
  $('avatar-preview-label').setAttribute('aria-pressed',String(detail));
  $('avatar-preview-label').setAttribute('aria-label',detail?msg('전신'):msg('자세히'));
- if($('avatar-zoom-dialog').open)renderAvatar($('avatar-zoom-stage'),v,{outfit:displayed,pose,zoom:true});
+ if($('avatar-zoom-dialog').open){
+  const closeup=$('zoom-hair').getAttribute('aria-pressed')==='true';
+  renderAvatar($('avatar-zoom-stage'),v,{outfit:displayed,pose,zoom:true,
+   frame:closeup?detailFrame('closeup',displayed):undefined});
+ }
  const enabled=writable&&exists&&ready&&!busy&&hasAvatarPreview($('avatar-stage'));
  $('avatar-preview-label').textContent=comparing?msg('저장된 모습'):preview?msg('미리 입어보는 중'):msg('저장된 내 모습');
  $('avatar-preview-label').classList.toggle('is-preview',preview&&!comparing);
+ updateStudio(v,enabled);
  $('avatar-points').textContent=writable&&exists?avatarBalance(v).toLocaleString(formatLocale):'—';
  $('avatar-owned-count').textContent=msg('수집 {0}/{1}',v.owned.length,catalog.length);
  $('avatar-save-note').textContent=writable?msg('포인트·구매한 옷·착장은 이 브라우저에 저장됩니다.'):msg('저장 공간을 읽지 못했어요. 기존 데이터는 보존하며 구매와 착장을 저장할 수 없습니다.');
@@ -588,5 +599,18 @@ loadLinkedItem();
 render();ensureAvatar().then(r=>{ready=true;render();if(!r.ok)say(msg('저장 기능을 사용할 수 없어 구매와 착장 변경을 저장하지 못할 수 있어요.'));});
 
 for(const button of document.querySelectorAll('[data-avatar-pose]'))button.onclick=()=>{pose=button.dataset.avatarPose;render();};
-$('avatar-zoom').onclick=()=>{$('avatar-zoom-dialog').showModal();render();};$('avatar-zoom-close').onclick=()=>$('avatar-zoom-dialog').close();$('avatar-zoom-dialog').addEventListener('close',()=>releaseAvatar($('avatar-zoom-stage')));
+const hairZoom=document.createElement('button');
+hairZoom.id='zoom-hair';hairZoom.type='button';hairZoom.textContent=msg('헤어 확대');
+$('avatar-zoom-close').before(hairZoom);
+hairZoom.onclick=()=>{
+ const closeup=hairZoom.getAttribute('aria-pressed')!=='true';
+ hairZoom.setAttribute('aria-pressed',String(closeup));
+ hairZoom.textContent=closeup?msg('전신'):msg('헤어 확대');
+ render();
+};
+$('avatar-zoom').onclick=()=>{
+ hairZoom.setAttribute('aria-pressed','false');hairZoom.textContent=msg('헤어 확대');
+ $('avatar-zoom-dialog').showModal();render();
+};
+$('avatar-zoom-close').onclick=()=>$('avatar-zoom-dialog').close();$('avatar-zoom-dialog').addEventListener('close',()=>releaseAvatar($('avatar-zoom-stage')));
 window.addEventListener('hashchange',()=>{if(location.hash.slice(1).split('?')[0]!=='avatar'&&$('avatar-zoom-dialog').open)$('avatar-zoom-dialog').close();});

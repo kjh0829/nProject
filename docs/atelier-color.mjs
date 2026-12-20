@@ -4,6 +4,7 @@ export const palette=['#312a40','#815546','#e9b87d','#f6eee4','#ec8fae','#c34e62
 export const channels=['hair','tips','eyes','top','bottom','shoes'];
 export function validDyes(dyes){
  return dyes===undefined || !!dyes&&typeof dyes==='object'&&!Array.isArray(dyes)&&
-  Object.entries(dyes).every(([k,n])=>channels.includes(k)&&Number.isInteger(n)&&n>=0&&n<palette.length);
+  Object.entries(dyes).every(([k,n])=>Number.isInteger(n)&&n>=0&&
+   (k==='fade'?n<3&&dyes.tips!==undefined:channels.includes(k)&&n<palette.length));
 }
 export const rgb=index=>palette[index]?.slice(1).match(/../g).map(hex=>parseInt(hex,16));

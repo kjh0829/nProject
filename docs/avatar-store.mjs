@@ -1,3 +1,4 @@
+import {changeModel,stampOutfit} from './runway-core.mjs';
 import {currentFair,updateFair} from './fair-core.mjs';
 import {allowSave} from './backup-guard.mjs';
 import {countGame,updateWeek,period} from './week-core.mjs';
@@ -107,3 +108,6 @@ export const claimVisit=(storage,clock=Date.now)=>transact((value,exists)=>{
  if(!visit.ok)return visit;
  return {...visit,attendance:stamp.points||0,returnBonus:visit.pay};
 },storage);
+
+export const switchModel=(body,storage)=>transact(v=>changeModel(v,body),storage);
+export const earnStamp=(day,storage,clock=Date.now)=>transact(v=>stampOutfit(v,day,clock()),storage);

@@ -308,14 +308,16 @@ def face(skin, gold):
 def hair_strokes(obj, masks, columns, levels, phase):
     color_attributes(obj,"Hair paint masks",masks)
     uv = obj.data.uv_layers.new(name="Hair stroke UV")
+    coords = []
     for face in obj.data.polygons:
         corners = [obj.data.loops[i].vertex_index for i in face.loop_indices]
         across = [(column/columns+.5) % 1 for column in (i % columns for i in corners)]
         # The UV seam belongs on the rear of a lock. Keep each quad continuous.
         wraps = len(corners) == 4 and max(across)-min(across) > .5
         for loop,vertex,u in zip(face.loop_indices,corners,across):
-            uv.data[loop].uv = (u+int(wraps and u<.5)+phase*.062,
-                                (vertex//columns)/(levels-1))
+            coords.extend((u+int(wraps and u<.5)+phase*.062,
+                                (vertex//columns)/(levels-1)))
+    uv.data.foreach_set("uv",coords)
 
 
 def sample_hair_curve(rows, steps=4):
@@ -335,13 +337,13 @@ def sample_hair_curve(rows, steps=4):
     return [*samples,last]
 
 
-def hair_lock(name, rows, material, palette, phase, *, lower_bends=()):
+def hair_lock(name, rows, material, palette, phase, *, lower_bends=(), facets=48, steps=4):
     """A shallow, slightly twisted ribbon with lengthwise painted fibres."""
     shade, tone, shine = palette
     # Separate the paint resolution from the sculptor's control points, so
     # a short glint or a curved parting does not smear across a whole lock.
-    rows = sample_hair_curve(rows)
-    count = 48
+    rows = sample_hair_curve(rows,steps)
+    count = facets
     path = [portrait_point(x,depth,z) for x,depth,z,_,_ in rows]
     vertices, colors, masks = [], [], []
     for j, (center,row) in enumerate(zip(path,rows)):

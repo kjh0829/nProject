@@ -1,10 +1,10 @@
-import {avatarItems,longHair,avatarThemes,nocturne} from './avatar-data.mjs';
+import {avatarItems,longHair,avatarThemes,nocturne,runwayHair} from './avatar-data.mjs';
 import {editions,editionItems} from './editions.mjs';
 import {chapters} from './campaign.mjs';
 import {milestones,starTargets} from './stage-prizes.mjs';
 import {msg} from './locale.mjs';
 
-export const catalog=[...avatarItems,...longHair,...editionItems,...nocturne];
+export const catalog=[...avatarItems,...longHair,...editionItems,...nocturne,...runwayHair];
 const waltz={id:'nocturne',name:msg('밤의 왈츠'),color:'#8572bb',prices:nocturne.slice(0,3).map(i=>i.price)};
 export const setSlots=['top','bottom','shoes'];
 export const wardrobeSets=[...avatarThemes,...editions,waltz].map(set=>{

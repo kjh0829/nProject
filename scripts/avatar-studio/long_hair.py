@@ -43,7 +43,7 @@ SIDES = {
 PAINT = [linear(c) for c in ('49344e','907194','a886ac','bb97b9','edcde4')]
 
 
-def make_cut(scene, style, material):
+def make_cut(scene, style, material, design=None, base=True):
     # Invert the studio's portrait basis. Fitted guides keep true depth,
     # cross-sectional twist, strand UVs, pigment and the three cel passes.
     camera=scene.camera
@@ -62,6 +62,10 @@ def make_cut(scene, style, material):
     front,back=layer('front'),layer('back')
 
     def lock(group, name, path, widths, depth, pigment, phase):
+        if design and (name.startswith("ear ") or name=="loose wisp"):
+            # Tuck the root into the scalp. A full-width first ring leaves a step.
+            path=[(path[0][0]+12,path[0][1]-6),*path[1:]]
+            widths=[.08,*widths[1:]]
         rows=[]
         for j,((x,y),w) in enumerate(zip(path,widths,strict=True)):
             t=j/(len(path)-1)
@@ -70,13 +74,16 @@ def make_cut(scene, style, material):
         label=style+' | '+name
         bends = ((3.82,.48),(3.07,.29)) if group==back else ()
         hair_lock(label,rows,material,(PAINT[0],PAINT[pigment],PAINT[-1]),phase,
-                  lower_bends=bends)
+                  lower_bends=bends,facets=16 if design else 48,steps=3 if design else 4)
         obj=bpy.data.objects[label]
         obj.matrix_world=transform
         for owner in list(obj.users_collection):
             owner.objects.unlink(obj)
         group.objects.link(obj)
 
+    if not base:
+        design(lock,front,back)
+        return front,back
     # Keep the original fitted crown and part. Use the actual meshes and
     # their material attributes; no earlier haircut image is sampled.
     for obj in bpy.data.collections['Hair | Lilac waves'].objects:
@@ -154,6 +161,7 @@ def make_cut(scene, style, material):
         lock(front,f'far {i}',far,[7,9,9,8,7,4,.13],-21.75+i*.013,1+i%2,i*1.8)
     guide=[(x-13-8*sin(j*1.9),y+3*j) for j,(x,y) in enumerate(SIDES[style])]
     lock(front,'loose wisp',guide,[2,3,1.5,1.6,1.35,.9,.1],-21.06,2,.68)
+    if design: design(lock,front,back)
     return front,back
 
 

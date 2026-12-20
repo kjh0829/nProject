@@ -36,7 +36,7 @@ export function finishFace(pixels,x,y,width,expression,eyes){
 
 // A single, short-lived plate at source resolution. The hat stencil comes
 // from the exact fitted front panel, including the shadow below the band.
-export async function finishHair(ctx,bitmap,sprite,stencil,texture,dyes,long){
+export async function finishHair(ctx,bitmap,sprite,stencil,texture,dyes,back,density=1){
  const [,x,y,sx,sy,w,h]=sprite;
  const root=rgb(dyes?.hair),tips=rgb(dyes?.tips);
  const cut=document.createElement('canvas');
@@ -58,25 +58,48 @@ export async function finishHair(ctx,bitmap,sprite,stencil,texture,dyes,long){
    sum+=data[k]*.3+data[k+1]*.57+data[k+2]*.13;n++;
   }
   const mid=Math.max(32,sum/Math.max(n,1));
+  // Estimate the tips independently on each lock. Sample the exposed contour
+  // locally, keeping the short temple locks independent of the back exposure.
+  const ends=new Float32Array(w),smooth=new Float32Array(w);
+  if(tips){
+   for(let i=0;i<w;i++){
+    for(let j=h-1;j>=0;j--){
+     if((mask||data)[4*(j*w+i)+3]>95){ends[i]=y+j/density;break;}
+    }
+   }
+   for(let i=0;i<w;i++){
+    let total=0,count=0;
+    for(let j=Math.max(0,i-density*6);j<=Math.min(w-1,i+density*6);j++){
+     if(ends[j]){total+=ends[j];count++;}
+    }
+    smooth[i]=total/Math.max(count,1);
+   }
+  }
+  const start=[.46,.26,.66][dyes.fade??0];
   for(let k=0;k<data.length;k+=4){
    if(!data[k+3])continue;
    const weight=mask?clamp(mask[k+3]/data[k+3]):1;
    if(!weight)continue;
-   const px=x+k/4%w,py=y+Math.floor(k/(4*w));
-   const mix=tips?ease(clamp(long?(py-176)/215:(py-131)/62)):0;
+   const i=k/4%w,py=y+Math.floor(k/(4*w))/density;
+   const rootY=back?145:101;
+   const progress=(py-rootY)/Math.max(back?204:98,smooth[i]-rootY);
+   const mix=tips?ease(clamp((progress-start)/(1-start))):0;
    const light=data[k]*.3+data[k+1]*.57+data[k+2]*.13;
    const ratio=light/mid;
-   const ribbon=py-128-.0045*(px-334)**2-2*Math.cos(px*.24);
-   const gloss=clamp(1-Math.abs(ribbon)/6)*clamp((ratio-.87)*2)*.15;
+   const spec=clamp((ratio-1.02)*.89);
    for(let j=0;j<3;j++){
-    const source=data[k+j],value=root?.[j];
-    const color=tone=>tone*Math.min(1,ratio**1.12)*.87+Math.max(0,ratio-1)*108+Math.max(0,light-188)*.55;
-    let target=root?color(value):source;
+    const source=data[k+j];
+    const color=tone=>{
+     const shade=tone*(.17+.65*Math.min(1.12,ratio)**1.29)*Math.min(1,ratio*2);
+     const glint=spec*(.45+.24*(1-tone/255));
+     return shade+( [245,241,255][j]-shade)*glint;
+    };
+    let target=root?color(root[j]):source;
     if(mix)target+=(color(tips[j])-target)*mix;
-    data[k+j]=source+weight*(target-source+gloss*(255-target));
+    data[k+j]=source+weight*(target-source);
    }
   }
   c.putImageData(pixels,0,0);
-  ctx.drawImage(cut,x,y);
+  ctx.drawImage(cut,x,y,w/density,h/density);
  }finally{cut.width=cut.height=0;}
 }

@@ -30,6 +30,7 @@ export function detailFrame(slot,outfit){
  const style=itemById(outfit.accessory)?.style;
  const crop={
   eyes:[247,91,177,174],hat:portrait,
+  closeup:outfit.hat?[212,21,246,397]:[212,75,246,397],
   hair:itemById(outfit.hair)?.style==='long'?[180,24,300,512]:portrait,
   top:[155,68,361,556],
   bottom:outfit.bottom==='bottom-overall'?[155,219,360,735]:
@@ -96,9 +97,15 @@ export function openMix(mode,initial,part,accept){
  if(coloring){
   const parts=make('div','','mix-parts'),swatches=make('div','','mix-swatches');
   const current=make('p','','mix-color');
+  const fade=make('div','','mix-fade');
+  for(const [index,name] of [t('중간부터','Midway'),t('위쪽부터','Higher'),t('끝에만','Ends only')].entries()){
+   fade.append(button(name,()=>{dyes.fade=index;update();}));
+  }
   const update=()=>{
    for(const b of parts.children)b.setAttribute('aria-pressed',String(b.value===channel));
    for(const b of swatches.children)b.setAttribute('aria-pressed',String(b.value===String(dyes[channel]??-1)));
+   fade.hidden=channel!=='tips'||dyes.tips===undefined;
+   Array.from(fade.children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===(dyes.fade??0))));
    current.textContent=labels[channel]+' · '+(names[dyes[channel]]||t('기본색','Original'));
    note.textContent=channel==='tips'?t('머리색에서 끝 색으로 부드럽게 이어져요.','Blend hair color into a second shade at the tips.'):
     channel==='eyes'&&v.face==='calm'?t('눈을 뜬 표정에서 보여요.','Choose an open-eyed expression to see the color.'):
@@ -114,8 +121,8 @@ export function openMix(mode,initial,part,accept){
    b.style.setProperty('--ink',color);b.setAttribute('aria-label',names[index]);
    b.title=names[index];b.value=index;swatches.append(b);
   }
-  choices.append(parts,current,swatches);
-  foot.append(button(t('이 부위 초기화','Reset part'),()=>{delete dyes[channel];update();}),
+  choices.append(parts,current,swatches,fade);
+  foot.append(button(t('이 부위 초기화','Reset part'),()=>{delete dyes[channel];if(channel==='tips')delete dyes.fade;update();}),
     button(t('전체 초기화','Reset all'),()=>{dyes={};update();}));
   tools.append(choices);
   dialog.replaceChildren(head,preview,tools,note,foot);

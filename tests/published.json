@@ -280,7 +280,21 @@
     "bottom-nocturne": ["bottom",100,null,null],
     "shoes-nocturne": ["shoes",60,null,"shoes-red"],
     "acc-camellia": ["accessory",40,null,null],
-    "acc-satin": ["accessory",40,null,null]
+    "acc-satin": ["accessory",40,null,null],
+    "hair-mist": ["hair",90,null,null],
+    "hair-princess": ["hair",110,null,null],
+    "hair-hush": ["hair",80,null,null],
+    "hair-low": ["hair",90,null,null],
+    "hair-ribbon": ["hair",130,null,null],
+    "hair-plait": ["hair",120,null,null],
+    "hair-bob": ["hair",70,null,null],
+    "hair-aurora": ["hair",160,null,null],
+    "hair-part": ["hair",0,null,null],
+    "hair-shadow": ["hair",80,null,null],
+    "hair-dandy": ["hair",70,null,null],
+    "hair-comma": ["hair",90,null,null],
+    "hair-frost": ["hair",120,null,null],
+    "hair-ronin": ["hair",130,null,null]
   },
   "revision2": {
     "2": "55e748fa511dd9350a40e6b7e26aeb686574d497453ec4d0b8fbf02d0ef8bbc0",

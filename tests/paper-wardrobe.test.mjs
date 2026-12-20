@@ -61,4 +61,4 @@ for(const hair of slot('hair'))for(const hat of slot('hat')){
  assert(parts[key]&&parts[key+'-dye'],key);
 }
 for(const item of catalog)assert(parts[item.base||item.id],item.id);
-console.log(pairs+' compatible combinations, 112 dye masks, 6 looks, prior unlocks and wallet safety PASS');
+console.log(pairs+' compatible combinations, '+slot('hair').length*slot('hat').length+' dye masks, 6 looks, prior unlocks and wallet safety PASS');

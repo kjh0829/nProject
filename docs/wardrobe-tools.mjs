@@ -1,3 +1,4 @@
+import {mountDuo} from './runway-studio.mjs';
 import {readAvatar,saveFair} from './avatar-store.mjs';
 import {readJourney} from './journey-saves.mjs';
 import {currentFair,rewards} from './fair-core.mjs';
@@ -26,10 +27,11 @@ export function mount(key,sheet){
  sheet.addEventListener('close',()=>releaseAvatar(host),{once:true});
  const render=(value,style)=>{
   host.append(preview);
-  const {hair,tips,eyes}=value.dyes||{};
-  renderAvatar(preview,{...value,dyes:{hair,tips,eyes},fair:{style}},{decorative:true});
+  const {hair,tips,fade,eyes}=value.dyes||{};
+  renderAvatar(preview,{...value,dyes:{hair,tips,fade,eyes},fair:{style}},{decorative:true});
  };
  if(sharing){
+  mountDuo(sheet);
   note.textContent=t('외모와 기본 착장만 공유돼요.','Only appearance and base outfit are shared.');
   const code=make('input'),tools=make('div','','star-tools');
   code.placeholder=t('코드 붙여넣기','Paste a code');code.maxLength=260;

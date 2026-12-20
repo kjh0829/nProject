@@ -1,3 +1,4 @@
+import {fitRunwayBody} from './runway-fit.mjs';
 import {finishHair} from './atelier-paint.mjs';
 import {palette as ink} from './atelier-color.mjs';
 import {studioSkin} from './studio-palette.mjs?v=3';
@@ -5,12 +6,12 @@ import {drawFabric} from './wardrobe-fabric.mjs';
 import {editionById} from './editions.mjs';
 import {msg} from './locale.mjs';
 // Assembled garment photographs and interchangeable studio details on one Canvas 2D surface.
-import {starterOutfit, itemById, longHair, studioSkins as skins, faces} from './avatar-data.mjs';
+import {starterOutfit, itemById, longHair, runwayHair, studioSkins as skins, faces} from './avatar-data.mjs';
 
 const root = new URL('./assets/studio-wardrobe/', import.meta.url);
 const limits = {texturePixels: 8_000_000, surfacePixels: 1_600_000, dimension: 1600};
 // Item IDs also identify old saved outfits and cached pre-studio catalog entries.
-const longCuts=new Set(longHair.map(cut=>cut.id));
+const longCuts=new Set([...longHair,...runwayHair].map(cut=>cut.id));
 const sheets = new Map();
 let manifest, longCatalog, texturePixels = 0, queued = 0, working = 0, purge = false;
 let queue = Promise.resolve();
@@ -26,11 +27,11 @@ function catalog(long) {
     if (!response.ok) throw Error(msg('옷장 이미지 목록을 열 수 없어요.'));
     return response.json();
   };
-  manifest ??= Promise.all([load('manifest.json?v=11'), load('outfits-v1.json?v=8')])
+  manifest ??= Promise.all([load('manifest.json?v=12'), load('outfits-v1.json?v=8')])
     .then(([parts, outfits]) => ({...parts,...outfits}))
     .catch(error => { manifest = undefined; throw error; });
   if (!long) return manifest;
-  longCatalog ??= Promise.all([manifest,load('long-hair-v2.json')])
+  longCatalog ??= Promise.all([manifest,load('long-hair-v2.json?v=3')])
     .then(([base,hair])=>({...base,...hair}))
     .catch(error=>{longCatalog=undefined;throw error;});
   return longCatalog;
@@ -146,7 +147,7 @@ function costume(outfit, skin, expression, options) {
   return [
     // Lengths sit behind the shoulders. The exposed face and the matching
     // pre-fitted hat/fringe keep the same depth order as every studio cut.
-    longCuts.has(outfit.hair) && outfit.hair+'-back',
+    itemById(outfit.hair)?.style==='long' && outfit.hair+'-back',
     bareLegs && skin+'-legs', skin+(top === 'top-stripe' ? '-arms' : '-hands'),
     skin+'-face-'+expression, top+'_'+bottom,
     bottom === 'bottom-denim' && lowShoe && 'denim-cuffs', shoes,
@@ -221,10 +222,20 @@ async function paint(value, options) {
     if (!ctx) throw Error(msg('캐릭터를 그릴 수 없어요.'));
     ctx.setTransform(canvas.width/w,0,0,canvas.height/h,-x*canvas.width/w,-y*canvas.height/h);
     for (const key of costume(outfit, sourceSkin, face, options)) {
-      const [sheet, left, top, sx, sy, width, height] = layers[key];
+      const male=value.body==='male';
+      if(male && key===wornHair(outfit))fitRunwayBody(canvas,[x,y,w,h]);
+      const plate=male && key.includes('-face-')?layers[key+'-male']:layers[key];
+      const [sheet, left, top, sx, sy, width, height] = plate;
       if (left+width <= x || left >= x+w || top+height <= y || top >= y+h) continue;
       current();
-      const bitmap = await texture(sheet);
+      const hd = !outfit.hat && (options.zoom || options.highResolution || options.frame && scale>1.22)
+        && layers[key+'@2'];
+      let bitmap,high=false;
+      if (hd) {
+        try {bitmap=await texture(hd[0]);high=true;}
+        catch(error){if(error.name==='AbortError')throw error;}
+      }
+      bitmap??=await texture(sheet);
       current();
       const propStyle=key===outfit.accessory && itemById(key).style;
       if(key===wornHair(outfit)||key===outfit.hair+'-back'){
@@ -236,15 +247,16 @@ async function paint(value, options) {
           ctx.rotate((key.endsWith('-back') ? .018 : .009)*options.breeze);
           ctx.translate(-333,-112);
         }
-        if(hat&&(!stencil||value.dyes?.hair==null&&value.dyes?.tips==null)||options.thumbnail&&!value.dyes){
-          ctx.drawImage(bitmap,sx,sy,width,height,left,top,width,height);
+        if((hat&&!stencil)||value.dyes?.hair==null&&value.dyes?.tips==null){
+          if(high)ctx.drawImage(bitmap,left,top,width,height);
+          else ctx.drawImage(bitmap,sx,sy,width,height,left,top,width,height);
         }else{
-          await finishHair(ctx,bitmap,layers[key],stencil,texture,value.dyes,longCuts.has(outfit.hair));
+          await finishHair(ctx,bitmap,high?hd:layers[key],stencil,texture,value.dyes,key.endsWith('-back'),high?2:1);
           current();
         }
         ctx.restore();
       }else if(key.includes('-face-')||sourceSkin!==skin&&key.startsWith(sourceSkin+'-')){
-        studioSkin(ctx,bitmap,layers[key],skin,key.includes('-face-')?face:null,value.dyes?.eyes);
+        studioSkin(ctx,bitmap,plate,skin,key.includes('-face-')?face:null,value.dyes?.eyes);
       }else if(key===outfit.top+'_'+outfit.bottom&&(fabric.top||fabric.bottom)){
         await drawFabric(ctx,bitmap,layers[key],fabric.top,fabric.bottom,layers[outfit.bottom],texture,
           outfit.bottom==='bottom-overall'?layers['overall-bib']:null,outfit.top==='top-night'?645:513,layers[outfit.top+'-waist']);
@@ -260,7 +272,7 @@ async function paint(value, options) {
         ctx.drawImage(bitmap, sx,sy,width,height, left,top,width,height);
       }
     }
-    Object.assign(canvas.dataset, {avatarRenderer:'studio-canvas-v1', avatarStyle:'studio-v22',
+    Object.assign(canvas.dataset, {avatarRenderer:'studio-canvas-v1', avatarStyle:'studio-v22',body:value.body||'female',
       avatarFrame:(options.frame || (!['portrait','slot'].includes(options.framing) ? fullFrame :
         [528+(x-340)/.6183, 1508+(y-1015)/.6183, w/.6183, h/.6183])).join(' '), pose:'idle', framing:options.framing || 'full', skin, face});
     for (const [slot,id] of Object.entries(equipped)) {

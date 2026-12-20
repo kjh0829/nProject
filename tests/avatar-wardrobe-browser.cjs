@@ -10,11 +10,11 @@ const assert = require('node:assert/strict');
     await page.goto((process.env.AVATAR_BASE_URL || 'http://127.0.0.1:8000/')+'#read');
     const report = await page.evaluate(async () => {
       const {buildAvatarQaPlan} = await import('./avatar-qa.mjs');
-      const {avatarItems, skins, studioSkins, longHair, faces, starterOutfit} = await import('./avatar-data.mjs');
+      const {avatarItems, runwayHair, skins, studioSkins, longHair, faces, starterOutfit} = await import('./avatar-data.mjs');
       const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=12');
       const assets=new URL('./assets/studio-wardrobe/',location.href);
-      const atlas=await (await fetch(new URL('manifest.json?v=11',assets))).json();
-      const lengths=await (await fetch(new URL('long-hair-v2.json',assets))).json();
+      const atlas=await (await fetch(new URL('manifest.json?v=12',assets))).json();
+      const lengths=await (await fetch(new URL('long-hair-v2.json?v=3',assets))).json();
       Object.assign(atlas,lengths);
       const plan = buildAvatarQaPlan();
       const slots = new Map(), headshots = new Set(), capped = new Set();
@@ -50,7 +50,7 @@ const assert = require('node:assert/strict');
       }
       for (const skin of skins) for (const face of faces)
         headshots.add(await pixels({skin:skin.id,face:face.id},starterOutfit,{framing:'portrait'}));
-      const cuts = [...avatarItems.filter(i => i.slot === 'hair'),...longHair];
+      const cuts = [...avatarItems.filter(i => i.slot === 'hair'),...longHair,...runwayHair];
       const hats = [null,...avatarItems.filter(i => i.slot === 'hat').map(i=>i.id)];
       for (const hair of cuts) for (const hat of hats) capped.add(await pixels({},
         {...starterOutfit,hair:hair.id,hat},{framing:'portrait'}));
@@ -404,7 +404,7 @@ const assert = require('node:assert/strict');
       return {tones:tones.size,checked:plan.cases.length, hatFits, shoulderFits, bibFits, handFits, hemFits, accessoryPortraits:portraits, strapFits, cheekFits, necklines, expectedNecklines:tops.length*2*skins.length, garments, expectedTops:tops.length, expectedGarments:tops.length*bottoms.length, distinct:[...slots.values()].reduce((sum,s)=>sum+s.size,0),
         bareCuts:cuts.length, items:avatarItems.length, faces:headshots.size, hats:capped.size, expectedHats:cuts.length*hats.length};
     });
-    assert.equal(report.hats,126);
+    assert.equal(report.hats,252);
     assert.equal(report.tones,21);
     assert.equal(report.hatFits, report.expectedHats-report.bareCuts);
     assert.equal(report.shoulderFits,report.expectedGarments);

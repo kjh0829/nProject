@@ -58,3 +58,48 @@
  .mix-room .mix-parts{gap:2px}
  .mix-room .mix-parts button{font-size:11px}
 }
+.mix-fade:not([hidden]){display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:5px}
+.mix-room .mix-fade button{padding:5px 0;min-height:36px;font-size:12px}
+/* Shared wardrobe. Keep the two body controls together on small screens. */
+#avatar .avatar-title-row{gap:8px}
+#avatar .avatar-title-row>div:first-child{margin-right:auto}
+.model-picker{display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:14px;background:#f3dfdf;border:1px solid #e9c7c1}
+#avatar .model-picker button,#fitting-sheet .model-picker button{
+ border:0;box-shadow:none;padding:0 13px;min-width:45px;min-height:36px;
+ background:transparent;color:#73354f;font-size:14px;border-radius:11px;font-weight:750}
+#avatar .model-picker [aria-pressed=true],#fitting-sheet .model-picker [aria-pressed=true]{
+ color:white;background:#84325c;box-shadow:0 2px 3px #4b13252e}
+#avatar .runway-day,.runway-day-inline{background:#fff2ca;color:#733911;border:1px solid #e5b775;min-height:40px;padding:6px 12px;border-radius:13px;font-weight:800}
+#avatar .runway-day::before{content:'✦';margin-right:5px}
+.runway-day-inline{margin-top:16px}
+.runway-day-sheet{max-width:min(94vw,410px);padding:16px}
+.runway-day-sheet .mix-stage{height:clamp(120px,27svh,270px)}
+#dress-code .dress-rule{display:flex;width:100%;gap:10px;align-items:center;padding:11px;margin:6px 0;min-height:48px;border-radius:11px;color:#59213d;background:#f9e8e2}
+.dress-rule i{width:24px;height:24px;border-radius:50%;border:1px solid #58364734}
+.dress-rule b{margin-left:auto;font-size:13px}
+#dress-code .mix-actions{margin-top:10px}
+#dress-code small{color:#815368;font-size:12px}
+#duo-studio{margin:8px 0 16px}
+#duo-studio .duo-toggle{width:100%;min-height:43px;border:1px solid #954368;background:#ffefe9;color:#783352;border-radius:12px}
+#duo-studio .duo-toggle[aria-pressed=true]{background:#873356;color:white}
+.duo-figures,.duo-pickers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.duo-figures{background:radial-gradient(ellipse at 50% 35%,#fffce4,#f2d7cc);border-radius:60% 60% 12px 12px/20% 20% 12px 12px;margin:12px 0}
+.duo-figures>div{height:min(28dvh,240px);display:flex;align-items:center;justify-content:center}
+.duo-figures canvas{height:100%;max-width:100%;object-fit:contain}
+.duo-figures>div+div canvas{transform:scaleX(-1)}
+#duo-studio select{width:100%;min-width:0;padding:6px;min-height:44px;border-radius:9px;color:#55243a;background:#fff;border:1px solid #d8a8b0;font:inherit}
+@media(max-width:700px){
+ #avatar .avatar-title-row{gap:4px}
+ #avatar .avatar-title-row>div:first-child{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ #avatar .model-picker button{padding:0 6px;font-size:12px;min-height:34px}
+ #avatar .runway-day{font-size:12px;padding:4px 7px;min-height:38px;white-space:nowrap}
+ #avatar .avatar-wallet{padding:4px 6px}
+}
+@media(max-width:385px){
+ #avatar .avatar-title-row .avatar-wallet small,#avatar .runway-day::before{display:none}
+}
+#avatar .avatar-zoom-heading{gap:6px}
+#avatar .avatar-zoom-heading h2{margin-right:auto;font-size:clamp(13px,3.6vw,17px)}
+#avatar .avatar-zoom-heading button{flex-shrink:0;font-size:13px;padding:6px 9px}
+#avatar #zoom-hair[aria-pressed=true]{background:#84325c;color:#fff}
+#avatar #avatar-zoom-stage canvas{width:100%;height:100%;object-fit:contain}

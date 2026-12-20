@@ -388,15 +388,15 @@ def toned(source, tone, face):
     return image(rgba)
 
 
-def save_webp(directory, key, artwork):
+def save_webp(directory, key, artwork, method=6):
     temp=directory/(key+".webp")
-    artwork.save(temp,quality=94,method=6,exact=True)
+    artwork.save(temp,quality=94,method=method,exact=True)
     name=key+"-"+hashlib.sha256(temp.read_bytes()).hexdigest()[:10]+".webp"
     temp.rename(directory/name)
     return name
 
 
-def pack(directory, groups, manifest="manifest.json"):
+def pack(directory, groups, manifest="manifest.json", method=6):
     directory.mkdir(parents=True,exist_ok=True)
     registry={}
     for group, sprites in groups.items():
@@ -414,7 +414,7 @@ def pack(directory, groups, manifest="manifest.json"):
         sheet=Image.new("RGBA",(max(sx+im.width for _,im,_,sx,_ in layout),y+row))
         for key,im,pos,sx,sy in layout:
             sheet.paste(im,(sx,sy))
-        name=save_webp(directory,group,sheet)
+        name=save_webp(directory,group,sheet,method)
         for key,im,pos,sx,sy in layout:
             registry[key]=[name,*pos,sx,sy,*im.size]
     (directory/manifest).write_text(json.dumps(registry,ensure_ascii=False,

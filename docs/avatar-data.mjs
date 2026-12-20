@@ -73,7 +73,24 @@ export const nocturne=[
  {id:'acc-camellia',slot:'accessory',name:msg('동백꽃 브로치'),price:40,style:'brooch',color:'#db4979'},
  {id:'acc-satin',slot:'accessory',name:msg('진주 리본 브로치'),price:40,style:'brooch',color:'#3d315f'}
 ];
-export const studioItems=[...avatarItems,...longHair,...nocturne];
+// Shared cuts. No gender gate on purchases or styling.
+export const runwayHair=[
+ {id:'hair-mist',slot:'hair',name:msg('안개꽃 시스루 웨이브'),price:90,style:'long'},
+ {id:'hair-princess',slot:'hair',name:msg('밤비단 히메컷'),price:110,style:'long'},
+ {id:'hair-hush',slot:'hair',name:msg('헤이즐 허쉬컷'),price:80,style:'long'},
+ {id:'hair-low',slot:'hair',name:msg('아몬드 로우 포니'),price:90,style:'long'},
+ {id:'hair-ribbon',slot:'hair',name:msg('장미 리본 반묶음'),price:130,style:'long'},
+ {id:'hair-plait',slot:'hair',name:msg('꿀빛 양갈래 땋은 머리'),price:120,style:'long'},
+ {id:'hair-bob',slot:'hair',name:msg('잉크 보브컷'),price:70,style:'bob'},
+ {id:'hair-aurora',slot:'hair',name:msg('오로라 장발'),price:160,style:'long'},
+ {id:'hair-part',slot:'hair',name:msg('내추럴 가르마'),price:0,style:'short'},
+ {id:'hair-shadow',slot:'hair',name:msg('미드나잇 섀도펌'),price:80,style:'short'},
+ {id:'hair-dandy',slot:'hair',name:msg('블루 댄디컷'),price:70,style:'short'},
+ {id:'hair-comma',slot:'hair',name:msg('모카 애즈펌'),price:90,style:'short'},
+ {id:'hair-frost',slot:'hair',name:msg('서리빛 은발'),price:120,style:'short'},
+ {id:'hair-ronin',slot:'hair',name:msg('바람결 장발'),price:130,style:'long'},
+];
+export const studioItems=[...avatarItems,...longHair,...nocturne,...runwayHair];
 export const studioSkins=[...skins,
  {id:'ivory',name:msg('아이보리'),color:'#ffe0bc'},
  {id:'porcelain',name:msg('도자기빛'),color:'#fff0df'},
