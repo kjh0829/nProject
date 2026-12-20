@@ -43,7 +43,8 @@ const engines=require('playwright');
    await page.click('[data-box-item=m-citrus-lane-top]');
    await page.waitForSelector('#theme-box canvas[data-body=male]');
    await page.click('.bx-star');
-   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('teum-avatar-v1')).collection.favorites.includes('m-citrus-lane-top'));
+   // The first favorite creates collection only once the async wallet write commits.
+   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('teum-avatar-v1'))?.collection?.favorites?.includes('m-citrus-lane-top'));
    // Keep the RNG stub inside this isolated browser context.
    await page.evaluate(()=>{Math.random=()=>0;});
    await page.click('.bx-open');

@@ -110,7 +110,7 @@ jobs:
       - name: Check published festival assets
         run: |
           npm install --prefix "$RUNNER_TEMP/festival" --no-package-lock playwright@1.56.1
-          for file in fair-core.mjs fair-view.mjs fair.css style-code.mjs star-assist.mjs; do
+          for file in index.html avatar-store.mjs theme-box-ui.mjs fair-core.mjs fair-view.mjs fair.css style-code.mjs star-assist.mjs; do
             for attempt in $(seq 1 45); do
               curl -fsS --max-time 10 "https://kjh0829.github.io/nProject/$file?v=$GITHUB_SHA" -o "$RUNNER_TEMP/current" && cmp -s "docs/$file" "$RUNNER_TEMP/current" && break
               sleep 5
