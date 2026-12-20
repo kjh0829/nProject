@@ -22,6 +22,9 @@ const engine=process.env.AVATAR_BROWSER||'chromium';
     if(lang==='en')assert.doesNotMatch(await p.innerText('#read'),/[가-힣]/);
    };
    await p.goto(url.href);
+   // Attendance can settle before the initial studio manifests arrive.
+   // Verify Home rendered before seeding progress and reloading into Profile.
+   await p.waitForSelector('[data-home-avatar] canvas');
    await p.waitForFunction(()=>JSON.parse(localStorage.getItem('teum-avatar-v1'))?.routine?.total===1);
    await p.evaluate(()=>{
     localStorage.setItem('teum-journey-v1',JSON.stringify({version:1,records:{1:{stars:3,score:540,moves:3}},slots:{}}));
