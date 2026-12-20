@@ -18,8 +18,11 @@ const boardFiles=['arena.mjs','runway-progress.mjs','lookbook.mjs','lookbook.css
  'journey-designs.css','journey-routes.mjs','journey-saves.mjs','guardian.mjs','puzzle-grid.mjs',
  'puzzle-drag.mjs','puzzle-missions.mjs'];
 const stageFiles=[...boardFiles,'orchard.css','puzzle-fx.mjs','puzzle-terrain.mjs','puzzle-specials.mjs','journey-content/expansion.mjs','journey-content/tuning.mjs','journey-data.mjs','stage-prizes.mjs','editions.mjs','wardrobe-fabric.mjs','avatar-data.mjs','avatar-store.mjs','journey.css','journey.mjs','lobby.css','menu-focus.mjs','landscape.mjs','stage-entry.mjs','navigation-core.mjs','collection-ui.mjs','collection.css'];
-const weekFiles=['week.mjs','week-core.mjs','week.css','updates.json','cart-worker.mjs','community.mjs','quick-match.mjs'];
-const paths=['phone.mjs','phone.css','phone.gestures.mjs','about/index.html','app.webmanifest','offline-assets.json',...weekFiles,...stageFiles,'access.css','earn.mjs','studio-palette.mjs','fitting-tools.mjs','puzzle-objectives.mjs','avatar-wardrobe-renderer.mjs',...wardrobeImages,'index.html','avatar-runtime.mjs','avatar-canvas.mjs','avatar-shoe-fit.mjs','avatar-head-fit.mjs','avatar-layers.mjs','avatar-dressing.mjs','avatar-mesh.mjs','avatar-neckline.mjs','avatar-waist.mjs','avatar-art.mjs','avatar-qa-render.mjs','avatar-3d.html','avatar-3d.mjs',...studioImages,...languageFiles,...questFiles];
+const weekFiles=['week.mjs','week-core.mjs','week.css','updates.json'];
+// Include current runtime dependencies (including the dye studio) and the
+// standalone reference files that are intentionally absent from offline play.
+const {files:runtime}=JSON.parse(await readFile('docs/offline-assets.json','utf8'));
+const paths=[...new Set([...runtime,'phone.mjs','phone.css','phone.gestures.mjs','about/index.html','app.webmanifest','offline-assets.json',...weekFiles,...stageFiles,'access.css','earn.mjs','studio-palette.mjs','fitting-tools.mjs','puzzle-objectives.mjs','avatar-wardrobe-renderer.mjs',...wardrobeImages,'index.html','avatar-runtime.mjs','avatar-canvas.mjs','avatar-shoe-fit.mjs','avatar-head-fit.mjs','avatar-layers.mjs','avatar-dressing.mjs','avatar-mesh.mjs','avatar-neckline.mjs','avatar-waist.mjs','avatar-art.mjs','avatar-qa-render.mjs','avatar-3d.html','avatar-3d.mjs',...studioImages,...languageFiles,...questFiles])];
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 const expected=await Promise.all(paths.map(async path=>digest(await readFile('docs/'+path))));
 const revision=process.env.GITHUB_SHA||digest(expected.join(''));

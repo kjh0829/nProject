@@ -1,5 +1,7 @@
 # 회귀 방지 기록
 
+- 공개판 확인 중 삭제한 모듈에서 ENOENT가 나면 실제 배포가 성공해도 검사가 멈춘다. scripts/wait-avatar-pages.mjs는 현재 오프라인 목록과 별도 원화 검사용 자산을 대조한다. 메뉴를 정리할 때는 이전 주소에서 홈 복귀와 집중 모드 종료를 확인한다. 상점 가격 검사는 파생 의상과 신규 세트가 포함된 전체 카탈로그에서 보유품과 지역 보상을 제외한다. tests/journey-focus-browser.cjs와 tests/play-upgrades-browser.cjs로 확인한다.
+
 - [종이인형 옷장](briefs/PAPER-WARDROBE.md)에서 체형을 바꾸면 소매와 멜빵의 바깥쪽 검사점이 공중에 남을 수 있다. 카메라 원본과 옆선 끝을 비교하고 검사점을 실제 원단 안에 둔다. 허리 경계는 옷의 RGB 유사도만으로 판단하면 치마 염색이 티에 점처럼 번진다. 실제 촬영에서 추출한 가시 범위를 쓰고 tests/paper-wardrobe-browser.cjs에서 치마의 색만 바꿔 티 아래쪽 픽셀의 동일성을 확인한다. 홈 출석 포인트와 지도 보상 썸네일을 렌더링 부작용으로 오인하지 않게 출석 처리 후 저장값과 화면별 캔버스 수를 검사한다.
 
 - [운영 준비](briefs/LAUNCH.md)에서 DB 파일이 없을 때 빈 지갑으로 시작하지 않는다. 배포 직전 백업 실패와 새 코드 응답 실패는 tests/release.sh, 기존 DB 변환과 손상 사본·세션 제거·동일 보상 재전송은 tests/operations.test.mjs 및 tests/online.test.mjs로 검사한다.
