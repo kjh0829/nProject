@@ -56,6 +56,8 @@ export function boxState(v,progress,region,ledger=boxLedger(v)){
  const exclusive=specials.get(region);
  if(!exclusive||!ledger)return null;
  const m=milestones(region,progress);
+ // A saved theme can outlive a published map. Keep its receipts but never offer a draw.
+ if(!m)return null;
  const pool=[...exclusive],pending=[];
  for(const item of pairs.get(region)){
   const picked=chosenPiece(v,item);

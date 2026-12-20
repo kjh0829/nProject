@@ -30,7 +30,7 @@ function refreshHome(){
  const {value:v,writable}=readAvatar(),journey=readJourney();
  home.hidden=true;
  if(!writable||!journey.writable||!Object.keys(journey.value.records).length)return;
- const ledger=boxLedger(v),offers=boxThemes.map(id=>boxState(v,journey.value,id,ledger));
+ const ledger=boxLedger(v),offers=boxThemes.map(id=>boxState(v,journey.value,id,ledger)).filter(Boolean);
  const free=offers.filter(s=>s.unlocked&&s.free);
  const pick=offers.find(s=>s.canPick);
  if(!free.length&&!pick)return;
@@ -60,6 +60,7 @@ refreshHome();
 function display(result=null,message=''){
  const {value:v,writable}=readAvatar(),journey=readJourney();
  const state=boxState(v,journey.value,region);
+ if(!state){dialog.close();return;}
  const {free,unlocked,pool,missing,pending,draw,have,total,ribbons,canPick}=state;
  const chapter=chapters.find(c=>c.id===region);
  const favorites=v.collection?.favorites||[];
