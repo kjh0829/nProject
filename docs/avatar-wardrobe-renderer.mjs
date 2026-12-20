@@ -28,7 +28,7 @@ function catalog(long) {
     if (!response.ok) throw Error(msg('옷장 이미지 목록을 열 수 없어요.'));
     return response.json();
   };
-  manifest ??= Promise.all([load('manifest.json?v=13'), load('outfits-v1.json?v=8')])
+  manifest ??= Promise.all([load('manifest.json?v=14'), load('outfits-v1.json?v=8')])
     .then(([parts, outfits]) => ({...parts,...outfits}))
     .catch(error => { manifest = undefined; throw error; });
   if (!long) return manifest;
@@ -234,7 +234,17 @@ async function paint(value, options) {
     const ctx = canvas.getContext('2d');
     if (!ctx) throw Error(msg('캐릭터를 그릴 수 없어요.'));
     ctx.setTransform(canvas.width/w,0,0,canvas.height/h,-x*canvas.width/w,-y*canvas.height/h);
-    for (const key of costume(outfit, sourceSkin, face, options,male)) {
+    const order=costume(outfit,sourceSkin,face,options,male);
+    const top=itemById(equipped.top),pin=itemById(equipped.accessory);
+    if(top.trim){
+      const body=order.indexOf(male?outfit.top:outfit.top+'_'+outfit.bottom);
+      if(body>=0){
+        order.splice(body+1,0,top.trim);
+        tailored[top.trim]={...top,pattern:null};
+      }
+    }
+    if(pin?.box)tailored[pin.id]=pin;
+    for (const key of order) {
       const plate=male && key.includes('-face-')?layers[key+'-male']:layers[key];
       const [sheet, left, top, sx, sy, width, height] = plate;
       if (left+width <= x || left >= x+w || top+height <= y || top >= y+h) continue;

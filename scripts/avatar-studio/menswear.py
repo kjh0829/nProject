@@ -225,29 +225,33 @@ def shoes(style):
             stitch([(x-21+13*side,978),(x-15+15*side,992),(x+9+d,996),(x+21+d,990)],63,1.6,satin)
         if high:badge(x-11,927,7)
 
-for i in range(5):
-    name='jacket'+str(i)
-    begin(name,140,210,380,340,i*380,0)
-    jacket(i)
-    finish(name)
-for i in range(4):
-    name='pants'+str(i)
-    begin(name,164,422,308,536,i*308,353)
-    trousers(i)
-    finish(name)
-for i in range(3):
-    name='kicks'+str(i)
-    begin(name,182,893,304,146,1250,351+150*i)
-    shoes(i)
-    finish(name)
-scene.render.engine='BLENDER_EEVEE_NEXT'
-scene.eevee.taa_render_samples=5
-scene.view_settings.view_transform='Raw'
-scene.render.film_transparent=True
-scene.render.resolution_x=W*2
-scene.render.resolution_y=H*2
-scene.render.resolution_percentage=100
-scene.render.filepath=str(out/'menswear.png')
-(out/'layout.json').write_text(json.dumps(layout))
-bpy.ops.wm.save_as_mainfile(filepath=str(out/'menswear.blend'))
-bpy.ops.render.render(write_still=True)
+def photograph(name):
+    scene.render.engine='BLENDER_EEVEE_NEXT'
+    scene.eevee.taa_render_samples=5
+    scene.view_settings.view_transform='Raw'
+    scene.render.film_transparent=True
+    scene.render.resolution_x=W*2
+    scene.render.resolution_y=H*2
+    scene.render.resolution_percentage=100
+    scene.render.filepath=str(out/(name+'.png'))
+    (out/'layout.json').write_text(json.dumps(layout))
+    bpy.ops.wm.save_as_mainfile(filepath=str(out/(name+'.blend')))
+    bpy.ops.render.render(write_still=True)
+
+if __name__=='__main__':
+    for i in range(5):
+        name='jacket'+str(i)
+        begin(name,140,210,380,340,i*380,0)
+        jacket(i)
+        finish(name)
+    for i in range(4):
+        name='pants'+str(i)
+        begin(name,164,422,308,536,i*308,353)
+        trousers(i)
+        finish(name)
+    for i in range(3):
+        name='kicks'+str(i)
+        begin(name,182,893,304,146,1250,351+150*i)
+        shoes(i)
+        finish(name)
+    photograph('menswear')

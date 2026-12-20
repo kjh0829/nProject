@@ -1,3 +1,4 @@
+import {openBox} from './theme-boxes.mjs';
 import {changeModel,stampOutfit} from './runway-core.mjs';
 import {currentFair,updateFair} from './fair-core.mjs';
 import {allowSave} from './backup-guard.mjs';
@@ -35,6 +36,11 @@ async function transact(update,storage){
  catch{return {ok:false,reason:'storage',value:readAvatar(storage).value};}
 }
 export const ensureAvatar=storage=>transact((value,exists)=>({ok:true,value:exists?value:{...value,welcomeLook:true}}),storage);
+export const openThemeBox=(action,storage)=>transact(v=>{
+ const progress=readJourney(storage);
+ if(!progress.writable)return {ok:false,value:v,reason:'storage'};
+ return openBox(v,progress.value,action);
+},storage);
 export const purchaseAvatar=(id,storage)=>transact(v=>buyAvatarItem(v,id),storage);
 export const equipAvatar=(slot,id,storage)=>transact(v=>wearAvatarItem(v,slot,id),storage);
 export const setDyes=(dyes,storage)=>transact(value=>({ok:true,value:{...value,dyes:{...dyes}}}),storage);

@@ -1,3 +1,4 @@
+import {themePieces} from './theme-pieces.mjs';
 import {avatarItems,longHair,avatarThemes,nocturne,runwayHair,mensItems,itemById} from './avatar-data.mjs';
 import {editions,editionItems} from './editions.mjs';
 import {chapters} from './campaign.mjs';
@@ -6,11 +7,11 @@ import {chosenPiece} from './outfit-choices.mjs';
 import {isFor,forBody} from './menswear.mjs';
 import {language,msg} from './locale.mjs';
 
-export const catalog=[...avatarItems,...longHair,...editionItems,...nocturne,...runwayHair,...mensItems];
+export const catalog=[...avatarItems,...longHair,...editionItems,...nocturne,...runwayHair,...mensItems,...themePieces];
 const waltz={id:'nocturne',name:msg('밤의 왈츠'),color:'#8572bb',prices:nocturne.slice(0,3).map(i=>i.price)};
 export const setSlots=['top','bottom','shoes'];
 export const wardrobeSets=[...avatarThemes,...editions,waltz].map(set=>{
- const pieces=catalog.filter(i=>!i.body&&(i.edition||i.theme)===set.id&&setSlots.includes(i.slot)&&!['gold','runway','spotlight'].includes(i.reward));
+ const pieces=catalog.filter(i=>!i.box&&!i.body&&(i.edition||i.theme)===set.id&&setSlots.includes(i.slot)&&!['gold','runway','spotlight'].includes(i.reward));
  return {...set,pieces,patch:Object.fromEntries(pieces.map(i=>[i.slot,i.id])),
   chapter:chapters.find(c=>c.id===set.id)};
 });
@@ -43,6 +44,7 @@ export function rewardStatus(item,progress,value){
 export function visibleItems({value,tab,slot,filter,group,favoritesOnly,query,sort,balance}){
  const favorites=value.collection?.favorites||[];
  const items=catalog.filter(i=>{
+  if(tab==='shop'&&i.box)return false;
   if(!isFor(i,value.body)||i.slot!==slot||value.owned.includes(i.id)!==(tab==='wardrobe'))return false;
   if(group&&(i.edition||i.theme||'classic')!==group)return false;
   if(favoritesOnly&&!favorites.includes(i.id))return false;

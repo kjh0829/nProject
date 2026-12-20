@@ -1,0 +1,68 @@
+/* A small secondary entry on existing chapter and set cards. */
+#lookbook .album-pair{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px;border-bottom:1px solid #eadbd4}
+#lookbook .album-pair .album-row{gap:6px;border:0;min-width:0;overflow-wrap:anywhere}
+#lookbook .album-box,.star-wardrobe button[data-theme-box],#home #home-box{
+ border:1px solid #e5b9a3;border-radius:12px;background:#ffead2;color:#76394a;padding:7px;font-size:12px;font-weight:750;line-height:1.3;box-shadow:0 2px 0 #9d5b4528;cursor:pointer
+}
+#lookbook .album-box small{display:block;margin-top:2px}
+#home #home-box{position:absolute;right:2%;bottom:3%;z-index:4;min-height:39px;background:#8e2552;color:#fff6e9;border:2px solid #fff7de;padding:6px 10px}
+#theme-box{--wine:#95254f;max-height:92vh;max-height:92dvh;width:min(94vw,424px);max-width:none;margin:auto;overflow:auto;overscroll-behavior:contain;padding:15px;border:1px solid #ecd4c6;border-radius:24px;background:#fffaf4;color:#46253a;font:14px/1.4 system-ui,sans-serif;word-break:keep-all;box-shadow:0 10px 50px #28133044}
+#theme-box::backdrop{background:#27122b99;backdrop-filter:blur(4px)}
+#theme-box :is(button,a){font:inherit;cursor:pointer;font-weight:700;text-decoration:none;background:#f3e4df;border:0;border-radius:13px;min-height:40px;color:#642d45;box-shadow:none;margin:0;padding:5px 9px;line-height:1.25}
+#theme-box button:disabled{opacity:.55;cursor:default}
+#theme-box button:focus-visible{outline:3px solid #326582;outline-offset:1px}
+.bx-head,.bx-meter,.bx-info,.bx-actions{display:flex;gap:8px;align-items:center;justify-content:space-between}
+#theme-box h2{font-size:18px;line-height:1.15;margin:0 auto 0 0}
+.bx-balance{color:var(--wine);font-weight:800;white-space:nowrap}
+#theme-box .bx-close{font-size:21px;min-width:38px;min-height:38px;border-radius:50%}
+.bx-stage{display:grid;grid-template-columns:46% minmax(0,1fr);align-items:center;position:relative;isolation:isolate;border-radius:19px;margin:10px 0;background:radial-gradient(ellipse at 23% 62%,#fffef4 3%,transparent 58%),linear-gradient(120deg,#ffdb9e,#ffe5d2 52%,#ffd8dc);overflow:hidden}
+@supports (color:color-mix(in srgb,red,blue)){
+ .bx-stage{background:radial-gradient(ellipse at 25% 60%,#fffdf1 3%,transparent 62%),linear-gradient(115deg,color-mix(in srgb,var(--box-ink) 36%,#fff0df),#fff1e2 70%,color-mix(in srgb,var(--box-ink) 21%,white))}
+}
+.bx-stage:before{content:"✦";position:absolute;color:#fff;left:8%;top:10%;text-shadow:108px 92px white,3px 109px #ffdaa2,94px -5px #ffca84;z-index:-1}
+.bx-model{display:grid;place-items:center;height:clamp(128px,23dvh,215px)}
+#theme-box .bx-model canvas{display:block;object-fit:contain;width:100%;height:100%;min-width:0;min-height:0}
+.bx-caption{padding:9px 10px 9px 3px}
+.bx-caption>small{color:#8d3950;font-weight:750}
+.bx-caption>strong{display:block;margin:5px 0 12px;font-size:18px;line-height:1.23;overflow-wrap:anywhere}
+#theme-box .bx-caption button{background:#fff9f4;color:var(--wine);font-size:13px}
+.bx-meter{font-size:13px;color:#862952}
+.bx-dots{display:flex;gap:3px;flex:1}
+.bx-dots i{height:7px;background:#e9dad9;flex:1;border-radius:8px}
+.bx-dots .lit{background:linear-gradient(#e86593,#a92a56)}
+.bx-info{margin:14px 0 6px}
+.bx-info small{color:#805665}
+.bx-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+#theme-box button.bx-item{background:white;border:1px solid #e8d5d5;padding:5px 8px;display:flex;text-align:start;align-items:center;justify-content:space-between;gap:3px;font-size:12px;overflow-wrap:anywhere;min-height:44px}
+#theme-box button.bx-item[aria-pressed=true]{background:#ffedf0;border-color:#a72852;box-shadow:inset 0 0 0 1px #a72852}
+.bx-item small{color:#933d48;font-size:11px;white-space:nowrap}
+#theme-box p{font-size:13px;color:#755162;margin:10px 0}
+#theme-box .bx-note:not(:empty){padding:9px;border-radius:9px;background:#fbe9d1;font-weight:700;color:#852948}
+#theme-box .bx-note:empty{display:none}
+.bx-more summary{cursor:pointer;font-weight:650;font-size:13px}
+#theme-box .bx-more a{display:flex;margin:6px 0;align-items:center;font-size:12px}
+.bx-actions{padding:10px 0 1px;position:sticky;bottom:0;background:#fffaf4;z-index:2}
+#theme-box .bx-actions>*{flex:1;display:grid;place-items:center;text-align:center;min-height:46px}
+#theme-box :is(.bx-open,.bx-confirm,.bx-route){background:var(--wine);color:white}
+#theme-box .bx-pick{background:#593c77;color:white}
+#theme-box.revealed .bx-model{height:clamp(200px,40dvh,340px)}
+.bx-parcel{position:absolute;left:23%;top:50%;width:100px;height:78px;translate:-50% -40%;border-radius:9px;background:linear-gradient(100deg,#fdb650,var(--box-ink,#e47a30));box-shadow:inset 0 -6px #9d453742,0 12px 15px #922c1f26;opacity:0;pointer-events:none}
+.bx-parcel:before,.bx-parcel i:before{content:'';position:absolute;inset:0 38%;background:#fff2c8}
+.bx-parcel i{position:absolute;top:-9px;left:-7%;width:114%;height:25px;border-radius:7px;background:#ffbd65;box-shadow:0 4px #9c3d3155}
+.bx-parcel b,.bx-parcel em{position:absolute;bottom:106%;width:45%;height:37%;border:9px solid #b72d59;border-radius:60% 55% 0 45%;transform:rotate(14deg);left:6%}
+.bx-parcel em{transform:scaleX(-1) rotate(14deg);left:49%}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.gentle) .bx-parcel{animation:bx-burst .85s both}
+ body:not(.gentle) .bx-parcel :is(i,b,em){animation:bx-lift .78s both}
+ body:not(.gentle) .revealed .bx-model{animation:bx-reveal .45s .55s both}
+ @keyframes bx-burst{0%{opacity:1;transform:scale(.6)}28%,55%{transform:rotate(4deg);opacity:1}42%{transform:rotate(-6deg)}100%{opacity:0;transform:translateY(35px) scale(1.2)}}
+ @keyframes bx-lift{0%,60%{translate:0}100%{translate:10px -125px;rotate:25deg}}
+ @keyframes bx-reveal{from{opacity:0;scale:.84}75%{scale:1.045}to{opacity:1;scale:1}}
+}
+@media(max-width:355px),(max-height:670px){
+ #theme-box{padding:10px;font-size:13px}
+ #theme-box .bx-caption>strong{font-size:16px}
+ #theme-box .bx-item{flex-wrap:wrap}
+ #theme-box .bx-model{height:130px}
+ #lookbook .album-pair .album-row{grid-template-columns:43px minmax(0,1fr) auto;font-size:12px}
+}

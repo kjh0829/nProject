@@ -4,7 +4,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   // Shop inventory includes studio accessories outside the original SVG set.
   const {catalog}=await import('../docs/wardrobe-core.mjs');
   const beforePins=await vault();
-  const expected=catalog.filter(i=>i.slot==='accessory'&&!beforePins.owned.includes(i.id)).map(i=>i.id);
+  const expected=catalog.filter(i=>i.slot==='accessory'&&!i.box&&!beforePins.owned.includes(i.id)).map(i=>i.id);
   const displayed=await p.locator('.avatar-item').evaluateAll(nodes=>nodes.map(n=>n.dataset.avatarItem));
   assert.deepEqual(displayed.sort(),expected.sort());
   for(const id of ['acc-camellia','acc-satin']){

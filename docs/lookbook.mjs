@@ -1,3 +1,4 @@
+import {boxState,boxLedger} from './theme-boxes.mjs';
 import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v11';
 import {albumFor} from './lookbook-core.mjs';
 import {readAvatar} from './avatar-store.mjs';
@@ -55,6 +56,7 @@ function display(){
   tabs.append(b);
  });
  const list=make('div',null,'album-list');
+ const ledger=boxLedger(wallet);
  const sorted=rows.filter(r=>filter===0||(filter===1?!!r.set.chapter:filter===2?r.count===3:r.count===2))
   .sort((a,b)=>Number(b.featured)-Number(a.featured)||((b.count%3)-(a.count%3)));
  for(const {set,count,cost,featured} of sorted){
@@ -88,7 +90,16 @@ function display(){
    document.getElementById('edition-set').click();
    document.getElementById('avatar-stage').scrollIntoView({block:'center',behavior:'instant'});
   };
-  list.append(b);
+  const box=set.chapter&&boxState(wallet,journey,set.id,ledger);
+  if(!box){list.append(b);continue;}
+  const pair=make('div',null,'album-pair');
+  const action=make('button',null,'album-box');
+  action.type='button';action.dataset.themeBox=set.id;
+  action.setAttribute('aria-haspopup','dialog');
+  const label=!box.unlocked?t('상자 보기','View box'):box.free?t('무료 상자','Free box'):box.canPick?t('선택 상자','Choose'):t('상자','Box');
+  action.append(make('strong',label),make('small',box.have+' / '+box.total));
+  action.setAttribute('aria-label',set.name+' · '+label+' '+box.have+'/'+box.total);
+  pair.append(b,action);list.append(pair);
  }
  if(!sorted.length)list.append(make('p',t('상의·하의·신발을 모아 첫 테두리를 열어 보세요.','Collect a top, bottom and shoes from one set to unlock your first frame.')));
  if(filter===3&&!sorted.length)list.append(make('p',t('두 벌을 모은 세트가 여기에 표시돼요.','Sets with two pieces appear here.')));

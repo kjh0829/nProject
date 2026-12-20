@@ -146,7 +146,7 @@ export function openMix(mode,initial,part,accept){
   for(const {id} of avatarSlots){
    if(locked.has(id))continue;
    const options=catalog.filter(i=>isFor(i,v.body)&&i.slot===id&&i.id!==outfit[id]&&
-    (v.owned.includes(i.id)||withShop&&!i.reward)).map(i=>i.id);
+    (v.owned.includes(i.id)||withShop&&!i.reward&&!i.box)).map(i=>i.id);
    if(['hat','accessory'].includes(id)&&outfit[id])options.push(null);
    if(options.length)outfit[id]=options[Math.floor(Math.random()*options.length)];
   }

@@ -1,3 +1,4 @@
+import {boxLedger} from './theme-boxes.mjs';
 import {isFor,matchingOutfit} from './menswear.mjs';
 import {validRunway} from './runway-core.mjs';
 import {validDyes} from './atelier-color.mjs';
@@ -20,7 +21,8 @@ export function validAvatar(v){
  if(Object.keys(v.equipped).length!==avatarSlots.length||!avatarSlots.every(({id})=>{const value=v.equipped[id];return ['hat','accessory'].includes(id)&&value===null||v.owned.includes(value)&&itemById(value)?.slot===id;}))return false;
  if(v.routine!==undefined&&!validRoutine(v.routine))return false;
  if(v.fair!==undefined&&!validFair(v.fair))return false;
- let earned=(v.routine?routinePoints(v.routine):0)+(v.fair?.credit||0),spent=0;
+ const ledger=boxLedger(v);if(!ledger)return false;
+ let earned=(v.routine?routinePoints(v.routine):0)+(v.fair?.credit||0),spent=ledger.spend;
  for(const [id,r]of Object.entries(v.claims)){
   if(r?.kind==='quest'){
    if(!validQuestClaim(id,r))return false;
@@ -32,7 +34,7 @@ export function validAvatar(v){
  return earned===v.earned&&spent===v.spent&&v.owned.every(id=>!itemById(id).price||v.firstHair===id||(Object.hasOwn(v.purchases,id)||v.tailored?.includes(id)));
 }
 const fail=(value,reason)=>({ok:false,value,reason});
-export function buyAvatarItem(value,id){const item=itemById(id);if(!validAvatar(value)||!item)return fail(value,'invalid');if(item.reward)return fail(value,'locked');if(!isFor(item,value.body))return fail(value,'invalid');if(!item.price&&!value.owned.includes(id))return {ok:true,value:{...value,owned:[...value.owned,id]}};if(value.owned.includes(id))return fail(value,'owned');if(avatarBalance(value)<item.price)return fail(value,'funds');const next={...value,owned:[...value.owned,id],spent:value.spent+item.price,purchases:{...value.purchases,[id]:{price:item.price}}};return {ok:true,value:next};}
+export function buyAvatarItem(value,id){const item=itemById(id);if(!validAvatar(value)||!item)return fail(value,'invalid');if(item.reward||item.box)return fail(value,'locked');if(!isFor(item,value.body))return fail(value,'invalid');if(!item.price&&!value.owned.includes(id))return {ok:true,value:{...value,owned:[...value.owned,id]}};if(value.owned.includes(id))return fail(value,'owned');if(avatarBalance(value)<item.price)return fail(value,'funds');const next={...value,owned:[...value.owned,id],spent:value.spent+item.price,purchases:{...value.purchases,[id]:{price:item.price}}};return {ok:true,value:next};}
 export function wearAvatarItem(value,slot,id){if(!validAvatar(value)||!avatarSlots.some(s=>s.id===slot)||!(id===null&&['hat','accessory'].includes(slot)||value.owned.includes(id)&&itemById(id)?.slot===slot&&isFor(itemById(id),value.body)))return fail(value,'not-owned');return {ok:true,value:{...value,equipped:{...value.equipped,[slot]:id}}};}
 export function changeAvatarLook(value,key,id){if(!validAvatar(value)||!(key==='skin'?skins:key==='face'?faces:[]).some(i=>i.id===id))return fail(value,'invalid');return {ok:true,value:{...value,[key]:id}};}
 export function grantAvatarReward(value,receipt){if(!validAvatar(value)||!receipt)return fail(value,'invalid');if(receipt.kind==='quest'){

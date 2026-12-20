@@ -5,6 +5,8 @@ on:
     paths:
       - 'docs/avatar*'
       - 'docs/menswear*'
+      - 'docs/theme-*'
+      - 'tests/theme-boxes*'
       - 'docs/reward-choice.mjs'
       - 'docs/outfit-choices.mjs'
       - 'tests/outfit-choices*'
@@ -75,6 +77,7 @@ jobs:
           AVATAR_BROWSER: ${{ matrix.engine }}
         run: |
           node tests/outfit-choices.test.mjs
+          node tests/theme-boxes.test.mjs
           python3 -m http.server 8000 --directory docs > "$RUNNER_TEMP/avatar-native-http.log" 2>&1 &
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/language-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/phone-browser.cjs
@@ -84,6 +87,7 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/stage-flow-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/expansion-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/outfit-choices-browser.cjs
+          NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/theme-boxes-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/board-designs-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/avatar-runtime-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/avatar-wardrobe-browser.cjs
@@ -106,6 +110,7 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/stage-flow-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/expansion-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/outfit-choices-browser.cjs
+          NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/theme-boxes-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/board-designs-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/avatar-runtime-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/avatar-wardrobe-browser.cjs

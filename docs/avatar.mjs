@@ -279,7 +279,7 @@ function renderItems(v,outfit,progress,enabled){
    }});
  }
  if(tab==='wardrobe'&&items.length&&!favoritesOnly&&!picker.value&&!$('avatar-search').value&&
-   catalog.some(i=>i.slot===slot&&!v.owned.includes(i.id))){
+   catalog.some(i=>i.slot===slot&&!i.box&&isFor(i,v.body)&&!v.owned.includes(i.id))){
   const add=document.createElement('button');
   add.type='button';
   add.className='find-clothes';
@@ -308,6 +308,7 @@ function renderItems(v,outfit,progress,enabled){
 function renderCheckout(v,outfit,progress,enabled){
  const changes=Object.keys(draft).filter(key=>outfit[key]!==v.equipped[key]);
  const pending=changes.map(k=>itemById(outfit[k])).filter(i=>i&&!v.owned.includes(i.id));
+ const exclusive=pending.find(i=>i.box);
  const rewards=pending.filter(i=>i.reward);
  const locked=rewards.find(i=>!rewardStatus(i,progress,v).ready);
  const claimable=rewards.filter(i=>rewardStatus(i,progress,v).ready);
@@ -331,7 +332,7 @@ function renderCheckout(v,outfit,progress,enabled){
   title.append(chip);
  }
  const wished=item&&collectionOf(v).wish===item.id;
- wish.hidden=!item||item.reward||v.owned.includes(item.id)||(!wished&&!collectionOf(v).favorites?.includes(item.id));
+ wish.hidden=!item||item.box||item.reward||v.owned.includes(item.id)||(!wished&&!collectionOf(v).favorites?.includes(item.id));
  wish.textContent=wished?msg('목표 해제'):'🎯 '+msg('대표 목표');
  wish.disabled=!enabled;
  wish.setAttribute('aria-pressed',String(!!wished));
@@ -346,11 +347,21 @@ function renderCheckout(v,outfit,progress,enabled){
  const patch={...draft};
  action.disabled ||= !!locked||shortage>0;
  action.onclick=()=>mutate(()=>purchaseAndWearAvatar(patch),cost?msg('코디 구매·착용을 저장했어요.'):msg('코디를 적용했어요.'),true);
- if(locked){
+ if(exclusive){
+  action.textContent=language==='en'?'View theme box':'테마 상자 보기';
+  action.disabled=!enabled;
+  action.onclick=()=>window.dispatchEvent(new CustomEvent('teum-box',{detail:exclusive}));
+  note=language==='en'?'Box exclusive':'상자 전용 의상';
+ }else if(locked){
   const {region,label,claimed}=rewardStatus(locked,progress,v);
   note=region.name+' · '+label;
   action.hidden=true;
   go.hidden=!!claimed;
+  if(claimed){
+   action.hidden=false;action.disabled=!enabled;
+   action.textContent=language==='en'?'View theme box':'테마 상자 보기';
+   action.onclick=()=>window.dispatchEvent(new CustomEvent('teum-box',{detail:locked}));
+  }
   go.href='#journey?region='+region.id;
   go.textContent=msg('지도 보기');
  }else if(shortage>0){

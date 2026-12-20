@@ -1,3 +1,4 @@
+import {themePieces} from './theme-pieces.mjs';
 import {tailor} from './menswear.mjs';
 import {editionById,editionItems,editions} from './editions.mjs';
 import {msg} from './locale.mjs';
@@ -98,7 +99,7 @@ export const studioSkins=[...skins,
  {id:'rosy',name:msg('로지 화이트'),color:'#ffe1d8'}
 ];
 export function itemById(id){
- const standard=mensIndex.get(id)||studioItems.find(i=>i.id===id);
+ const standard=studioIndex.get(id);
  if(standard)return standard;
  const variant=editionById(id);
  if(variant)return {...avatarItems.find(i=>i.id===variant.base),...variant};
@@ -134,5 +135,5 @@ export const avatarThemes=[
 ];
 
 export const mensItems=tailor([...studioItems,...editionItems],[...avatarThemes,...editions]);
-const mensIndex=new Map(mensItems.map(item=>[item.id,item]));
+const studioIndex=new Map([...studioItems,...mensItems,...themePieces].map(item=>[item.id,item]));
 export const maleStarter={...starterOutfit,hair:'hair-part',top:'m-top-stripe',bottom:'m-bottom-denim',shoes:'m-shoes-canvas'};

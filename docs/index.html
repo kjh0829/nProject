@@ -17,7 +17,7 @@ nav a[aria-current="page"]{background:#ddebce;color:#203e34;font-weight:750}
 <script type="module" src="./phone.gestures.mjs"></script>
 <meta name="apple-mobile-web-app-title" content="Runway Pop">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes"><link rel="stylesheet" href="./atelier.css"><link rel="stylesheet" href="./focus.css"><link rel="stylesheet" href="./paper.css"></head><body class="soft-theme" data-view="home">
+<meta name="mobile-web-app-capable" content="yes"><link rel="stylesheet" href="./atelier.css"><link rel="stylesheet" href="./focus.css"><link rel="stylesheet" href="./paper.css"><link rel="stylesheet" href="./theme-box.css"></head><body class="soft-theme" data-view="home">
 <header><div class="bar">
 <a class="logo" href="#home"><img src="./icons/runway-64.png" alt="" width="32" height="32">런웨이팝</a>
 <nav aria-label="메인 메뉴"><a href="#home"><svg class="rp-nav" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M3 11L12 3L21 11V21H15V14H9V21H3Z"/></svg>홈</a><a href="#journey"><svg class="rp-nav" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M4 22V4Q8 1 12 4T21 4V15Q17 18 12 15T4 15"/></svg>스테이지</a><a href="#avatar"><svg class="rp-nav" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M10 5a2 2 0 1 1 2 2v3L2 17q-1 2 1 2h18q2 0 1-2L12 10"/></svg>꾸미기<span id="gift-dot" hidden></span></a></nav>
@@ -57,6 +57,7 @@ nav a[aria-current="page"]{background:#ddebce;color:#203e34;font-weight:750}
   <span class="home-outfit-link">내 코디 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13 13 3M4 3H13V12" fill="none" stroke="currentColor" stroke-width="2"/></svg></span>
   <span class="collection-home-badge" id="home-region-badge"></span>
  </a>
+ <button type="button" id="home-box" aria-haspopup="dialog" hidden></button>
  <a class="outfit-next" id="home-prize" hidden></a>
  </div>
  <div class="play-mode-grid" aria-label="플레이 방식 선택">
@@ -196,4 +197,4 @@ nav a[aria-current="page"]{background:#ddebce;color:#203e34;font-weight:750}
 <script type="module" src="./language-ui.mjs"></script><script type="module" src="./navigation.mjs"></script><script type="module" src="./puzzle.mjs?lobby=v4"></script><script type="module" src="./soft-theme.mjs"></script><script type="module" src="./journey.mjs?v=2"></script><script type="module" src="./game-focus.mjs"></script><script type="module" src="./avatar.mjs?wardrobe=2"></script>
 <script type="module" src="./menu-focus.mjs"></script><script type="module" src="./collection-ui.mjs?canvas=studio-wrap-v11"></script><script type="module" src="./outfit-export.mjs?canvas=studio-wrap-v11"></script><script type="module" src="./week.mjs"></script><div id="award-note" role="status" hidden></div><script type="module" src="./profile.mjs"></script><dialog id="backup-dialog" aria-labelledby="backup-heading"></dialog><script type="module" src="./backup.mjs"></script><dialog id="lookbook" aria-labelledby="album-title"></dialog><script type="module" src="./lookbook.mjs"></script><script type="module" src="./device.mjs"></script><dialog id="star-fair" aria-labelledby="star-title"><div class="star-head"><h2 id="star-title"></h2><button type="button" id="star-close" aria-label="닫기">×</button></div><div id="star-body"></div><p id="star-status" role="status"></p></dialog>
 <div id="star-banner" hidden role="status"></div>
-<script type="module" src="./fair.mjs"></script><script type="module" src="./phone.mjs"></script></body></html>
+<script type="module" src="./fair.mjs"></script><script type="module" src="./phone.mjs"></script><script type="module" src="./theme-box-ui.mjs"></script></body></html>

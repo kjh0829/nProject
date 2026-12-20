@@ -1,3 +1,4 @@
+import {themePieces} from './theme-pieces.mjs';
 import {chosenPiece} from './outfit-choices.mjs';
 import {language,msg} from './locale.mjs';
 import {chapters} from './campaign.mjs';
@@ -33,6 +34,13 @@ export function prizeLinks(region,progress,wallet){
   const tag=picked?(picked===id?(language==='en'?'Women':'여성복'):(language==='en'?'Men':'남성복')):'';
   link.textContent=(picked?'✓ ':'')+copy+(choose?(language==='en'?' · Choose':' · 선택'):tag?' · '+tag:'');
   links.append(link);
+ }
+ if(themePieces.some(i=>i.box===region)){
+  const box=document.createElement('button');
+  box.type='button';box.dataset.themeBox=region;
+  box.setAttribute('aria-haspopup','dialog');
+  box.textContent=language==='en'?'Theme box ›':'테마 상자 ›';
+  links.append(box);
  }
  return links;
 }
