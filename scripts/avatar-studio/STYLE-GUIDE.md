@@ -88,3 +88,19 @@ node tests/paper-wardrobe.test.mjs
 hair.blend에는 Portrait | lilac 과 Portrait | part 컬렉션이 있다. 한 번에 하나만 보이도록 뷰포트와 렌더 표시를 함께 전환한다. 얼굴과 목은 가림용이다. 고정 카메라용 원판이므로 광택은 카메라 방향을 기준으로 계산하며 최종 색은 패커에서 입힌다.
 
 기존 1배 사진은 일반 옷장과 확대 실패 시 사용한다. 2배 사진의 왼쪽은 실제 착용본이고 4px 간격을 둔 오른쪽은 머리 염색 마스크다. 위치와 치수는 같은 원판을 기준으로 등록한다. 모자의 챙과 장식이 머리 염색에 물들지 않아야 한다. tests/avatar-wardrobe-browser.cjs에서 양쪽 귀와 가르마, 16개 착용본의 염색 전후를 확인한다. Chromium과 WebKit에서 이전 코디와 확대, 장시간 화면 전환도 확인한다.
+
+## T-46 · 얼굴 촬영과 표정 원판
+
+Blender 4.3.2의 render.py로 만든 원본 장면에서 시작한다. 아래 MODEL은 원본 .blend 파일, OUT은 새 촬영 폴더다. 여성은 원화 세 표정을 각각 투영한다. 남성은 광대 아래, 턱각, 눈썹뼈와 콧대를 조정한 뒤 원화 투영을 끄고 피부를 촬영한다. portrait.blend는 이 단계의 조형 파일이다. Inkscape로 portrait-ink.svg의 전용 표정 세 칸을 렌더해 촬영한 피부 위에 합성한다. 기존 runway_head.py와 pack_head.py는 이전 제작 방식이므로 새 등록을 덮어쓰지 않는다.
+
+```sh
+studio=scripts/avatar-studio
+blender -b "$MODEL" -t 3 --python-exit-code 1 -P "$studio/portraits.py" -- "$OUT"
+python3 "$studio/pack_portraits.py" "$OUT" "$OUT/pack"
+python3 "$studio/install_couture.py" "$OUT/pack"
+node scripts/offline-catalog.mjs
+node tests/runway-wardrobe.test.mjs
+node tests/avatar-wardrobe-browser.cjs
+```
+
+680×1060 카메라의 (284, 96)부터 100×192 영역을 고정한다. 표정 순서는 방긋, 반짝, 느긋이다. 염색 중심은 항상 1배 카메라 좌표로 기록하며 3배 판은 픽셀 좌표만 환산한다. 피부톤을 바꿔도 턱과 목의 음영이 이어지고, 느긋 표정에는 눈 염색이 보이지 않아야 한다. 턱을 고칠 때는 목과 겹치는 선을, 눈매를 바꿀 때는 안경과 염색 범위를 함께 검토한다.

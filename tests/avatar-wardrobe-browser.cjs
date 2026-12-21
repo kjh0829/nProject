@@ -11,9 +11,9 @@ const assert = require('node:assert/strict');
     const report = await page.evaluate(async () => {
       const {buildAvatarQaPlan} = await import('./avatar-qa.mjs');
       const {avatarItems, runwayHair, skins, studioSkins, longHair, faces, starterOutfit} = await import('./avatar-data.mjs');
-      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=15');
+      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=16');
       const assets=new URL('./assets/studio-wardrobe/',location.href);
-      const atlas=await (await fetch(new URL('manifest.json?v=15',assets))).json();
+      const atlas=await (await fetch(new URL('manifest.json?v=16',assets))).json();
       const lengths=await (await fetch(new URL('long-hair-v2.json?v=4',assets))).json();
       Object.assign(atlas,lengths);
       const plan = buildAvatarQaPlan();
@@ -99,6 +99,50 @@ const assert = require('node:assert/strict');
           ctx.drawImage(sheets.get(file),sx,sy,w,h,x-box[0],y-box[1],w,h);
         }
         return ctx.getImageData(0,0,c.width,c.height).data;
+      }
+      // Compare the two dyes in the final composite, including a fitted hat.
+      // Eye colour must stay within the two irises and off closed eyelids.
+      const portraitsHD=new Set();
+      for(const body of ['male','female'])for(const {id:face} of faces){
+        const outfit={...starterOutfit,hair:body==='male'?'hair-part':'hair-lilac',hat:'hat-beret'};
+        for(const {id:skin} of studioSkins)
+          portraitsHD.add(await pixels({body,skin,face},outfit,{framing:'portrait',zoom:true,width:400,height:620}));
+        for(const scale of [1,3]){
+          const width=72*scale,height=50*scale;
+          async function iris(eyes){
+            const c=await renderAvatarCanvas({body,face,dyes:{eyes}},{outfit,width,height,
+              frame:[528-32/.6183,1508-865/.6183,72/.6183,50/.6183]});
+            try{return c.getContext('2d').getImageData(0,0,width,height).data;}
+            finally{c.width=c.height=0;}
+          }
+          const red=await iris(5),blue=await iris(8);
+          let near=0,far=0;
+          for(let i=0;i<red.length;i+=4){
+            if(Math.abs(red[i]-blue[i])<12)continue;
+            const x=308+(i/4%width+.5)/scale, y=150+(Math.floor(i/4/width)+.5)/scale;
+            if(face==='calm')throw Error('Dyed closed eyes '+body);
+            if(x>=320&&x<=334&&y>=163&&y<=179)near++;
+            else if(x>=360&&x<=371&&y>=169&&y<=184)far++;
+            else throw Error('Iris dye outside the eyes '+[body,face,scale,x,y]);
+          }
+          if(face!=='calm'&&Math.min(near,far)<8*scale*scale)
+            throw Error('Missing iris '+[body,face,scale,near,far]);
+        }
+      }
+      // An @3 key in the catalog alone doesn't prove the zoomed renderer used it.
+      for(const body of ['male','female']){
+        const id='peach-face-smile'+(body==='male'?'-male':'')+'@3';
+        const [file,x,y,sx,sy]=atlas[id];
+        const ref=new Image();
+        ref.src=new URL(file,assets);
+        await ref.decode();
+        const c=await renderAvatarCanvas({body},{outfit:{...starterOutfit,hair:'hair-part',hat:'hat-beret'},
+          frame:[528-16/.6183,1508-847/.6183,7/.6183,8/.6183],width:21,height:24,zoom:true});
+        const ctx=c.getContext('2d');
+        const eye=ctx.getImageData(0,0,21,24).data;
+        ctx.drawImage(ref,sx+(324-x)*3,sy+(168-y)*3,21,24,0,0,21,24);
+        if(distance(eye,ctx.getImageData(0,0,21,24).data)>2)throw Error('Lost portrait resolution '+id);
+        c.width=c.height=0;
       }
       // These two sculpts have independent ear and crown meshes, plus a packed
       // dye mask for each 2x fitted hat. Test the actual game composite at 2x.
@@ -447,9 +491,10 @@ const assert = require('node:assert/strict');
       const opening=[373,606,6,8], skirt={...coat,bottom:'bottom-check'};
       if(distance(await patch(skirt,opening),await patch(skirt,opening,false,'cocoa'))<20)
         throw Error('Coat back covered the visible leg below the skirt');
-      return {tones:tones.size,checked:plan.cases.length, hatFits, shoulderFits, bibFits, handFits, hemFits, accessoryPortraits:portraits, strapFits, cheekFits, necklines, expectedNecklines:tops.length*2*skins.length, garments, expectedTops:tops.length, expectedGarments:tops.length*bottoms.length, distinct:[...slots.values()].reduce((sum,s)=>sum+s.size,0),
+      return {portraitsHD:portraitsHD.size,tones:tones.size,checked:plan.cases.length, hatFits, shoulderFits, bibFits, handFits, hemFits, accessoryPortraits:portraits, strapFits, cheekFits, necklines, expectedNecklines:tops.length*2*skins.length, garments, expectedTops:tops.length, expectedGarments:tops.length*bottoms.length, distinct:[...slots.values()].reduce((sum,s)=>sum+s.size,0),
         bareCuts:cuts.length, items:avatarItems.length, faces:headshots.size, hats:capped.size, expectedHats:cuts.length*hats.length};
     });
+    assert.equal(report.portraitsHD,42);
     assert.equal(report.hats,252);
     assert.equal(report.tones,21);
     assert.equal(report.hatFits, report.expectedHats-report.bareCuts);

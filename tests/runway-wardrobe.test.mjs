@@ -80,3 +80,17 @@ for(const hair of ['hair-lilac','hair-part']){
  }
 }
 console.log('Portrait hair and matched 2x hat stencils PASS');
+
+for(const skin of ['peach','rose','honey','cocoa']){
+ for(const face of ['smile','sparkle','calm']){
+  for(const suffix of ['','-male']){
+   const key=skin+'-face-'+face+suffix;
+   const [base,x,y,u,v,w,h]=book[key];
+   const [hd,...placement]=book[key+'@3'];
+   assert.deepEqual(placement,[x,y,u*3,v*3,w*3,h*3],key);
+   assert.notEqual(base,hd);
+   for(const file of [base,hd])assert(existsSync(new URL(file,root)),file);
+  }
+ }
+}
+console.log('Both portraits, 3 expressions and 4 base skin tones at 1x and 3x PASS');

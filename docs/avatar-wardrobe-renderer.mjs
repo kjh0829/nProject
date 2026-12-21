@@ -1,8 +1,8 @@
 import {paintMenswear} from './menswear-paint.mjs';
 import {forBody,garmentSlots} from './menswear.mjs';
-import {finishHair} from './atelier-paint.mjs';
+import {finishHair} from './atelier-paint.mjs?v=2';
 import {palette as ink} from './atelier-color.mjs';
-import {studioSkin} from './studio-palette.mjs?v=3';
+import {studioSkin} from './studio-palette.mjs?v=4';
 import {drawFabric} from './wardrobe-fabric.mjs';
 import {editionById} from './editions.mjs';
 import {msg} from './locale.mjs';
@@ -28,7 +28,7 @@ function catalog(long) {
     if (!response.ok) throw Error(msg('옷장 이미지 목록을 열 수 없어요.'));
     return response.json();
   };
-  manifest ??= Promise.all([load('manifest.json?v=15'), load('outfits-v1.json?v=8')])
+  manifest ??= Promise.all([load('manifest.json?v=16'), load('outfits-v1.json?v=8')])
     .then(([parts, outfits]) => ({...parts,...outfits}))
     .catch(error => { manifest = undefined; throw error; });
   if (!long) return manifest;
@@ -245,12 +245,17 @@ async function paint(value, options) {
     }
     if(pin?.box)tailored[pin.id]=pin;
     for (const key of order) {
-      const plate=male && key.includes('-face-')?layers[key+'-male']:layers[key];
+      const portrait=key.includes('-face-');
+      const id=male && portrait?key+'-male':key;
+      const plate=layers[id];
       const [sheet, left, top, sx, sy, width, height] = plate;
       if (left+width <= x || left >= x+w || top+height <= y || top >= y+h) continue;
       current();
       const capped=outfit.hat && key===wornHair(outfit);
-      const hd = (!outfit.hat || (capped && layers[key+'-dye@2'])) && (options.zoom || options.highResolution || options.frame && scale>1.22)
+      // The face stays at the same camera position with or without a hat.
+      const hd = portrait
+        ? (options.zoom || options.highResolution || (!options.thumbnail && options.framing!=='slot' && scale>1.2)) && layers[id+'@3']
+        : (!outfit.hat || (capped && layers[key+'-dye@2'])) && (options.zoom || options.highResolution || options.frame && scale>1.22)
         && layers[key+'@2'];
       let bitmap,high=false;
       if (hd) {
@@ -279,8 +284,8 @@ async function paint(value, options) {
           current();
         }
         ctx.restore();
-      }else if(key.includes('-face-')||sourceSkin!==skin&&key.startsWith(sourceSkin+'-')){
-        studioSkin(ctx,bitmap,plate,skin,key.includes('-face-')?face:null,value.dyes?.eyes);
+      }else if(portrait||sourceSkin!==skin&&key.startsWith(sourceSkin+'-')){
+        studioSkin(ctx,bitmap,high?hd:plate,skin,portrait?face:null,value.dyes?.eyes,high?3:1,male);
       }else if(key===outfit.top+'_'+outfit.bottom&&(fabric.top||fabric.bottom)){
         await drawFabric(ctx,bitmap,layers[key],fabric.top,fabric.bottom,layers[outfit.bottom],texture,
           outfit.bottom==='bottom-overall'?layers['overall-bib']:null,outfit.top==='top-night'?645:513,layers[outfit.top+'-waist']);
@@ -296,7 +301,7 @@ async function paint(value, options) {
         ctx.drawImage(bitmap, sx,sy,width,height, left,top,width,height);
       }
     }
-    Object.assign(canvas.dataset, {avatarRenderer:'studio-canvas-v1', avatarStyle:'studio-v22',body:value.body||'female',
+    Object.assign(canvas.dataset, {avatarRenderer:'studio-canvas-v1', avatarStyle:'studio-v23',body:value.body||'female',
       avatarFrame:(options.frame || (!['portrait','slot'].includes(options.framing) ? fullFrame :
         [528+(x-340)/.6183, 1508+(y-1015)/.6183, w/.6183, h/.6183])).join(' '), pose:'idle', framing:options.framing || 'full', skin, face});
     for (const [slot,id] of Object.entries(equipped)) {

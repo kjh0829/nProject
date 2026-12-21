@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="288 140 288 94" width="2592" height="846">
+  <title>Runway Pop · men's expression plates, 680 × 1060 orthographic camera</title>
+  <defs>
+    <linearGradient id="iris" x2="0" y2="1">
+      <stop stop-color="#141221"/><stop offset=".4" stop-color="#233044"/>
+      <stop offset=".76" stop-color="#468196"/><stop offset="1" stop-color="#a4e1d6"/>
+    </linearGradient>
+    <linearGradient id="white" x2="0" y2="1">
+      <stop stop-color="#795d69"/><stop offset=".5" stop-color="#e6dedb"/><stop offset="1" stop-color="#fffaf1"/>
+    </linearGradient>
+    <linearGradient id="bridge" x2=".96" y2=".25">
+      <stop stop-color="#a44536" stop-opacity="0"/><stop offset="1" stop-color="#a2402d" stop-opacity=".31"/>
+    </linearGradient>
+    <linearGradient id="brow">
+      <stop stop-color="#2b1923"/><stop offset=".64" stop-color="#402831"/><stop offset="1" stop-color="#653d34"/>
+    </linearGradient>
+    <radialGradient id="warm">
+      <stop stop-color="#e15445" stop-opacity=".16"/><stop offset="1" stop-color="#de5b52" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="shade">
+      <stop stop-color="#9c422f" stop-opacity=".36"/><stop offset="1" stop-color="#973331" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="light">
+      <stop stop-color="#fff2d3" stop-opacity=".31"/><stop offset="1" stop-color="#fff1d1" stop-opacity="0"/>
+    </radialGradient>
+    <g id="planes">
+      <path fill="#672e32" opacity=".74" d="M312.5 212.6 Q333.5 231 346.8 230.8 Q332 231.2 313 214.3Z"/>
+      <ellipse fill="url(#light)" cx="341" cy="161" rx="36" ry="28"/>
+      <ellipse fill="url(#light)" cx="338" cy="194" rx="32" ry="24"/>
+      <ellipse fill="url(#light)" cx="344" cy="221" rx="12" ry="6"/>
+      <ellipse fill="url(#shade)" cx="357" cy="194" rx="5" ry="6"/>
+      <ellipse fill="url(#light)" cx="353" cy="189" rx="2" ry="6"/>
+      <ellipse fill="url(#warm)" cx="319" cy="183" rx="16" ry="11"/>
+      <ellipse fill="url(#warm)" cx="371" cy="187" rx="8" ry="10"/>
+      <ellipse fill="url(#shade)" cx="330" cy="165" rx="18" ry="9"/>
+      <ellipse fill="url(#shade)" cx="365" cy="169" rx="12" ry="8"/>
+      <path fill="url(#bridge)" d="M351 164 Q356 170 355 179 Q355 185 359 192.5 Q358.8 194.5 355 198 Q352 197 349 196 Q354 178 351 164"/>
+      <path fill="#fff4d4" opacity=".62" d="M354 180 Q354 187 356.5 190 Q353.2 190 354 180"/>
+      <path fill="#763732" d="M355 183 C355 187.5 359.8 190.6 358.8 193 Q358.5 194.2 355 197.8 Q359.2 194.5 359.7 192.9 C360 190.5 356 188 355 183 M347 196 Q349 194 351 196 Q349 195.4 347 196"/>
+      <ellipse fill="url(#shade)" cx="349" cy="196.6" rx="5" ry="2.2"/>
+      <ellipse fill="url(#shade)" cx="346" cy="216" rx="5" ry="1.7"/>
+    </g>
+    <g id="brows" fill="url(#brow)">
+      <path d="M309 159.5 Q315 155.7 321.5 155.8 Q335 156.5 344.7 159.6 Q343.9 162.4 341.9 162.4 Q337 162.1 325 159.4 Q317.4 157.7 309 159.5 M337 158 L345.6 159.1 341.5 160.3 M340 161.5 L345.7 159.8 342.4 162.1"/>
+      <path d="M356.5 161.8 Q362 160.5 369 160 Q374.4 159.4 377.8 163.8 Q372.5 161.6 367 163.4 L359.6 165.4 Q357.7 165.6 356.5 161.8 M356 161.7 L361.5 162.4 357.9 163.7 M356.7 163 L361.1 165 359.2 165.4"/>
+      <path fill="#fabb87" opacity=".24" d="M316 157.8 Q321 155.7 335 159 Q322 157.3 316 157.8 M361 161.8 Q368 159 373 161 Q368 160.3 361 161.8"/>
+    </g>
+    <g id="pupil">
+      <ellipse rx="5.74" ry="6.4" fill="url(#iris)" stroke="#231928" stroke-width="1.1"/>
+      <path fill="#85e1dc" opacity=".78" d="M-4 2 Q-.7 6.7 4 2 Q1.6 8 -4 2"/>
+      <ellipse rx="2.15" ry="3.55" fill="#171625"/>
+      <ellipse cx="-2.7" cy="-1.25" rx="1.28" ry=".99" fill="#fffef8"/>
+      <circle cx="3" cy="2.6" r=".58" fill="#ffffed"/>
+    </g>
+    <path id="near" d="M314 168 Q325 164.2 340.6 173.4 L338 176 Q319.4 178 314 168"/>
+    <path id="far" d="M358 177.8 Q365.4 169.6 375.3 172.2 Q373.5 181 360 181Z"/>
+    <clipPath id="open"><use xlink:href="#near"/><use xlink:href="#far"/></clipPath>
+    <g id="eyes">
+      <use xlink:href="#near" fill="url(#white)"/><use xlink:href="#far" fill="url(#white)"/>
+      <g clip-path="url(#open)">
+        <use xlink:href="#pupil" transform="translate(327.6 170.3)"/>
+        <use xlink:href="#pupil" transform="translate(365.8 175) scale(.78 .94)"/>
+      </g>
+      <path fill="#361e31" opacity=".36" d="M314 168 Q326 164.5 341 173 Q327 168 316 170 M358 178 Q365 170 375 172 L374 174 Q368 172 358 178"/>
+      <path fill="#281a26" d="M311.4 166.2 L316 166.1 Q329 163.3 341.5 174.2 Q325 165.5 315.6 169.1 L318 172.9 Q314.5 170.4 311.4 166.2 M357.5 178.7 Q363.6 168.1 374.8 170.9 L377 170 Q375.5 173.7 373 176.2 L373.9 172.7 Q367.1 170.7 357.5 178.7"/>
+      <path fill="#553237" d="M316 171 Q322 177.2 336 176.1 Q322 178 316 171 M360 181 Q369 181 374 175 Q369.2 182.4 360 181"/>
+      <path fill="#814539" opacity=".82" d="M315 164 Q327 159.4 339 169 Q327 160.8 315 164 M359 173 Q368 164 375 169 Q368 165.5 359 173 M317 175 Q319 177 325 178.7 Q320 178.2 317 175 M369 182 Q372 181 374 178 Q372.4 181.6 369 182"/>
+    </g>
+  </defs>
+  <g id="smile">
+    <use xlink:href="#planes"/><use xlink:href="#brows"/><use xlink:href="#eyes"/>
+    <path fill="#612734" d="M333 205.9 Q338 209 347 209 L354 209.4 L357 208.5 Q354 211 350 210 Q338.3 210.7 333 205.9"/>
+    <path fill="#ac5c4b" d="M332 207 Q332 205 335 205.9 Q333 206 332 207 M341 210.3 L350 211 Q344 212.6 341 210.3"/>
+  </g>
+  <g id="sparkle" transform="translate(96 0)">
+    <use xlink:href="#planes"/><use xlink:href="#brows" transform="translate(0 -3)"/>
+    <use xlink:href="#eyes" transform="translate(0 -54.72) scale(1 1.32)"/>
+    <path fill="#fff" d="M330 169 l.6 1.5 1.5 .5 -1.5 .5 -.6 1.5 -.5 -1.5 -1.5 -.5 1.5 -.5Z M368 174 l.5 1.3 1.2 .4 -1.2 .5 -.5 1.3 -.5 -1.3 -1.2 -.5 1.2 -.4Z"/>
+    <path fill="#6b2931" d="M332 203.5 Q344 207.3 358 206.1 Q354.5 215.8 346 215 Q338 214.4 332 203.5"/>
+    <path fill="#fff8ee" d="M334 205 Q346 208.2 356.6 206.9 L355 209 Q345 211 336 207.5Z"/>
+    <path fill="#e78277" d="M340.1 211.2 Q348.2 209.5 353 212 Q348.3 217.5 340.1 211.2"/>
+  </g>
+  <g id="calm" transform="translate(192 0)">
+    <use xlink:href="#planes"/><use xlink:href="#brows" transform="translate(0 -1) rotate(-1 344 160)"/>
+    <path fill="#2d1925" d="M312 171 Q324 177 341 174 Q323 179.6 312 171 M358 179.4 Q370 182 376 174 Q372 182.9 358 179.4"/>
+    <path fill="#8e4c42" d="M315 168 Q326 166 337 172 Q325 167.4 315 168 M360 176 Q368 170 375 172 Q367 171 360 176 M316 176 Q318 178 325 179 Q319 179 316 176"/>
+    <path fill="#67303a" d="M336 208 Q345 210.7 355 209.3 Q349 212 340 210Z"/>
+  </g>
+</svg>

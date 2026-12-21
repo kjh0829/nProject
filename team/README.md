@@ -1,6 +1,6 @@
 # 런웨이팝의 작은 제품팀
 
-[캐릭터 품질 개선 1단계](briefs/CHARACTER-QUALITY.md) · 라일락 웨이브와 내추럴 가르마, 모자 확대판 16종
+[캐릭터 품질 개선 2단계](briefs/CHARACTER-QUALITY.md) · 남성 얼굴 재조형, 두 모델의 표정과 피부톤 42개 조합
 
 [테마 상자와 리본](briefs/THEME-BOXES.md) · 20개 지역 상자, 전용 60종과 선택 상자
 

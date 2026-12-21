@@ -5,31 +5,26 @@ const ease=t=>t*t*(3-2*t);
 
 // Studio camera coordinates, including the perspective of the far eye.
 // Work on the face plate before fringe, frames and jewellery are composited.
-export function finishFace(pixels,x,y,width,expression,eyes){
+export function finishFace(pixels,x,y,width,expression,eyes,density=1,male=false){
  const iris=rgb(eyes);
- for(let k=0;k<pixels.length;k+=4){
-  if(!pixels[k+3])continue;
-  const u=x+(k/4)%width+.5,v=y+Math.floor(k/(4*width))+.5;
-  if(v<158||v>202)continue;
-  const near=u<348;
-  const a=(u-(near?327:365.5))/(near?6.5:4.7),b=(v-(near?171:176.7))/6.3;
-  const r=a*a+b*b;
-  if(expression!=='calm'&&r<1){
-   const l=(pixels[k]+2*pixels[k+1]+pixels[k+2])/4;
-   const amount=clamp((1-r)*5)*clamp((220-l)/42)*clamp((l-22)/34);
-   const spark=clamp(1-((a-.29)**2+(b+.33)**2)*15);
-   for(let j=0;j<3;j++){
-    const original=pixels[k+j];
-    const color=iris?iris[j]*(.20+l/180)+Math.max(0,l-112)*.83:original;
-    pixels[k+j]=original+amount*(color-original)+spark*(255-original)* .62;
+ if(!iris || expression==='calm')return;
+ // Each row is the visible iris centre and radii in the 1x fitting frame.
+ const tall=expression==='sparkle';
+ const regions=male
+  ? [[327.6,170.8,5.7,tall?6.8:5],[365.8,tall?177.2:175.9,4.3,tall?6.1:4.6]]
+  : [[327,171,6.4,6.3],[365.5,176.7,4.65,6.2]];
+ for(const [cx,cy,rx,ry] of regions){
+  const left=Math.max(0,Math.floor((cx-rx-x)*density)),right=Math.min(width,Math.ceil((cx+rx-x)*density));
+  const top=Math.max(0,Math.floor((cy-ry-y)*density)),bottom=Math.min(pixels.length/(4*width),Math.ceil((cy+ry-y)*density));
+  for(let j=top;j<bottom;j++)for(let i=left;i<right;i++){
+   const a=(x+(i+.5)/density-cx)/rx,b=(y+(j+.5)/density-cy)/ry;
+   const k=4*(width*j+i),l=(pixels[k]+2*pixels[k+1]+pixels[k+2])/4;
+   // Preserve the ink, catchlights, and gold stars on the bright expression.
+   const amount=clamp((1-a*a-b*b)*6)*clamp((210-l)/45)*clamp((l-30)/25);
+   for(let c=0;c<3;c++){
+    const colour=iris[c]*(.20+l/180)+Math.max(0,l-112)*.83;
+    pixels[k+c]+=amount*(colour-pixels[k+c]);
    }
-  }else{
-   const flush=clamp(1-((u-(near?317:371))/10)**2-((v-(near?185:188))/5.3)**2);
-   if(!flush)continue;
-   const amount=.10*flush**2*clamp((pixels[k]-pixels[k+2])/32);
-   pixels[k]+=(253-pixels[k])*amount;
-   pixels[k+1]+=(107-pixels[k+1])*amount;
-   pixels[k+2]+=(135-pixels[k+2])*amount;
   }
  }
 }
