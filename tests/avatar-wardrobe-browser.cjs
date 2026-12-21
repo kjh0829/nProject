@@ -11,10 +11,10 @@ const assert = require('node:assert/strict');
     const report = await page.evaluate(async () => {
       const {buildAvatarQaPlan} = await import('./avatar-qa.mjs');
       const {avatarItems, runwayHair, skins, studioSkins, longHair, faces, starterOutfit} = await import('./avatar-data.mjs');
-      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=14');
+      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=15');
       const assets=new URL('./assets/studio-wardrobe/',location.href);
-      const atlas=await (await fetch(new URL('manifest.json?v=14',assets))).json();
-      const lengths=await (await fetch(new URL('long-hair-v2.json?v=3',assets))).json();
+      const atlas=await (await fetch(new URL('manifest.json?v=15',assets))).json();
+      const lengths=await (await fetch(new URL('long-hair-v2.json?v=4',assets))).json();
       Object.assign(atlas,lengths);
       const plan = buildAvatarQaPlan();
       const slots = new Map(), headshots = new Set(), capped = new Set();
@@ -99,6 +99,52 @@ const assert = require('node:assert/strict');
           ctx.drawImage(sheets.get(file),sx,sy,w,h,x-box[0],y-box[1],w,h);
         }
         return ctx.getImageData(0,0,c.width,c.height).data;
+      }
+      // These two sculpts have independent ear and crown meshes, plus a packed
+      // dye mask for each 2x fitted hat. Test the actual game composite at 2x.
+      for(const hair of ['hair-lilac','hair-part']){
+        for(const box of [[340,109,17,10],[290,162,7,18]]){
+          const patch=await layerPatch(box,[hair]);
+          if(patch.some((v,i)=>i%4===3 && v<220))throw Error('Gap at part or ear: '+hair);
+        }
+        for(const hat of hats.filter(Boolean)){
+          const key=hair+'_'+hat;
+          const [file,x,y,sx,sy,w,h]=atlas[key+'@2'];
+          const render=async dyes=>{
+            const c=await renderAvatarCanvas({dyes,body:hair==='hair-part'?'male':'female'},{
+              outfit:{...starterOutfit,hair,hat},zoom:true,width:w,height:h,
+              frame:[528+(x-340)/.6183,1508+(y-1015)/.6183,w/(2*.6183),h/(2*.6183)]});
+            try{return c.getContext('2d').getImageData(0,0,w,h).data;}
+            finally{c.width=c.height=0;}
+          };
+          const plain=await render(), dyed=await render({hair:9,tips:4});
+          const img=new Image();
+          img.src=new URL(file,assets);
+          await img.decode();
+          const canvas=document.createElement('canvas');
+          canvas.width=w;canvas.height=h;
+          const ctx=canvas.getContext('2d',{willReadFrequently:true});
+          const read=(u,v)=>{
+            ctx.clearRect(0,0,w,h);
+            ctx.drawImage(img,u,v,w,h,0,0,w,h);
+            return ctx.getImageData(0,0,w,h).data;
+          };
+          const colour=read(sx,sy),mask=read(...atlas[key+'-dye@2'].slice(3,5));
+          let cloth=0,changed=0;
+          for(let i=0;i<plain.length;i+=4){
+            if((hat==='hat-sprout'||hat==='hat-wizard') && y+Math.floor(i/4/w)/2<124 && mask[i+3]>12)
+              throw Error('Hair above the hat crown: '+key);
+            // The fabric artwork has alpha 252–254 even in its solid panels.
+            if(colour[i+3]<250)continue;
+            const difference=Math.abs(plain[i]-dyed[i])+Math.abs(plain[i+1]-dyed[i+1])+Math.abs(plain[i+2]-dyed[i+2]);
+            if(!mask[i+3]){
+              cloth++;
+              if(difference>6||Math.abs(plain[i]-colour[i])>5)throw Error('Hat paint or density mismatch: '+key);
+            }else if(mask[i+3]>250 && difference>40)changed++;
+          }
+          canvas.width=canvas.height=0;
+          if(cloth<3000||changed<1800)throw Error('Insufficient hat or dyed hair: '+key+' '+cloth+'/'+changed);
+        }
       }
       // Compare emitted pixels to the two real camera passes. This catches
       // a generic tinted cut or a length painted over the arm and neck.

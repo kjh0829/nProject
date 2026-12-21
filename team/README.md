@@ -1,5 +1,7 @@
 # 런웨이팝의 작은 제품팀
 
+[캐릭터 품질 개선 1단계](briefs/CHARACTER-QUALITY.md) · 라일락 웨이브와 내추럴 가르마, 모자 확대판 16종
+
 [테마 상자와 리본](briefs/THEME-BOXES.md) · 20개 지역 상자, 전용 60종과 선택 상자
 
 [두 모델과 지역별 의상 선택](briefs/MENSWEAR.md) · 전용 옷, 보상 선택과 이전 저장 호환성

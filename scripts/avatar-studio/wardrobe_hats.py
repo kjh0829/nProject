@@ -73,7 +73,7 @@ def lining_fraction(hat,u,v):
     return np.clip((v-edge)*180,0,1)*(~ornament)
 
 
-def fitted_fabric(art,hat,cut):
+def fitted_fabric(art,hat,cut,density=1):
     design=HATS[hat]
     # Work at 2x before downsampling so lace and narrow strips keep their edges.
     y,x=np.mgrid[BOX[1]:BOX[3]:.5,BOX[0]:BOX[2]:.5]+.25
@@ -104,13 +104,19 @@ def fitted_fabric(art,hat,cut):
     def portion(fraction):
         raw=np.rint(ink*fraction[:,:,None]).astype('uint8')
         layer=Image.frombytes("RGBa",(x.shape[1],x.shape[0]),raw.tobytes())
-        return layer.resize((BOX[2]-BOX[0],BOX[3]-BOX[1]),Image.Resampling.LANCZOS).convert("RGBA")
+        if density==1:
+            layer=layer.resize((BOX[2]-BOX[0],BOX[3]-BOX[1]),Image.Resampling.LANCZOS)
+        return layer.convert("RGBA")
     return portion(lining),portion(1-lining)
 
 
-def dress_head(hair,art,hat,cut,face,stencil=False):
-    back,front=fitted_fabric(art,hat,cut)
-    y,x=np.mgrid[BOX[1]:BOX[3],BOX[0]:BOX[2]]
+def dress_head(hair,art,hat,cut,face,stencil=False,*,density=1,with_mask=False):
+    if density==2:
+        back,front=fitted_fabric(art,hat,cut,2)
+    else:
+        back,front=fitted_fabric(art,hat,cut)
+    bounds=tuple(density*q for q in BOX)
+    y,x=np.mgrid[bounds[1]:bounds[3],bounds[0]:bounds[2]]/density
     # Compress the volume under the crown; taper to zero above the eyes.
     # Keep the gathered tail behind the near temple and below the back band.
     t=np.clip((166-y)/64,0,1)
@@ -126,21 +132,32 @@ def dress_head(hair,art,hat,cut,face,stencil=False):
         gather = gather*gather*(3-2*gather)
         sx -= 22*gather
         sy -= (back_seam-107)*gather
+    if density==2:
+        # Lower the far ridge into the shallow crown of the bonnet and explorer hat.
+        if hat in ("hat-sprout","hat-forest"):
+            sy-=10*t*np.clip((x-340)/32,0,1)
+        sx*=density
+        sy*=density
     sample=np.array(hair.convert("RGBa"))
     ink=np.stack([ndimage.map_coordinates(c,[sy,sx],order=1,mode="constant")
                   for c in sample.transpose(2,0,1)],axis=2)
+    if density==2 and hat in ("hat-sprout","hat-wizard"):
+        # The high part sits entirely inside the cap above its lowest visible
+        # forehead opening (y=127 for the bonnet, y=135 for the pointed cap).
+        ink[y<124]=0
     fitted=Image.frombytes("RGBa",front.size,ink.tobytes()).convert("RGBA")
     # Light from the studio key stops at the decorated band. Its shadow is
     # confined to the fringe, including the near lock below a tilted crown.
     alpha=np.asarray(front.getchannel("A"))/255
-    if stencil:
+    if stencil or with_mask:
         coverage = hair.getchannel("A")
         visible = np.asarray(fitted.getchannel("A"))*(1-alpha)
-        coverage.paste(Image.fromarray(np.uint8(np.rint(visible))),BOX[:2])
+        coverage.paste(Image.fromarray(np.uint8(np.rint(visible))),bounds[:2])
         ink = Image.new("RGBA",hair.size,"white")
         ink.putalpha(coverage)
-        return ink
-    shade=ndimage.gaussian_filter(ndimage.shift(alpha,(3.2,1.1),order=1),1.75)
+        if stencil:
+            return ink
+    shade=ndimage.gaussian_filter(ndimage.shift(alpha,(3.2*density,1.1*density),order=1),1.75*density)
     painted=np.array(fitted)
     painted[:,:,:3]=np.rint(painted[:,:,:3]*(1-shade[:,:,None]*np.array([.14,.19,.19])))
     fitted=Image.fromarray(painted)
@@ -150,8 +167,8 @@ def dress_head(hair,art,hat,cut,face,stencil=False):
     head.alpha_composite(fitted)
     head.alpha_composite(front)
     result=hair.copy()
-    result.paste(head,BOX[:2])
-    return result
+    result.paste(head,bounds[:2])
+    return (result,ink) if with_mask else result
 
 
 def hat_sets(items,groups,plain_hair):

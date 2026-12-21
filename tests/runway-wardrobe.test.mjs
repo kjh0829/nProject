@@ -68,3 +68,15 @@ for(const cut of catalog.filter(i=>i.slot==='hair'&&i.id!=='hair-silver')){
  }
 }
 console.log('Runway model switch, shared spending, dual outfits, backup, seven UTC themes, HD registration PASS');
+
+for(const hair of ['hair-lilac','hair-part']){
+ for(const hat of catalog.filter(item=>item.slot==='hat')){
+  const key=hair+'_'+hat.id;
+  const [,x,y,,,w,h]=book[key];
+  const [file]=book[key+'@2'];
+  assert.deepEqual(book[key+'@2'],[file,x,y,0,0,2*w,2*h]);
+  assert.deepEqual(book[key+'-dye@2'],[file,x,y,2*w+4,0,2*w,2*h]);
+  assert(existsSync(new URL(file,root)));
+ }
+}
+console.log('Portrait hair and matched 2x hat stencils PASS');

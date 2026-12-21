@@ -28,11 +28,11 @@ function catalog(long) {
     if (!response.ok) throw Error(msg('옷장 이미지 목록을 열 수 없어요.'));
     return response.json();
   };
-  manifest ??= Promise.all([load('manifest.json?v=14'), load('outfits-v1.json?v=8')])
+  manifest ??= Promise.all([load('manifest.json?v=15'), load('outfits-v1.json?v=8')])
     .then(([parts, outfits]) => ({...parts,...outfits}))
     .catch(error => { manifest = undefined; throw error; });
   if (!long) return manifest;
-  longCatalog ??= Promise.all([manifest,load('long-hair-v2.json?v=3')])
+  longCatalog ??= Promise.all([manifest,load('long-hair-v2.json?v=4')])
     .then(([base,hair])=>({...base,...hair}))
     .catch(error=>{longCatalog=undefined;throw error;});
   return longCatalog;
@@ -249,7 +249,8 @@ async function paint(value, options) {
       const [sheet, left, top, sx, sy, width, height] = plate;
       if (left+width <= x || left >= x+w || top+height <= y || top >= y+h) continue;
       current();
-      const hd = !outfit.hat && (options.zoom || options.highResolution || options.frame && scale>1.22)
+      const capped=outfit.hat && key===wornHair(outfit);
+      const hd = (!outfit.hat || (capped && layers[key+'-dye@2'])) && (options.zoom || options.highResolution || options.frame && scale>1.22)
         && layers[key+'@2'];
       let bitmap,high=false;
       if (hd) {
@@ -263,16 +264,15 @@ async function paint(value, options) {
         const item=tailored[key];
         paintMenswear(ctx,bitmap,plate,item,fabric[item.slot]);
       }else if(key===wornHair(outfit)||key===outfit.hair+'-back'){
-        const hat=key===wornHair(outfit)&&outfit.hat;
-        const stencil=hat&&layers[key+'-dye'];
+        const stencil=capped&&layers[key+(high?'-dye@2':'-dye')];
         ctx.save();
         if(options.breeze){
           ctx.translate(333,112);
           ctx.rotate((key.endsWith('-back') ? .018 : .009)*options.breeze);
           ctx.translate(-333,-112);
         }
-        if((hat&&!stencil)||value.dyes?.hair==null&&value.dyes?.tips==null){
-          if(high)ctx.drawImage(bitmap,left,top,width,height);
+        if((capped&&!stencil)||value.dyes?.hair==null&&value.dyes?.tips==null){
+          if(high)ctx.drawImage(bitmap,hd[3],hd[4],hd[5],hd[6],left,top,width,height);
           else ctx.drawImage(bitmap,sx,sy,width,height,left,top,width,height);
         }else{
           await finishHair(ctx,bitmap,high?hd:layers[key],stencil,texture,value.dyes,key.endsWith('-back'),high?2:1);

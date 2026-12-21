@@ -25,7 +25,7 @@ const base=process.env.AVATAR_BASE_URL||'http://127.0.0.1:8000/';
    // Only the visible skirt may take its dye, even against a similarly
    // colored shirt. Check two boxes inside the real photographic overlap.
    const pixels=await p.evaluate(async()=>{
-    const {renderAvatarCanvas}=await import('./avatar-wardrobe-renderer.mjs?v=14');
+    const {renderAvatarCanvas}=await import('./avatar-wardrobe-renderer.mjs?v=15');
     const equipped={top:'top-stripe',bottom:'bottom-check'};
     async function sample(bottom){
      const frame=[528-40/.6183,1508-575/.6183,100/.6183,100/.6183];

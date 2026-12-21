@@ -68,3 +68,23 @@
 - wardrobe_stencils.py에 패턴 폴더, 공개 스튜디오 자산 폴더, 새 출력 폴더를 준다. dress_head에서 모자의 앞판이 덮은 부분을 뺀 실제 머리 노출량만 저장한다. 근접 얼굴과 전신의 색상 차이, 긴 머리 앞뒤, 모자 장식과 양 볼을 확인한다.
 - 등록부의 파일 이름 해시와 오프라인 목록을 갱신한다. 상의 9종 × 하의 10종의 화면에서 빈 틈과 피부 오염을 검사한다. 멜빵은 실제 옆선 바로 안쪽에 검사점을 두고 단추와 끈의 색 차이 허용값은 유지한다.
 - 최종 촬영 PNG를 같은 폴더에 모아 wardrobe_panels.py로 상의별 허리 노출 영역을 계산한다. 같은 상의에 하의만 바꿀 때 달라지는 영역을 쓴다. 멜빵은 상의를 안으로 넣어 입으므로 별도 앞판과 끈 위치를 사용한다. 흰 티에 체크 치마를 매치하고 치마 색만 바꿀 때 티셔츠 밑단에 치마 색이 나타나지 않아야 한다.
+
+## T-46 · 대표 헤어 조형과 모자 확대판
+
+라일락과 내추럴 가르마는 기존 couture.py 일괄 출력 뒤 마지막에 아래 과정으로 등록한다. 새 모델은 hair_guides.py의 중심선, 반폭, 카메라 깊이와 반사광 세기로 조절한다. 모발 끝이 반대쪽으로 접히지 않도록 곡률이 큰 구간에서는 폭을 줄인다. 긴 웨이브를 짧게 압축해 숏컷을 만들지 않는다.
+
+Blender 4.3.2에서 render.py로 저장한 원본 장면과 wardrobe_sources.cjs의 패턴 폴더, wardrobe_native.py의 face-smile.png가 필요하다. MODEL, PATTERNS, NATIVE는 이 입력 경로이며 OUT은 새 임시 폴더다. 촬영은 Cycles에서 진행하며 게임에는 결과 WebP만 추가한다.
+
+```sh
+studio=scripts/avatar-studio
+blender -b -t 3 --python-exit-code 1 -P "$studio/hair_sculpt.py" -- "$MODEL" "$OUT"
+python3 "$studio/pack_sculpt.py" "$OUT" "$PATTERNS" "$NATIVE" "$OUT/pack"
+python3 "$studio/install_couture.py" "$OUT/pack"
+node scripts/offline-catalog.mjs
+node tests/runway-wardrobe.test.mjs
+node tests/paper-wardrobe.test.mjs
+```
+
+hair.blend에는 Portrait | lilac 과 Portrait | part 컬렉션이 있다. 한 번에 하나만 보이도록 뷰포트와 렌더 표시를 함께 전환한다. 얼굴과 목은 가림용이다. 고정 카메라용 원판이므로 광택은 카메라 방향을 기준으로 계산하며 최종 색은 패커에서 입힌다.
+
+기존 1배 사진은 일반 옷장과 확대 실패 시 사용한다. 2배 사진의 왼쪽은 실제 착용본이고 4px 간격을 둔 오른쪽은 머리 염색 마스크다. 위치와 치수는 같은 원판을 기준으로 등록한다. 모자의 챙과 장식이 머리 염색에 물들지 않아야 한다. tests/avatar-wardrobe-browser.cjs에서 양쪽 귀와 가르마, 16개 착용본의 염색 전후를 확인한다. Chromium과 WebKit에서 이전 코디와 확대, 장시간 화면 전환도 확인한다.
