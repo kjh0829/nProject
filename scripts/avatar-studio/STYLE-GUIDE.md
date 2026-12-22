@@ -128,3 +128,22 @@ node tests/avatar-wardrobe-browser.cjs
 - 스튜디오 680×1060 구도에서 (145, 230)을 원점으로 한 350×800 영역을 사용한다. 1배 좌표에 경로를 두고 원판 배율은 한 번만 반영한다. 실제 출력 크기에 따라 가는 선의 대비를 줄인다. 염색 후 옷 원판에 source-atop으로 그린 뒤 손, 소품, 모발과 합성한다.
 - 밤하늘 코트는 660행 위에서 허리 가시 영역으로 하의 마감을 자른다. 마스크가 없는 이전 목록에서는 코트 위로 봉제선을 그리지 않는다. 멜빵에는 상의의 몸판 효과를 생략한다. 손목과 신발 입구, 바지와 코트의 연결, 치마 아래 피부가 그대로인지 본다.
 - node scripts/offline-catalog.mjs --check로 모듈 등록을 확인한다. docs를 로컬 서버로 제공하고 AVATAR_BASE_URL에 서버 주소를 설정해 node tests/avatar-wardrobe-browser.cjs를 실행한다. 실물 크기와 확대 화면에서 기본색, 보라색 염색, 테마 무늬를 비교한다.
+
+## 헤어 5단계
+
+기존 스튜디오 마스터와 모자 원화, 얼굴 촬영본을 사용한다. MODEL은 마스터 blend 경로, PATTERNS와 NATIVE는 기존 모자 및 일반 촬영 입력 폴더다. OUT은 이번 촬영 전용으로 비워 둔다.
+
+```sh
+studio=scripts/avatar-studio
+mkdir -p "$OUT"
+blender -b -t 3 --python-exit-code 1 -P "$studio/hair_sculpt.py" -- "$MODEL" "$OUT" chocolate chocolate-back peach dandy silver silver-low ribbon
+OPENBLAS_NUM_THREADS=1 python3 "$studio/pack_sculpt.py" "$OUT" "$PATTERNS" "$NATIVE" "$OUT/pack" --expansion
+python3 "$studio/install_couture.py" "$OUT/pack"
+node scripts/offline-catalog.mjs
+node tests/runway-wardrobe.test.mjs
+node tests/avatar-wardrobe-browser.cjs
+```
+
+- expansion_guides.py에 7개 촬영을 정의한다. 기본 680×1060 좌표에서 앞은 (208,60)~(460,334), 뒤는 (176,100)~(488,510)으로 4배 촬영한다. 단발·숏컷의 끝선을 웨이브와 공유하지 않는다.
+- silver-low는 모자를 쓴 상태의 낮은 묶음이다. 일반 묶음의 ribbon은 염색 영역에서 빼고 1배와 2배 모두 마스크를 등록한다. 모자는 2배에서 머리별로 맞춘 뒤 축소한다. 일반 옷장 재생성 후에는 1단계와 5단계 전용 촬영본을 마지막에 등록한다.
+- 안경을 씌우고 달빛 묶음머리의 (304,168) 부근을 확인한다. 귀 덮개와 관자놀이 가닥 모두 안경다리를 덮을 수 있다. 초콜릿 웨이브의 이마와 보닛 사이에 작은 투명 영역이 없는지 확인한다. 모자 착용 시에도 뒷머리는 확대용을 써야 한다.

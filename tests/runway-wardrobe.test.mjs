@@ -59,7 +59,7 @@ assert.equal(v.stamps.total,7);
 await verify(await pack(readSlots({getItem:k=>k===AVATAR_KEY?JSON.stringify(v):null})));
 const root=new URL('../docs/assets/studio-wardrobe/',import.meta.url);
 const book=Object.assign({},...['manifest.json','long-hair-v2.json'].map(f=>JSON.parse(readFileSync(new URL(f,root)))));
-for(const cut of catalog.filter(i=>i.slot==='hair'&&i.id!=='hair-silver')){
+for(const cut of catalog.filter(i=>i.slot==='hair')){
  for(const id of cut.style==='long'?[cut.id,cut.id+'-back']:[cut.id]){
   const [file,x,y,,,w,h]=book[id+'@2'];
   const [,ax,ay,,,aw,ah]=book[id];
@@ -69,7 +69,7 @@ for(const cut of catalog.filter(i=>i.slot==='hair'&&i.id!=='hair-silver')){
 }
 console.log('Runway model switch, shared spending, dual outfits, backup, seven UTC themes, HD registration PASS');
 
-for(const hair of ['hair-lilac','hair-part']){
+for(const hair of ['hair-lilac','hair-part','hair-chocolate','hair-peach','hair-dandy','hair-silver']){
  for(const hat of catalog.filter(item=>item.slot==='hat')){
   const key=hair+'_'+hat.id;
   const [,x,y,,,w,h]=book[key];
@@ -79,6 +79,10 @@ for(const hair of ['hair-lilac','hair-part']){
   assert(existsSync(new URL(file,root)));
  }
 }
+const [,rx,ry,,,rw,rh]=book['hair-silver'];
+const [ribbon]=book['hair-silver@2'];
+assert(book['hair-silver-dye']);
+assert.deepEqual(book['hair-silver-dye@2'],[ribbon,rx,ry,2*rw+4,0,2*rw,2*rh]);
 console.log('Portrait hair and matched 2x hat stencils PASS');
 
 for(const skin of ['peach','rose','honey','cocoa']){

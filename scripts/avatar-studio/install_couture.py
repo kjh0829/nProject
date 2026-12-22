@@ -12,7 +12,7 @@ def install(sources):
             if key.startswith('top-') and '_bottom-' in key:
                 book=books[2]
             elif (key.startswith(('mens-','cape-','mantle-')) or key.endswith('-jewel')
-                  or '-face-' in key or key.split('_')[0].split('@')[0] in short):
+                  or '-face-' in key or key.split('_')[0].split('@')[0].removesuffix('-dye') in short):
                 book=books[0]
             else:
                 book=books[1]

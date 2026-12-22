@@ -7,6 +7,7 @@ from mathutils import Vector
 sys.path.insert(0,str(Path(__file__).parent))
 from wardrobe_collar import seat_neck
 from hair_guides import lilac, part
+from expansion_guides import SERIES
 
 
 def studio(model):
@@ -144,13 +145,18 @@ def sculpt(scene,style,design):
                 f=sin(13*fiber+phase)+.6*sin(24*fiber+2*phase)+.55*sin(45*fiber)
                 height=py-121-.0037*(px-341)**2+1.8*sin(phase)+u*2.0
                 lower=py-219-.007*(px-333)**2-6*cos(phase)-5*u
-                strength=shine*(.65 if style=="part" else .83)*max(0,v)*smooth(.8,4,radius)
+                strength=shine*(.65 if style in ("part","dandy") else .83)*max(0,v)*smooth(.8,4,radius)
                 mist=exp(-(height/10)**2)*30+exp(-(lower/14)**2)*18
                 brush=smooth(3.9,1.4,abs(height+.52*f)-f*1.25)
                 wave=exp(-((lower+.7*f)/3.3)**2)
                 spec=strength*(mist+max(0,51+22*f)*brush+wave*(47+15*f))
                 ridge=exp(-((fiber-.35*sin(phase))/.045)**2)
                 spec+=strength*ridge*(7+17*exp(-(height/22)**2))
+                if style.startswith('chocolate'):
+                    # A softer return where the lower waves turn toward the key.
+                    curl=py-319-.004*(px-328)**2+9*sin(phase)+4*u
+                    spec+=strength*(25*exp(-(curl/15)**2)+
+                                    (30+9*f)*exp(-((curl+f)/3.8)**2))
                 if width<2:
                     value=tone+10*v
                 value=34+(value-34)*smooth(.01,min(.80,.32*radius),edge)
@@ -176,18 +182,24 @@ def sculpt(scene,style,design):
     return root
 
 
-def shoot(model,folder):
+def shoot(model,folder,names=()):
     scene=studio(model)
-    groups={key:sculpt(scene,key,design) for key,design in [('lilac',lilac),('part',part)]}
+    designs={'lilac':lilac,'part':part,**SERIES}
+    groups={key:sculpt(scene,key,designs[key]) for key in names or ('lilac','part')}
     for name in groups:
         for label,collection in groups.items():
             collection.hide_render=collection.hide_viewport=label!=name
+        r=scene.render
+        x,y,right,bottom=(176,100,488,510) if name.endswith('-back') else (208,60,460,334)
+        r.border_min_x,r.border_max_x=x/680,right/680
+        r.border_min_y,r.border_max_y=1-bottom/1060,1-y/1060
         scene.render.filepath=str(folder/(name+'-ink.png'))
         bpy.ops.render.render(write_still=True)
     bpy.ops.wm.save_as_mainfile(filepath=str(folder/'hair.blend'),compress=True)
 
 
 if __name__=='__main__':
-    model,folder=map(lambda v:Path(v).resolve(),sys.argv[sys.argv.index('--')+1:])
+    source,output,*names=sys.argv[sys.argv.index('--')+1:]
+    model,folder=Path(source).resolve(),Path(output).resolve()
     folder.mkdir(parents=True,exist_ok=True)
-    shoot(model,folder)
+    shoot(model,folder,names)

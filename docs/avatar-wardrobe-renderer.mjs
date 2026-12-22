@@ -29,11 +29,11 @@ function catalog(long) {
     if (!response.ok) throw Error(msg('옷장 이미지 목록을 열 수 없어요.'));
     return response.json();
   };
-  manifest ??= Promise.all([load('manifest.json?v=17'), load('outfits-v1.json?v=9')])
+  manifest ??= Promise.all([load('manifest.json?v=18'), load('outfits-v1.json?v=9')])
     .then(([parts, outfits]) => ({...parts,...outfits}))
     .catch(error => { manifest = undefined; throw error; });
   if (!long) return manifest;
-  longCatalog ??= Promise.all([manifest,load('long-hair-v2.json?v=4')])
+  longCatalog ??= Promise.all([manifest,load('long-hair-v2.json?v=5')])
     .then(([base,hair])=>({...base,...hair}))
     .catch(error=>{longCatalog=undefined;throw error;});
   return longCatalog;
@@ -261,10 +261,10 @@ async function paint(value, options) {
       const garment=dressed || !!tailored[key];
       const detail=options.zoom || options.highResolution;
       const large=!options.thumbnail && options.framing!=='slot' && scale>1.2;
-      // Only capped hair needs the matching stencil. Clothing and portrait
-      // resolution must not change when a hat is added.
+      // The fitted fringe needs a corresponding hat stencil. The lengths
+      // behind the shoulders are independent of the hat and can stay sharp.
       const useHD=portrait || garment ? detail || large :
-        (!outfit.hat || (capped && layers[key+'-dye@2'])) && (detail || options.frame && scale>1.22);
+        (!outfit.hat || key===outfit.hair+'-back' || (capped && layers[key+'-dye@2'])) && (detail || options.frame && scale>1.22);
       const hd=useHD && layers[id+(portrait?'@3':'@2')];
       let bitmap,high=false;
       if (hd) {
@@ -279,7 +279,8 @@ async function paint(value, options) {
         const item=tailored[key];
         paintMenswear(ctx,bitmap,high?hd:plate,item,fabric[item.slot],high?2:1,finish);
       }else if(key===wornHair(outfit)||key===outfit.hair+'-back'){
-        const stencil=capped&&layers[key+(high?'-dye@2':'-dye')];
+        // Bare ponytails can have a separate ribbon stencil too.
+        const stencil=layers[key+(high?'-dye@2':'-dye')];
         ctx.save();
         if(options.breeze){
           ctx.translate(333,112);
@@ -319,7 +320,7 @@ async function paint(value, options) {
         ctx.drawImage(bitmap, sx,sy,width,height, left,top,width,height);
       }
     }
-    Object.assign(canvas.dataset, {avatarRenderer:'studio-canvas-v1', avatarStyle:'studio-v25',body:value.body||'female',
+    Object.assign(canvas.dataset, {avatarRenderer:'studio-canvas-v1', avatarStyle:'studio-v26',body:value.body||'female',
       avatarFrame:(options.frame || (!['portrait','slot'].includes(options.framing) ? fullFrame :
         [528+(x-340)/.6183, 1508+(y-1015)/.6183, w/.6183, h/.6183])).join(' '), pose:'idle', framing:options.framing || 'full', skin, face});
     for (const [slot,id] of Object.entries(equipped)) {

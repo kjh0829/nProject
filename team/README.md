@@ -1,6 +1,6 @@
 # 런웨이팝의 작은 제품팀
 
-[캐릭터 품질 개선 4단계](briefs/CHARACTER-QUALITY.md) · 니트·데님·실크·가죽의 원단 표현과 염색 검사
+[캐릭터 품질 개선 5단계](briefs/CHARACTER-QUALITY.md) · 대표 헤어 4종과 모자 착용본 32종, 앞뒤 투톤 염색
 
 [테마 상자와 리본](briefs/THEME-BOXES.md) · 20개 지역 상자, 전용 60종과 선택 상자
 

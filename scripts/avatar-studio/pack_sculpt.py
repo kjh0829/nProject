@@ -1,6 +1,6 @@
 """Finish the 4x portrait exposures, then cut the wearable heads and hat stencils."""
+import argparse
 import json
-import sys
 from pathlib import Path
 import numpy as np
 from PIL import Image
@@ -9,7 +9,16 @@ from wardrobe_pack import SIZE, save_webp, pack
 from wardrobe_hats import ART, BOX, HATS, Hair, dress_head
 
 # The value ramp runs from the purple ink of the nape into warm near-white silk.
+FIRST={'lilac':Hair(1.035,0,0,.082),'part':Hair(.99,1,1,.118)}
+EXPANSION={'chocolate':Hair(1.04,0,0,.092),'peach':Hair(1.035,0,1,.084),
+           'dandy':Hair(1,0,1,.092),'silver':Hair(.985,-1,1,.073)}
+
 PALETTE={
+    'chocolate':('211524','331d25','492529','663333','854939','a96949','cf8860','f4bd86','ffe2bc'),
+    'peach':('402134','642c45','883e52','b85d67','d87e81','ef9d94','ffc1a9','ffdfbc','fff4de'),
+    'dandy':('111527','152034','1a304b','1f455f','28607b','377d92','6ba9b7','b8ebeb','e8ffff'),
+    'silver':('241e36','3f3554','5b5375','817b9b','a6a1bb','c6c2da','e0dbed','fcf4ff','ffffff'),
+    'ribbon':('261337','34184b','56266b','7c439a','a765bf','ca8ddb','f7baff','fde0ff','fff6fe'),
     'lilac':('271933','402449','563455','76477d','a06dae','bd89c9','deb4ea','f9dbff','fff6fe'),
     'part':('201526','34212a','492a30','563437','72453f','935b4e','bc806b','f5c6a1','ffe7cf'),
 }
@@ -17,7 +26,8 @@ PALETTE={
 
 def finish(folder,style):
     src=Image.open(folder/(style+'-ink.png')).convert('RGBA')
-    if src.size != (1008,1096):
+    rear=style.endswith('-back')
+    if src.size != ((1248,1640) if rear else (1008,1096)):
         raise ValueError('Expected the 4x portrait crop, got '+str(src.size))
     x,y,r,b=src.getchannel('A').getbbox()
     if min(x,y,src.width-r,src.height-b)<8:
@@ -31,15 +41,15 @@ def finish(folder,style):
     lum=np.clip(lum+.24*(lum-lucent),0,255)
     lum=lum*(1-stroke)+stroke*26
     ramp=[16,40,66,96,125,149,176,213,255]
-    colors=np.array([list(bytes.fromhex(c)) for c in PALETTE[style]])
+    colors=np.array([list(bytes.fromhex(c)) for c in PALETTE[style.split('-')[0]]])
     plate=np.dstack([np.interp(lum,ramp,channel) for channel in colors.T]+[alpha*255])
-    rgb=Image.fromarray(np.uint8(plate)).resize((504,548),Image.Resampling.LANCZOS)
+    rgb=Image.fromarray(np.uint8(plate)).resize((src.width//2,src.height//2),Image.Resampling.LANCZOS)
     result=Image.new('RGBA',(SIZE[0]*2,SIZE[1]*2))
-    result.paste(rgb,(416,120))
+    result.paste(rgb,(352,200) if rear else (416,120))
     return result
 
 
-def build(folder,patterns,native,target):
+def build(folder,patterns,native,target,styles=FIRST):
     target.mkdir(exist_ok=True,parents=True)
     face=Image.open(native/'face-smile.png').getchannel('A').crop(BOX)
     mask=np.asarray(face.resize((face.width*2,face.height*2),Image.Resampling.LANCZOS))
@@ -73,12 +83,24 @@ def build(folder,patterns,native,target):
         entries[key+'@2']=[name,x,y,0,0,w,h]
         if dye:
             entries[key+'-dye@2']=[name,x,y,w+4,0,w,h]
-    for style,fit in [('lilac',Hair(1.035,0,0,.082)),('part',Hair(.99,1,1,.118))]:
+    for style,fit in styles.items():
         key='hair-'+style
         plain=finish(folder,style)
-        store(key,'portrait',plain)
+        base=plain
+        if style=='chocolate':
+            store(key+'-back','portrait-back',finish(folder,'chocolate-back'))
+        if style=='silver':
+            bow=finish(folder,'ribbon')
+            dye=Image.new('RGBA',plain.size,'white')
+            alpha=plain.getchannel('A')
+            alpha.paste(0,mask=bow.getchannel('A'))
+            dye.putalpha(alpha)
+            store(key,'portrait',Image.alpha_composite(plain,bow),dye)
+            base=finish(folder,'silver-low')
+        else:
+            store(key,'portrait',plain)
         for hat,art in hats.items():
-            plate,dye=dress_head(plain,art,hat,fit,mask,density=2,with_mask=True)
+            plate,dye=dress_head(base,art,hat,fit,mask,density=2,with_mask=True)
             store(key+'_'+hat,'portrait-'+hat,plate,dye)
     pack(target,groups,'cuts.json',3)
     book=target/'cuts.json'
@@ -87,4 +109,9 @@ def build(folder,patterns,native,target):
 
 
 if __name__=='__main__':
-    build(*map(Path,sys.argv[1:]))
+    parser=argparse.ArgumentParser()
+    for name in ('shots','patterns','native','output'):
+        parser.add_argument(name,type=Path)
+    parser.add_argument('--expansion',action='store_true')
+    args=parser.parse_args()
+    build(args.shots,args.patterns,args.native,args.output,EXPANSION if args.expansion else FIRST)

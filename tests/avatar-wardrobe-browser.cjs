@@ -11,10 +11,10 @@ const assert = require('node:assert/strict');
     const report = await page.evaluate(async () => {
       const {buildAvatarQaPlan} = await import('./avatar-qa.mjs');
       const {avatarItems, runwayHair, skins, studioSkins, longHair, faces, starterOutfit} = await import('./avatar-data.mjs');
-      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=18');
+      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=19');
       const assets=new URL('./assets/studio-wardrobe/',location.href);
-      const atlas=await (await fetch(new URL('manifest.json?v=17',assets))).json();
-      const lengths=await (await fetch(new URL('long-hair-v2.json?v=4',assets))).json();
+      const atlas=await (await fetch(new URL('manifest.json?v=18',assets))).json();
+      const lengths=await (await fetch(new URL('long-hair-v2.json?v=5',assets))).json();
       Object.assign(atlas,lengths);
       const plan = buildAvatarQaPlan();
       const slots = new Map(), headshots = new Set(), capped = new Set();
@@ -144,9 +144,9 @@ const assert = require('node:assert/strict');
         if(distance(eye,ctx.getImageData(0,0,21,24).data)>2)throw Error('Lost portrait resolution '+id);
         c.width=c.height=0;
       }
-      // These two sculpts have independent ear and crown meshes, plus a packed
+      // These six sculpts have independent ear and crown meshes, plus a packed
       // dye mask for each 2x fitted hat. Test the actual game composite at 2x.
-      for(const hair of ['hair-lilac','hair-part']){
+      for(const hair of ['hair-lilac','hair-part','hair-chocolate','hair-peach','hair-dandy','hair-silver']){
         for(const box of [[340,109,17,10],[290,162,7,18]]){
           const patch=await layerPatch(box,[hair]);
           if(patch.some((v,i)=>i%4===3 && v<220))throw Error('Gap at part or ear: '+hair);
@@ -155,7 +155,7 @@ const assert = require('node:assert/strict');
           const key=hair+'_'+hat;
           const [file,x,y,sx,sy,w,h]=atlas[key+'@2'];
           const render=async dyes=>{
-            const c=await renderAvatarCanvas({dyes,body:hair==='hair-part'?'male':'female'},{
+            const c=await renderAvatarCanvas({dyes,body:['hair-part','hair-dandy'].includes(hair)?'male':'female'},{
               outfit:{...starterOutfit,hair,hat},zoom:true,width:w,height:h,
               frame:[528+(x-340)/.6183,1508+(y-1015)/.6183,w/(2*.6183),h/(2*.6183)]});
             try{return c.getContext('2d').getImageData(0,0,w,h).data;}
@@ -188,6 +188,35 @@ const assert = require('node:assert/strict');
           }
           canvas.width=canvas.height=0;
           if(cloth<3000||changed<1800)throw Error('Insufficient hat or dyed hair: '+key+' '+cloth+'/'+changed);
+        }
+      }
+
+      // A root colour and a tip colour must reach both sides of the coat.
+      // The bow on the uncovered ponytail has its own undyed ribbon mask.
+      for(const density of [1,2])for(const hair of ['hair-chocolate','hair-silver']){
+        const long=hair==='hair-chocolate';
+        const outfit={...starterOutfit,hair,hat:long?'hat-beret':null};
+        const read=async dyes=>{
+          const c=await renderAvatarCanvas({dyes},{outfit,zoom:density===2,
+            frame:[528-155/.6183,1508-935/.6183,265/.6183,400/.6183],
+            width:265*density,height:400*density});
+          try{return c.getContext('2d').getImageData(0,0,c.width,c.height).data;}
+          finally{c.width=c.height=0;}
+        };
+        const base=await read(),root=await read({hair:0}),tips=await read({hair:0,tips:9});
+        function change(source,x,y,w,h){
+          let sum=0;
+          for(let u=x;u<x+w;u++)for(let v=y;v<y+h;v++){
+            const k=4*((v-80)*density*265+(u-185))*density;
+            sum+=Math.abs(tips[k+1]-source[k+1]);
+          }
+          return sum/(w*h);
+        }
+        if(long){
+          if(change(root,202,330,44,100)<15 || change(root,264,185,55,110)<15)
+            throw Error('Missing two-tone waves at '+density+'x');
+        }else if(change(base,284,124,4,5)>3 || change(base,270,120,8,4)>3 || change(root,235,228,60,80)<20){
+          throw Error('Ponytail or ribbon dye mask lost at '+density+'x');
         }
       }
       // Compare emitted pixels to the two real camera passes. This catches
