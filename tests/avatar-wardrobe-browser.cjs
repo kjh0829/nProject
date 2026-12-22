@@ -11,9 +11,9 @@ const assert = require('node:assert/strict');
     const report = await page.evaluate(async () => {
       const {buildAvatarQaPlan} = await import('./avatar-qa.mjs');
       const {avatarItems, runwayHair, skins, studioSkins, longHair, faces, starterOutfit} = await import('./avatar-data.mjs');
-      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=16');
+      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=17');
       const assets=new URL('./assets/studio-wardrobe/',location.href);
-      const atlas=await (await fetch(new URL('manifest.json?v=16',assets))).json();
+      const atlas=await (await fetch(new URL('manifest.json?v=17',assets))).json();
       const lengths=await (await fetch(new URL('long-hair-v2.json?v=4',assets))).json();
       Object.assign(atlas,lengths);
       const plan = buildAvatarQaPlan();
@@ -297,6 +297,51 @@ const assert = require('node:assert/strict');
           }
         }
       }
+      // Both dress forms use the same hand cast. Check at actual camera
+      // density, with the fitted hat on so it cannot disable the HD suit.
+      let tailoring=0;
+      for(const body of ['male','female'])for(const scale of [1,2]){
+        const outfit={...starterOutfit,top:'top-night',hair:'hair-part',hat:'hat-beret'};
+        const frame=[528-172/.6183,1508-792/.6183,310/.6183,322/.6183];
+        async function suit(skin,dyes,accessory=null,bottom='bottom-denim'){
+          const c=await renderAvatarCanvas({body,skin,dyes},{frame,width:310*scale,height:322*scale,
+            zoom:scale===2,outfit:{...outfit,bottom,accessory}});
+          try{
+            const stride=c.width;
+            const data=c.getContext('2d').getImageData(0,0,stride,c.height).data;
+            return (x,y)=>{
+              const k=((y-223)*scale*stride+(x-168)*scale)*4;
+              return data.subarray(k,k+4);
+            };
+          }finally{c.width=c.height=0;}
+        }
+        const base=await suit('peach'),dark=await suit('cocoa');
+        const rim=body==='male'?260:241;
+        for(const x of [319,330,344]){
+          if(distance(base(x,231),dark(x,231))<15||distance(base(x,rim),dark(x,rim))>3)
+            throw Error('Collar depth '+[body,scale,x]);
+        }
+        for(const [x,y,slope] of [[193,490,-.48],[451,484,.39]]){
+          for(let i=-20;i<=22;i++){
+            if(base(x+Math.round(i*slope),y+i)[3]<245)throw Error('Open cuff '+[body,scale,x,i]);
+          }
+        }
+        const warm=await suit('peach',{top:5,bottom:8});
+        const cool=await suit('peach',{top:8,bottom:5});
+        if(distance(warm(298,325),cool(298,325))<18 || distance(warm(350,536),cool(350,536))<18)
+          throw Error('Lost tailoring dye '+[body,scale]);
+        const bag=await suit('peach',undefined,'acc-bag');
+        for(let x=377;x<=383;x++)for(let y=234;y<270;y++){
+          if(base(x,y)[3]<5&&bag(x,y)[3]>35)throw Error('Floating strap '+[body,scale,x,y]);
+        }
+        if(body==='female'){
+          const skirt=await suit('peach',{bottom:8},null,'bottom-overall');
+          const bib=await suit('peach',{bottom:5},null,'bottom-overall');
+          if(distance(skirt(375,349),bib(375,349))<15||distance(skirt(328,304),bib(328,304))>3)
+            throw Error('Overalls crossed the facing at scale '+scale);
+        }
+        tailoring++;
+      }
       let shoulderFits=0;
       const capBox=[256,248,140,48];
       for (const {id:top} of tops) for (const {id:bottom} of bottoms) {
@@ -491,9 +536,10 @@ const assert = require('node:assert/strict');
       const opening=[373,606,6,8], skirt={...coat,bottom:'bottom-check'};
       if(distance(await patch(skirt,opening),await patch(skirt,opening,false,'cocoa'))<20)
         throw Error('Coat back covered the visible leg below the skirt');
-      return {portraitsHD:portraitsHD.size,tones:tones.size,checked:plan.cases.length, hatFits, shoulderFits, bibFits, handFits, hemFits, accessoryPortraits:portraits, strapFits, cheekFits, necklines, expectedNecklines:tops.length*2*skins.length, garments, expectedTops:tops.length, expectedGarments:tops.length*bottoms.length, distinct:[...slots.values()].reduce((sum,s)=>sum+s.size,0),
+      return {tailoring,portraitsHD:portraitsHD.size,tones:tones.size,checked:plan.cases.length, hatFits, shoulderFits, bibFits, handFits, hemFits, accessoryPortraits:portraits, strapFits, cheekFits, necklines, expectedNecklines:tops.length*2*skins.length, garments, expectedTops:tops.length, expectedGarments:tops.length*bottoms.length, distinct:[...slots.values()].reduce((sum,s)=>sum+s.size,0),
         bareCuts:cuts.length, items:avatarItems.length, faces:headshots.size, hats:capped.size, expectedHats:cuts.length*hats.length};
     });
+    assert.equal(report.tailoring,4);
     assert.equal(report.portraitsHD,42);
     assert.equal(report.hats,252);
     assert.equal(report.tones,21);

@@ -1,6 +1,6 @@
 # 런웨이팝의 작은 제품팀
 
-[캐릭터 품질 개선 2단계](briefs/CHARACTER-QUALITY.md) · 남성 얼굴 재조형, 두 모델의 표정과 피부톤 42개 조합
+[캐릭터 품질 개선 3단계](briefs/CHARACTER-QUALITY.md) · 남성 타이 블레이저와 여성 밤하늘 코트의 어깨·목깃·소매
 
 [테마 상자와 리본](briefs/THEME-BOXES.md) · 20개 지역 상자, 전용 60종과 선택 상자
 

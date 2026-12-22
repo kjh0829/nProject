@@ -104,3 +104,20 @@ node tests/avatar-wardrobe-browser.cjs
 ```
 
 680×1060 카메라의 (284, 96)부터 100×192 영역을 고정한다. 표정 순서는 방긋, 반짝, 느긋이다. 염색 중심은 항상 1배 카메라 좌표로 기록하며 3배 판은 픽셀 좌표만 환산한다. 피부톤을 바꿔도 턱과 목의 음영이 이어지고, 느긋 표정에는 눈 염색이 보이지 않아야 한다. 턱을 고칠 때는 목과 겹치는 선을, 눈매를 바꿀 때는 안경과 염색 범위를 함께 검토한다.
+
+## T-46 · 타이 블레이저와 밤하늘 코트
+
+Blender 4.3.2와 Inkscape, Python의 Pillow와 NumPy를 사용한다. MODEL은 render.py의 기본 스튜디오 장면, PRINTS는 wardrobe_outfits.py가 준비한 목과 멜빵 투영용 폴더다. PHOTOS에는 wardrobe_photograph.py로 조립 촬영한 680×1060 크기의 top-night_bottom-*.png 열 장이 필요하다. OUT은 별도 작업 폴더다.
+
+```sh
+studio=scripts/avatar-studio
+blender -b -t 3 --python-exit-code 1 -P "$studio/tie_study.py" -- "$OUT"
+blender -b "$MODEL" -t 3 --python-exit-code 1 -P "$studio/coat_study.py" -- "$PRINTS" "$OUT"
+python3 "$studio/pack_tailoring.py" "$OUT" "$PHOTOS" "$OUT/pack"
+python3 "$studio/install_couture.py" "$OUT/pack"
+node scripts/offline-catalog.mjs
+node tests/runway-wardrobe.test.mjs
+node tests/avatar-wardrobe-browser.cjs
+```
+
+블레이저의 원단·셔츠·금속 조명 채널은 무손실로 저장한다. 코트는 니트와 멜빵 두 착장을 촬영하고 coat-ink.svg로 접힘과 자수를 마감한다. 1배 좌표로 목둘레와 허리 아래는 기존 사진을 이어 쓰고 오른쪽 소매만 더 아래까지 잇는다. 바지와 치마를 바꿔 가며 열린 밑단, 손목, 어깨끈, 버클과 라펠의 앞뒤를 점검한다. 의상 일반판과 @2의 좌상단은 같고 폭과 높이만 두 배다. 상·하의 염색과 직물 패턴은 1배 카메라에 고정한다.

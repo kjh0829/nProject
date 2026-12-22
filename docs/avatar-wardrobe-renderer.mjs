@@ -1,9 +1,9 @@
-import {paintMenswear} from './menswear-paint.mjs';
+import {paintMenswear} from './menswear-paint.mjs?v=2';
 import {forBody,garmentSlots} from './menswear.mjs';
 import {finishHair} from './atelier-paint.mjs?v=2';
 import {palette as ink} from './atelier-color.mjs';
 import {studioSkin} from './studio-palette.mjs?v=4';
-import {drawFabric} from './wardrobe-fabric.mjs';
+import {drawFabric} from './wardrobe-fabric.mjs?v=2';
 import {editionById} from './editions.mjs';
 import {msg} from './locale.mjs';
 // Assembled garment photographs and interchangeable studio details on one Canvas 2D surface.
@@ -28,7 +28,7 @@ function catalog(long) {
     if (!response.ok) throw Error(msg('옷장 이미지 목록을 열 수 없어요.'));
     return response.json();
   };
-  manifest ??= Promise.all([load('manifest.json?v=16'), load('outfits-v1.json?v=8')])
+  manifest ??= Promise.all([load('manifest.json?v=17'), load('outfits-v1.json?v=9')])
     .then(([parts, outfits]) => ({...parts,...outfits}))
     .catch(error => { manifest = undefined; throw error; });
   if (!long) return manifest;
@@ -163,13 +163,14 @@ function costume(outfit, skin, expression, options, male) {
   ].filter(Boolean);
 }
 
-async function drawShoulderAccessory(ctx, bitmap, sprite, surface, perched) {
+async function drawShoulderAccessory(ctx, bitmap, sprite, surface, perched, density=1) {
   const [,x,y,sx,sy,w,h] = sprite;
   const [sheet,px,py,tx,ty,pw,ph] = surface;
   const cut = document.createElement('canvas');
-  cut.width=w; cut.height=h;
+  cut.width=w*density; cut.height=h*density;
   try {
     const c=cut.getContext('2d');
+    c.scale(density,density);
     c.drawImage(bitmap,sx,sy,w,h,0,0,w,h);
     c.beginPath();
     if (perched) {
@@ -187,8 +188,8 @@ async function drawShoulderAccessory(ctx, bitmap, sprite, surface, perched) {
     }
     c.clip();
     c.globalCompositeOperation=perched ? 'destination-out' : 'destination-in';
-    c.drawImage(await texture(sheet),tx,ty,pw,ph,px-x,py-y,pw,ph);
-    ctx.drawImage(cut,x,y);
+    c.drawImage(await texture(sheet),tx,ty,pw,ph,px-x,py-y,pw/density,ph/density);
+    ctx.drawImage(cut,x,y,w,h);
   } finally { cut.width=cut.height=0; }
 }
 
@@ -244,6 +245,7 @@ async function paint(value, options) {
       }
     }
     if(pin?.box)tailored[pin.id]=pin;
+    let shoulderHD;
     for (const key of order) {
       const portrait=key.includes('-face-');
       const id=male && portrait?key+'-male':key;
@@ -252,11 +254,15 @@ async function paint(value, options) {
       if (left+width <= x || left >= x+w || top+height <= y || top >= y+h) continue;
       current();
       const capped=outfit.hat && key===wornHair(outfit);
-      // The face stays at the same camera position with or without a hat.
-      const hd = portrait
-        ? (options.zoom || options.highResolution || (!options.thumbnail && options.framing!=='slot' && scale>1.2)) && layers[id+'@3']
-        : (!outfit.hat || (capped && layers[key+'-dye@2'])) && (options.zoom || options.highResolution || options.frame && scale>1.22)
-        && layers[key+'@2'];
+      const dressed=key===outfit.top+'_'+outfit.bottom;
+      const garment=dressed || !!tailored[key];
+      const detail=options.zoom || options.highResolution;
+      const large=!options.thumbnail && options.framing!=='slot' && scale>1.2;
+      // Only capped hair needs the matching stencil. Clothing and portrait
+      // resolution must not change when a hat is added.
+      const useHD=portrait || garment ? detail || large :
+        (!outfit.hat || (capped && layers[key+'-dye@2'])) && (detail || options.frame && scale>1.22);
+      const hd=useHD && layers[id+(portrait?'@3':'@2')];
       let bitmap,high=false;
       if (hd) {
         try {bitmap=await texture(hd[0]);high=true;}
@@ -264,10 +270,11 @@ async function paint(value, options) {
       }
       bitmap??=await texture(sheet);
       current();
+      if(high && (dressed || key===outfit.top))shoulderHD=hd;
       const propStyle=key===outfit.accessory && itemById(key).style;
       if(tailored[key]){
         const item=tailored[key];
-        paintMenswear(ctx,bitmap,plate,item,fabric[item.slot]);
+        paintMenswear(ctx,bitmap,high?hd:plate,item,fabric[item.slot],high?2:1);
       }else if(key===wornHair(outfit)||key===outfit.hair+'-back'){
         const stencil=capped&&layers[key+(high?'-dye@2':'-dye')];
         ctx.save();
@@ -286,22 +293,26 @@ async function paint(value, options) {
         ctx.restore();
       }else if(portrait||sourceSkin!==skin&&key.startsWith(sourceSkin+'-')){
         studioSkin(ctx,bitmap,high?hd:plate,skin,portrait?face:null,value.dyes?.eyes,high?3:1,male);
-      }else if(key===outfit.top+'_'+outfit.bottom&&(fabric.top||fabric.bottom)){
-        await drawFabric(ctx,bitmap,layers[key],fabric.top,fabric.bottom,layers[outfit.bottom],texture,
-          outfit.bottom==='bottom-overall'?layers['overall-bib']:null,outfit.top==='top-night'?645:513,layers[outfit.top+'-waist']);
+      }else if(dressed&&(fabric.top||fabric.bottom)){
+        await drawFabric(ctx,bitmap,high?hd:plate,fabric.top,fabric.bottom,layers[outfit.bottom],texture,
+          outfit.bottom==='bottom-overall'?layers['overall-bib']:null,outfit.top==='top-night'?645:513,layers[outfit.top+'-waist'],high?2:1);
         current();
       }else if(key===outfit.shoes&&fabric.shoes||(key===outfit.bottom||key==='denim-cuffs'||key==='overall-bib')&&fabric.bottom){
         await drawFabric(ctx,bitmap,layers[key],key===outfit.shoes?fabric.shoes:fabric.bottom);
       }else if (propStyle==='bag' || propStyle==='bird') {
         const perched=propStyle==='bird';
         const surface=perched ? wornHair(outfit) : male?outfit.top:outfit.top+'_'+outfit.bottom;
-        await drawShoulderAccessory(ctx, bitmap, layers[key], layers[surface], perched);
+        // Clip the strap against the same shoulder that actually loaded.
+        const hdSurface=!perched && shoulderHD;
+        await drawShoulderAccessory(ctx, bitmap, plate, hdSurface || layers[surface], perched, hdSurface?2:1);
         current();
+      } else if(high) {
+        ctx.drawImage(bitmap,hd[3],hd[4],hd[5],hd[6],left,top,width,height);
       } else {
         ctx.drawImage(bitmap, sx,sy,width,height, left,top,width,height);
       }
     }
-    Object.assign(canvas.dataset, {avatarRenderer:'studio-canvas-v1', avatarStyle:'studio-v23',body:value.body||'female',
+    Object.assign(canvas.dataset, {avatarRenderer:'studio-canvas-v1', avatarStyle:'studio-v24',body:value.body||'female',
       avatarFrame:(options.frame || (!['portrait','slot'].includes(options.framing) ? fullFrame :
         [528+(x-340)/.6183, 1508+(y-1015)/.6183, w/.6183, h/.6183])).join(' '), pose:'idle', framing:options.framing || 'full', skin, face});
     for (const [slot,id] of Object.entries(equipped)) {

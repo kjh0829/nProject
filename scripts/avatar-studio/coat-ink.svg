@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2040" height="3180" viewBox="0 0 680 1060">
+  <title>Night coat · folded grosgrain, knit ribs and sleeve creases</title>
+  <defs>
+    <linearGradient id="near" x1="0" y1=".8" x2="1" y2=".3">
+      <stop stop-color="#4e2644"/><stop offset=".46" stop-color="#7e4465"/><stop offset=".77" stop-color="#9b5778"/><stop offset="1" stop-color="#552844"/>
+    </linearGradient>
+    <linearGradient id="far">
+      <stop stop-color="#502441"/><stop offset=".34" stop-color="#864a68"/><stop offset=".88" stop-color="#693755"/><stop offset="1" stop-color="#48233f"/>
+    </linearGradient>
+    <linearGradient id="pearl" x2="0" y2="1">
+      <stop stop-color="#e9b1aa"/><stop offset=".38" stop-color="#bd8197"/><stop offset="1" stop-color="#a16180"/>
+    </linearGradient>
+    <linearGradient id="gold" x2=".6" y2="1">
+      <stop stop-color="#ffe6ae"/><stop offset=".5" stop-color="#f4c277"/><stop offset="1" stop-color="#b0755a"/>
+    </linearGradient>
+    <pattern id="rib" width="2.8" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(6)">
+      <path d="M0 0V4" stroke="#9d6953" stroke-width=".7" opacity=".52"/>
+      <path d="M1 0V4" stroke="#fff" stroke-width=".8"/>
+    </pattern>
+  </defs>
+  <g opacity=".44">
+    <path fill="#f1decd" d="M307 246 L312 235 Q329 239 348 234 L352 248 Q337 255 307 248Z"/>
+    <path fill="url(#rib)" d="M307 246 L312 235 Q329 239 348 234 L352 248 Q337 255 307 248Z"/>
+    <path d="M310 234 Q328 239 349 233 M306 247 Q334 254 352 247" fill="none" stroke="#a57468" stroke-width=".55"/>
+    <path fill="#bd9382" d="M324 250 Q334 254 351 249 Q341 256 329 253Z"/>
+  </g>
+  <!-- The far facing turns away from the viewer. Keep the bib fastening clear. -->
+  <path fill="#34172e" opacity=".58" d="M349 251 L372 270 L373 281 L390 296 Q407 321 390 365 Q400 335 389 320 L359 280Z"/>
+  <path fill="url(#far)" d="M351 243 Q363 252 375 270 L368 281 L387 292 Q405 326 389 365 C399 321 371 302 350 250Z"/>
+  <path fill="#4e263f" d="M368 281 L357 269 L366 285 L387 292Z"/>
+  <path d="M352 244 Q363 252 375 270 L368 281 L387 292 Q404 327 389 365" fill="none" stroke="url(#pearl)" stroke-width="1"/>
+  <path fill="#38142e" opacity=".53" d="M323 245 Q301 273 307 278 L319 293 L306 300 Q348 339 354 370 Q352 340 338 299Z"/>
+  <path fill="url(#near)" d="M307 245 Q316 241 326 249 Q343 295 353 321 Q362 349 353 366 C345 336 326 320 310 299 L325 292 L309 274 Q314 259 321 251Z"/>
+  <path d="M307 245 Q317 242 326 249 L325 250 L319 249Z" fill="#bc8093"/>
+  <path d="M325 292 L330 286 L323 297 L310 299Z" fill="#51233c"/>
+  <path d="M326 249 Q343 295 353 321 Q362 349 353 366" fill="none" stroke="#452038" stroke-width=".85"/>
+  <path d="M321 251 Q314 259 309 274 L325 292 L310 299 C326 320 345 336 353 366" fill="none" stroke="url(#pearl)" stroke-width="1.18"/>
+  <path d="M314 300 Q333 320 345 343 Q337 322 314 300 M311 274 L324 289 L314 274 L320 256Z" fill="#edb6bd" opacity=".28"/>
+  <g transform="translate(327 304) rotate(-18)">
+    <path fill="#572640" d="M0 -9 Q1 -2 7 0 Q2 1 0 10 Q-1 2 -7 0 Q-1 -1 0 -9"/>
+    <path fill="url(#gold)" d="M0 -8 Q1 -1 6 -1 Q1 1 0 8 Q-1 1 -6 -1 Q-1 -1 0 -8"/>
+    <circle r="1.72" cy="-.6" fill="#fff3da"/><circle r="1.2" cx="5.3" cy="-5.5" fill="#ffdea2"/>
+  </g>
+  <!-- Set-in sleeve seam and compression folds at the crook of each arm. -->
+  <g fill="#38132f" opacity=".47">
+    <path d="M286 258 Q276 275 285 314 Q276 289 280 270Z M286 303 Q291 328 281 371 Q293 343 286 303"/>
+    <path d="M286 337 Q294 358 313 361 Q297 361 291 355 L303 368 L285 355Z"/>
+    <path d="M411 336 Q407 354 401 363 Q411 358 413 346Z"/>
+    <path d="M234 381 Q239 395 268 407 L239 393 L253 405 Q234 397 234 381Z M228 407 Q243 418 257 417 Q245 422 228 407"/>
+    <path d="M402 380 Q414 378 426 368 L421 377 Q416 381 402 380Z"/>
+    <path d="M219 422 Q226 429 245 430 Q226 426 220 417Z M448 411 Q435 419 420 418 Q435 424 448 411"/>
+    <path d="M267 290 Q254 313 253 344 Q254 316 267 290"/>
+  </g>
+  <g fill="#e7a5b5" opacity=".27">
+    <path d="M283 262 Q270 270 262 296 Q270 282 283 262 M281 277 Q280 290 285 302 Q282 284 281 277"/>
+    <path d="M234 389 Q242 401 262 407 Q245 398 234 389 M229 405 Q244 416 254 415 Q237 413 229 405"/>
+    <path d="M411 382 Q419 379 426 374 Q420 382 411 382"/>
+  </g>
+</svg>

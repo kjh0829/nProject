@@ -225,13 +225,13 @@ def shoes(style):
             stitch([(x-21+13*side,978),(x-15+15*side,992),(x+9+d,996),(x+21+d,990)],63,1.6,satin)
         if high:badge(x-11,927,7)
 
-def photograph(name):
+def photograph(name,density=2):
     scene.render.engine='BLENDER_EEVEE_NEXT'
     scene.eevee.taa_render_samples=5
     scene.view_settings.view_transform='Raw'
     scene.render.film_transparent=True
-    scene.render.resolution_x=W*2
-    scene.render.resolution_y=H*2
+    scene.render.resolution_x=W*density
+    scene.render.resolution_y=H*density
     scene.render.resolution_percentage=100
     scene.render.filepath=str(out/(name+'.png'))
     (out/'layout.json').write_text(json.dumps(layout))

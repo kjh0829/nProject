@@ -1,6 +1,6 @@
 // Blender bakes three independent light passes. The dye only changes the fabric,
 // keeping the collar, piping, metal buttons and laces legible across palettes.
-export function paintMenswear(ctx,bitmap,plate,item,override){
+export function paintMenswear(ctx,bitmap,plate,item,override,density=1){
  const [,x,y,sx,sy,w,h]=plate;
  const cut=document.createElement('canvas');
  cut.width=w;cut.height=h;
@@ -15,7 +15,7 @@ export function paintMenswear(ctx,bitmap,plate,item,override){
   for(let k=0;k<d.length;k+=4){
    if(!d[k+3])continue;
    const r=d[k]/255,g=d[k+1]/255,b=d[k+2]/255;
-   const px=x+k/4%w,py=y+Math.floor(k/(4*w));
+   const px=x+Math.floor((k/4%w)/density),py=y+Math.floor(k/(4*w*density));
    const u=(px+Math.round(6*r)+Math.floor(py/29)%2*14)%29-14,v=py%29-14;
    const mark=pattern===0?(px+py)%27<2:pattern===1?u*u+v*v<10:pattern===2?Math.abs(u)+Math.abs(v)===6:
     pattern===3?u===0||v===0:pattern===4?Math.abs(u*v)<5&&Math.abs(u)+Math.abs(v)<7:false;
@@ -27,6 +27,6 @@ export function paintMenswear(ctx,bitmap,plate,item,override){
    }
   }
   c.putImageData(image,0,0);
-  ctx.drawImage(cut,x,y);
+  ctx.drawImage(cut,x,y,w/density,h/density);
  }finally{cut.width=cut.height=0;}
 }

@@ -94,3 +94,17 @@ for(const skin of ['peach','rose','honey','cocoa']){
  }
 }
 console.log('Both portraits, 3 expressions and 4 base skin tones at 1x and 3x PASS');
+
+const suits=JSON.parse(readFileSync(new URL('outfits-v1.json',root)));
+const coats=Object.keys(suits).filter(k=>k.startsWith('top-night_bottom-')&&!k.includes('@'));
+assert(coats.includes('top-night_bottom-overall')&&coats.length>=10);
+for(const key of ['mens-jacket2',...coats]){
+ const atlas=key==='mens-jacket2'?book:suits;
+ const [normal,x,y,,,w,h]=atlas[key];
+ const [detail,...bounds]=atlas[key+'@2'];
+ assert.deepEqual(bounds,[x,y,0,0,w*2,h*2],key);
+ assert.notEqual(normal,detail);
+ assert(w*2<=1600 && h*2<=1600 && 4*w*h<=1_600_000,key);
+ for(const file of [normal,detail])assert(existsSync(new URL(file,root)),file);
+}
+console.log('Blazer light channels and '+coats.length+' night coat combinations at 1x and 2x PASS');

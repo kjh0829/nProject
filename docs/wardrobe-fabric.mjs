@@ -25,7 +25,7 @@ function weave(item){
   }
  };
 }
-export async function drawFabric(ctx,bitmap,sprite,upper,lower,bottomSprite,texture,bib,hem=513,waist){
+export async function drawFabric(ctx,bitmap,sprite,upper,lower,bottomSprite,texture,bib,hem=513,waist,density=1){
  const [,x,y,sx,sy,w,h]=sprite;
  const visible=waist&&!bib;
  const cut=document.createElement('canvas');
@@ -37,8 +37,9 @@ export async function drawFabric(ctx,bitmap,sprite,upper,lower,bottomSprite,text
   let mask;
   if(bottomSprite){
    c.clearRect(0,0,w,h);
+   c.imageSmoothingEnabled=false;
    for(const [sheet,bx,by,tx,ty,bw,bh] of (visible?[waist]:[bottomSprite,bib].filter(Boolean))){
-    c.drawImage(await texture(sheet),tx,ty,bw,bh,bx-x,by-y,bw,bh);
+    c.drawImage(await texture(sheet),tx,ty,bw,bh,(bx-x)*density,(by-y)*density,bw*density,bh*density);
    }
    mask=c.getImageData(0,0,w,h).data;
   }
@@ -48,12 +49,13 @@ export async function drawFabric(ctx,bitmap,sprite,upper,lower,bottomSprite,text
    if(!d[k+3])continue;
    // Visibility plates stop at row 660, below the longest coat.
    // The old masks remain a fallback for cached catalogs and tucked bibs.
-   const isBottom=visible ? y+j>=660||mask[k+3]>=128 :
-    mask&&mask[k+3]>0&&(y+j>hem||
+   const py=y+Math.floor(j/density);
+   const isBottom=visible ? py>=660||mask[k+3]>=128 :
+    mask&&mask[k+3]>0&&(py>hem||
     Math.abs(d[k]-mask[k])+Math.abs(d[k+1]-mask[k+1])+Math.abs(d[k+2]-mask[k+2])<58);
-   (isBottom?b:a)?.(d,k,x+i,y+j);
+   (isBottom?b:a)?.(d,k,x+Math.floor(i/density),py);
   }
   c.putImageData(picture,0,0);
-  ctx.drawImage(cut,x,y);
+  ctx.drawImage(cut,x,y,w/density,h/density);
  }finally{cut.width=cut.height=0;}
 }
