@@ -11,9 +11,9 @@ const assert = require('node:assert/strict');
     const report = await page.evaluate(async () => {
       const {buildAvatarQaPlan} = await import('./avatar-qa.mjs');
       const {avatarItems, runwayHair, skins, studioSkins, longHair, faces, starterOutfit} = await import('./avatar-data.mjs');
-      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=19');
+      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=20');
       const assets=new URL('./assets/studio-wardrobe/',location.href);
-      const atlas=await (await fetch(new URL('manifest.json?v=18',assets))).json();
+      const atlas=await (await fetch(new URL('manifest.json?v=19',assets))).json();
       const lengths=await (await fetch(new URL('long-hair-v2.json?v=5',assets))).json();
       Object.assign(atlas,lengths);
       const plan = buildAvatarQaPlan();
@@ -326,6 +326,51 @@ const assert = require('node:assert/strict');
           }
         }
       }
+      // Inspect shape independently of dye. The rear panels must stay under
+      // the hands and bottoms, including at thumbnail and portrait densities.
+      let station=0;
+      for(const body of ['female','male'])for(const density of [1,2]){
+        const male=body==='male',prefix=(male?'m-':'')+'starlight-station-';
+        const outfit={...starterOutfit,hair:'hair-dandy',hat:'hat-beret',
+          top:prefix+'couture',bottom:prefix+'skirt',shoes:prefix+'shoe'};
+        async function look(top,color){
+          const c=await renderAvatarCanvas({body,dyes:{top:color}},{
+            outfit:{...outfit,top},width:440*density,height:540*density,
+            frame:[528-228/.6183,1508-805/.6183,440/.6183,540/.6183],zoom:density===2});
+          try{
+            const data=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+            return (x,y)=>{
+              const index=4*((y-210)*440*density+x-112)*density;
+              return data.subarray(index,index+4);
+            };
+          }finally{c.width=c.height=0;}
+        }
+        const ordinary=await look(prefix+'top',5);
+        const warm=await look(outfit.top,5),cool=await look(outfit.top,8);
+        const tail=male?[238,535]:[203,604],front=male?[292,384]:[278,302];
+        if(ordinary(...tail)[3]>5 || distance(warm(...tail),cool(...tail))<18 ||
+            distance(warm(...front),cool(...front))<18)throw Error('Station cut or dye '+[body,density]);
+        for(const [x,y] of [[182,518],[465,515],[332,231],[309,553],male?[312,375]:[334,283]]){
+          if(distance(warm(x,y),cool(x,y))>7)throw Error('Station dye spilled '+[body,density,x,y]);
+        }
+        const card=await renderAvatarCanvas({body,dyes:{top:5}},{outfit,width:176,height:176,framing:'slot',focusSlot:'top',thumbnail:true});
+        try{
+          const {width:w,height:h}=card;
+          const pixels=card.getContext('2d').getImageData(0,0,w,h).data;
+          // Even the knit visible between the two cape panels follows the dye.
+          const centre=4*(Math.floor(h*.41)*w+Math.floor(w/2));
+          if(!male && pixels[centre]-pixels[centre+2]<16)throw Error('Undyed station card knit');
+          let atHem=0;
+          for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+            if(pixels[4*(y*w+x)+3]<128)continue;
+            if(Math.min(x,y,w-x-1,h-y-1)<2)throw Error('Clipped station card '+body);
+            if(y>h*.82)atHem++;
+          }
+          if(atHem<30)throw Error('Missing tails in top card '+body);
+        }finally{card.width=card.height=0;}
+        station++;
+      }
+
       // Both dress forms use the same hand cast. Check at actual camera
       // density, with the fitted hat on so it cannot disable the HD suit.
       let tailoring=0;
@@ -598,11 +643,12 @@ const assert = require('node:assert/strict');
       const opening=[373,606,6,8], skirt={...coat,bottom:'bottom-check'};
       if(distance(await patch(skirt,opening),await patch(skirt,opening,false,'cocoa'))<20)
         throw Error('Coat back covered the visible leg below the skirt');
-      return {textiles,tailoring,portraitsHD:portraitsHD.size,tones:tones.size,checked:plan.cases.length, hatFits, shoulderFits, bibFits, handFits, hemFits, accessoryPortraits:portraits, strapFits, cheekFits, necklines, expectedNecklines:tops.length*2*skins.length, garments, expectedTops:tops.length, expectedGarments:tops.length*bottoms.length, distinct:[...slots.values()].reduce((sum,s)=>sum+s.size,0),
+      return {station,textiles,tailoring,portraitsHD:portraitsHD.size,tones:tones.size,checked:plan.cases.length, hatFits, shoulderFits, bibFits, handFits, hemFits, accessoryPortraits:portraits, strapFits, cheekFits, necklines, expectedNecklines:tops.length*2*skins.length, garments, expectedTops:tops.length, expectedGarments:tops.length*bottoms.length, distinct:[...slots.values()].reduce((sum,s)=>sum+s.size,0),
         bareCuts:cuts.length, items:avatarItems.length, faces:headshots.size, hats:capped.size, expectedHats:cuts.length*hats.length};
     });
     assert.equal(report.textiles,4);
     assert.equal(report.tailoring,4);
+    assert.equal(report.station,4);
     assert.equal(report.portraitsHD,42);
     assert.equal(report.hats,252);
     assert.equal(report.tones,21);

@@ -29,7 +29,7 @@ function catalog(long) {
     if (!response.ok) throw Error(msg('옷장 이미지 목록을 열 수 없어요.'));
     return response.json();
   };
-  manifest ??= Promise.all([load('manifest.json?v=18'), load('outfits-v1.json?v=9')])
+  manifest ??= Promise.all([load('manifest.json?v=19'), load('outfits-v1.json?v=9')])
     .then(([parts, outfits]) => ({...parts,...outfits}))
     .catch(error => { manifest = undefined; throw error; });
   if (!long) return manifest;
@@ -105,7 +105,7 @@ function wornHair({hair,hat}) {
 }
 
 const fullFrame = [160, -100, 700, 1640];
-function framing(options, outfit, layers) {
+function framing(options, outfit, layers, train) {
   if (options.frame || !['portrait','slot'].includes(options.framing)) {
     const [x, y, w, h] = options.frame || fullFrame;
     return [340 + (x-528)*.6183, 1015 + (y-1508)*.6183, w*.6183, h*.6183];
@@ -128,7 +128,14 @@ function framing(options, outfit, layers) {
   if (options.framing === 'slot') {
     const id = outfit[options.focusSlot];
     if (id && layers[id]) {
-      const [,x,y,,,w,h] = layers[id];
+      let [,x,y,,,w,h] = layers[id];
+      if (train && options.focusSlot==='top') {
+        const [,a,b,,,cw,ch]=layers[train];
+        w=Math.max(x+w,a+cw)-Math.min(x,a);
+        h=Math.max(y+h,b+ch)-Math.min(y,b);
+        x=Math.min(x,a);
+        y=Math.min(y,b);
+      }
       const top = id === 'bottom-overall' ? layers['overall-bib'][2] : y;
       const pad = Math.max(8, Math.max(w,y+h-top)*.065);
       return [x-pad, top-pad, w+2*pad, y+h-top+2*pad];
@@ -226,7 +233,13 @@ async function paint(value, options) {
   }
   const skin = skins.some(s => s.id === value.skin) ? value.skin : 'peach';
   const face = faces.some(f => f.id === value.face) ? value.face : 'smile';
-  const [x,y,w,h] = framing(options, outfit, layers);
+  // A box item keeps its published base and trim for older catalogs.
+  // A dedicated uniform replaces the jacket. A cloak covers its fitted knit.
+  const top=items.top, pin=itemById(equipped.accessory);
+  const cut=top.trim && (male?'mantle-':'cape-')+top.box;
+  const train=cut && layers[cut] && layers[cut+'-back'] ? cut+'-back' : null;
+  if(train && male)outfit.top=cut;
+  const [x,y,w,h] = framing(options, outfit, layers, train);
   const sourceSkin=['ivory','porcelain','rosy'].includes(skin)?'peach':skin;
   const scale = Math.min((options.width || 700)/w, (options.height || 1200)/h,
     limits.dimension/Math.max(w,h), Math.sqrt(limits.surfacePixels/(w*h)));
@@ -237,13 +250,19 @@ async function paint(value, options) {
     const ctx = canvas.getContext('2d');
     if (!ctx) throw Error(msg('캐릭터를 그릴 수 없어요.'));
     ctx.setTransform(canvas.width/w,0,0,canvas.height/h,-x*canvas.width/w,-y*canvas.height/h);
-    const order=costume(outfit,sourceSkin,face,options,male);
-    const top=itemById(equipped.top),pin=itemById(equipped.accessory);
+    const topCard=train && options.framing==='slot' && options.focusSlot==='top';
+    const order=topCard ? [outfit.top] : costume(outfit,sourceSkin,face,options,male);
     if(top.trim){
-      const body=order.indexOf(male?outfit.top:outfit.top+'_'+outfit.bottom);
+      const body=order.indexOf(male||topCard?outfit.top:outfit.top+'_'+outfit.bottom);
       if(body>=0){
-        order.splice(body+1,0,top.trim);
-        tailored[top.trim]={...top,pattern:null};
+        const front=train?cut:top.trim;
+        if(!train||!male)order.splice(body+1,0,front);
+        tailored[front]={...top,pattern:null};
+        if(train){
+          // Inner flaps sit behind the hands, legs and trousers.
+          order.unshift(train);
+          tailored[train]=tailored[front];
+        }
       }
     }
     if(pin?.box)tailored[pin.id]=pin;
@@ -277,7 +296,10 @@ async function paint(value, options) {
       const propStyle=key===outfit.accessory && itemById(key).style;
       if(tailored[key]){
         const item=tailored[key];
-        paintMenswear(ctx,bitmap,high?hd:plate,item,fabric[item.slot],high?2:1,finish);
+        // The underlayer's woven pattern must not cross the star embroidery.
+        const dye=fabric[item.slot];
+        const plain=train && (key===cut || key===train) && dye;
+        paintMenswear(ctx,bitmap,high?hd:plate,item,plain?{color:dye.color}:dye,high?2:1,finish);
       }else if(key===wornHair(outfit)||key===outfit.hair+'-back'){
         // Bare ponytails can have a separate ribbon stencil too.
         const stencil=layers[key+(high?'-dye@2':'-dye')];
@@ -304,6 +326,9 @@ async function paint(value, options) {
           coat:outfit.top==='top-night',waist:layers[outfit.top+'-waist'],density:high?2:1
         });
         current();
+      }else if(topCard && key===outfit.top){
+        // The isolated knit has no lower garment to mask.
+        await drawFabric(ctx,bitmap,plate,fabric.top,finish);
       }else if(finish || (key===outfit.shoes && fabric.shoes) ||
           (key===outfit.bottom||key==='denim-cuffs'||key==='overall-bib') && fabric.bottom){
         await drawFabric(ctx,bitmap,plate,key===outfit.shoes?fabric.shoes:fabric.bottom,finish);
@@ -320,7 +345,7 @@ async function paint(value, options) {
         ctx.drawImage(bitmap, sx,sy,width,height, left,top,width,height);
       }
     }
-    Object.assign(canvas.dataset, {avatarRenderer:'studio-canvas-v1', avatarStyle:'studio-v26',body:value.body||'female',
+    Object.assign(canvas.dataset, {avatarRenderer:'studio-canvas-v1', avatarStyle:'studio-v27',body:value.body||'female',
       avatarFrame:(options.frame || (!['portrait','slot'].includes(options.framing) ? fullFrame :
         [528+(x-340)/.6183, 1508+(y-1015)/.6183, w/.6183, h/.6183])).join(' '), pose:'idle', framing:options.framing || 'full', skin, face});
     for (const [slot,id] of Object.entries(equipped)) {

@@ -14,6 +14,18 @@ import {readSlots} from '../docs/backup-guard.mjs';
 import {pack,verify} from '../docs/backup-core.mjs';
 const dir=new URL('../docs/assets/studio-wardrobe/',import.meta.url);
 const plates=JSON.parse(readFileSync(new URL('manifest.json',dir)));
+// The station box retains its old IDs and fits. Both new camera passes
+// must use identical anchors, with no extra request for the reverse.
+for(const prefix of ['cape','mantle']){
+ const front=prefix+'-starlight-station';
+ for(const key of [front,front+'-back']){
+  const [file,x,y,u,v,w,h]=plates[key], [zoom,...rect]=plates[key+'@2'];
+  assert.deepEqual(rect,[x,y,2*u,2*v,2*w,2*h]);
+  assert.equal(file,plates[front][0]);
+  assert.equal(zoom,plates[front+'@2'][0]);
+  for(const name of [file,zoom])assert(existsSync(new URL(name,dir)),name);
+ }
+}
 const blank=emptyAvatar(),progress={version:1,slots:{},records:{}};
 let funded=blank;
 for(const c of chapters)for(const id of c.levelIds){

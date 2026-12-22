@@ -147,3 +147,21 @@ node tests/avatar-wardrobe-browser.cjs
 - expansion_guides.py에 7개 촬영을 정의한다. 기본 680×1060 좌표에서 앞은 (208,60)~(460,334), 뒤는 (176,100)~(488,510)으로 4배 촬영한다. 단발·숏컷의 끝선을 웨이브와 공유하지 않는다.
 - silver-low는 모자를 쓴 상태의 낮은 묶음이다. 일반 묶음의 ribbon은 염색 영역에서 빼고 1배와 2배 모두 마스크를 등록한다. 모자는 2배에서 머리별로 맞춘 뒤 축소한다. 일반 옷장 재생성 후에는 1단계와 5단계 전용 촬영본을 마지막에 등록한다.
 - 안경을 씌우고 달빛 묶음머리의 (304,168) 부근을 확인한다. 귀 덮개와 관자놀이 가닥 모두 안경다리를 덮을 수 있다. 초콜릿 웨이브의 이마와 보닛 사이에 작은 투명 영역이 없는지 확인한다. 모자 착용 시에도 뒷머리는 확대용을 써야 한다.
+
+## 6단계 · 밤하늘 정거장
+
+Blender 4.3.2 EEVEE에서 3배로 촬영한다. OUT은 촬영 전용 폴더다.
+
+```sh
+studio=scripts/avatar-studio
+blender -b -t 4 --python-exit-code 1 -P "$studio/station.py" -- "$OUT"
+python3 "$studio/pack_station.py" "$OUT"
+python3 "$studio/install_couture.py" "$OUT/pack"
+node scripts/offline-catalog.mjs
+node tests/theme-boxes.test.mjs
+node tests/avatar-wardrobe-browser.cjs
+```
+
+- cape-지역ID는 기존 여성 상의 위에 입히는 앞판이다. mantle-지역ID는 남성 재킷 전체를 대체한다. 각 키에 -back을 붙인 뒷자락은 손과 하의 뒤에 둔다. 두 키가 모두 등록돼야 기존 공용 장식에서 전환된다.
+- 각 배율에서 동일 파일에 앞뒤를 배치하고 @2에서도 원점은 680×1060 기준을 유지한다. 조명 채널은 원단, 진주색, 금속 순서다. 상의 무늬를 자수 위에 반복하지 않는다.
+- 옷장 카드에 다른 부위가 섞이거나 밑단이 잘리지 않는지 확인한다. 같은 하의와 머리로 일반 상의·기존판·특별 의상을 흑백과 기본색으로 비교한다. 멜빵, 모자, 긴 머리, 가방, 브로치도 함께 확인한다.
