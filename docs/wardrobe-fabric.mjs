@@ -15,17 +15,17 @@ function weave(item){
    y%30<2||x%30<2,Math.abs(u*v)<6&&edge<8,
    (item.slot==='shoes'?y<943:y<301||y>425)&&Math.abs(u*v)<7&&edge<8
   ][item.pattern];
-  // Vary the fabric thread with the fold while keeping the original ink.
-  const grain=(((x+Math.floor(light*5))%4===0?1:0)-(y%4===0?1:0))*2.4;
   const shade=item.custom?1:item.slot==='bottom'?.76:1;
   for(let i=0;i<3;i++){
    const thread=glint?(gold?.72:item.pattern===5?.68:.32):0;
    const base=rgb[i]*shade*(1-thread)+[255,223,144][i]*thread;
-   data[k+i]=Math.round(base*(.19+light*.94)+Math.max(0,light-.69)*146+thread*20+grain);
+   data[k+i]=Math.round(base*(.19+light*.94)+Math.max(0,light-.69)*146+thread*20);
   }
  };
 }
-export async function drawFabric(ctx,bitmap,sprite,upper,lower,bottomSprite,texture,bib,hem=513,waist,density=1){
+export async function drawFabric(ctx,bitmap,sprite,upper,finish,pair={}){
+ const {lower,bottomSprite,texture,bib,coat,waist,density=1}=pair;
+ const hem=coat?645:513;
  const [,x,y,sx,sy,w,h]=sprite;
  const visible=waist&&!bib;
  const cut=document.createElement('canvas');
@@ -33,29 +33,35 @@ export async function drawFabric(ctx,bitmap,sprite,upper,lower,bottomSprite,text
  try{
   const c=cut.getContext('2d',{willReadFrequently:true});
   c.drawImage(bitmap,sx,sy,w,h,0,0,w,h);
-  const picture=c.getImageData(0,0,w,h),d=picture.data;
-  let mask;
-  if(bottomSprite){
-   c.clearRect(0,0,w,h);
-   c.imageSmoothingEnabled=false;
-   for(const [sheet,bx,by,tx,ty,bw,bh] of (visible?[waist]:[bottomSprite,bib].filter(Boolean))){
-    c.drawImage(await texture(sheet),tx,ty,bw,bh,(bx-x)*density,(by-y)*density,bw*density,bh*density);
+  if(upper||lower){
+   const picture=c.getImageData(0,0,w,h),d=picture.data;
+   let mask;
+   if(bottomSprite){
+    c.clearRect(0,0,w,h);
+    c.imageSmoothingEnabled=false;
+    for(const [sheet,bx,by,tx,ty,bw,bh] of (visible?[waist]:[bottomSprite,bib].filter(Boolean))){
+     c.drawImage(await texture(sheet),tx,ty,bw,bh,(bx-x)*density,(by-y)*density,bw*density,bh*density);
+    }
+    mask=c.getImageData(0,0,w,h).data;
    }
-   mask=c.getImageData(0,0,w,h).data;
+   const a=upper&&weave(upper),b=lower&&weave(lower);
+   for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+    const k=(j*w+i)*4;
+    if(!d[k+3])continue;
+    // Visibility plates stop at row 660, below the longest coat.
+    // The old masks remain a fallback for cached catalogs and tucked bibs.
+    const py=y+Math.floor(j/density);
+    const isBottom=visible ? py>=660||mask[k+3]>=128 :
+     mask&&mask[k+3]>0&&(py>hem||
+     Math.abs(d[k]-mask[k])+Math.abs(d[k+1]-mask[k+1])+Math.abs(d[k+2]-mask[k+2])<58);
+    (isBottom?b:a)?.(d,k,x+Math.floor(i/density),py);
+   }
+   c.putImageData(picture,0,0);
   }
-  const a=upper&&weave(upper),b=lower&&weave(lower);
-  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
-   const k=(j*w+i)*4;
-   if(!d[k+3])continue;
-   // Visibility plates stop at row 660, below the longest coat.
-   // The old masks remain a fallback for cached catalogs and tucked bibs.
-   const py=y+Math.floor(j/density);
-   const isBottom=visible ? py>=660||mask[k+3]>=128 :
-    mask&&mask[k+3]>0&&(py>hem||
-    Math.abs(d[k]-mask[k])+Math.abs(d[k+1]-mask[k+1])+Math.abs(d[k+2]-mask[k+2])<58);
-   (isBottom?b:a)?.(d,k,x+Math.floor(i/density),py);
+  if(finish){
+   const opening=coat&&waist ? [await texture(waist[0]),waist] : null;
+   finish(c,x,y,density,opening);
   }
-  c.putImageData(picture,0,0);
   ctx.drawImage(cut,x,y,w/density,h/density);
  }finally{cut.width=cut.height=0;}
 }

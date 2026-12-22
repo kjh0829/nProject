@@ -1,6 +1,6 @@
 // Blender bakes three independent light passes. The dye only changes the fabric,
 // keeping the collar, piping, metal buttons and laces legible across palettes.
-export function paintMenswear(ctx,bitmap,plate,item,override,density=1){
+export function paintMenswear(ctx,bitmap,plate,item,override,density=1,finish){
  const [,x,y,sx,sy,w,h]=plate;
  const cut=document.createElement('canvas');
  cut.width=w;cut.height=h;
@@ -27,6 +27,7 @@ export function paintMenswear(ctx,bitmap,plate,item,override,density=1){
    }
   }
   c.putImageData(image,0,0);
+  finish?.(c,x,y,density);
   ctx.drawImage(cut,x,y,w/density,h/density);
  }finally{cut.width=cut.height=0;}
 }

@@ -11,7 +11,7 @@ const assert = require('node:assert/strict');
     const report = await page.evaluate(async () => {
       const {buildAvatarQaPlan} = await import('./avatar-qa.mjs');
       const {avatarItems, runwayHair, skins, studioSkins, longHair, faces, starterOutfit} = await import('./avatar-data.mjs');
-      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=17');
+      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=18');
       const assets=new URL('./assets/studio-wardrobe/',location.href);
       const atlas=await (await fetch(new URL('manifest.json?v=17',assets))).json();
       const lengths=await (await fetch(new URL('long-hair-v2.json?v=4',assets))).json();
@@ -342,6 +342,39 @@ const assert = require('node:assert/strict');
         }
         tailoring++;
       }
+
+      // Identical violet dye should leave ribs, rivets, the short toe
+      // reflection and the long satin fold visible on both dress forms.
+      let textiles=0;
+      for(const body of ['female','male'])for(const scale of [1,2]){
+        const male=body==='male';
+        const look={top:male?'top-mint':'top-coral',bottom:'bottom-denim',shoes:'shoes-red'};
+        const dyes={top:7,bottom:7,shoes:7};
+        async function materialSample(equipped,[x,y,w,h]){
+          const c=await renderAvatarCanvas({body,dyes,equipped},{width:w*scale,height:h*scale,
+            frame:[528+(x-340)/.6183,1508+(y-1015)/.6183,w/.6183,h/.6183],zoom:scale===2});
+          try{
+            const data=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+            let peak=0,contrast=0,sum=0;
+            for(let i=0;i<data.length;i+=4){
+              peak=Math.max(peak,data[i]);
+              sum+=data[i];
+              if(i%(c.width*4)>=8*scale)contrast+=Math.abs(data[i]-data[i-8*scale]);
+            }
+            const area=c.width*c.height;
+            return {peak,contrast:contrast/area,mean:sum/area};
+          }finally{c.width=c.height=0;}
+        }
+        const rib=await materialSample(look,male?[274,455,106,9]:[310,461,54,13]);
+        const rivet=await materialSample(look,male?[268,493,11,11]:[293,492,11,11]);
+        const toe=await materialSample(look,[205,982,36,16]);
+        const silk={...look,bottom:male?'rose-silk-skirt':'bottom-nocturne'};
+        const bright=await materialSample(silk,male?[259,570,23,37]:[339,575,36,60]);
+        const dim=await materialSample(silk,male?[293,570,8,37]:[336,575,8,60]);
+        if(rib.contrast<6 || rivet.peak<180 || toe.mean<(male?148:55) || bright.mean-dim.mean<33)
+          throw Error('Material lost after dye '+JSON.stringify({body,scale,rib,rivet,toe,bright,dim}));
+        textiles++;
+      }
       let shoulderFits=0;
       const capBox=[256,248,140,48];
       for (const {id:top} of tops) for (const {id:bottom} of bottoms) {
@@ -536,9 +569,10 @@ const assert = require('node:assert/strict');
       const opening=[373,606,6,8], skirt={...coat,bottom:'bottom-check'};
       if(distance(await patch(skirt,opening),await patch(skirt,opening,false,'cocoa'))<20)
         throw Error('Coat back covered the visible leg below the skirt');
-      return {tailoring,portraitsHD:portraitsHD.size,tones:tones.size,checked:plan.cases.length, hatFits, shoulderFits, bibFits, handFits, hemFits, accessoryPortraits:portraits, strapFits, cheekFits, necklines, expectedNecklines:tops.length*2*skins.length, garments, expectedTops:tops.length, expectedGarments:tops.length*bottoms.length, distinct:[...slots.values()].reduce((sum,s)=>sum+s.size,0),
+      return {textiles,tailoring,portraitsHD:portraitsHD.size,tones:tones.size,checked:plan.cases.length, hatFits, shoulderFits, bibFits, handFits, hemFits, accessoryPortraits:portraits, strapFits, cheekFits, necklines, expectedNecklines:tops.length*2*skins.length, garments, expectedTops:tops.length, expectedGarments:tops.length*bottoms.length, distinct:[...slots.values()].reduce((sum,s)=>sum+s.size,0),
         bareCuts:cuts.length, items:avatarItems.length, faces:headshots.size, hats:capped.size, expectedHats:cuts.length*hats.length};
     });
+    assert.equal(report.textiles,4);
     assert.equal(report.tailoring,4);
     assert.equal(report.portraitsHD,42);
     assert.equal(report.hats,252);

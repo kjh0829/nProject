@@ -1,6 +1,6 @@
 # 런웨이팝의 작은 제품팀
 
-[캐릭터 품질 개선 3단계](briefs/CHARACTER-QUALITY.md) · 남성 타이 블레이저와 여성 밤하늘 코트의 어깨·목깃·소매
+[캐릭터 품질 개선 4단계](briefs/CHARACTER-QUALITY.md) · 니트·데님·실크·가죽의 원단 표현과 염색 검사
 
 [테마 상자와 리본](briefs/THEME-BOXES.md) · 20개 지역 상자, 전용 60종과 선택 상자
 

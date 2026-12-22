@@ -23,6 +23,7 @@ on:
       - 'docs/editions.mjs'
       - 'docs/stage-prizes.mjs'
       - 'docs/wardrobe-fabric.mjs'
+      - 'docs/wardrobe-materials.mjs'
       - 'tests/expansion-browser.cjs'
       - 'tests/board-designs-browser.cjs'
       - 'docs/guardian.mjs'

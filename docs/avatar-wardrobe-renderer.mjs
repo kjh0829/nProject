@@ -1,9 +1,10 @@
-import {paintMenswear} from './menswear-paint.mjs?v=2';
+import {materialPass} from './wardrobe-materials.mjs';
+import {paintMenswear} from './menswear-paint.mjs?v=3';
 import {forBody,garmentSlots} from './menswear.mjs';
 import {finishHair} from './atelier-paint.mjs?v=2';
 import {palette as ink} from './atelier-color.mjs';
 import {studioSkin} from './studio-palette.mjs?v=4';
-import {drawFabric} from './wardrobe-fabric.mjs?v=2';
+import {drawFabric} from './wardrobe-fabric.mjs?v=3';
 import {editionById} from './editions.mjs';
 import {msg} from './locale.mjs';
 // Assembled garment photographs and interchangeable studio details on one Canvas 2D surface.
@@ -203,9 +204,10 @@ async function paint(value, options) {
   for(const slot of garmentSlots)equipped[slot]=forBody(itemById(equipped[slot]),value.body);
   const layers=await catalog(longCuts.has(equipped.hair));
   current();
-  const outfit = {...equipped},fabric={},tailored={};
+  const outfit = {...equipped},fabric={},tailored={},items={};
   for(const slot of ['top','bottom','shoes']){
     const edition=editionById(outfit[slot])||itemById(outfit[slot]);
+    items[slot]=edition;
     if(male){
       tailored[edition.plate]=edition;
       outfit[slot]=edition.plate;
@@ -255,6 +257,7 @@ async function paint(value, options) {
       current();
       const capped=outfit.hat && key===wornHair(outfit);
       const dressed=key===outfit.top+'_'+outfit.bottom;
+      const finish=materialPass(key,outfit,items,scale);
       const garment=dressed || !!tailored[key];
       const detail=options.zoom || options.highResolution;
       const large=!options.thumbnail && options.framing!=='slot' && scale>1.2;
@@ -274,7 +277,7 @@ async function paint(value, options) {
       const propStyle=key===outfit.accessory && itemById(key).style;
       if(tailored[key]){
         const item=tailored[key];
-        paintMenswear(ctx,bitmap,high?hd:plate,item,fabric[item.slot],high?2:1);
+        paintMenswear(ctx,bitmap,high?hd:plate,item,fabric[item.slot],high?2:1,finish);
       }else if(key===wornHair(outfit)||key===outfit.hair+'-back'){
         const stencil=capped&&layers[key+(high?'-dye@2':'-dye')];
         ctx.save();
@@ -293,12 +296,16 @@ async function paint(value, options) {
         ctx.restore();
       }else if(portrait||sourceSkin!==skin&&key.startsWith(sourceSkin+'-')){
         studioSkin(ctx,bitmap,high?hd:plate,skin,portrait?face:null,value.dyes?.eyes,high?3:1,male);
-      }else if(dressed&&(fabric.top||fabric.bottom)){
-        await drawFabric(ctx,bitmap,high?hd:plate,fabric.top,fabric.bottom,layers[outfit.bottom],texture,
-          outfit.bottom==='bottom-overall'?layers['overall-bib']:null,outfit.top==='top-night'?645:513,layers[outfit.top+'-waist'],high?2:1);
+      }else if(dressed&&(fabric.top||fabric.bottom||finish)){
+        await drawFabric(ctx,bitmap,high?hd:plate,fabric.top,finish,{
+          lower:fabric.bottom,bottomSprite:layers[outfit.bottom],texture,
+          bib:outfit.bottom==='bottom-overall'?layers['overall-bib']:null,
+          coat:outfit.top==='top-night',waist:layers[outfit.top+'-waist'],density:high?2:1
+        });
         current();
-      }else if(key===outfit.shoes&&fabric.shoes||(key===outfit.bottom||key==='denim-cuffs'||key==='overall-bib')&&fabric.bottom){
-        await drawFabric(ctx,bitmap,layers[key],key===outfit.shoes?fabric.shoes:fabric.bottom);
+      }else if(finish || (key===outfit.shoes && fabric.shoes) ||
+          (key===outfit.bottom||key==='denim-cuffs'||key==='overall-bib') && fabric.bottom){
+        await drawFabric(ctx,bitmap,plate,key===outfit.shoes?fabric.shoes:fabric.bottom,finish);
       }else if (propStyle==='bag' || propStyle==='bird') {
         const perched=propStyle==='bird';
         const surface=perched ? wornHair(outfit) : male?outfit.top:outfit.top+'_'+outfit.bottom;
@@ -312,7 +319,7 @@ async function paint(value, options) {
         ctx.drawImage(bitmap, sx,sy,width,height, left,top,width,height);
       }
     }
-    Object.assign(canvas.dataset, {avatarRenderer:'studio-canvas-v1', avatarStyle:'studio-v24',body:value.body||'female',
+    Object.assign(canvas.dataset, {avatarRenderer:'studio-canvas-v1', avatarStyle:'studio-v25',body:value.body||'female',
       avatarFrame:(options.frame || (!['portrait','slot'].includes(options.framing) ? fullFrame :
         [528+(x-340)/.6183, 1508+(y-1015)/.6183, w/.6183, h/.6183])).join(' '), pose:'idle', framing:options.framing || 'full', skin, face});
     for (const [slot,id] of Object.entries(equipped)) {

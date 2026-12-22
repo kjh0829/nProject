@@ -1,0 +1,223 @@
+// Reflected light and seams on the fixed Blender camera. Paths are local to
+// the 350 × 800 tailoring window (145,230), independent of crop and zoom.
+const ink='#211632', light='#fff7e6', flax='#ffda93';
+function brush(c,scale){
+ const detail=Math.min(1,Math.max(0,(scale-.32)/.55));
+ function fill(d,color,alpha){
+  c.globalAlpha=alpha;c.fillStyle=color;c.fill(new Path2D(d));
+ }
+ function line(d,color,alpha,width=1,dash=[]){
+  c.globalAlpha=alpha;c.strokeStyle=color;c.lineWidth=width;
+  c.setLineDash(dash);c.stroke(new Path2D(d));
+ }
+ // A narrow core over a soft field. Use the same light direction for both models.
+ function gleam(d,x,y,x2,y2,strength){
+  const field=c.createLinearGradient(x,y,x2,y2);
+  for(const [t,a] of [[0,0],[.28,.26],[.49,1],[.56,.82],[.73,.34],[1,0]]){
+   field.addColorStop(t,'rgba(255,249,232,'+a+')');
+  }
+  fill(d,field,strength);
+ }
+ function seam(d,offset=3){
+  line(d,ink,.54,2.2);
+  c.save();c.translate(offset,1);
+  line(d,light,.18,1.6);
+  if(detail)line(d,flax,.8*detail,1,[3.4,2.8]);
+  c.restore();
+ }
+ function stud(x,y){
+  for(const [r,dy,color] of [[2.5,.5,ink],[1.8,0,flax],[.95,-.6,light]]){
+   c.globalAlpha=.9;c.fillStyle=color;c.beginPath();c.arc(x,y+dy,r,0,Math.PI*2);c.fill();
+  }
+ }
+ return {c,detail,fill,line,gleam,seam,stud};
+}
+
+function knit({c,detail,line,fill,gleam},hoodie,bib){
+ // Rib pairs follow the elbow and twist at the hem. Suppress the narrow
+ // return stroke in small cards instead of putting a grid over every fabric.
+ function ribs(path,count,step,strength,rise=0){
+  c.save();
+  for(let j=0;j<count;j++){
+   line(path,ink,strength*(.36+.64*detail),1.55);
+   if(detail){
+    c.save();c.translate(1.65,0);
+    line(path,light,strength*detail*.78,1.15);
+    c.restore();
+   }
+   c.translate(step,rise);
+  }
+  c.restore();
+ }
+ if(hoodie){
+  ribs('M122 224L123 237',23,5.7,.20);
+  ribs('M40 236L37 245',6,5.4,.22,1.55);
+  ribs('M291 242L294 252',6,5.1,.22,-1.55);
+  line('M120 222H250M38 233L73 243M288 241L319 231',ink,.4,1.5);
+  line('M147 216L165 177H222L237 213',light,.33,1.2,[3,3]);
+  fill('M122 146Q146 155 215 146Q145 160 122 153M68 154Q81 161 96 150Q85 168 68 154M270 148L300 162Q281 161 270 148',ink,.21);
+  gleam('M69 136Q98 99 97 58Q112 93 82 134Z',71,100,111,110,.22);
+  return;
+ }
+ if(!bib){
+  ribs('M164 68Q176 120 164 163Q157 183 150 213',17,6.1,.103,.95);
+  ribs('M152 219L147 246',21,6.05,.20,.65);
+  line('M151 216Q196 222 273 232',ink,.25,1.7);
+  line('M152 218Q196 224 273 234',light,.33,1);
+  fill('M167 169Q181 177 224 177Q186 182 167 169M156 197Q179 201 208 216Q176 205 156 197',light,.14);
+ }
+ ribs('M127 49Q112 74 98 135Q86 171 46 241',6,5.3,.123,1.3);
+ ribs('M268 149Q278 185 297 250',5,4.9,.115,-1.2);
+ ribs('M44 249L36 262',6,5,.19,1.9);
+ ribs('M294 257L300 273',5,5.2,.20,-1.65);
+ line('M44 247L77 259M292 254L318 248',ink,.28,1.8);
+}
+
+// Double topstitching, brass rivets, fold shadows and directional fading.
+function denim({seam,stud,fill,gleam,line},male){
+ if(male){
+  seam('M149 243Q147 257 127 267',3);
+  seam('M230 242Q230 255 246 263',-3);
+  seam('M199 240V274L190 285',-3);
+  seam('M113 279Q91 384 82 465C77 526 71 599 66 674');
+  seam('M242 276Q258 384 254 468L255 674',-3);
+  stud(129,269);stud(244,264);
+  gleam('M121 284Q169 289 139 359L97 451Q102 325 121 284',102,330,159,346,.106);
+  gleam('M200 293Q233 273 234 292Q244 354 238 449L219 430Z',193,345,249,341,.1);
+  fill('M83 466L131 444L104 463L127 466L91 470M201 448L251 464L212 461L236 473L201 460',ink,.27);
+  line('M88 471L117 469M204 449L235 459',light,.28,1.6);
+ }else{
+  seam('M197 263Q180 277 151 267',-2);
+  seam('M256 264Q266 277 276 270',-2);
+  seam('M237 262L238 283L230 291',-3);
+  seam('M140 271C109 343 158 402 111 487C73 548 82 588 67 646');
+  seam('M277 285Q268 371 262 460L253 645',-3);
+  stud(153,267);stud(195,264);stud(258,266);
+  gleam('M157 281Q205 294 169 367Q154 419 127 457Q150 401 138 351Q135 312 157 281Z',133,323,192,334,.116);
+  gleam('M218 318Q247 283 260 287L261 344L238 449Q225 416 218 318',210,350,262,346,.106);
+  fill('M108 493L143 469L118 492L136 491L110 501M219 481L259 496L227 492L248 504L220 494',ink,.24);
+  line('M109 503L128 496M221 482L245 492',light,.31,1.5);
+ }
+}
+
+function silkSkirt({c,line,fill},long){
+ // The folds fan out from the waistband. A soft lobe moves along each
+ // fold, with a shorter, brighter return where it turns toward the light.
+ const length=long?227:90;
+ c.save();
+ c.translate(0,258);
+ c.scale(1,length/100);
+ function lobe(x,drift,y,w,h,alpha,shade=false){
+  c.save();
+  c.transform(1,0,drift/100,1,x,0);
+  c.translate(0,y);c.scale(w,h);
+  const color=shade?'35,13,51':'255,249,238';
+  const grad=c.createRadialGradient(0,0,0,0,0,1);
+  for(const [t,a] of [[0,1],[.3,.72],[.67,.21],[1,0]])grad.addColorStop(t,'rgba('+color+','+a+')');
+  c.fillStyle=grad;c.globalAlpha=alpha;
+  c.fillRect(-1,-1,2,2);
+  c.restore();
+ }
+ for(const [x,drift,w,y] of [[150,-38,13,63],[174,-18,16,46],[214,1,21,56],[253,17,14,42],[273,29,10,68]]){
+  lobe(x-w*.72,drift,53,w*.60,46,.37,true);
+  lobe(x,drift,y,w,Math.min(y,100-y),.46);
+  lobe(x-w*.14,drift,y-4,w*.23,19,.35);
+  lobe(x+3,drift,y+9,w*.35,4,.28);
+ }
+ c.restore();
+ if(long){
+  fill('M131 387Q149 366 165 365L153 372ZM205 374Q218 365 230 369L216 370Z',light,.17);
+  line('M143 380L137 402M211 355L210 383M257 321L260 344',light,.2,1.25);
+ }
+}
+function satin({gleam,fill},male,lower,bib=false){
+ if(male&&lower){
+  gleam('M132 306L163 284L122 441L101 484Z',109,366,155,377,.38);
+  gleam('M194 292L221 287L240 472L213 434Z',185,343,239,337,.32);
+  gleam('M100 491L79 655L69 679L84 544Z',67,605,98,609,.28);
+  gleam('M212 481L234 503L236 678L221 618Z',208,570,243,569,.28);
+ }else if(male){
+  gleam('M118 70L190 190L143 114Z',148,138,163,129,.60);
+  gleam('M218 67L202 142L238 76Z',210,110,231,117,.52);
+  gleam('M65 135Q78 53 108 42L83 119Z',64,91,101,103,.48);
+  gleam('M257 50Q300 61 296 133L277 110Z',257,75,295,68,.46);
+  fill('M55 187L75 159L50 226M290 159L303 204L315 222',light,.24);
+ }else{
+  gleam('M78 130L123 64L89 143L66 158Z',73,111,113,131,.49);
+  gleam('M86 170Q62 214 41 226L57 198Z',44,193,78,212,.42);
+  gleam('M274 157L304 195L321 245L292 212Z',277,213,318,192,.45);
+  if(!bib)gleam('M170 76L223 121L195 112Z M154 164L208 121L190 149Z',179,123,206,154,.37);
+ }
+}
+
+function leather({gleam,fill,line},male,loafers){
+ if(male){
+  const y=loafers?757:754;
+  gleam('M49 765Q80 739 113 765L97 772L65 773Z',80,y-6,80,y+19,.53);
+  gleam('M259 749Q290 748 315 767L293 764Z',293,748,288,766,.56);
+  fill('M69 762Q84 754 98 761L89 760L84 762ZM282 756L294 757L302 762Z',light,.62);
+  if(!loafers)gleam('M58 692L71 696L64 725L58 717Z M225 692L239 698L232 720L225 710Z',69,694,61,721,.34);
+ }else{
+  gleam('M58 760Q73 738 101 757Q82 752 79 766Q76 762 58 760Z',77,745,71,779,.42);
+  gleam('M258 737Q286 747 302 763L281 761L263 752Z',284,742,275,762,.54);
+  fill('M62 757Q71 750 87 754L79 755L75 758ZM272 749L285 753L290 758L278 754Z',light,.63);
+  line('M58 763Q75 781 99 774M257 757Q277 771 301 767',ink,.34,1.4);
+  gleam('M67 715L75 708Q73 726 80 742L73 735L69 737Z',61,724,81,722,.32);
+ }
+}
+
+// A coat is photographed together with the skirt or jeans. Use the studio's
+// visibility plate to keep the lower material behind the open coat fronts.
+function underCoat(c,draw,scale,density,[sheet,[,x,y,sx,sy,w,h]]){
+ const tile=document.createElement('canvas');
+ tile.width=275*density;tile.height=400*density;
+ try{
+  const g=tile.getContext('2d');
+  g.scale(density,density);g.translate(-40,-250);
+  draw(brush(g,scale));
+  g.globalAlpha=1;g.globalCompositeOperation='destination-in';
+  g.beginPath();g.rect(40,250,275,180);g.clip();
+  g.drawImage(sheet,sx,sy,w,h,x-145,y-230,w,h);
+  c.drawImage(tile,40,250,275,400);
+ }finally{tile.width=tile.height=0;}
+}
+
+// Return a finish for this exact cut. Dyes replace the pigment, never the
+// identity of the material. Normal and detail plates share camera coordinates.
+export function materialPass(key,outfit,items,scale){
+ const paired=key===outfit.top+'_'+outfit.bottom;
+ const upper=paired||key===outfit.top,lower=paired||key===outfit.bottom;
+ const bib=outfit.bottom==='bottom-overall';
+ let front,back;
+ if(upper){
+  if(items.top.edition==='rose-silk'&&['top-blossom','mens-jacket2'].includes(outfit.top))front=b=>satin(b,!!items.top.plate,false,bib);
+  else if(outfit.top==='top-coral')front=b=>knit(b,false,bib);
+  else if(outfit.top==='mens-jacket3')front=b=>knit(b,true,false);
+ }
+ if(lower){
+  if(outfit.bottom==='bottom-denim'||outfit.bottom==='mens-pants0')back=b=>denim(b,!!items.bottom.plate);
+  else if(outfit.bottom==='bottom-nocturne')back=b=>silkSkirt(b,true);
+  else if(items.bottom.edition==='rose-silk'){
+   if(outfit.bottom==='mens-pants3')back=b=>satin(b,true,true);
+   if(outfit.bottom==='bottom-blossom')back=b=>silkSkirt(b,false);
+  }
+ }
+ if(key===outfit.shoes){
+  if(key==='shoes-red'||key==='shoes-star')front=b=>leather(b,false,false);
+  if(key==='mens-kicks1'||key==='mens-kicks2')front=b=>leather(b,true,key==='mens-kicks2');
+ }
+ if(!front&&!back)return;
+ return (c,x,y,density,opening)=>{
+  c.save();
+  c.globalCompositeOperation='source-atop';
+  c.scale(density,density);c.translate(145-x,230-y);
+  c.lineJoin='round';c.lineCap='round';
+  const tools=brush(c,scale);
+  if(back&&paired&&outfit.top==='top-night'){
+   if(opening)underCoat(c,back,scale,density,opening);
+  }
+  else back?.(tools);
+  front?.(tools);
+  c.restore();
+ };
+}

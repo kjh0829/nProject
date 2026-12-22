@@ -463,6 +463,7 @@
     "updates.json",
     "wardrobe-core.mjs",
     "wardrobe-fabric.mjs",
+    "wardrobe-materials.mjs",
     "wardrobe-tools.mjs",
     "wardrobe.css",
     "week-core.mjs",
