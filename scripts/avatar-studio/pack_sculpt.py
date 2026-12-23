@@ -13,7 +13,12 @@ FIRST={'lilac':Hair(1.035,0,0,.082),'part':Hair(.99,1,1,.118)}
 EXPANSION={'chocolate':Hair(1.04,0,0,.092),'peach':Hair(1.035,0,1,.084),
            'dandy':Hair(1,0,1,.092),'silver':Hair(.985,-1,1,.073)}
 
+GENT={name: Hair(1,0,1,.096) for name in ('shadow','comma','frost','ronin')}
 PALETTE={
+    'shadow':('111227','151733','21223f','323458','41476a','626b95','8e9dc6','d2dcff','faf8ff'),
+    'comma':('261620','3c2025','552e29','723f32','97583f','bb7351','d89468','ffcd98','ffead1'),
+    'frost':('262037','413952','675e80','89829e','b3aec9','d0cee6','ede7ff','fffaff','ffffff'),
+    'ronin':('291924','423036','5d3e32','785437','996f4b','b79462','daaf77','ffe4ac','fff9d5'),
     'chocolate':('211524','331d25','492529','663333','854939','a96949','cf8860','f4bd86','ffe2bc'),
     'peach':('402134','642c45','883e52','b85d67','d87e81','ef9d94','ffc1a9','ffdfbc','fff4de'),
     'dandy':('111527','152034','1a304b','1f455f','28607b','377d92','6ba9b7','b8ebeb','e8ffff'),
@@ -87,8 +92,8 @@ def build(folder,patterns,native,target,styles=FIRST):
         key='hair-'+style
         plain=finish(folder,style)
         base=plain
-        if style=='chocolate':
-            store(key+'-back','portrait-back',finish(folder,'chocolate-back'))
+        if style in ('chocolate','ronin'):
+            store(key+'-back','portrait-back',finish(folder,style+'-back'))
         if style=='silver':
             bow=finish(folder,'ribbon')
             dye=Image.new('RGBA',plain.size,'white')
@@ -113,5 +118,6 @@ if __name__=='__main__':
     for name in ('shots','patterns','native','output'):
         parser.add_argument(name,type=Path)
     parser.add_argument('--expansion',action='store_true')
+    parser.add_argument('--gent',action='store_true')
     args=parser.parse_args()
-    build(args.shots,args.patterns,args.native,args.output,EXPANSION if args.expansion else FIRST)
+    build(args.shots,args.patterns,args.native,args.output,GENT if args.gent else EXPANSION if args.expansion else FIRST)

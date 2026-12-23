@@ -19,7 +19,7 @@ module.exports=async function motionTest(browser,base){
   await page.evaluate(()=>document.body.classList.add('gentle'));
   await page.emulateMedia({reducedMotion:'no-preference'});
   const counts=await page.evaluate(async()=>{
-   const {renderAvatarCanvas,prepareAvatarMotion}=await import('./avatar-wardrobe-renderer.mjs?v=21');
+   const {renderAvatarCanvas,prepareAvatarMotion}=await import('./avatar-wardrobe-renderer.mjs?v=22');
    const options={frame:[528-160/.6183,1508-945/.6183,300/.6183,450/.6183],width:600,height:900,zoom:true};
    let count=0;
    for(const body of ['female','male'])for(const face of ['smile','sparkle','calm']){
@@ -50,6 +50,30 @@ module.exports=async function motionTest(browser,base){
      motion.restore();
      if(!data().every((v,i)=>v===before[i]))throw Error('Rest pose changed');
      count++;
+    }finally{motion.close();c.width=c.height=0;}
+   }
+   // Short cuts may have no movable ends beneath a hat. Even then the
+   // eyes must close, without moving the crown or the bridge of the glasses.
+   for(const hair of ['hair-comma','hair-frost','hair-shadow','hair-ronin']){
+    const value={body:'male',face:'smile',skin:'honey',equipped:{
+     hair,hat:'hat-forest',accessory:'acc-glasses',top:'m-top-stripe'}};
+    const c=await renderAvatarCanvas(value,options);
+    const capture=()=>c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+    const before=capture();
+    const motion=await prepareAvatarMotion(c,value,options);
+    try{
+     motion.draw(.42,2);
+     const after=capture();
+     let eyes=0;
+     for(let y=0;y<244;y++)for(let x=0;x<c.width;x++){
+      const i=4*(y*c.width+x);
+      if(Math.abs(after[i]-before[i])<24)continue;
+      if(y<160||x>=332&&x<350)throw Error('Moving crown or bridge '+hair);
+      if(y>=188&&y<=228&&x>=258&&x<328)eyes++;
+     }
+     if(eyes<60)throw Error('Missing blink '+hair);
+     motion.restore();
+     if(!capture().every((v,i)=>v===before[i]))throw Error('Rest pose changed '+hair);
     }finally{motion.close();c.width=c.height=0;}
    }
    return count;

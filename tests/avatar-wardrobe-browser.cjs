@@ -11,10 +11,10 @@ const assert = require('node:assert/strict');
     const report = await page.evaluate(async () => {
       const {buildAvatarQaPlan} = await import('./avatar-qa.mjs');
       const {avatarItems, runwayHair, skins, studioSkins, longHair, faces, starterOutfit} = await import('./avatar-data.mjs');
-      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=21');
+      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=22');
       const assets=new URL('./assets/studio-wardrobe/',location.href);
-      const atlas=await (await fetch(new URL('manifest.json?v=19',assets))).json();
-      const lengths=await (await fetch(new URL('long-hair-v2.json?v=5',assets))).json();
+      const atlas=await (await fetch(new URL('manifest.json?v=20',assets))).json();
+      const lengths=await (await fetch(new URL('long-hair-v2.json?v=6',assets))).json();
       Object.assign(atlas,lengths);
       const plan = buildAvatarQaPlan();
       const slots = new Map(), headshots = new Set(), capped = new Set();
@@ -144,9 +144,9 @@ const assert = require('node:assert/strict');
         if(distance(eye,ctx.getImageData(0,0,21,24).data)>2)throw Error('Lost portrait resolution '+id);
         c.width=c.height=0;
       }
-      // These six sculpts have independent ear and crown meshes, plus a packed
+      // These ten sculpts have independent ear and crown meshes, plus a packed
       // dye mask for each 2x fitted hat. Test the actual game composite at 2x.
-      for(const hair of ['hair-lilac','hair-part','hair-chocolate','hair-peach','hair-dandy','hair-silver']){
+      for(const hair of ['hair-lilac','hair-part','hair-chocolate','hair-peach','hair-dandy','hair-silver','hair-comma','hair-shadow','hair-ronin','hair-frost']){
         for(const box of [[340,109,17,10],[290,162,7,18]]){
           const patch=await layerPatch(box,[hair]);
           if(patch.some((v,i)=>i%4===3 && v<220))throw Error('Gap at part or ear: '+hair);
@@ -155,7 +155,7 @@ const assert = require('node:assert/strict');
           const key=hair+'_'+hat;
           const [file,x,y,sx,sy,w,h]=atlas[key+'@2'];
           const render=async dyes=>{
-            const c=await renderAvatarCanvas({dyes,body:['hair-part','hair-dandy'].includes(hair)?'male':'female'},{
+            const c=await renderAvatarCanvas({dyes,body:['hair-part','hair-dandy','hair-comma','hair-shadow','hair-ronin','hair-frost'].includes(hair)?'male':'female'},{
               outfit:{...starterOutfit,hair,hat},zoom:true,width:w,height:h,
               frame:[528+(x-340)/.6183,1508+(y-1015)/.6183,w/(2*.6183),h/(2*.6183)]});
             try{return c.getContext('2d').getImageData(0,0,w,h).data;}
@@ -402,7 +402,12 @@ const assert = require('node:assert/strict');
         }
         const warm=await suit('peach',{top:5,bottom:8});
         const cool=await suit('peach',{top:8,bottom:5});
-        if(distance(warm(298,325),cool(298,325))<18 || distance(warm(350,536),cool(350,536))<18)
+        // The turned lapel now puts the fixed champagne piping at (298,325).
+        // Check both cloth panels and protect the trim from the dye.
+        const panels=body==='male'?[294,304]:[298];
+        if(body==='male'&&distance(warm(298,325),cool(298,325))>=distance(warm(294,325),cool(294,325)))
+          throw Error('Missing lapel piping '+scale);
+        if(panels.some(x=>distance(warm(x,325),cool(x,325))<18) || distance(warm(350,536),cool(350,536))<18)
           throw Error('Lost tailoring dye '+[body,scale]);
         const bag=await suit('peach',undefined,'acc-bag');
         for(let x=377;x<=383;x++)for(let y=234;y<270;y++){

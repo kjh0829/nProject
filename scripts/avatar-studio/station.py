@@ -55,6 +55,8 @@ def train(uniform):
             if uniform:
                 # Two pressed, angled tails, with the trouser leg between them.
                 x=330+s*(9+u*48+v*(19+28*u)+11*v*v)
+                # Fan the near tail around the bent leg, tuck the far one behind the hand.
+                x-=v*u*(22 if s<0 else 14)
                 return x,418+v*(215-53*u)
             # The far leaf is shorter. Both edges curl back towards the ankles.
             fall=426-21*s-112*u+33*sin(pi*u)
@@ -137,11 +139,13 @@ def conductor():
     # Retain the fitted elbow and cuff sockets of the stage 3 blazer.
     for s in (-1,1):
         sleeve(s)
+        m.sleeve_side=s
         x=198 if s<0 else 449
         y=477 if s<0 else 472
         for h,r in [(-9,1.4),(-14,.67),(-27,.74)]:
             piping([(x+s*h*.34+t,y+h-s*.39*t) for t in range(-15,16)],51,r)
         star(x-7*s,y-20,5.8,54)
+        m.sleeve_side=0
 
     shell([(256,331,30,4,20,1),(259,330,47,5,31,1),(269,329,71,6,41,0),
            (284,329,77,7,51,1),(312,330,75,7,54,1),(347,331,69,9,51,2),

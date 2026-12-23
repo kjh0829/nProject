@@ -29,13 +29,13 @@ def sculpt(face, camera):
         x, y = 340+v.x/scale, 530-v.y/scale
         jaw = ramp(178, 205, y)
         chin = ramp(210, 226, y)
-        # Widen the mandibular angle, flatten the turn below the mouth.
-        v.x += scale*((x-344)*(.042*jaw + .19*chin) + .9*chin)
-        v.y -= scale*(3.1*jaw + 1.25*chin - .95*chin*((x-344)/12)**2)
+        # Subtle jaw taper and shorter chin. Keep the optical bridge fixed.
+        v.x += scale*((x-344)*(.014*jaw + .085*chin) + .9*chin)
+        v.y -= scale*(1.9*jaw + .85*chin - .95*chin*((x-344)/12)**2)
         def bulge(u, h, w, d):
             return exp(-((x-u)/w)**2-((y-h)/d)**2)
-        v.z += (.026*jaw + .018*chin + .021*bulge(354,180,5,14)
-                + .017*bulge(335,159,22,6) + .012*bulge(367,163,11,5)
+        v.z += (.026*jaw + .018*chin + .010*bulge(354,180,5,14)
+                + .012*bulge(335,159,22,6) + .009*bulge(367,163,11,5)
                 - .010*bulge(325,172,12,6))
         p.co = inv @ v
 
@@ -60,6 +60,8 @@ def photograph(out):
     orig = [v.uv.copy() for v in uv]
     w, h = bpy.data.images['faces.png'].size
     for name, dx, dy in [('smile', 0, 0), ('sparkle', 627, 0), ('calm', 0, 627), ('male', 0, 0)]:
+        if "--male-only" in sys.argv and name != "male":
+            continue
         for cell, base in zip(uv, orig):
             cell.uv = (base.x+dx/w, base.y-dy/h)
         if name == 'male':

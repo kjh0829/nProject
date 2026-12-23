@@ -1,4 +1,4 @@
-import {materialPass} from './wardrobe-materials.mjs';
+import {materialPass} from './wardrobe-materials.mjs?v=2';
 import {paintMenswear} from './menswear-paint.mjs?v=3';
 import {forBody,garmentSlots} from './menswear.mjs';
 import {finishHair} from './atelier-paint.mjs?v=2';
@@ -29,11 +29,11 @@ function catalog(long) {
     if (!response.ok) throw Error(msg('옷장 이미지 목록을 열 수 없어요.'));
     return response.json();
   };
-  manifest ??= Promise.all([load('manifest.json?v=19'), load('outfits-v1.json?v=9')])
+  manifest ??= Promise.all([load('manifest.json?v=20'), load('outfits-v1.json?v=9')])
     .then(([parts, outfits]) => ({...parts,...outfits}))
     .catch(error => { manifest = undefined; throw error; });
   if (!long) return manifest;
-  longCatalog ??= Promise.all([manifest,load('long-hair-v2.json?v=5')])
+  longCatalog ??= Promise.all([manifest,load('long-hair-v2.json?v=6')])
     .then(([base,hair])=>({...base,...hair}))
     .catch(error=>{longCatalog=undefined;throw error;});
   return longCatalog;
@@ -276,7 +276,9 @@ async function paint(value, options) {
     let shoulderHD;
     for (const key of order) {
       const portrait=key.includes('-face-');
-      const id=male && portrait?key+'-male':key;
+      // Old cached catalogs can still use the original wrist sockets.
+      const hands=male && key===sourceSkin+'-hands' && !!layers['mens-hands-'+sourceSkin];
+      const id=hands?'mens-hands-'+sourceSkin:male && portrait?key+'-male':key;
       const plate=layers[id];
       const [sheet, left, top, sx, sy, width, height] = plate;
       if (left+width <= x || left >= x+w || top+height <= y || top >= y+h) continue;
@@ -290,7 +292,7 @@ async function paint(value, options) {
       const large=!options.thumbnail && options.framing!=='slot' && scale>1.2;
       // The fitted fringe needs a corresponding hat stencil. The lengths
       // behind the shoulders are independent of the hat and can stay sharp.
-      const useHD=portrait || garment ? detail || large :
+      const useHD=portrait || hands || garment ? detail || large :
         (!outfit.hat || key===outfit.hair+'-back' || (capped && layers[key+'-dye@2'])) && (detail || options.frame && scale>1.22);
       const hd=useHD && layers[id+(portrait?'@3':'@2')];
       let bitmap,high=false;
@@ -320,8 +322,8 @@ async function paint(value, options) {
           current();
         }
         ctx.restore();
-      }else if(portrait||sourceSkin!==skin&&key.startsWith(sourceSkin+'-')){
-        studioSkin(ctx,bitmap,high?hd:plate,skin,portrait?face:null,value.dyes?.eyes,high?3:1,male);
+      }else if(portrait||hands||sourceSkin!==skin&&key.startsWith(sourceSkin+'-')){
+        studioSkin(ctx,bitmap,high?hd:plate,skin,portrait?face:null,value.dyes?.eyes,high?(portrait?3:2):1,male);
         if(portrait && options.lids){
           const calm=layers[sourceSkin+'-face-calm'+(male?'-male':'')+(high?'@3':'')];
           const closed=options.lids==='closed' && await texture(calm[0]);

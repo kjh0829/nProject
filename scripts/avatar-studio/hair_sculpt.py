@@ -8,6 +8,7 @@ sys.path.insert(0,str(Path(__file__).parent))
 from wardrobe_collar import seat_neck
 from hair_guides import lilac, part
 from expansion_guides import SERIES
+from gent_guides import CUTS
 
 
 def studio(model):
@@ -145,7 +146,7 @@ def sculpt(scene,style,design):
                 f=sin(13*fiber+phase)+.6*sin(24*fiber+2*phase)+.55*sin(45*fiber)
                 height=py-121-.0037*(px-341)**2+1.8*sin(phase)+u*2.0
                 lower=py-219-.007*(px-333)**2-6*cos(phase)-5*u
-                strength=shine*(.65 if style in ("part","dandy") else .83)*max(0,v)*smooth(.8,4,radius)
+                strength=shine*(.65 if style in ("part","dandy",*CUTS) else .83)*max(0,v)*smooth(.8,4,radius)
                 mist=exp(-(height/10)**2)*30+exp(-(lower/14)**2)*18
                 brush=smooth(3.9,1.4,abs(height+.52*f)-f*1.25)
                 wave=exp(-((lower+.7*f)/3.3)**2)
@@ -184,7 +185,7 @@ def sculpt(scene,style,design):
 
 def shoot(model,folder,names=()):
     scene=studio(model)
-    designs={'lilac':lilac,'part':part,**SERIES}
+    designs={'lilac':lilac,'part':part,**SERIES,**CUTS}
     groups={key:sculpt(scene,key,designs[key]) for key in names or ('lilac','part')}
     for name in groups:
         for label,collection in groups.items():

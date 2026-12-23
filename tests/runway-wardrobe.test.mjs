@@ -69,7 +69,7 @@ for(const cut of catalog.filter(i=>i.slot==='hair')){
 }
 console.log('Runway model switch, shared spending, dual outfits, backup, seven UTC themes, HD registration PASS');
 
-for(const hair of ['hair-lilac','hair-part','hair-chocolate','hair-peach','hair-dandy','hair-silver']){
+for(const hair of ['hair-lilac','hair-part','hair-chocolate','hair-peach','hair-dandy','hair-silver','hair-comma','hair-shadow','hair-ronin','hair-frost']){
  for(const hat of catalog.filter(item=>item.slot==='hat')){
   const key=hair+'_'+hat.id;
   const [,x,y,,,w,h]=book[key];
@@ -112,3 +112,16 @@ for(const key of ['mens-jacket2',...coats]){
  for(const file of [normal,detail])assert(existsSync(new URL(file,root)),file);
 }
 console.log('Blazer light channels and '+coats.length+' night coat combinations at 1x and 2x PASS');
+
+// The new male dress form has dedicated hands and a matching zoom plate
+// for each garment. A fallback is only for old caches or network failures.
+const mensPlates=new Set(catalog.filter(i=>i.body==='male').map(i=>i.plate));
+for(const tone of ['peach','honey','rose','cocoa'])mensPlates.add('mens-hands-'+tone);
+for(const id of mensPlates){
+ const [,x,y,,,w,h]=book[id];
+ const [file,...rect]=book[id+'@2'];
+ assert.deepEqual(rect,[x,y,0,0,w*2,h*2],id);
+ assert(existsSync(new URL(file,root)));
+}
+assert(mensPlates.size>=16);
+console.log('Male camera plates, four hand tones and HD registration PASS');

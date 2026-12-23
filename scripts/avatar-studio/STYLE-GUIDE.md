@@ -172,3 +172,30 @@ node tests/avatar-wardrobe-browser.cjs
 - 헤어는 고정된 위쪽과 움직이는 아래쪽을 구분한다. 모자 장식은 짧은 코코아 착용본의 끝선을 기준으로 고정한다. 장식이 길어지면 모든 길이에서 고정 범위를 확인한다. 뒷머리·몸판·앞머리·어깨 위 소품의 순서를 지킨다.
 - 움직임 버퍼는 정지 렌더링과 같은 직렬 큐에서 한 번 준비한다. 매 프레임 새 WebP를 디코딩하지 않는다. avatarPreviewStats의 motionPixels는 임시 그림과 복원용 픽셀 수의 합이다. GPU 메모리나 실제 브라우저 점유량은 별도 측정한다.
 - 테스트 서버에서 node tests/avatar-runtime-browser.cjs와 node tests/tour-browser.cjs를 실행한다. OS 동작 줄이기, 연출 줄이기, 확대창을 닫는 순간, 다른 옷으로 교체하는 순간에 기존 움직임이 남지 않아야 한다. PNG는 항상 원래 표정으로 저장한다.
+
+## 남성 기본형과 코디 · T-47
+
+남성은 680×1060 카메라에서 화면 오른쪽 발에 체중을 싣는다. 몸통은 어깨와 골반의 기울기를 반대로 두고 소매와 몸판을 별도로 계산한다. 소매까지 허리 쪽으로 밀면 팔꿈치 안쪽이 납작해진다. 상의는 목과 소매 끝을 고정하고 하의의 안쪽 무릎과 양 발목에 바지 주름과 신발 입구를 맞춘다. 별빛 차장 제복은 왼쪽 뒷자락을 굽힌 다리 바깥으로 펼친다. 남성 손에는 별도 UV를 다시 그리지 않고 원화의 손톱과 손가락 경계를 유지한 채 손의 메시를 조정한다.
+
+기존 촬영과 동일한 MODEL, PATTERNS, NATIVE 및 빈 OUT 디렉터리를 준비한다. MODEL은 render.py로 저장한 원본 장면이다. 남성 표정만 촬영할 때는 앞서 촬영한 여성 표정 세 장이 있는 폴더에 portraits.py의 --male-only 옵션을 쓸 수 있다. 같은 이름의 이전 촬영 파일이 최신판을 덮어쓰지 않게 아래 등록을 마지막으로 한다.
+
+```bash
+studio=scripts/avatar-studio
+mkdir -p "$OUT/fit" "$OUT/parade" "$OUT/portrait"
+blender -b "$MODEL" -t 2 --python-exit-code 1 -P "$studio/portraits.py" -- "$OUT/portrait"
+python3 "$studio/pack_portraits.py" "$OUT/portrait" "$OUT/portrait/pack"
+blender -b "$MODEL" -t 2 --python-exit-code 1 -P "$studio/gent_hands.py" -- "$OUT/fit"
+blender -b -t 2 --python-exit-code 1 -P "$studio/menswear.py" -- "$OUT/fit"
+python3 "$studio/pack_gent.py" "$OUT/fit"
+node --input-type=module -e "import {editions} from './docs/editions.mjs';console.log(JSON.stringify(editions.filter(s=>!s.prices).map(s=>s.id)))" > "$OUT/parade/regions.json"
+blender -b -t 2 --python-exit-code 1 -P "$studio/parade.py" -- "$OUT/parade"
+python3 "$studio/pack_menswear.py" "$OUT/parade" --parade
+blender -b -t 2 --python-exit-code 1 -P "$studio/station.py" -- "$OUT/station"
+python3 "$studio/pack_station.py" "$OUT/station"
+blender -b -t 2 --python-exit-code 1 -P "$studio/hair_sculpt.py" -- "$MODEL" "$OUT/hair" comma shadow frost ronin ronin-back
+OPENBLAS_NUM_THREADS=1 python3 "$studio/pack_sculpt.py" "$OUT/hair" "$PATTERNS" "$NATIVE" "$OUT/hair/pack" --gent
+python3 "$studio/install_couture.py" "$OUT/hair/pack" "$OUT/portrait/pack" "$OUT/fit/pack" "$OUT/parade/pack" "$OUT/station/pack"
+node scripts/offline-catalog.mjs
+```
+
+모자 8종의 염색 영역은 기존 헤어와 같은 규격으로 맞춘다. 머리와 모자의 접점, 눈 깜빡임과 복원, 손목과 발목은 avatar-wardrobe-browser, avatar-runtime-browser, outfit-choices-browser 검사로 확인한다. 전신과 얼굴 확대 화면에서 옷의 주름과 손가락, 표정의 인상은 별도로 비교한다.

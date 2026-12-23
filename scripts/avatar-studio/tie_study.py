@@ -52,6 +52,7 @@ def shell(rows, tone, side=0):
 
 
 def sleeve(side):
+    m.sleeve_side = side
     near = side<0
     rows = ([(265,264,4),(269,259,12),(280,252,19),(301,246,23),(342,237,21),
              (367,229,19),(388,225,19),(411,218,19),(455,207,17),(477,198,17)]
@@ -73,6 +74,7 @@ def sleeve(side):
                (a-side*7,391+h),(a-side*13,392+h)],28,(.55,.012,.005))
         line([(a-side*13,393+h),(a-side*8,392+h),(a+side,388+h)],29,.45,(.89,.052,.016))
     line([(x-side*10,y-14),(x-side*17,y-46),(x-side*17,y-54)],29,.46,edge)
+    m.sleeve_side = 0
 
 
 def facing(rows, depth, fabric):
