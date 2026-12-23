@@ -11,9 +11,9 @@ const assert = require('node:assert/strict');
     const report = await page.evaluate(async () => {
       const {buildAvatarQaPlan} = await import('./avatar-qa.mjs');
       const {avatarItems, runwayHair, skins, studioSkins, longHair, faces, starterOutfit} = await import('./avatar-data.mjs');
-      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=22');
+      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=23');
       const assets=new URL('./assets/studio-wardrobe/',location.href);
-      const atlas=await (await fetch(new URL('manifest.json?v=20',assets))).json();
+      const atlas=await (await fetch(new URL('manifest.json?v=21',assets))).json();
       const lengths=await (await fetch(new URL('long-hair-v2.json?v=6',assets))).json();
       Object.assign(atlas,lengths);
       const plan = buildAvatarQaPlan();
@@ -99,6 +99,40 @@ const assert = require('node:assert/strict');
           ctx.drawImage(sheets.get(file),sx,sy,w,h,x-box[0],y-box[1],w,h);
         }
         return ctx.getImageData(0,0,c.width,c.height).data;
+      }
+      // Measure the cloth before hands, hair or coat tails cover its outline.
+      // The relaxed leg should follow the thigh-to-ankle line through the knee.
+      for(let i=0;i<4;i++){
+        const id='mens-pants'+i;
+        const data=await layerPatch([170,585,150,325],[id]);
+        function centre(y){
+          const row=(y-585)*150;
+          let l=0,r=149;
+          while(l<150 && data[4*(row+l)+3]<128)l++;
+          while(r>=0 && data[4*(row+r)+3]<128)r--;
+          if(l>=r)throw Error('Missing leg '+id+' at '+y);
+          return (l+r)/2;
+        }
+        const thigh=centre(585),ankle=centre(909);
+        for(const y of [689,709,737]){
+          const axis=thigh+(ankle-thigh)*(y-585)/(909-585);
+          if(Math.abs(centre(y)-axis)>8)throw Error('Knee out of line '+id+' at '+y);
+        }
+      }
+      // A raised sleeve cap creates a step as the shoulder slopes outwards.
+      for(let i=0;i<5;i++){
+        const id='mens-jacket'+i;
+        const data=await layerPatch([240,220,180,100],[id]);
+        for(const side of [-1,1]){
+          let last=0;
+          for(let offset=45;offset<=85;offset++){
+            const x=90+side*offset;
+            let y=0;
+            while(y<100 && data[4*(180*y+x)+3]<128)y++;
+            if(y===100 || last-y>1)throw Error('Broken shoulder slope '+id+' at '+(240+x));
+            last=y;
+          }
+        }
       }
       // Compare the two dyes in the final composite, including a fitted hat.
       // Eye colour must stay within the two irises and off closed eyelids.

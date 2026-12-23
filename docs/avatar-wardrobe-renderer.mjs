@@ -1,4 +1,4 @@
-import {materialPass} from './wardrobe-materials.mjs?v=2';
+import {materialPass} from './wardrobe-materials.mjs?v=3';
 import {paintMenswear} from './menswear-paint.mjs?v=3';
 import {forBody,garmentSlots} from './menswear.mjs';
 import {finishHair} from './atelier-paint.mjs?v=2';
@@ -29,7 +29,7 @@ function catalog(long) {
     if (!response.ok) throw Error(msg('옷장 이미지 목록을 열 수 없어요.'));
     return response.json();
   };
-  manifest ??= Promise.all([load('manifest.json?v=20'), load('outfits-v1.json?v=9')])
+  manifest ??= Promise.all([load('manifest.json?v=21'), load('outfits-v1.json?v=9')])
     .then(([parts, outfits]) => ({...parts,...outfits}))
     .catch(error => { manifest = undefined; throw error; });
   if (!long) return manifest;

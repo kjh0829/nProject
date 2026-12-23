@@ -104,7 +104,10 @@ def tube(rows,color=fabric,fold=0,bend=0):
                 lum-=.105*ease(.43,.66,u)
                 lum+=.072*exp(-((u+.77)/.08)**2)
                 lum-=.019*crease
-            vertex(x+(r+crease)*u,y+bend*u,z+(d+crease)*v,color,lum)
+            # The cuff sits at an angle. At the sleeve cap the same rake
+            # would lift the outer edge above the shoulder seam.
+            rake=bend*ease(265,326,y) if sleeve_side else bend
+            vertex(x+(r+crease)*u,y+rake*u,z+(d+crease)*v,color,lum)
             if j:
                 k=start+j*steps+i
                 n=start+j*steps+(i+1)%steps
@@ -147,27 +150,36 @@ def jacket(style):
         wrist=10 if side>0 else 0
         def arm(rows,color=style):
             tone=satin if color==1 else fabric
-            tube([(y,329+side*x,w,-7 if side<0 else -28,w*.85) for y,x,w in rows],tone,.69,side*-6)
+            tube([(y,329+side*x,w,-7 if side<0 else -28,w*.85) for y,x,w in rows],tone,.32,side*-6)
         extra=[0,4,0,6,-1][style]
-        arm([(263,58,2),(266,63,11),(275,70,18),(295,77,24+extra),(332,87,22+extra),
-             (362,96,20+extra),(376,101,20+extra),(383,102,19+extra),
-             (391,104,20+extra),(402,109,19+extra),(419,114-wrist*.24,20+extra),
-             (446,123-wrist*.7,17+extra),(460,128-wrist,18+extra),(472,132-wrist,16),(478,133-wrist,14)])
-        x=329+side*102
-        for y in (377,390):
-            panel([(x-side*16,y-6),(x+side*9,y+4),(x-side*9,y+2)],31,shade)
-            stitch([(x-side*12,y+4),(x-side*4,y+6),(x+side*4,y+6)],33,.57,(.76,.13,.04))
+        # Ease the upper arm into the elbow, then turn gradually toward
+        # the fixed wrist. Keep the forearm full just below the fold.
+        arm([(263,55,3),(266,62,10),(272,68,15+extra*.45),(283,73,20+extra*.8),
+             (301,78,23+extra),(332,86,22+extra),(362,94,20.5+extra),
+             (379,99,19.4+extra),(387,102,19+extra),(399,106,19.8+extra),
+             (416,113-wrist*.32,19.6+extra),(444,124-wrist*.8,18+extra*.8),
+             (459,128-wrist,17.5+extra*.65),(469,131-wrist,16.5),(476,133-wrist,15)])
+        for y,x,a in [(377,99,14),(389,102,10)]:
+            x=329+side*x
+            panel([(x-side*a,y-5),(x+side*6,y+3),(x-side*6,y+1)],31,shade,1.35)
+            stitch([(x-side*(a-1),y),(x-side*5,y+3),(x+side*2,y+4)],33,.5,(.76,.13,.04))
         if style==1:
             badge(329+side*83,307,12)
-        for dy,tone in [(0,shade),(2,fabric),(10,satin if sport else gold),(13,shade)]:
-            tube([(468+dy,329+side*(131-wrist),16.8,7,17),(471+dy,329+side*(133-wrist),16,7,17)],tone,0,side*-6)
+        for lo,hi,tone in [(0,2,shade),(2,10,fabric),(10,13,satin if sport else gold),(13,16,shade)]:
+            tube([(468+h,329+side*(130-wrist+h*.24),16.8-h*.05,7,17)
+                  for h in (lo,hi)],tone,0,side*-6)
         if sport:
             for j in range(2):
                 stitch([(329+side*(101-j*4),329),(329+side*(109-j*4),361),(329+side*(117-j*4),389)],32,1.2,satin if not style else shade)
     sleeve_side=0
     if style==3:
+        # Behind the collar, taper the hood down onto the shoulder. Leave
+        # the portrait's neck clear between the two inner edges.
         for s in [-1,1]:
-            tube([(228,331+s*45,4,-64,2),(239,331+s*43,28,-57,16),(264,330+s*41,35,-50,21),(298,330+s*38,17,-55,18)],fabric,1)
+            tube([(231,330+s*26,2,-64,3),(234,330+s*30,8,-57,9),
+                  (242,330+s*37,16,-54,14),(253,330+s*41,24,-50,20),
+                  (269,330+s*42,29,-50,21),(290,330+s*39,17,-55,18)],fabric,.32)
+            stitch([(330+s*25,235),(330+s*33,245),(330+s*48,257)],-20,1.45,shade)
     rows=[(249,330,25,3,29),(255,330,44,4,39),(265,330,69,5,47),(281,330,80,5,50),
           (308,330,77,6,54),(343,331,69,9,53),(383,331,63,9,48),(420,330,62,9,46),
           (447,330,67,8,51),(hem-10,330,70 if cuff else 74,7,52),(hem,330,66 if cuff else 74,7,52)]
@@ -205,17 +217,19 @@ def jacket(style):
             stitch([(312,y),(342,y+3),(368,y-1)],74,1.35,gold)
             for x in (312,368):stud(x,y,3.1)
     if style!=3:
-        stitch([(340,260),(343,353),(341,hem)],76,2.1,ink)
-        stitch([(340,260),(343,353),(341,hem)],77,.72,gold if long else satin)
+        placket=[(340,270 if style==1 else 260),(343,353),(341,hem)]
+        stitch(placket,76,2.1,ink)
+        stitch(placket,77,.72,gold if long else satin)
         for y in range(288,hem-6,32):
             if style==1:stud(342,y,3.1)
     else:
         pocket=[(290,403),(370,403),(384,450),(276,450),(290,403)]
         panel(pocket[:-1],73,fabric,.84)
         stitch(pocket,74,1,shade)
-        for x in [310,362]:
-            stitch([(x,266),(x-4,307),(x,337 if x<330 else 321)],79,1.8,satin)
-            stud(x,337 if x<330 else 321,2.4)
+        for x,tip in [(314,337),(356,321)]:
+            stud(x,265,3.2,90)
+            stitch([(x,265),(x-3,307),(x,tip)],92,1.65,satin)
+            stud(x,tip,2.4,93)
     if style in (0,3,4):
         tube([(237,330,22,48,35),(241,330,28,48,35),(259,330,32,48,35),(268,330,30,48,35)],shade,0,1)
         stitch([(304,243),(332,246),(356,243)],88,1.4,gold if style==4 else satin)
@@ -232,18 +246,18 @@ def jacket(style):
         stitch([(338,260),(335,276)],95,1.65,gold)
         stud(338,260,2.8,96)
         stitch([(269,335),(310,339),(342,338),(391,331)],72,.77,shade)
-    if style!=4:
+    if style not in (3,4):
         stitch([(291,326),(321,328)],77,1.65,shade)
         badge(307,312,11 if style==1 else 8)
 
 def trousers(style):
-    # Loaded right leg. Left thigh rotates forward into the bent knee.
+    # Keep a relaxed knee close to the projected thigh-to-ankle axis.
     for side in (-1,1):
         near=side<0
-        centres=([303,298,294,288,277,252,242,235,233,234,231,225,225,225,225] if near
+        centres=([303,298,294,288,280,266,261,257,254,251,238,228,226,225,225] if near
                  else [354,362,365,368,372,377,379,379,380,381,384,386,386,386,386])
         heights=[437,464,492,521,561,633,664,689,709,737,820,884,905,919,943]
-        sizes=[28,37,40,40,39,33,31,30,28,29,23,21,22,21,20]
+        sizes=[28,37,40,40,39,33,31,29.5,28.5,28.7,24,21,22,21,20]
         rows=[]
         for y,x,r in zip(heights,centres,sizes):
             wide=[0,8,5,-1][style]*ease(491,640,y)*(1-ease(887,939,y))
@@ -259,8 +273,8 @@ def trousers(style):
             panel([(x-14,555),(x+13,554),(x+13,573),(x-16,579)],60,fabric)
             stud(x,571,2)
         for y,x,sign in [(684 if near else 699,centres[7],side),(703 if near else 721,centres[8],-side),(893,centres[-1],side)]:
-            a=17 if y>800 or sign!=side else 22
-            panel([(x+sign*a,y-5),(x-sign*(a-7),y+6),(x+sign*(a-5),y+1)],50,shade,1.43)
+            a=17 if y>800 else (12 if sign!=side else 19)
+            panel([(x+sign*a,y-4),(x-sign*(a-7),y+4),(x+sign*(a-5),y+1)],50,shade,1.68)
             stitch([(x+sign*(a-4),y+3),(x-sign*(a-9),y+9)],51,.68,(.67,.085,.035))
         x=centres[-1]
         cuff=[23,22,24,21][style]
