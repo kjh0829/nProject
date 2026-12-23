@@ -1,6 +1,6 @@
 # 런웨이팝의 작은 제품팀
 
-[캐릭터 품질 개선 6단계](briefs/CHARACTER-QUALITY.md) · 밤하늘 정거장의 은하 망토와 별빛 차장 제복
+[캐릭터 품질 개선 7단계](briefs/CHARACTER-QUALITY.md) · 홈·옷장·확대 화면의 눈 깜빡임과 머리끝 움직임
 
 [테마 상자와 리본](briefs/THEME-BOXES.md) · 20개 지역 상자, 전용 60종과 선택 상자
 

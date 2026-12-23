@@ -239,15 +239,21 @@ async function paint(value, options) {
   const cut=top.trim && (male?'mantle-':'cape-')+top.box;
   const train=cut && layers[cut] && layers[cut+'-back'] ? cut+'-back' : null;
   if(train && male)outfit.top=cut;
-  const [x,y,w,h] = framing(options, outfit, layers, train);
+  let [x,y,w,h] = framing(options, outfit, layers, train);
   const sourceSkin=['ivory','porcelain','rosy'].includes(skin)?'peach':skin;
   const scale = Math.min((options.width || 700)/w, (options.height || 1200)/h,
     limits.dimension/Math.max(w,h), Math.sqrt(limits.surfacePixels/(w*h)));
   const canvas = document.createElement('canvas');
-  canvas.width = Math.max(1, Math.round(w*scale));
-  canvas.height = Math.max(1, Math.round(h*scale));
+  const width=Math.max(1,Math.round(w*scale)), height=Math.max(1,Math.round(h*scale));
+  const crop=options.crop;
+  if(crop){
+    x+=crop.left*w/width; y+=crop.top*h/height;
+    w*=crop.width/width; h*=crop.height/height;
+  }
+  canvas.width=crop?.width??width;
+  canvas.height=crop?.height??height;
   try {
-    const ctx = canvas.getContext('2d');
+    let ctx = canvas.getContext('2d');
     if (!ctx) throw Error(msg('캐릭터를 그릴 수 없어요.'));
     ctx.setTransform(canvas.width/w,0,0,canvas.height/h,-x*canvas.width/w,-y*canvas.height/h);
     const topCard=train && options.framing==='slot' && options.focusSlot==='top';
@@ -266,6 +272,7 @@ async function paint(value, options) {
       }
     }
     if(pin?.box)tailored[pin.id]=pin;
+    const base=ctx;
     let shoulderHD;
     for (const key of order) {
       const portrait=key.includes('-face-');
@@ -274,6 +281,7 @@ async function paint(value, options) {
       const [sheet, left, top, sx, sy, width, height] = plate;
       if (left+width <= x || left >= x+w || top+height <= y || top >= y+h) continue;
       current();
+      if(options.separate)ctx=options.separate(key,base);
       const capped=outfit.hat && key===wornHair(outfit);
       const dressed=key===outfit.top+'_'+outfit.bottom;
       const finish=materialPass(key,outfit,items,scale);
@@ -304,11 +312,6 @@ async function paint(value, options) {
         // Bare ponytails can have a separate ribbon stencil too.
         const stencil=layers[key+(high?'-dye@2':'-dye')];
         ctx.save();
-        if(options.breeze){
-          ctx.translate(333,112);
-          ctx.rotate((key.endsWith('-back') ? .018 : .009)*options.breeze);
-          ctx.translate(-333,-112);
-        }
         if((capped&&!stencil)||value.dyes?.hair==null&&value.dyes?.tips==null){
           if(high)ctx.drawImage(bitmap,hd[3],hd[4],hd[5],hd[6],left,top,width,height);
           else ctx.drawImage(bitmap,sx,sy,width,height,left,top,width,height);
@@ -319,6 +322,12 @@ async function paint(value, options) {
         ctx.restore();
       }else if(portrait||sourceSkin!==skin&&key.startsWith(sourceSkin+'-')){
         studioSkin(ctx,bitmap,high?hd:plate,skin,portrait?face:null,value.dyes?.eyes,high?3:1,male);
+        if(portrait && options.lids){
+          const calm=layers[sourceSkin+'-face-calm'+(male?'-male':'')+(high?'@3':'')];
+          const closed=options.lids==='closed' && await texture(calm[0]);
+          current();
+          options.lowerLids(ctx,()=>studioSkin(ctx,closed,calm,skin,'calm',null,high?3:1,male),male,options.lids==='half');
+        }
       }else if(dressed&&(fabric.top||fabric.bottom||finish)){
         await drawFabric(ctx,bitmap,high?hd:plate,fabric.top,finish,{
           lower:fabric.bottom,bottomSprite:layers[outfit.bottom],texture,
@@ -345,6 +354,7 @@ async function paint(value, options) {
         ctx.drawImage(bitmap, sx,sy,width,height, left,top,width,height);
       }
     }
+    if(crop)return canvas;
     Object.assign(canvas.dataset, {avatarRenderer:'studio-canvas-v1', avatarStyle:'studio-v27',body:value.body||'female',
       avatarFrame:(options.frame || (!['portrait','slot'].includes(options.framing) ? fullFrame :
         [528+(x-340)/.6183, 1508+(y-1015)/.6183, w/.6183, h/.6183])).join(' '), pose:'idle', framing:options.framing || 'full', skin, face});
@@ -371,4 +381,14 @@ export function renderAvatarCanvas(value = {}, options = {}) {
   });
   queue = task.catch(() => {});
   return task;
+}
+
+// Only live stages request these crops. Direct renders, including exports,
+// always return the original resting frame.
+export async function prepareAvatarMotion(canvas,value,options){
+  const {prepareMotion,lowerLids}=await import('./avatar-motion.mjs');
+  const outfit=fittedOutfit(options.outfit||value.equipped);
+  const layers=await catalog(longCuts.has(outfit.hair));
+  if(options.isCurrent && !options.isCurrent())throw new DOMException('Stage hidden','AbortError');
+  return prepareMotion(canvas,extra=>renderAvatarCanvas(value,{...options,...extra,lowerLids}),layers,outfit);
 }

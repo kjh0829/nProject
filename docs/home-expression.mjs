@@ -1,58 +1,94 @@
-import {createAvatarImage} from './avatar-runtime.mjs?canvas=studio-wrap-v11';
-import {period,trialOutfit} from './week-core.mjs';
-
+// A single visible stage owns its small, disposable motion buffers. The
+// static canvas stays authoritative for fitting, comparison and downloads.
 const quiet=matchMedia('(prefers-reduced-motion: reduce)');
-let actor;
-export function rest(){
- if(!actor)return;
- const {canvas,timer,original}=actor;
- clearTimeout(timer);
- if(original&&canvas.width)canvas.getContext('2d').putImageData(original,210,147);
+// Keep both entry points available to a tab with a cached collection UI.
+export function rest(canvas,motion){
+ if(!canvas)return;
+ if(canvas.width)motion?.restore();
  canvas.classList.remove('greeting');
- actor=null;
 }
-export function greet(target,wallet){
- const canvas=target.querySelector('canvas');
- if(!canvas||actor?.canvas===canvas||quiet.matches||document.hidden)return;
- rest();
- const current=actor={canvas};
- const visible=()=>actor===current&&canvas.isConnected&&canvas.width&&document.body.dataset.view==='home'&&!document.hidden&&!quiet.matches;
- const schedule=()=>{current.timer=setTimeout(play,document.documentElement.classList.contains('compact-fx')?7600:4700);};
- async function play(){
-  if(!visible())return;
-  if(document.body.classList.contains('gentle')){schedule();return;}
-  if(document.querySelector('dialog[open]')||canvas.getBoundingClientRect().bottom<=0){schedule();return;}
-  try{
-   const ctx=canvas.getContext('2d');
-   if(!current.expression){
-    // Use the authored face layer at the same camera, size and outfit.
-    // Keep just the top crop, not another active full-size canvas.
-    const face=wallet.face==='calm'?'smile':'calm';
-    const r=wallet.routine;
-    const outfit=r?.trial&&r.week===period().week?{...wallet.equipped,...trialOutfit(r.week)}:wallet.equipped;
-    const alt=await createAvatarImage({...wallet,face},{outfit,breeze:1,width:560,height:1312,isCurrent:visible});
-    try{
-     if(!visible()||alt.width!==canvas.width||alt.height!==canvas.height)return;
-     // Only the eyelids and brows change. Keep the mouth, neckline and costume intact.
-     const crop=[210,147,144,76];
-     current.expression=alt.getContext('2d').getImageData(...crop);
-     current.original=ctx.getImageData(...crop);
-    }finally{alt.width=alt.height=0;}
-   }
-   ctx.putImageData(current.expression,210,147);
-   canvas.classList.add('greeting');
-   current.timer=setTimeout(()=>{
-    if(visible()){
-     ctx.putImageData(current.original,210,147);
-     canvas.classList.remove('greeting');
-     schedule();
-    }
-   },wallet.face==='calm'?890:current.greeted?185:650);
-   current.greeted=true;
-  }catch{if(actor===current)rest();}
+export function greet(canvas,prepare){
+ if(typeof prepare!=='function')return;
+ const dialog=canvas.closest('dialog');
+ let timer,frame,motion,visible=false,live=false,generation=0;
+ const reduced=()=>quiet.matches||document.body.classList.contains('gentle');
+ const allowed=()=>visible&&canvas.isConnected&&canvas.width&&!document.hidden&&!reduced()&&
+   (dialog?dialog.open:!document.querySelector('dialog[open]'));
+ function stop(){
+  generation++;
+  live=false;
+  clearTimeout(timer);
+  cancelAnimationFrame(frame);
+  rest(canvas,motion);
+  motion?.close();
+  motion=null;
  }
- schedule();
+ function play(){
+  if(!allowed()){stop();return;}
+  const compact=document.documentElement.classList.contains('compact-fx');
+  const start=performance.now(),duration=1900;
+  const blinkAt=420+Math.random()*680;
+  let last=-Infinity,previous=-1,showing=false;
+  function tick(now){
+   if(!allowed()){stop();return;}
+   const elapsed=Math.max(0,now-start);
+   if(elapsed>=duration){
+    rest(canvas,motion);
+    timer=setTimeout(play,(compact?4250:2100)+Math.random()*1900);
+    return;
+   }
+   const t=elapsed-blinkAt;
+   const lid=!motion.blink||t<0||t>=190?0:t<45||t>=126?1:2;
+   if(lid!==previous||now-last>=(compact?65:38)){
+    try{motion.draw(elapsed/duration,lid);}catch{stop();return;}
+    if(!showing && (lid||elapsed>=500)){
+     canvas.classList.add('greeting');
+     showing=true;
+    }
+    previous=lid;
+    last=now;
+   }
+   frame=requestAnimationFrame(tick);
+  }
+  frame=requestAnimationFrame(tick);
+ }
+ async function build(){
+  const token=generation;
+  try{
+   const ready=await prepare(()=>token===generation&&allowed());
+   if(token!==generation||!allowed()||!ready.active){
+    ready.close();
+    return;
+   }
+   motion=ready;
+   play();
+  }catch{
+   // An optional eyelid or lock must never disable an otherwise usable look.
+   if(token===generation)stop();
+  }
+ }
+ function update(){
+  if(allowed()){
+   if(!live){
+    live=true;
+    // Let rapid try-ons settle and visible cards finish first.
+    timer=setTimeout(build,1300);
+   }
+  }else if(live)stop();
+ }
+ const visibility=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;update();});
+ visibility.observe(canvas);
+ const changes=new MutationObserver(update);
+ changes.observe(document.body,{attributes:true,attributeFilter:['class']});
+ changes.observe(document.documentElement,{attributes:true,subtree:true,attributeFilter:['open']});
+ quiet.addEventListener('change',update);
+ return {
+  get pixels(){return motion?.pixels||0;},
+  dispose(){
+   visibility.disconnect();
+   changes.disconnect();
+   quiet.removeEventListener('change',update);
+   stop();
+  }
+ };
 }
-window.addEventListener('pagehide',rest);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)rest();});
-quiet.addEventListener('change',rest);
