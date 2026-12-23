@@ -201,3 +201,9 @@ node scripts/offline-catalog.mjs
 모자 8종의 염색 영역은 기존 헤어와 같은 규격으로 맞춘다. 머리와 모자의 접점, 눈 깜빡임과 복원, 손목과 발목은 avatar-wardrobe-browser, avatar-runtime-browser, outfit-choices-browser 검사로 확인한다. 전신과 얼굴 확대 화면에서 옷의 주름과 손가락, 표정의 인상은 별도로 비교한다.
 
 남성 다리의 화면 왼쪽 중심은 680×1060 기준으로 허벅지 (280,561), 무릎 (257,689), 발목 (225,919)을 지난다. 바지 폭이 바뀌어도 무릎 중심은 허벅지와 발목을 이은 선에서 8px 이내에 둔다. 재촬영 시 wardrobe-materials.mjs의 데님과 새틴도 함께 확인한다. 소매는 어깨 윗부분에서 단면을 수평으로 시작하고 위팔을 따라 서서히 기울여 소맷단 각도에 맞춘다. 블레이저와 차장 제복은 tie_study.py에서 별도로 재단한다.
+
+### 남성 옷깃 촬영 기준
+
+- menswear.py의 fit_necks는 render.py의 카메라와 목을 사용한다. fit_pose, fit_reference_pose, seat_neck 순서를 초상화와 맞춘다. 목은 Blender의 holdout으로 두어 앞깃의 픽셀을 남기고 목에 가려진 뒷깃은 투명하게 출력한다. 피부색을 옷에 굽지 않는다.
+- collar는 안감, 접힌 가장자리, 장식선과 밑단을 하나의 단면으로 이어 목을 감싼다. 타이 블레이저와 차장 제복은 tie_study.py의 shirt_collar를 공유한다. 새 상의 원형을 추가하면 촬영 대상과 tests/avatar-wardrobe-browser.cjs의 collars에 함께 넣는다.
+- 680×1060 카메라에서 x=319, 335, 344의 피부 경계를 비교한다. 현재 자세에서는 화면 왼쪽이 높고, 앞깃이 오른쪽으로 내려오다가 먼 쪽에서 다시 올라간다. 앞여밈을 옮기면 parade.py의 테마 장식과 후드 끈, 넥타이도 함께 비교한다.

@@ -42,6 +42,7 @@ def shell(rows, tone, side=0):
             else:
                 fold = 1.8*sin(u*13+y*.052)*exp(-((y-431)/38)**2)
                 shade = .49+.54*max(0,v-.23*u)+.03*fold
+                shade *= m.chest_light(x+r*u,y,u,v)
                 shade -= .14*exp(-((abs(u)-.67)/.08)**2)*exp(-((y-397)/80)**2)
                 drop = 4*v - 5*exp(-((u-.13)/.13)**2)*max(0,(y-486)/20)
             m.vertex(x+u*(r+fold), y+rake*u+drop,z+(d+fold)*v,tone,shade)
@@ -90,6 +91,21 @@ def facing(rows, depth, fabric):
                 m.polygons.append((k-14,k-13,k,k-1))
 
 
+def shirt_collar():
+    # The two leaves roll away from the stand to the knot. The foreshortened
+    # right leaf catches less light, and casts a shadow onto the shirt.
+    m.collar(2)
+    for side,rows in [
+        (-1,[(242,308,309),(249,306,318),(257,305,330),(263,308,342),
+             (272,314,333),(287,325,326)]),
+        (1,[(243,351,352),(250,350,356),(258,346,360),(263,342,361),
+            (271,349,359),(282,353,354)])]:
+        facing([(y+2,l+1,r+1) for y,l,r in rows],92,grey)
+        facing(rows,97,white if side<0 else (.06,.85,.012))
+        line([(l if side<0 else r,y) for y,l,r in rows],102,.6,edge)
+        line([(r if side<0 else l,y) for y,l,r in rows],102,.54,lining)
+
+
 def blazer():
     for s in [-1,1]:
         sleeve(s)
@@ -99,21 +115,12 @@ def blazer():
            (488,329,72,6,48,-1),(502,329,72,6,48,-1),(507,329,69,6,48,-1)],wool)
     # Inserted shirting and turned stand around the unpainted neck.
     facing([(259,314,354),(268,293,369),(300,310,365),(348,331,353),(381,341,342)],68,white)
-    # Two overlapping collar leaves wrap around the neck before the knot.
-    panel([(310,243),(322,249),(338,252),(347,248),(350,243),
-           (352,258),(340,268),(319,261)],76,white)
-    line([(310,243),(322,249),(338,252),(347,248),(350,243)],77,.58,grey)
-    panel([(305,248),(315,253),(339,263),(353,253),(354,245),(367,264),(341,291),(301,270)],73,grey)
-    facing([(267,332,343),(286,332,344),(331,334,347),(354,337,348),(365,342,343)],74,silk)
-    panel([(333,279),(337,282),(339,331),(342,364),(334,335)],79,edge)
-    panel([(328,265),(338,261),(350,265),(344,281),(333,280)],80,lining)
-    panel([(330,266),(338,263),(348,266),(343,278),(335,277)],81,silk)
+    shirt_collar()
+    facing([(267,334,347),(286,334,347),(331,334,347),(354,337,348),(365,342,343)],74,silk)
+    panel([(334,279),(338,282),(339,331),(342,364),(334,335)],79,edge)
+    panel([(331,265),(342,261),(352,265),(345,281),(334,280)],88,lining)
+    panel([(333,266),(342,263),(350,266),(344,278),(336,277)],89,silk)
     line([(339,282),(341,291),(342,316)],82,.55,wool)
-    for vertices in [[(309,241),(319,252),(339,262),(326,286),(303,262)],
-                     [(349,241),(354,246),(362,260),(351,283),(339,262),(347,253)]]:
-        panel(vertices,82,grey)
-        panel([(x,y-1.4) for x,y in vertices],83,white)
-        stitch(vertices[:4],84,.52,edge)
     for side,rows in [
         (-1,[(244,308,309),(259,282,312),(281,275,320),(291,298,323),
              (293,282,324),(307,288,327),(347,315,337),(391,341,342)]),

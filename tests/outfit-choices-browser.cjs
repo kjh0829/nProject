@@ -54,7 +54,7 @@ const engines=require('playwright');
    // sleeve or shoe can look plausible in isolation and leave a visible gap.
    if(lang==='ko')assert.equal(await page.evaluate(async()=>{
     const {mensItems}=await import('./avatar-data.mjs');
-    const {renderAvatarCanvas}=await import('./avatar-wardrobe-renderer.mjs?v=23');
+    const {renderAvatarCanvas}=await import('./avatar-wardrobe-renderer.mjs?v=24');
     const cuts=slot=>[...new Map(mensItems.filter(i=>i.slot===slot).map(i=>[i.plate,i.id])).values()];
     const frame=[528-340/.6183,1508-1015/.6183,680/.6183,1060/.6183];
     let count=0;

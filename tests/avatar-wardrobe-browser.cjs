@@ -11,9 +11,9 @@ const assert = require('node:assert/strict');
     const report = await page.evaluate(async () => {
       const {buildAvatarQaPlan} = await import('./avatar-qa.mjs');
       const {avatarItems, runwayHair, skins, studioSkins, longHair, faces, starterOutfit} = await import('./avatar-data.mjs');
-      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=23');
+      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=24');
       const assets=new URL('./assets/studio-wardrobe/',location.href);
-      const atlas=await (await fetch(new URL('manifest.json?v=21',assets))).json();
+      const atlas=await (await fetch(new URL('manifest.json?v=22',assets))).json();
       const lengths=await (await fetch(new URL('long-hair-v2.json?v=6',assets))).json();
       Object.assign(atlas,lengths);
       const plan = buildAvatarQaPlan();
@@ -405,6 +405,35 @@ const assert = require('node:assert/strict');
         station++;
       }
 
+      // Locate the actual skin/cloth seam by changing only skin. A flat bar
+      // over the neck used to pass the opacity and dye checks at both scales.
+      const collars=['m-top-stripe','m-top-coral','m-top-mint','m-top-nocturne',
+        'm-top-night','m-starlight-station-couture'];
+      for(const top of collars)for(const scale of [1,2]){
+        const frame=[528-55/.6183,1508-801/.6183,90/.6183,88/.6183];
+        async function throat(skin){
+          const c=await renderAvatarCanvas({body:'male',skin},
+            {outfit:{...starterOutfit,top,hair:'hair-part'},frame,width:90*scale,height:88*scale,zoom:scale===2});
+          try{return c.getContext('2d').getImageData(0,0,c.width,c.height).data;}
+          finally{c.width=c.height=0;}
+        }
+        const a=await throat('peach'),b=await throat('cocoa');
+        function rim(x){
+          let edge;
+          for(let y=230;y<=278;y++){
+            const i=4*scale*((y-214)*90*scale+x-285);
+            if(a[i+3]<238||b[i+3]<238)throw Error('Neck gap '+[top,scale,x,y]);
+            const skin=Math.abs(a[i]-b[i])>26;
+            if(!skin && !edge)edge=y;
+            if(skin && edge)throw Error('Skin below collar '+[top,scale,x,y]);
+          }
+          if(!edge||edge<234||edge>268)throw Error('Missing collar '+[top,scale,x]);
+          return edge;
+        }
+        const left=rim(319),front=rim(335),right=rim(344);
+        if(front-left<5 || right-left<3 || front<=right)
+          throw Error('Flat or reversed collar '+[top,scale,left,front,right]);
+      }
       // Both dress forms use the same hand cast. Check at actual camera
       // density, with the fitted hat on so it cannot disable the HD suit.
       let tailoring=0;

@@ -9,14 +9,20 @@ from menswear import begin,finish,stitch,stud,panel,badge,ink,gold,satin,fabric,
 def drape(cut,male):
     # The upper edge runs from the throat out to the sleeve cap. The outer
     # radius increases toward the hem. Each row wraps around both shoulders.
-    cx=330
+    cx=345 if male else 330
     for side in [-1,1]:
         length=[88,69,110,87,102][cut]-(20 if male else 0)
         if cut==3 and side==1:length=41
         def point(t,u):
             spread=[30,15,24,13,22][cut]
             span=(89 if male else 82)+u*spread
-            y=254+16*(1-t)**2+22*t*t
+            if male:
+                # Move the clasp toward the turned placket, leaving the
+                # shoulder sockets and outer drape in their fitted positions.
+                span-=side*15
+                y=256+19*(1-t)**2+20*t*t
+            else:
+                y=254+16*(1-t)**2+22*t*t
             notch=[.16,.34,.12,.24,.13][cut]
             edge=length*(1-notch*sin(t*pi)+(.11 if cut==2 else 0)*cos(4*pi*t))
             if cut==1:edge=length*(1.46-1.12*t+.09*sin(2*pi*t))
@@ -63,14 +69,14 @@ def drape(cut,male):
             stud(*path[-1],7,100,satin)
         if cut==3:
             # Asymmetric crossover, with an ivory double bow.
-            x,y=cx+side*2,280
+            x,y=cx+side*2,285 if male else 280
             loop=[(x,y-5),(x+side*26,y-13),(x+side*34,y-9),(x+side*31,y+8),(x+side*20,y+11),(x,y+5)]
             tail=[(x,y),(x+side*6,y+44),(x+side*16,y+36),(x+side*23,y+42),(x+side*13,y+1)]
             for points,z in [(tail,94),(loop,97)]:
                 panel(points,z,satin if not male else fabric)
                 stitch(points+[points[0]],z+1,1.3,ink)
             stitch([(x,y),(x+side*19,y-3)],99,1.4,gold)
-    badge(cx,279,12,101)
+    badge(cx,284 if male else 279,12,101)
     if not male and cut not in (3,4):
         stitch([(cx,285),(cx,317)],99,1.5,gold)
         badge(cx,317,8,102)

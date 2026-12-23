@@ -164,6 +164,16 @@ def inset_panel(name, outline, mat, thickness=.012):
     return obj
 
 
+def outfit_camera(scene):
+    focus = Vector((0, -.02, 2.97))
+    bpy.ops.object.camera_add(location=(-10.1, -19, 5.16))
+    scene.camera = bpy.context.object
+    scene.camera.name = "Shared orthographic outfit camera"
+    scene.camera.rotation_euler = (focus - scene.camera.location).to_track_quat("-Z", "Y").to_euler()
+    scene.camera.data.type = "ORTHO"
+    scene.camera.data.ortho_scale = 6.37
+
+
 def prepare_scene(draft):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
@@ -184,13 +194,7 @@ def prepare_scene(draft):
     scene.world.use_nodes = True
     scene.world.node_tree.nodes.get("Background").inputs[0].default_value = (.34, .29, .44, 1)
     scene.world.node_tree.nodes.get("Background").inputs[1].default_value = .47
-    focus = Vector((0, -.02, 2.97))
-    bpy.ops.object.camera_add(location=(-10.1, -19, 5.16))
-    scene.camera = bpy.context.object
-    scene.camera.name = "Shared orthographic outfit camera"
-    scene.camera.rotation_euler = (focus - scene.camera.location).to_track_quat("-Z", "Y").to_euler()
-    scene.camera.data.type = "ORTHO"
-    scene.camera.data.ortho_scale = 6.37
+    outfit_camera(scene)
 
     for name, where, power, angle, color in [
         ("Warm drawing key", (-4.8, -6.6, 8.7), 1.86, .105, (1, .94, .91)),
@@ -807,6 +811,7 @@ def neck(skin):
     pigment.layer_name = "Neck and throat tint"
     shader = neck_mat.node_tree.nodes.get("Principled BSDF")
     neck_mat.node_tree.links.new(pigment.outputs["Color"],shader.inputs["Base Color"])
+    return neck
 
 
 TORSO = [
@@ -1173,10 +1178,10 @@ def mark_region(before, region, side=None):
             obj["studio_side"] = side
 
 
-def fit_pose():
+def fit_pose(objects=None):
     """Move the shared figure and all costume variants to the same stance."""
     bpy.context.view_layer.update()
-    for obj in bpy.context.scene.objects:
+    for obj in (bpy.context.scene.objects if objects is None else objects):
         if obj.type not in ("MESH", "CURVE"):
             continue
         world = obj.matrix_world.copy()
@@ -1330,7 +1335,7 @@ fleece_section = smooth_profile([(z,fleece) for z,fleece,_ in BODICE_SECTIONS])
 coat_section = smooth_profile([(z,coat) for z,_,coat in BODICE_SECTIONS])
 
 
-def fit_reference_pose(scene):
+def fit_reference_pose(scene, objects=None):
     """Refit the model in the illustration camera, then keep the new 3D mesh."""
     view = scene.camera.matrix_world.copy()
     inverse = view.inverted()
@@ -1440,7 +1445,7 @@ def fit_reference_pose(scene):
         return view @ Vector((left+x_fit/px,top-lifted/py,depth))
 
     bpy.context.view_layer.update()
-    for obj in scene.objects:
+    for obj in (scene.objects if objects is None else objects):
         if obj.type not in ("MESH","CURVE"):
             continue
         world = obj.matrix_world.copy()

@@ -1,4 +1,4 @@
-"""Separate menswear dress form in the runway camera. Blender 4.3, no imported body.
+"""Menswear dress form in the runway camera. Fit the portrait neck before exposure.
 Vertex channels are dyed cloth, pearl and metallic thread. All measurements are
 in wardrobe camera units. Keep the head, wrist and accessory sockets stationary.
 """
@@ -89,7 +89,7 @@ def samples(rows):
                         for p,x,y,q in zip(rows[max(0,i-1)],a,b,rows[min(len(rows)-1,i+2)]))
     yield rows[-1]
 
-def tube(rows,color=fabric,fold=0,bend=0):
+def tube(rows,color=fabric,fold=0,bend=0,*,bodice=False):
     # Cross-sections (height, centre, half-width, depth, radius in depth).
     start=len(vertices)
     steps=64
@@ -104,10 +104,16 @@ def tube(rows,color=fabric,fold=0,bend=0):
                 lum-=.105*ease(.43,.66,u)
                 lum+=.072*exp(-((u+.77)/.08)**2)
                 lum-=.019*crease
+            if bodice:
+                lum*=chest_light(x+r*u,y,u,v)
+                # The front edge of the bodice is cut away inside the stand.
+                neckline=15*max(0,v)**2*(1-ease(248,278,y))
+            else:
+                neckline=0
             # The cuff sits at an angle. At the sleeve cap the same rake
             # would lift the outer edge above the shoulder seam.
             rake=bend*ease(265,326,y) if sleeve_side else bend
-            vertex(x+(r+crease)*u,y+rake*u,z+(d+crease)*v,color,lum)
+            vertex(x+(r+crease)*u,y+neckline+rake*u,z+(d+crease)*v,color,lum)
             if j:
                 k=start+j*steps+i
                 n=start+j*steps+(i+1)%steps
@@ -137,8 +143,61 @@ def badge(x,y,r,z=90):
         z+=.4
     stud(x,y,r*.18,z)
 
-# Men's block, broader shoulder line and straight side seam. The arms curve
-# through independent elbow sections before seating at the common wrist.
+def chest_light(x,y,u,v):
+    # Key on the near clavicle, cel shadow on the receding side, and
+    # contact shade under the collar. Keep the three dye channels separate.
+    key=.11*exp(-((u+.43)/.33)**2)
+    far=.21*ease(.38,.59,u)
+    shade=.32*exp(-((x-335)/34)**2-((y-269)/13)**2)
+    return 1+(key-far-shade)*max(0,v)*(1-ease(350,443,y))
+
+
+def collar(style):
+    # A closed stand with an inner wall, rolled lip, inset piping and foot.
+    # The camera sees more of the left side. The low point sits under the
+    # chin, not at the midpoint of the projected neck.
+    shirt=style==2
+    hood=style==3
+    rib=style==1
+    stand=(.48,.025,.012)
+    cloth,trim=[(stand,satin),(shade,satin),((.04,.91,.015),(.12,.68,.015)),
+                (fabric,(.66,.04,.012)),(stand,gold)][style]
+    # height fraction, radial ease, surface and light
+    bands=[(.62,-4,ink,.72),(.03,-4,ink,.68),(0,-2,ink,.82),(0,0,cloth,1.2),
+           (.06,1,cloth,1.14),(.14,1,cloth,1),(.15,1,trim,1),(.25,1,trim,1),
+           (.26,1,cloth,.93),(.62,.9,cloth,1.08),(.94,0,cloth,.84),
+           (.96,0,ink,.98),(1,0,ink,.95)]
+    start=len(vertices)
+    steps=112
+    for j,(t,extra,color,gain) in enumerate(bands):
+        for i in range(steps):
+            a=2*pi*i/steps
+            u,v=sin(a),cos(a)
+            front=max(0,cos(a-.38))
+            radius=(26 if rib else 24)+t*(7 if hood else 5)+extra
+            x=330+u*radius
+            top=(245 if rib else 232 if hood else 234)+v*6+front**2*(10 if rib else 12)+3*u
+            bottom=(260 if rib else 258)+v*7+front**2*9+4*u
+            if hood:
+                top+=5*front**4
+                bottom+=3*front**3
+                x+=u*2.1*sin(t*pi)
+            if shirt:
+                top=238+v*5+front**2*8+2*u
+                bottom=262+v*6+front**2*4+3*u
+            y=top*(1-t)+bottom*t
+            z=26+v*(30+extra+12*t)+(6 if shirt else 16)*t
+            lum=.45+.58*max(0,v-.35*u)+.12*exp(-((u+.65)/.13)**2)
+            if hood:
+                lum*=1+.09*sin(t*2*pi)-.24*exp(-((t-.65+.14*u)/.095)**2)
+            if rib and j>=8:lum*=.94+.06*cos(a*46)
+            vertex(x,y,z,color,lum*gain)
+            if j:
+                k=start+j*steps+i
+                n=start+j*steps+(i+1)%steps
+                polygons.append((k-steps,n-steps,n,k))
+
+
 def jacket(style):
     global sleeve_side
     long=style==4
@@ -185,7 +244,7 @@ def jacket(style):
           (447,330,67,8,51),(hem-10,330,70 if cuff else 74,7,52),(hem,330,66 if cuff else 74,7,52)]
     fullness=[0,7,0,11,-2][style]
     tube([(y,x,r+fullness*ease(284,377,y)*(1-ease(442,hem,y)),z,d) for y,x,r,z,d in rows],
-         fabric,.65 if not long else .42)
+         fabric,.65 if not long else .42,bodice=True)
     for side in (-1,1):
         def crease(y,width,rise):
             edge=330+side*(61+fullness)
@@ -214,38 +273,30 @@ def jacket(style):
         stitch(path,74,1.1,gold if style==4 else fabric)
     if style==4:
         for y in (302,327,352,377,402):
-            stitch([(312,y),(342,y+3),(368,y-1)],74,1.35,gold)
-            for x in (312,368):stud(x,y,3.1)
+            x=347-max(0,y-362)*.05
+            stitch([(x-34,y-1),(x-16,y+2),(x,y+3),(x+13,y+1),(x+22,y-2)],74,1.35,gold)
+            stud(x-34,y-1,3.1)
+            stud(x+22,y-2,3.1)
+    collar(style)
     if style!=3:
-        placket=[(340,270 if style==1 else 260),(343,353),(341,hem)]
-        stitch(placket,76,2.1,ink)
-        stitch(placket,77,.72,gold if long else satin)
-        for y in range(288,hem-6,32):
-            if style==1:stud(342,y,3.1)
+        placket=[(343,262 if style==1 else 253),(346,282),(348,321),(347,362),(341,hem)]
+        stitch(placket,86,2.1,ink)
+        stitch(placket,87,.72,gold if long else satin)
+        if style==1:
+            for x,y in [(346,288),(348,320),(347,352),(346,384),(344,416),(343,448)]:
+                stud(x,y,3.1)
     else:
         pocket=[(290,403),(370,403),(384,450),(276,450),(290,403)]
         panel(pocket[:-1],73,fabric,.84)
         stitch(pocket,74,1,shade)
-        for x,tip in [(314,337),(356,321)]:
-            stud(x,265,3.2,90)
-            stitch([(x,265),(x-3,307),(x,tip)],92,1.65,satin)
+        for x,y,tip in [(318,259,337),(354,261,321)]:
+            stud(x,y,3.2,90)
+            stitch([(x,y),(x-3,307),(x,tip)],92,1.65,satin)
             stud(x,tip,2.4,93)
-    if style in (0,3,4):
-        tube([(237,330,22,48,35),(241,330,28,48,35),(259,330,32,48,35),(268,330,30,48,35)],shade,0,1)
-        stitch([(304,243),(332,246),(356,243)],88,1.4,gold if style==4 else satin)
-        stitch([(340,246),(340,269)],88,1.35,ink)
-        if style==0:stud(340,258,2.6)
-    else:
-        for w,c,z in [(6,shade,81),(2,satin,82)]:
-            stitch([(306,250),(316,262),(338,270),(350,266),(356,251)],z,w,c)
     if style==0:
-        # Inset placket and pull, with a separate ribbed collar return.
-        panel([(305,240),(328,245),(355,238),(345,253),(333,256),(316,250)],91,ink)
-        panel([(309,241),(330,245),(352,240),(337,250)],92,satin)
-        stitch([(335,253),(339,271),(340,301)],93,1.1,ink)
-        stitch([(338,260),(335,276)],95,1.65,gold)
-        stud(338,260,2.8,96)
-        stitch([(269,335),(310,339),(342,338),(391,331)],72,.77,shade)
+        stitch([(344,262),(340,278)],95,1.65,gold)
+        stud(344,262,2.8,96)
+        stitch([(269,335),(310,339),(348,338),(391,331)],72,.77,shade)
     if style not in (3,4):
         stitch([(291,326),(321,328)],77,1.65,shade)
         badge(307,312,11 if style==1 else 8)
@@ -325,7 +376,43 @@ def shoes(style):
         if high:badge(x-9,926,7)
 
 
+def fit_necks():
+    # Use the portrait rig, including its subdivision and clavicle flare.
+    # EEVEE's holdout leaves the occluded cloth transparent for every skin.
+    targets=[row for key,row in layout.items()
+             if key.startswith('jacket') or key=='mantle-starlight-station']
+    if not targets:
+        return
+    sys.path.insert(0,str(Path(__file__).resolve().parent))
+    import render
+    from wardrobe_collar import seat_neck
+    scene.render.resolution_x,scene.render.resolution_y=680,1060
+    render.outfit_camera(scene)
+    camera=scene.camera
+    neck=render.neck(render.material("Neck fitting form","ffffff",surface="neck"))
+    render.fit_pose([neck])
+    render.fit_reference_pose(scene,[neck])
+    throat=seat_neck(scene)
+    transform=camera.matrix_world.inverted() @ throat.matrix_world
+    scale=camera.data.ortho_scale/1060
+    # Place the centre of the throat inside the collar's elliptical section.
+    points=[transform @ v.co / scale for v in throat.data.vertices]
+    depth=sum(p.z for p in points)/len(points)
+    for v,p in zip(throat.data.vertices,points):
+        # Keep the unseen jaw end out of the adjacent tile in the station atlas.
+        v.co=(340+p.x,min(-220,p.y-530),26+p.z-depth)
+    for x,y,u,v,w,h in targets:
+        cast=throat.copy()
+        cast.is_holdout=True
+        cast.location=(u-x,y-v,0)
+        scene.collection.objects.link(cast)
+    bpy.data.objects.remove(throat,do_unlink=True)
+    scene.camera=eye
+    bpy.data.objects.remove(camera,do_unlink=True)
+
+
 def photograph(name,density=2):
+    fit_necks()
     scene.render.engine='BLENDER_EEVEE_NEXT'
     scene.eevee.taa_render_samples=5
     scene.view_settings.view_transform='Raw'

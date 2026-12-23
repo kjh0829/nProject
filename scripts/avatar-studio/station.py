@@ -7,7 +7,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import menswear as m
 from menswear import panel, samples, stitch, stud, gold, badge
-from tie_study import line, shell, sleeve, facing, wool, silk, lining, white, grey, champagne
+from tie_study import line, shell, sleeve, facing, shirt_collar, wool, silk, lining, white, grey, champagne
 
 midnight = (.29,.021,.006)
 taffeta = (.87,.092,.012)
@@ -152,20 +152,14 @@ def conductor():
            (399,330,61,8,47,2),(419,329,62,7,48,1),(449,328,70,7,48,0),
            (487,328,78,6,48,-1),(498,329,78,6,48,-1)],wool)
     # Double-breasted placket, ivory shirt and narrow cravat.
-    panel([(309,243),(320,249),(337,251),(349,248),(350,243),
-           (355,261),(334,270),(305,261)],65,white)
-    line([(309,243),(320,249),(337,251),(349,248),(350,243)],66,.7,grey)
+    shirt_collar()
     facing([(258,299,361),(276,303,363),(337,327,351),(373,338,340)],68,white)
-    facing([(263,326,348),(277,331,343),(318,332,347),(354,340,341)],74,midnight)
-    panel([(325,264),(338,260),(350,264),(343,277),(333,275)],78,silk)
+    facing([(263,332,348),(277,333,347),(318,332,347),(354,340,341)],74,midnight)
+    panel([(329,264),(342,260),(353,264),(345,277),(334,278)],88,silk)
     line([(336,281),(337,310),(339,333)],75,.65,silk)
     for s in [-1,1]:
         def p(w,y):
             return (337+s*w,y)
-        collar=[p(0,263),p(28 if s<0 else 13,242),p(33,258),p(15,285)]
-        panel([(x,y+2) for x,y in collar],75,grey)
-        panel(collar,76,white)
-        stitch(collar,77,.74,grey)
         lapel=[p(0,377),p(36,310),p(47,291),p(34,286),p(42,272),p(26,246),p(19,264)]
         panel(lapel,80,midnight)
         # The rolled edge picks up a long, narrow return from the key light.
@@ -200,7 +194,7 @@ def conductor():
         opening=[(q-15,446-s*3),(q+15,446+s*3)]
         stitch(opening,76,3.5,midnight)
         piping(opening,77,.83)
-    star(338,269,6.3,93)
+    star(341,272,5.8,103)
     for dy in [0,9]:
         path=list(samples([(248,276),(258,301+dy),(278,316+dy),(298,318+dy),(312,308)]))
         piping(path,94,1.08)
