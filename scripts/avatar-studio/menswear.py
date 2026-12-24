@@ -343,13 +343,13 @@ def trousers(style):
 def shoes(style):
     high=style==1
     for side,x in enumerate([225,386]):
-        d=side*34-4
+        d=18 if side else -6
         def form(rows,c,z):
             tube([(y,x+u*d,r,z,r*.81) for y,u,r in rows],c)
         boot=909 if high else 934
-        width=29+side*17
-        form([(boot,0,24),(boot+6,0,25),(953,0,23),(964,.16,25),(974,.39,27+side*4),
-              (985,.80,29+side*12),(995,1,width),(1006,1,width)],fabric,0)
+        width=30+side*8
+        form([(boot,0,24),(boot+6,0,25),(953,0,23),(964,.14,25),(974,.40,28+side*2),
+              (985,.76,30+side*6),(995,1,width),(1006,1,width)],fabric,0)
         form([(boot,0,25),(boot+4,0,25),(boot+8,0,23)],shade,25)
         form([(997,1,width),(1005,1,width+1),(1014,1,width),(1018,1,width-4)],ink,26)
         form([(997,1,width),(1004,1,width+1),(1010,1,width),(1013,1,width-1)],shade if style else satin,36)
@@ -362,17 +362,17 @@ def shoes(style):
         stitch(line,78,1.3,shade)
         stitch([(px,py+2) for px,py in line],79,.64,(.65,.25,.03))
         if style==2:
-            panel([(x-19,961),(x-8,954),(x+10,957),(toe+9,978),(toe-16,981)],65,shade)
+            panel([(x-18,961),(x-8,954),(x+10,957),(x+d*.68+13,978),(x+d*.68-14,981)],65,shade)
             stitch([(x-16,971),(x+d*.5,973),(x+15+d*.5,969)],72,2,gold)
             for u in (-8,8):stud(x+d*.5+u,971,2,74)
         else:
             for i in range(5):
-                u=x+side*(4+5*i)-1
+                u=x+d*(.07+.15*i)
                 y=949+i*6.5
                 for k in [-1,1]:stud(u+k*11,y+2,1.85,82)
                 stitch([(u-10,y),(u+11,y+4)],85,1.5,satin)
                 stitch([(u-10,y+5),(u+11,y-1)],86,1.08,satin)
-            if side:stitch([(x-16,967),(x-8,984),(x+5,979)],86,2.2,satin)
+            if side:stitch([(x-17,967),(x-12,984),(x+3,979)],86,2.2,satin)
         if high:badge(x-9,926,7)
 
 

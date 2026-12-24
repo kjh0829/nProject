@@ -1,6 +1,6 @@
 # 런웨이팝의 작은 제품팀
 
-[남성 캐릭터 개선](briefs/CHARACTER-QUALITY.md) · 기본 자세, 얼굴, 손과 의상, 공유 헤어 4종
+[남성 캐릭터 개선](briefs/CHARACTER-QUALITY.md) · 기본 자세, 얼굴, 손과 의상, 남성 전용 헤어 6종과 신발 3종
 
 [캐릭터 품질 개선 7단계](briefs/CHARACTER-QUALITY.md) · 홈·옷장·확대 화면의 눈 깜빡임과 머리끝 움직임
 

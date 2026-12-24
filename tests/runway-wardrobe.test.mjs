@@ -3,7 +3,7 @@ import {readFileSync,existsSync} from 'node:fs';
 import {emptyAvatar,validAvatar,avatarBalance,dressAvatar,saveAvatarLook} from '../docs/avatar-core.mjs';
 import {changeModel,dressCode,stampOutfit,runwayLooks} from '../docs/runway-core.mjs';
 import {styleCode,decodeStyle} from '../docs/style-code.mjs';
-import {catalog} from '../docs/wardrobe-core.mjs';
+import {catalog,visibleItems} from '../docs/wardrobe-core.mjs';
 import {validDyes} from '../docs/atelier-color.mjs';
 import {pack,verify} from '../docs/backup-core.mjs';
 import {AVATAR_KEY} from '../docs/avatar-store.mjs';
@@ -59,7 +59,15 @@ assert.equal(v.stamps.total,7);
 await verify(await pack(readSlots({getItem:k=>k===AVATAR_KEY?JSON.stringify(v):null})));
 const root=new URL('../docs/assets/studio-wardrobe/',import.meta.url);
 const book=Object.assign({},...['manifest.json','long-hair-v2.json'].map(f=>JSON.parse(readFileSync(new URL(f,root)))));
-for(const cut of catalog.filter(i=>i.slot==='hair')){
+const fitted=catalog.filter(i=>i.maleFit);
+assert.equal(fitted.length,6);
+const shop=visibleItems({value:male,tab:'shop',slot:'hair',query:'',sort:'catalog'});
+const available=fitted.filter(i=>!male.owned.includes(i.id));
+assert.deepEqual(shop.slice(0,available.length),available);
+assert(shop.some(i=>!i.maleFit),'Keep the shared cuts available');
+const maleCuts=fitted.map(i=>({...i,id:'male-'+i.id}));
+for(const cut of [...catalog.filter(i=>i.slot==='hair'),...maleCuts]){
+ if(cut.maleFit&&cut.id.startsWith('male-'))assert.notEqual(book[cut.id][0],book[cut.id.slice(5)][0]);
  for(const id of cut.style==='long'?[cut.id,cut.id+'-back']:[cut.id]){
   const [file,x,y,,,w,h]=book[id+'@2'];
   const [,ax,ay,,,aw,ah]=book[id];
@@ -69,7 +77,7 @@ for(const cut of catalog.filter(i=>i.slot==='hair')){
 }
 console.log('Runway model switch, shared spending, dual outfits, backup, seven UTC themes, HD registration PASS');
 
-for(const hair of ['hair-lilac','hair-part','hair-chocolate','hair-peach','hair-dandy','hair-silver','hair-comma','hair-shadow','hair-ronin','hair-frost']){
+for(const hair of ['hair-lilac','hair-part','hair-chocolate','hair-peach','hair-dandy','hair-silver','hair-comma','hair-shadow','hair-ronin','hair-frost',...maleCuts.map(i=>i.id)]){
  for(const hat of catalog.filter(item=>item.slot==='hat')){
   const key=hair+'_'+hat.id;
   const [,x,y,,,w,h]=book[key];

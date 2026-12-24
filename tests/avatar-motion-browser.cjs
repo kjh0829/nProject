@@ -19,7 +19,7 @@ module.exports=async function motionTest(browser,base){
   await page.evaluate(()=>document.body.classList.add('gentle'));
   await page.emulateMedia({reducedMotion:'no-preference'});
   const counts=await page.evaluate(async()=>{
-   const {renderAvatarCanvas,prepareAvatarMotion}=await import('./avatar-wardrobe-renderer.mjs?v=24');
+   const {renderAvatarCanvas,prepareAvatarMotion}=await import('./avatar-wardrobe-renderer.mjs?v=25');
    const options={frame:[528-160/.6183,1508-945/.6183,300/.6183,450/.6183],width:600,height:900,zoom:true};
    let count=0;
    for(const body of ['female','male'])for(const face of ['smile','sparkle','calm']){
@@ -54,7 +54,7 @@ module.exports=async function motionTest(browser,base){
    }
    // Short cuts may have no movable ends beneath a hat. Even then the
    // eyes must close, without moving the crown or the bridge of the glasses.
-   for(const hair of ['hair-comma','hair-frost','hair-shadow','hair-ronin']){
+   for(const hair of ['hair-part','hair-dandy','hair-comma','hair-frost','hair-shadow','hair-ronin']){
     const value={body:'male',face:'smile',skin:'honey',equipped:{
      hair,hat:'hat-forest',accessory:'acc-glasses',top:'m-top-stripe'}};
     const c=await renderAvatarCanvas(value,options);

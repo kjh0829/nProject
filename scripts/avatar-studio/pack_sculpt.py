@@ -14,6 +14,9 @@ EXPANSION={'chocolate':Hair(1.04,0,0,.092),'peach':Hair(1.035,0,1,.084),
            'dandy':Hair(1,0,1,.092),'silver':Hair(.985,-1,1,.073)}
 
 GENT={name: Hair(1,0,1,.096) for name in ('shadow','comma','frost','ronin')}
+MALE={'part':Hair(.99,1,1,.10,crown_limit=124),'shadow':Hair(1,0,1,.11,crown_limit=124),
+      'dandy':Hair(.97,1,2,.07,crown_limit=124),'comma':Hair(.99,1,1,.10,crown_limit=124),
+      'frost':Hair(1,0,1,.12,crown_limit=124),'ronin':Hair(.99,1,1,.08,crown_limit=124)}
 PALETTE={
     'shadow':('111227','151733','21223f','323458','41476a','626b95','8e9dc6','d2dcff','faf8ff'),
     'comma':('261620','3c2025','552e29','723f32','97583f','bb7351','d89468','ffcd98','ffead1'),
@@ -46,7 +49,7 @@ def finish(folder,style):
     lum=np.clip(lum+.24*(lum-lucent),0,255)
     lum=lum*(1-stroke)+stroke*26
     ramp=[16,40,66,96,125,149,176,213,255]
-    colors=np.array([list(bytes.fromhex(c)) for c in PALETTE[style.split('-')[0]]])
+    colors=np.array([list(bytes.fromhex(c)) for c in PALETTE[style.removeprefix('male-').split('-')[0]]])
     plate=np.dstack([np.interp(lum,ramp,channel) for channel in colors.T]+[alpha*255])
     rgb=Image.fromarray(np.uint8(plate)).resize((src.width//2,src.height//2),Image.Resampling.LANCZOS)
     result=Image.new('RGBA',(SIZE[0]*2,SIZE[1]*2))
@@ -56,8 +59,14 @@ def finish(folder,style):
 
 def build(folder,patterns,native,target,styles=FIRST):
     target.mkdir(exist_ok=True,parents=True)
-    face=Image.open(native/'face-smile.png').getchannel('A').crop(BOX)
-    mask=np.asarray(face.resize((face.width*2,face.height*2),Image.Resampling.LANCZOS))
+    # Use the same head as the Blender holdout for the lining behind the ear.
+    male=styles is MALE
+    density=3 if male else 1
+    with Image.open(native/('male.png' if male else 'face-smile.png')) as portrait:
+        if portrait.size!=tuple(n*density for n in SIZE):
+            raise ValueError('Unexpected portrait camera size')
+        face=portrait.getchannel('A').crop(tuple(n*density for n in BOX))
+    mask=np.asarray(face.resize((2*(BOX[2]-BOX[0]),2*(BOX[3]-BOX[1])),Image.Resampling.LANCZOS))
     items=json.loads((patterns/'items.json').read_text())
     hats={}
     for item in items:
@@ -89,11 +98,12 @@ def build(folder,patterns,native,target,styles=FIRST):
         if dye:
             entries[key+'-dye@2']=[name,x,y,w+4,0,w,h]
     for style,fit in styles.items():
-        key='hair-'+style
-        plain=finish(folder,style)
+        key=('male-hair-' if male else 'hair-')+style
+        shot=('male-' if male else '')+style
+        plain=finish(folder,shot)
         base=plain
         if style in ('chocolate','ronin'):
-            store(key+'-back','portrait-back',finish(folder,style+'-back'))
+            store(key+'-back','portrait-back',finish(folder,shot+'-back'))
         if style=='silver':
             bow=finish(folder,'ribbon')
             dye=Image.new('RGBA',plain.size,'white')
@@ -117,7 +127,9 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser()
     for name in ('shots','patterns','native','output'):
         parser.add_argument(name,type=Path)
-    parser.add_argument('--expansion',action='store_true')
-    parser.add_argument('--gent',action='store_true')
+    mode=parser.add_mutually_exclusive_group()
+    mode.add_argument('--expansion',action='store_true')
+    mode.add_argument('--gent',action='store_true')
+    mode.add_argument('--male',action='store_true')
     args=parser.parse_args()
-    build(args.shots,args.patterns,args.native,args.output,GENT if args.gent else EXPANSION if args.expansion else FIRST)
+    build(args.shots,args.patterns,args.native,args.output,MALE if args.male else GENT if args.gent else EXPANSION if args.expansion else FIRST)

@@ -43,6 +43,7 @@ class Hair:
     drop: float
     squeeze: float
     tied: bool = False
+    crown_limit: int = 0
 
 
 HAIR = {
@@ -141,6 +142,10 @@ def dress_head(hair,art,hat,cut,face,stencil=False,*,density=1,with_mask=False):
     sample=np.array(hair.convert("RGBa"))
     ink=np.stack([ndimage.map_coordinates(c,[sy,sx],order=1,mode="constant")
                   for c in sample.transpose(2,0,1)],axis=2)
+    # Short raised tips and swept-back locks tuck inside the cap, including
+    # the shallow sailor cap. Preserve the uncompressed fringe below the seam.
+    if cut.crown_limit:
+        ink[y<cut.crown_limit]=0
     if density==2 and hat in ("hat-sprout","hat-wizard"):
         # The high part sits entirely inside the cap above its lowest visible
         # forehead opening (y=127 for the bonnet, y=135 for the pointed cap).

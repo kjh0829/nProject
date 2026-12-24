@@ -57,8 +57,14 @@ def check_legs(key, alpha, x, y, scale):
             change = atan2(knee-thigh, 689-585) - atan2(centre(900)-knee, 900-689)
             print(f'{key} {side}: projected knee change {abs(degrees(change)):.1f} deg')
         else:
-            # Sole shape affects the projection. Review it with the outfit, not as a joint angle.
-            print(f'{key} {side}: review sole offset {centre(1004)-ankle:+g} px')
+            # Only these three lasts share the approved toe projection.
+            # Other sole shapes need their own review in the full outfit.
+            offset = centre(1004)-ankle
+            if key.removesuffix('@2') in ('mens-kicks0', 'mens-kicks1', 'mens-kicks2'):
+                expected = -6 if side == 'left' else 18
+                if abs(offset-expected) > 2:
+                    raise ValueError(f'{key}: {side} sole offset {offset} expected near {expected}')
+            print(f'{key} {side}: review sole offset {offset:+g} px')
 
 
 if __name__ == '__main__':

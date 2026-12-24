@@ -11,10 +11,10 @@ const assert = require('node:assert/strict');
     const report = await page.evaluate(async () => {
       const {buildAvatarQaPlan} = await import('./avatar-qa.mjs');
       const {avatarItems, runwayHair, skins, studioSkins, longHair, faces, starterOutfit} = await import('./avatar-data.mjs');
-      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=24');
+      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=25');
       const assets=new URL('./assets/studio-wardrobe/',location.href);
-      const atlas=await (await fetch(new URL('manifest.json?v=22',assets))).json();
-      const lengths=await (await fetch(new URL('long-hair-v2.json?v=6',assets))).json();
+      const atlas=await (await fetch(new URL('manifest.json?v=23',assets))).json();
+      const lengths=await (await fetch(new URL('long-hair-v2.json?v=7',assets))).json();
       Object.assign(atlas,lengths);
       const plan = buildAvatarQaPlan();
       const slots = new Map(), headshots = new Set(), capped = new Set();
@@ -178,18 +178,31 @@ const assert = require('node:assert/strict');
         if(distance(eye,ctx.getImageData(0,0,21,24).data)>2)throw Error('Lost portrait resolution '+id);
         c.width=c.height=0;
       }
-      // These ten sculpts have independent ear and crown meshes, plus a packed
-      // dye mask for each 2x fitted hat. Test the actual game composite at 2x.
-      for(const hair of ['hair-lilac','hair-part','hair-chocolate','hair-peach','hair-dandy','hair-silver','hair-comma','hair-shadow','hair-ronin','hair-frost']){
-        for(const box of [[340,109,17,10],[290,162,7,18]]){
-          const patch=await layerPatch(box,[hair]);
-          if(patch.some((v,i)=>i%4===3 && v<220))throw Error('Gap at part or ear: '+hair);
+      // The same inventory item can have two different Blender portraits.
+      // Sample the men's temple above the ear, which is exposed in short cuts.
+      const shared=['hair-lilac','hair-part','hair-chocolate','hair-peach','hair-dandy','hair-silver',
+        'hair-comma','hair-shadow','hair-ronin','hair-frost'];
+      const fitted=runwayHair.filter(cut=>cut.maleFit).map(cut=>cut.id);
+      for(const [body,styles] of [['female',shared],['male',fitted]])for(const hair of styles){
+        const id=body==='male'?'male-'+hair:hair;
+        const boxes=body==='male'?[[327,109,17,8],[293,140,6,10]]:[[340,109,17,10],[290,162,7,18]];
+        for(const box of boxes){
+          const patch=await layerPatch(box,[id]);
+          if(patch.some((v,i)=>i%4===3 && v<220))throw Error('Gap at part or temple: '+id);
+        }
+        if(body==='male'){
+          const box=[313,109,35,11];
+          const actual=await renderAvatarCanvas({body},{outfit:{...starterOutfit,hair},
+            frame:[528-27/.6183,1508-906/.6183,35/.6183,11/.6183],width:35,height:11});
+          const pixels=actual.getContext('2d').getImageData(0,0,35,11).data;
+          if(distance(pixels,await layerPatch(box,[id]))>3)throw Error('Shared cut on male head '+hair);
+          actual.width=actual.height=0;
         }
         for(const hat of hats.filter(Boolean)){
-          const key=hair+'_'+hat;
+          const key=id+'_'+hat;
           const [file,x,y,sx,sy,w,h]=atlas[key+'@2'];
           const render=async dyes=>{
-            const c=await renderAvatarCanvas({dyes,body:['hair-part','hair-dandy','hair-comma','hair-shadow','hair-ronin','hair-frost'].includes(hair)?'male':'female'},{
+            const c=await renderAvatarCanvas({dyes,body},{
               outfit:{...starterOutfit,hair,hat},zoom:true,width:w,height:h,
               frame:[528+(x-340)/.6183,1508+(y-1015)/.6183,w/(2*.6183),h/(2*.6183)]});
             try{return c.getContext('2d').getImageData(0,0,w,h).data;}
@@ -208,9 +221,9 @@ const assert = require('node:assert/strict');
             return ctx.getImageData(0,0,w,h).data;
           };
           const colour=read(sx,sy),mask=read(...atlas[key+'-dye@2'].slice(3,5));
-          let cloth=0,changed=0;
+          let cloth=0,changed=0,visibleHair=0;
           for(let i=0;i<plain.length;i+=4){
-            if((hat==='hat-sprout'||hat==='hat-wizard') && y+Math.floor(i/4/w)/2<124 && mask[i+3]>12)
+            if((body==='male'||hat==='hat-sprout'||hat==='hat-wizard') && y+Math.floor(i/4/w)/2<124 && mask[i+3]>12)
               throw Error('Hair above the hat crown: '+key);
             // The fabric artwork has alpha 252–254 even in its solid panels.
             if(colour[i+3]<250)continue;
@@ -218,10 +231,16 @@ const assert = require('node:assert/strict');
             if(!mask[i+3]){
               cloth++;
               if(difference>6||Math.abs(plain[i]-colour[i])>5)throw Error('Hat paint or density mismatch: '+key);
-            }else if(mask[i+3]>250 && difference>40)changed++;
+            }else if(mask[i+3]>250){
+              visibleHair++;
+              if(difference>40)changed++;
+            }
           }
           canvas.width=canvas.height=0;
-          if(cloth<3000||changed<1800)throw Error('Insufficient hat or dyed hair: '+key+' '+cloth+'/'+changed);
+          // Tapered sides expose the ear. Check coverage against the hair
+          // actually visible under this brim, keeping the shared-cut floor.
+          const missing=body==='male'?visibleHair<800||changed<visibleHair*.85:changed<1800;
+          if(cloth<3000||missing)throw Error('Insufficient hat or dyed hair: '+key+' '+cloth+'/'+changed);
         }
       }
 

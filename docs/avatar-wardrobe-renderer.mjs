@@ -23,20 +23,30 @@ function fetchAsset(name) {
   return fetch(new URL(name, root), {signal: requests.signal, mode: 'same-origin'});
 }
 
-function catalog(long) {
+async function catalog(long, male) {
   const load = async name => {
     const response = await fetchAsset(name);
     if (!response.ok) throw Error(msg('옷장 이미지 목록을 열 수 없어요.'));
     return response.json();
   };
-  manifest ??= Promise.all([load('manifest.json?v=22'), load('outfits-v1.json?v=9')])
+  manifest ??= Promise.all([load('manifest.json?v=23'), load('outfits-v1.json?v=9')])
     .then(([parts, outfits]) => ({...parts,...outfits}))
     .catch(error => { manifest = undefined; throw error; });
   if (!long) return manifest;
-  longCatalog ??= Promise.all([manifest,load('long-hair-v2.json?v=6')])
-    .then(([base,hair])=>({...base,...hair}))
+  longCatalog ??= Promise.all([manifest,load('long-hair-v2.json?v=7')])
+    .then(([base,hair])=>{
+      // Keep saved hair IDs and motion layer names stable. Older catalogs
+      // have only the shared cuts, which remain usable on either model.
+      const shared={...base,...hair};
+      const fitted={...shared};
+      for(const [key,plate] of Object.entries(hair)){
+        if(key.startsWith('male-hair-'))fitted[key.slice(5)]=plate;
+      }
+      return {shared,fitted};
+    })
     .catch(error=>{longCatalog=undefined;throw error;});
-  return longCatalog;
+  const {shared,fitted}=await longCatalog;
+  return male?fitted:shared;
 }
 
 function release(name) {
@@ -209,7 +219,7 @@ async function paint(value, options) {
   const equipped = fittedOutfit(options.outfit || value.equipped);
   const male=value.body==='male';
   for(const slot of garmentSlots)equipped[slot]=forBody(itemById(equipped[slot]),value.body);
-  const layers=await catalog(longCuts.has(equipped.hair));
+  const layers=await catalog(longCuts.has(equipped.hair),male);
   current();
   const outfit = {...equipped},fabric={},tailored={},items={};
   for(const slot of ['top','bottom','shoes']){
@@ -357,7 +367,7 @@ async function paint(value, options) {
       }
     }
     if(crop)return canvas;
-    Object.assign(canvas.dataset, {avatarRenderer:'studio-canvas-v1', avatarStyle:'studio-v27',body:value.body||'female',
+    Object.assign(canvas.dataset, {avatarRenderer:'studio-canvas-v1', avatarStyle:'studio-v28',body:value.body||'female',
       avatarFrame:(options.frame || (!['portrait','slot'].includes(options.framing) ? fullFrame :
         [528+(x-340)/.6183, 1508+(y-1015)/.6183, w/.6183, h/.6183])).join(' '), pose:'idle', framing:options.framing || 'full', skin, face});
     for (const [slot,id] of Object.entries(equipped)) {
@@ -390,7 +400,7 @@ export function renderAvatarCanvas(value = {}, options = {}) {
 export async function prepareAvatarMotion(canvas,value,options){
   const {prepareMotion,lowerLids}=await import('./avatar-motion.mjs');
   const outfit=fittedOutfit(options.outfit||value.equipped);
-  const layers=await catalog(longCuts.has(outfit.hair));
+  const layers=await catalog(longCuts.has(outfit.hair),value.body==='male');
   if(options.isCurrent && !options.isCurrent())throw new DOMException('Stage hidden','AbortError');
   return prepareMotion(canvas,extra=>renderAvatarCanvas(value,{...options,...extra,lowerLids}),layers,outfit);
 }

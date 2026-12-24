@@ -9,6 +9,7 @@ from wardrobe_collar import seat_neck
 from hair_guides import lilac, part
 from expansion_guides import SERIES
 from gent_guides import CUTS
+from male_guides import MENS
 
 
 def studio(model):
@@ -125,6 +126,9 @@ def sculpt(scene,style,design):
                 px=x-tan.y*radius*u
                 py=y+tan.x*radius*u
                 pz=z+.009*sin(phase+5*t)+scale*radius*(v*.47+twist*u*.33)
+                if style in MENS and prefix=='Sweep':
+                    # Sink the root below the previous lock instead of exposing a sharp join.
+                    pz-=.10*(1-smooth(0,.17,t))
                 points.append(((px-340)*scale,(530-py)*scale,pz))
                 # Form shadow, a narrow warm rim and local ink between locks.
                 side=u*(-tan.y*.76+tan.x*.41)
@@ -158,6 +162,14 @@ def sculpt(scene,style,design):
                     curl=py-319-.004*(px-328)**2+9*sin(phase)+4*u
                     spec+=strength*(25*exp(-(curl/15)**2)+
                                     (30+9*f)*exp(-((curl+f)/3.8)**2))
+                if style in MENS:
+                    # Low, tapered sides stay in shadow. Break the reflection at the part.
+                    value-=smooth(133,170,py)*13
+                    spec*=.72+.20*cos(phase)
+                    # A broken secondary rim separates the near temple from the nape.
+                    if prefix in ('Sweep','Temple'):
+                        value+=5*sin(22*fiber+phase)*v
+                        value+=13*exp(-((edge-1.3)/.5)**2)*max(0,side)
                 if width<2:
                     value=tone+10*v
                 value=34+(value-34)*smooth(.01,min(.80,.32*radius),edge)
@@ -185,7 +197,14 @@ def sculpt(scene,style,design):
 
 def shoot(model,folder,names=()):
     scene=studio(model)
-    designs={'lilac':lilac,'part':part,**SERIES,**CUTS}
+    if any(key in MENS for key in names):
+        if not all(key in MENS for key in names):
+            raise ValueError('Photograph the two head shapes separately')
+        from portraits import sculpt as sculpt_male
+        head=next(ob for ob in scene.objects if ob.name.startswith('Sculpted brow'))
+        sculpt_male(head,scene.camera)
+        bpy.context.view_layer.update()
+    designs={'lilac':lilac,'part':part,**SERIES,**CUTS,**MENS}
     groups={key:sculpt(scene,key,designs[key]) for key in names or ('lilac','part')}
     for name in groups:
         for label,collection in groups.items():

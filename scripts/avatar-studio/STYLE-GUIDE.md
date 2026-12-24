@@ -200,7 +200,7 @@ python3 "$studio/install_couture.py" "$OUT/hair/pack" "$OUT/portrait/pack" "$OUT
 node scripts/offline-catalog.mjs
 ```
 
-모자 8종의 염색 영역은 기존 헤어와 같은 규격으로 맞춘다. 머리와 모자의 접점, 눈 깜빡임과 복원, 손목과 발목은 avatar-wardrobe-browser, avatar-runtime-browser, outfit-choices-browser 검사로 확인한다. 전신과 얼굴 확대 화면에서 옷의 주름과 손가락, 표정의 인상은 별도로 비교한다.
+위 `--gent`는 기존 공용 헤어 4종을 재현한다. 남성용은 아래 절에 따라 별도로 촬영한다. 모자 8종의 염색 영역은 기존 헤어와 같은 규격으로 맞춘다. 머리와 모자의 접점, 눈 깜빡임과 복원, 손목과 발목은 avatar-wardrobe-browser, avatar-runtime-browser, outfit-choices-browser 검사로 확인한다. 전신과 얼굴 확대 화면에서 옷의 주름과 손가락, 표정의 인상은 별도로 비교한다.
 
 남성 다리의 화면 왼쪽 중심은 680×1060 기준으로 허벅지 (280,561), 무릎 (257,689), 발목 (225,919)을 지난다. 바지 폭이 바뀌어도 무릎 중심은 허벅지와 발목을 이은 선에서 8px 이내에 둔다. 재촬영 시 wardrobe-materials.mjs의 데님과 새틴도 함께 확인한다. 소매는 어깨 윗부분에서 단면을 수평으로 시작하고 위팔을 따라 서서히 기울여 소맷단 각도에 맞춘다. 블레이저와 차장 제복은 tie_study.py에서 별도로 재단한다.
 
@@ -214,4 +214,23 @@ node scripts/offline-catalog.mjs
 
 - `python3 scripts/avatar-studio/check_stance.py`로 등록된 원화를 확인한다. 새 촬영분만 볼 때는 해당 `pack/cuts.json` 경로를 인수로 준다. `install_couture.py`는 여러 촬영분을 합친 후 남성복과 차장 제복의 최종 원화를 검사하고 통과한 경우에만 파일을 복사한다. 새 원형의 키가 달라지면 검사 대상과 좌표를 확인한다.
 - 현 자세의 680×1060 화면에서 일반·확대 원화의 옷깃 세 지점을 비교한다. 허벅지(y=585)와 발목(y=909)을 이은 선에서 양 무릎(y=689, 709, 737)의 중심이 8px 넘게 벗어나거나, 바짓단과 신발 입구 중심이 각 발목 기준(x=225, 386)에서 3px 넘게 어긋나면 등록을 멈춘다. 카메라나 자세를 바꾸면 전신부터 다시 대조한다.
-- 발목(y=938)과 밑창(y=1004)의 가로 중심 차이는 신발 모양에 따라 달라지므로 수치를 출력하고 착장으로 판단한다. 화면 좌우를 구분해 허리 여밈 → 무릎 주름 → 발목 → 끈과 앞코 순서로 확인한다. 원화 검사가 끝나면 실제 합성 화면에서도 피부·옷깃과 바짓단·신발 사이에 틈이 없는지 확인한다.
+- 발목(y=938)과 밑창(y=1004)의 가로 중심 차이는 남성 신발 0~2번에서 왼쪽 −6px, 오른쪽 +18px로 맞춘다(허용 오차 2px). 다른 원형은 수치를 출력하고 착장으로 판단한다. 화면 좌우를 구분해 허리 여밈 → 무릎 주름 → 발목 → 끈과 앞코 순서로 확인한다. 원화 검사가 끝나면 실제 합성 화면에서도 피부·옷깃과 바짓단·신발 사이에 틈이 없는지 확인한다.
+
+### 남성 전용 헤어
+
+T-47의 MODEL과 PATTERNS, portraits.py에서 출력한 3배 남성 얼굴이 있는 폴더를 쓴다. 공용 머리와 남성 머리를 한 장면에서 섞지 않는다.
+
+```bash
+studio=scripts/avatar-studio
+blender -b -t 2 --python-exit-code 1 -P "$studio/hair_sculpt.py" -- "$MODEL" "$OUT/male" male-part male-shadow male-dandy male-comma male-frost male-ronin male-ronin-back
+OPENBLAS_NUM_THREADS=1 python3 "$studio/pack_sculpt.py" "$OUT/male" "$PATTERNS" "$OUT/portrait" "$OUT/male/pack" --male
+python3 "$studio/install_couture.py" "$OUT/male/pack"
+node scripts/offline-catalog.mjs
+node tests/runway-wardrobe.test.mjs
+node tests/avatar-wardrobe-browser.cjs
+node tests/avatar-runtime-browser.cjs
+```
+
+- male_guides.py에서 가까운 귀를 따라 옆머리와 구레나룻을 나눈다. 먼 쪽 관자놀이가 눈이나 볼을 덮지 않도록 한다. 정수리와 이마 경계에서 가닥 뿌리가 다른 가닥을 뚫고 나오지 않는지 본다. 장발 꼬리는 별도로 촬영해 어깨 뒤에 둔다.
+- 8종 모자의 남성 착용본은 680×1060 카메라에서 y=124 위쪽의 머리카락과 염색 영역을 가린다. 이 기준은 현재 모자 안에 가려진 영역이다. 새 모자 추가 시 챙의 가장 높은 지점과 귀·끈을 함께 확인한다.
+- 새 착용본은 long-hair-v2.json의 male-hair- 접두어로 등록한다. 공용 원본을 유지한다. avatar-data.mjs의 maleFit은 목록 순서에만 쓰며 캐릭터 전환, 저장 코드, 염색과 확대 시에는 같은 아이템 ID로 몸에 맞는 촬영본을 선택한다.
