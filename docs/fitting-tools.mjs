@@ -1,6 +1,6 @@
 import {msg} from './locale.mjs';
 import {readAvatar,saveFirstLook,skipFirstLook} from './avatar-store.mjs';
-import {welcomeHair} from './avatar-core.mjs';
+import {firstCuts} from './avatar-core.mjs';
 import {itemById,studioSkins,faces} from './avatar-data.mjs';
 import {renderAvatar,releaseAvatar,hasAvatarPreview} from './avatar-runtime.mjs?canvas=studio-wrap-v11';
 import {availableGifts} from './wardrobe-core.mjs';
@@ -52,7 +52,7 @@ function drawFirst(){
  renderAvatar($('first-art'),{...v,...look},{outfit:{...v.equipped,hair:look.hair},framing:'portrait',onReady:()=>{save.disabled=false;}});
  for(const b of first.querySelectorAll('[data-choice]'))b.setAttribute('aria-pressed',String(look[b.dataset.choice]===b.value));
 }
-for(const [group,items] of [['hair',welcomeHair.map(itemById)],['skin',studioSkins],['face',faces]]){
+function choices(group,items){
  for(const it of items){
   const b=document.createElement('button');
   b.type='button';b.dataset.choice=group;b.value=it.id;b.textContent=it.name;
@@ -61,9 +61,14 @@ for(const [group,items] of [['hair',welcomeHair.map(itemById)],['skin',studioSki
   $('first-'+group).append(b);
  }
 }
+choices('skin',studioSkins);
+choices('face',faces);
 $('first-open').onclick=()=>{
  const v=readAvatar().value;
- look={skin:v.skin,face:v.face,hair:'hair-cocoa'};
+ const cuts=firstCuts(v.body);
+ $('first-hair').replaceChildren();
+ choices('hair',cuts.map(itemById));
+ look={skin:v.skin,face:v.face,hair:cuts[0]};
  first.showModal();drawFirst();
 };
 $('first-skip').onclick=async()=>{if(!(await skipFirstLook()).ok)$('welcome-look').hidden=true;};

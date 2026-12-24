@@ -1,6 +1,6 @@
 import {materialPass} from './wardrobe-materials.mjs?v=3';
 import {paintMenswear} from './menswear-paint.mjs?v=3';
-import {forBody,garmentSlots} from './menswear.mjs';
+import {forBody,garmentSlots,isFor} from './menswear.mjs';
 import {finishHair} from './atelier-paint.mjs?v=2';
 import {palette as ink} from './atelier-color.mjs';
 import {studioSkin} from './studio-palette.mjs?v=4';
@@ -8,7 +8,7 @@ import {drawFabric} from './wardrobe-fabric.mjs?v=3';
 import {editionById} from './editions.mjs';
 import {msg} from './locale.mjs';
 // Assembled garment photographs and interchangeable studio details on one Canvas 2D surface.
-import {starterOutfit, itemById, longHair, runwayHair, studioSkins as skins, faces} from './avatar-data.mjs';
+import {starterOutfit,maleStarter, itemById, longHair, runwayHair, studioSkins as skins, faces} from './avatar-data.mjs';
 
 const root = new URL('./assets/studio-wardrobe/', import.meta.url);
 const limits = {texturePixels: 8_000_000, surfacePixels: 1_600_000, dimension: 1600};
@@ -35,10 +35,9 @@ async function catalog(long, male) {
   if (!long) return manifest;
   longCatalog ??= Promise.all([manifest,load('long-hair-v2.json?v=7')])
     .then(([base,hair])=>{
-      // Keep saved hair IDs and motion layer names stable. Older catalogs
-      // have only the shared cuts, which remain usable on either model.
+      // Retain inventory keys, but never substitute the other head's plates.
       const shared={...base,...hair};
-      const fitted={...shared};
+      const fitted={...base};
       for(const [key,plate] of Object.entries(hair)){
         if(key.startsWith('male-hair-'))fitted[key.slice(5)]=plate;
       }
@@ -102,10 +101,11 @@ export function clearAvatarTextureCache() {
 }
 export const avatarCanvasStats = () => ({texturePixels, textureCount: sheets.size, working, queued, limits});
 
-function fittedOutfit(input) {
-  const outfit = {...starterOutfit};
+function fittedOutfit(input,body) {
+  const outfit = {...(body==='male'?maleStarter:starterOutfit)};
   for (const slot of Object.keys(outfit)) {
-    if (itemById(input?.[slot])?.slot === slot) outfit[slot] = input[slot];
+    const item=itemById(input?.[slot]);
+    if (item?.slot===slot && (slot!=='hair'||isFor(item,body))) outfit[slot]=item.id;
   }
   return outfit;
 }
@@ -216,7 +216,7 @@ async function paint(value, options) {
     if (options.isCurrent && !options.isCurrent()) throw new DOMException('Preview cancelled','AbortError');
   };
   current();
-  const equipped = fittedOutfit(options.outfit || value.equipped);
+  const equipped = fittedOutfit(options.outfit || value.equipped,value.body);
   const male=value.body==='male';
   for(const slot of garmentSlots)equipped[slot]=forBody(itemById(equipped[slot]),value.body);
   const layers=await catalog(longCuts.has(equipped.hair),male);
@@ -367,7 +367,7 @@ async function paint(value, options) {
       }
     }
     if(crop)return canvas;
-    Object.assign(canvas.dataset, {avatarRenderer:'studio-canvas-v1', avatarStyle:'studio-v28',body:value.body||'female',
+    Object.assign(canvas.dataset, {avatarRenderer:'studio-canvas-v1', avatarStyle:'studio-v29',body:value.body||'female',
       avatarFrame:(options.frame || (!['portrait','slot'].includes(options.framing) ? fullFrame :
         [528+(x-340)/.6183, 1508+(y-1015)/.6183, w/.6183, h/.6183])).join(' '), pose:'idle', framing:options.framing || 'full', skin, face});
     for (const [slot,id] of Object.entries(equipped)) {
@@ -399,7 +399,7 @@ export function renderAvatarCanvas(value = {}, options = {}) {
 // always return the original resting frame.
 export async function prepareAvatarMotion(canvas,value,options){
   const {prepareMotion,lowerLids}=await import('./avatar-motion.mjs');
-  const outfit=fittedOutfit(options.outfit||value.equipped);
+  const outfit=fittedOutfit(options.outfit||value.equipped,value.body);
   const layers=await catalog(longCuts.has(outfit.hair),value.body==='male');
   if(options.isCurrent && !options.isCurrent())throw new DOMException('Stage hidden','AbortError');
   return prepareMotion(canvas,extra=>renderAvatarCanvas(value,{...options,...extra,lowerLids}),layers,outfit);

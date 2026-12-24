@@ -29,7 +29,7 @@ export function refreshAvatarBadges() {
 }
 
 function suggestedItems(value) {
-  const affordable = avatarItems.map(item=>activeItem(item,value)).filter(item => !value.owned.includes(item.id) && item.price <= avatarBalance(value));
+  const affordable = avatarItems.map(item=>activeItem(item,value)).filter(item => item && !value.owned.includes(item.id) && item.price <= avatarBalance(value));
   const wish = affordable.find(item => item.id === collectionOf(value).wish);
   const suggestions = wish ? [wish] : [];
   for (const slot of ['top', 'bottom', 'hat', 'shoes', 'hair', 'accessory']) {

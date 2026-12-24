@@ -1,4 +1,4 @@
-import {adaptOutfit} from './outfit-choices.mjs';
+import {adaptOutfit,adaptHair} from './outfit-choices.mjs';
 import {matchingOutfit} from './menswear.mjs';
 import {validOutfit} from './collection-core.mjs';
 import {avatarSlots,studioSkins,faces} from './avatar-data.mjs';
@@ -17,7 +17,8 @@ export function decodeStyle(text){
  if((version!=='AK1'&&!male)||items.length!==avatarSlots.length||!studioSkins.some(s=>s.id===skin)||!faces.some(f=>f.id===face))return null;
  const equipped=Object.fromEntries(avatarSlots.map(({id},i)=>[id,items[i]||null]));
  if(!validOutfit(equipped,ids))return null;
- if(male)return {skin,face,body:'male',equipped:adaptOutfit(equipped,'male')};
- return matchingOutfit(equipped,'female')?{skin,face,equipped}:null;
+ if(male)return {skin,face,body:'male',equipped:adaptHair(adaptOutfit(equipped,'male'),'male')};
+ const fitted=adaptHair(equipped,'female');
+ return matchingOutfit(fitted,'female')?{skin,face,equipped:fitted}:null;
 }
 export const grade=item=>item.reward==='gold'||item.price>=300?2:item.reward||item.price>=120?1:0;

@@ -8,14 +8,16 @@ import {questHour,validQuestClaim} from './quest-data.mjs';
 import {collectionOf,validCollection,validOutfit,outfitPrice} from './collection-core.mjs';
 import {avatarItems,avatarSlots,itemById,starterOutfit,studioSkins as skins,faces} from './avatar-data.mjs';
 export const WELCOME_POINTS=100;
+const mensWelcome=['hair-part','hair-dandy','hair-comma'];
 export const welcomeHair=['hair-cocoa','hair-peach','hair-lilac'];
+export const firstCuts=body=>body==='male'?mensWelcome:welcomeHair;
 export const emptyAvatar=()=>({version:1,welcome:WELCOME_POINTS,earned:0,spent:0,owned:avatarItems.filter(i=>!i.price).map(i=>i.id),equipped:{...starterOutfit},skin:'peach',face:'smile',claims:{},purchases:{}});
 export const avatarBalance=v=>v.welcome+v.earned-v.spent;
 const object=v=>v&&typeof v==='object'&&!Array.isArray(v);
 export function validAvatar(v){
  if(!v||!validDyes(v.dyes)||v.version!==1||v.welcome!==WELCOME_POINTS||!['earned','spent'].every(k=>Number.isSafeInteger(v[k])&&v[k]>=0&&v[k]<1e9)||!Array.isArray(v.owned)||new Set(v.owned).size!==v.owned.length||!v.owned.every(id=>!!itemById(id))||!object(v.equipped)||!object(v.claims)||!object(v.purchases)||!skins.some(s=>s.id===v.skin)||!faces.some(f=>f.id===v.face)||avatarBalance(v)<0)return false;
  if(!validRunway(v))return false;
- if(v.firstHair!==undefined&&(!welcomeHair.includes(v.firstHair)||!v.owned.includes(v.firstHair)||Object.hasOwn(v.purchases,v.firstHair)))return false;
+ if(v.firstHair!==undefined&&((!welcomeHair.includes(v.firstHair)&&!mensWelcome.includes(v.firstHair))||!v.owned.includes(v.firstHair)||Object.hasOwn(v.purchases,v.firstHair)))return false;
  if(v.collection !== undefined && !validCollection(v.collection,v.owned))return false;
  if(!avatarItems.filter(i=>!i.price).every(i=>v.owned.includes(i.id)))return false;
  if(Object.keys(v.equipped).length!==avatarSlots.length||!avatarSlots.every(({id})=>{const value=v.equipped[id];return ['hat','accessory'].includes(id)&&value===null||v.owned.includes(value)&&itemById(value)?.slot===id;}))return false;
@@ -65,7 +67,8 @@ export function dressAvatar(value,patch) {
  return {ok:true,value:{...next,equipped:{...next.equipped,...patch}}};
 }
 export function wishAvatar(value,id) {
- if (!validAvatar(value) || id !== null && !itemById(id)) return fail(value,'invalid');
+ const item=itemById(id);
+ if (!validAvatar(value) || id !== null && (!item || !isFor(item,value.body))) return fail(value,'invalid');
  return {ok:true,value:{...value,collection:{...collectionOf(value),wish:id}}};
 }
 export function saveAvatarLook(value,index,name,patch={}) {

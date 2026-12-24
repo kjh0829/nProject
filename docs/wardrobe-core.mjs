@@ -54,8 +54,7 @@ export function visibleItems({value,tab,slot,filter,group,favoritesOnly,query,so
  });
  const order={'price-up':(a,b)=>a.price-b.price,'price-down':(a,b)=>b.price-a.price,
   name:(a,b)=>a.name.localeCompare(b.name)};
- // Show the fitted cuts first without hiding shared styles or overriding favourites.
- const rank=i=>favorites.includes(i.id)?1:value.body==='male'&&i.maleFit?2:3;
+ const rank=i=>favorites.includes(i.id)?1:2;
  return items.sort((a,b)=>Number(value.equipped[slot]===b.id)-Number(value.equipped[slot]===a.id)||
   (order[sort]?.(a,b)??rank(a)-rank(b)));
 }

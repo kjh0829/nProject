@@ -1,7 +1,7 @@
 // A chapter entitlement is shared by two distinct item IDs. The receipt does
 // not change when a future non-stage source grants the other piece.
 import {itemById,maleStarter} from './avatar-data.mjs';
-import {forBody,garmentSlots,matchingOutfit} from './menswear.mjs';
+import {forBody,garmentSlots,matchingOutfit,matchingGarments,matchingHair,defaultHair} from './menswear.mjs';
 
 export const choiceKey=item=>item.source||item.id;
 export function chosenPiece(v,item){
@@ -28,6 +28,12 @@ export function validCloset(body,equipped,looks){
    looks.every(look=>look===null||matchingOutfit(look?.equipped,body)));
 }
 export const maleBasics=Object.values(maleStarter).filter(Boolean);
+// A legacy style may contain a purchased cut now assigned to the other model.
+// Replace that slot alone, after validating the original item and ownership.
+export function adaptHair(outfit,body){
+ if(matchingHair(outfit.hair,body))return outfit;
+ return {...outfit,hair:defaultHair(body)};
+}
 export function adaptOutfit(outfit,body){
  const copy={...outfit};
  for(const slot of garmentSlots){
@@ -37,14 +43,14 @@ export function adaptOutfit(outfit,body){
 }
 // Only garments actually worn or saved on a pre-split male character are
 // grandfathered. Never blanket-grant every counterpart of an owned reward.
-export function migrateShared(v){
+function migrateGarments(v){
  if(v.separate||!(v.body==='male'||v.partner?.body==='male'))return v;
  const active=v.body==='male', source=active?v:v.partner;
  if(!Array.isArray(v.owned)||new Set(v.owned).size!==v.owned.length||v.owned.some(id=>!itemById(id)))throw Error('Invalid legacy collection');
  const owned=new Set(v.owned);
  const tailored=new Set();
  const convert=outfit=>{
-  if(!outfit||!matchingOutfit(outfit,'female'))throw Error('Invalid legacy outfit');
+  if(!outfit||!matchingGarments(outfit,'female'))throw Error('Invalid legacy outfit');
   const next=adaptOutfit(outfit,'male');
   for(const slot of garmentSlots){
    const key=outfit[slot],id=next[slot];
@@ -59,4 +65,21 @@ export function migrateShared(v){
  const migrated={...v,separate:true,owned:[...new Set([...owned,...maleBasics])],tailored:[...tailored]};
  if(!active)return {...migrated,partner:{...source,equipped,looks}};
  return {...migrated,equipped,...(v.collection?{collection:{...v.collection,looks}}:{})};
+}
+
+export function migrateShared(raw){
+ const v=migrateGarments(raw);
+ function fit(outfit,body){
+  if(!outfit||itemById(outfit.hair)?.slot!=='hair'||!raw.owned.includes(outfit.hair))throw Error('Invalid saved hair');
+  return adaptHair(outfit,body);
+ }
+ function looksFor(looks,body){
+  if(!Array.isArray(looks))return looks;
+  return looks.map(look=>look===null?null:{...look,equipped:fit(look.equipped,body)});
+ }
+ const next={...v,equipped:fit(v.equipped,v.body)};
+ if(v.collection)next.collection={...v.collection,looks:looksFor(v.collection.looks,v.body)};
+ if(v.partner)next.partner={...v.partner,equipped:fit(v.partner.equipped,v.partner.body),
+  looks:looksFor(v.partner.looks,v.partner.body)};
+ return next;
 }

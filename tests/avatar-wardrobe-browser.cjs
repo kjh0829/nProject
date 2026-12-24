@@ -11,7 +11,7 @@ const assert = require('node:assert/strict');
     const report = await page.evaluate(async () => {
       const {buildAvatarQaPlan} = await import('./avatar-qa.mjs');
       const {avatarItems, runwayHair, skins, studioSkins, longHair, faces, starterOutfit} = await import('./avatar-data.mjs');
-      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=25');
+      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=26');
       const assets=new URL('./assets/studio-wardrobe/',location.href);
       const atlas=await (await fetch(new URL('manifest.json?v=23',assets))).json();
       const lengths=await (await fetch(new URL('long-hair-v2.json?v=7',assets))).json();
@@ -23,7 +23,7 @@ const assert = require('node:assert/strict');
         try {
           if (c.dataset.avatarRenderer !== 'studio-canvas-v1') throw Error('Unexpected renderer');
           if (outfit.hat && (extra?.framing==='portrait' || extra?.focusSlot==='hat' || extra?.focusSlot==='hair')) {
-            const pair=atlas[outfit.hair+'_'+outfit.hat];
+            const pair=atlas[(look.body==='male'?'male-':'')+c.querySelector('[data-layer=hair]').dataset.item+'_'+outfit.hat];
             const [,y,,h]=c.dataset.avatarFrame.split(' ').map(Number);
             const top=1015+(y-1508)*.6183;
             if(top>pair[2]-3 || top+h*.6183<226) throw Error('Hat crown or chin cropped: '+outfit.hat);
@@ -51,8 +51,9 @@ const assert = require('node:assert/strict');
       for (const skin of skins) for (const face of faces)
         headshots.add(await pixels({skin:skin.id,face:face.id},starterOutfit,{framing:'portrait'}));
       const cuts = [...avatarItems.filter(i => i.slot === 'hair'),...longHair,...runwayHair];
+      const fitted=runwayHair.filter(cut=>cut.body==='male').map(cut=>cut.id);
       const hats = [null,...avatarItems.filter(i => i.slot === 'hat').map(i=>i.id)];
-      for (const hair of cuts) for (const hat of hats) capped.add(await pixels({},
+      for (const hair of cuts) for (const hat of hats) capped.add(await pixels({body:hair.body},
         {...starterOutfit,hair:hair.id,hat},{framing:'portrait'}));
       const tones=new Set();
       for(const hair of longHair) for(const hat of hats){
@@ -69,7 +70,8 @@ const assert = require('node:assert/strict');
       // would also change a full-body hash without ever revealing the waist.
       async function patch(outfit, box, picker=false, skin='peach', face='smile') {
         const [x,y,w,h] = box, scale=.6183;
-        const c=await renderAvatarCanvas({skin,face},{outfit, frame:[528+(x-340)/scale,
+        const body=fitted.includes(outfit.hair)?'male':'female';
+        const c=await renderAvatarCanvas({skin,face,body},{outfit, frame:[528+(x-340)/scale,
           1508+(y-1015)/scale,w/scale,h/scale],width:w,height:h,
           ...(picker ? {framing:'slot',focusSlot:'bottom'} : {})});
         try { return c.getContext('2d').getImageData(0,0,c.width,c.height).data; }
@@ -99,6 +101,12 @@ const assert = require('node:assert/strict');
           ctx.drawImage(sheets.get(file),sx,sy,w,h,x-box[0],y-box[1],w,h);
         }
         return ctx.getImageData(0,0,c.width,c.height).data;
+      }
+      for(const [body,wrong,expected] of [['male','hair-lilac','hair-part'],['female','hair-shadow','hair-cocoa']]){
+        const bad={...starterOutfit,hair:wrong,hat:'hat-beret'};
+        const good={...bad,hair:expected};
+        const opt={framing:'portrait',zoom:true};
+        if(await pixels({body},bad,opt)!==await pixels({body},good,opt))throw Error('Wrong model hair '+body);
       }
       // Measure the cloth before hands, hair or coat tails cover its outline.
       // The relaxed leg should follow the thigh-to-ankle line through the knee.
@@ -178,12 +186,9 @@ const assert = require('node:assert/strict');
         if(distance(eye,ctx.getImageData(0,0,21,24).data)>2)throw Error('Lost portrait resolution '+id);
         c.width=c.height=0;
       }
-      // The same inventory item can have two different Blender portraits.
-      // Sample the men's temple above the ear, which is exposed in short cuts.
-      const shared=['hair-lilac','hair-part','hair-chocolate','hair-peach','hair-dandy','hair-silver',
-        'hair-comma','hair-shadow','hair-ronin','hair-frost'];
-      const fitted=runwayHair.filter(cut=>cut.maleFit).map(cut=>cut.id);
-      for(const [body,styles] of [['female',shared],['male',fitted]])for(const hair of styles){
+      // Verify each active cut on the model it was photographed for.
+      const female=['hair-lilac','hair-chocolate','hair-peach','hair-silver'];
+      for(const [body,styles] of [['female',female],['male',fitted]])for(const hair of styles){
         const id=body==='male'?'male-'+hair:hair;
         const boxes=body==='male'?[[327,109,17,8],[293,140,6,10]]:[[340,109,17,10],[290,162,7,18]];
         for(const box of boxes){
@@ -238,7 +243,7 @@ const assert = require('node:assert/strict');
           }
           canvas.width=canvas.height=0;
           // Tapered sides expose the ear. Check coverage against the hair
-          // actually visible under this brim, keeping the shared-cut floor.
+          // actually visible under this brim, keeping the original floor for longer sides.
           const missing=body==='male'?visibleHair<800||changed<visibleHair*.85:changed<1800;
           if(cloth<3000||missing)throw Error('Insufficient hat or dyed hair: '+key+' '+cloth+'/'+changed);
         }
@@ -302,17 +307,20 @@ const assert = require('node:assert/strict');
       let cheekFits=0, hatFits=0;
 
       for(const skin of ['peach','cocoa']) for(const hat of hats) {
-        const exposed=await layerPatch(cheek,[skin+'-face-smile']);
-        for(const {id:hair} of cuts) {
+        for(const {id:hair,body} of cuts) {
+          const male=body==='male';
+          const exposed=await layerPatch(cheek,[skin+'-face-smile'+(male?'-male':'')]);
           const outfit={...starterOutfit,hair,hat};
           const error=distance(exposed,await patch(outfit,cheek,false,skin));
           if(error>5) throw Error(hair+'/'+hat+'/'+skin+' covered the far eye or cheek: '+error);
-          if(!hat && skin==='peach' && distance(forehead,await patch(outfit,fringe))<15)
+          if(!hat && skin==='peach' && (male
+            ? distance(await layerPatch([298,139,6,10],['male-'+hair]),await patch(outfit,[298,139,6,10]))>5
+            : distance(forehead,await patch(outfit,fringe))<15))
             throw Error(hair+' lost the foreground fringe');
           if(hat && skin==='peach') {
             // The decorated crown and fringe meet here. A hole exposes skin
             // and a loose hat drawn over a generic capped cut has different pixels.
-            const reference=await layerPatch(band,[hair+'_'+hat]);
+            const reference=await layerPatch(band,male?['peach-face-smile-male','male-'+hair+'_'+hat]:[hair+'_'+hat]);
             if(distance(reference,await patch(outfit,band))>3) throw Error(hair+'/'+hat+' lost its fitted band');
             if(hair==='hair-silver' && ['hat-sprout','hat-coast','hat-wizard','hat-cafe'].includes(hat)) {
               const air=await patch(outfit,[256,106,14,12]);

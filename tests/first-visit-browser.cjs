@@ -4,6 +4,29 @@ const {chromium}=require('playwright');
 (async()=>{
  const browser=await chromium.launch({headless:true});
  try{
+  const male=await browser.newPage({viewport:{width:360,height:780},reducedMotion:'reduce'});
+  await male.goto('http://127.0.0.1:8000/#avatar');
+  await male.click('#avatar .model-picker [data-body=male]');
+  await male.waitForSelector('#avatar-stage canvas[data-body=male]');
+  await male.click('nav a[href="#home"]');
+  await male.click('#first-open');
+  assert.deepEqual(await male.locator('#first-hair button').evaluateAll(buttons=>buttons.map(b=>b.value)),
+   ['hair-part','hair-dandy','hair-comma']);
+  await male.click('#first-hair [value=hair-dandy]');
+  await male.click('#first-save');
+  await male.waitForSelector('#first-dialog',{state:'hidden'});
+  await male.reload();
+  await male.waitForSelector('[data-home-avatar] canvas[data-body=male]');
+  const saved=await male.evaluate(()=>JSON.parse(localStorage.getItem('teum-avatar-v1')));
+  assert.deepEqual([saved.firstHair,saved.equipped.hair,saved.spent],['hair-dandy','hair-dandy',0]);
+  await male.click('nav a[href="#avatar"]');
+  await male.click('#avatar .model-picker [data-body=female]');
+  await male.waitForSelector('#avatar-stage canvas[data-body=female]');
+  await male.click('nav a[href="#home"]');
+  await male.waitForSelector('[data-home-avatar] canvas[data-body=female]');
+  assert(await male.isHidden('#first-open'));
+  await male.close();
+  console.log('First gift follows the selected character and cannot be claimed twice PASS');
   for(const lang of ['ko','en']){
    const page=await browser.newPage({viewport:{width:lang==='en'?320:390,height:812},reducedMotion:'reduce'});
    const errors=[];

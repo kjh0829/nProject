@@ -19,12 +19,12 @@ module.exports=async function motionTest(browser,base){
   await page.evaluate(()=>document.body.classList.add('gentle'));
   await page.emulateMedia({reducedMotion:'no-preference'});
   const counts=await page.evaluate(async()=>{
-   const {renderAvatarCanvas,prepareAvatarMotion}=await import('./avatar-wardrobe-renderer.mjs?v=25');
+   const {renderAvatarCanvas,prepareAvatarMotion}=await import('./avatar-wardrobe-renderer.mjs?v=26');
    const options={frame:[528-160/.6183,1508-945/.6183,300/.6183,450/.6183],width:600,height:900,zoom:true};
    let count=0;
    for(const body of ['female','male'])for(const face of ['smile','sparkle','calm']){
     const value={body,face,skin:body==='male'?'cocoa':'porcelain',dyes:{hair:1,tips:6,eyes:9},
-     equipped:{hair:'hair-chocolate',hat:'hat-starlit',accessory:'acc-glasses',top:'starlight-station-couture'}};
+     equipped:{hair:body==='male'?'hair-ronin':'hair-chocolate',hat:'hat-starlit',accessory:'acc-glasses',top:'starlight-station-couture'}};
     const c=await renderAvatarCanvas(value,options);
     const data=()=>c.getContext('2d').getImageData(0,0,c.width,c.height).data;
     const before=data();

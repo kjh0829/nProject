@@ -3,12 +3,13 @@ import {changeModel,stampOutfit} from './runway-core.mjs';
 import {currentFair,updateFair} from './fair-core.mjs';
 import {allowSave} from './backup-guard.mjs';
 import {countGame,updateWeek,period} from './week-core.mjs';
+import {isFor} from './menswear.mjs';
 import {itemById} from './avatar-data.mjs';
 import {choiceKey,chosenPiece,migrateShared} from './outfit-choices.mjs';
 import {milestones} from './stage-prizes.mjs';
 import {collectionOf,unlockedPrizes} from './collection-core.mjs';
 import {readJourney} from './journey-saves.mjs';
-import {welcomeHair,emptyAvatar,validAvatar,buyAvatarItem,wearAvatarItem,changeAvatarLook,grantAvatarReward,dressAvatar,wishAvatar,saveAvatarLook,loadAvatarLook} from './avatar-core.mjs';
+import {firstCuts,emptyAvatar,validAvatar,buyAvatarItem,wearAvatarItem,changeAvatarLook,grantAvatarReward,dressAvatar,wishAvatar,saveAvatarLook,loadAvatarLook} from './avatar-core.mjs';
 import {avatarGameReceipt} from './avatar-reward-core.mjs';
 export const AVATAR_KEY='teum-avatar-v1';
 export function readAvatar(storage){try{storage??=globalThis.localStorage;const raw=storage.getItem(AVATAR_KEY);if(raw===null)return {value:emptyAvatar(),writable:true,exists:false};const value=migrateShared(JSON.parse(raw));if(!validAvatar(value))throw Error();return {value,writable:true,exists:true};}catch{return {value:emptyAvatar(),writable:false,exists:false};}}
@@ -71,7 +72,8 @@ export const purchaseAndWearAvatar=(patch,storage)=>transact(v=>{
  return dressAvatar(v,patch);
 },storage);
 export const toggleFavorite=(id,storage)=>transact(v=>{
- if(!itemById(id))return {ok:false,reason:'invalid',value:v};
+ const item=itemById(id);
+ if(!item||!isFor(item,v.body))return {ok:false,reason:'invalid',value:v};
  const collection=collectionOf(v),ids=new Set(collection.favorites||[]);
  if(!ids.delete(id))ids.add(id);
  return {ok:true,value:{...v,collection:{...collection,favorites:[...ids],wish:collection.wish===id&&!ids.has(id)?null:collection.wish}}};
@@ -88,7 +90,7 @@ export const setAvatarBackground=(id,storage,journeyStorage)=>transact(v=>{
 },storage);
 
 export const saveFirstLook=({hair,face,skin},storage)=>transact(v=>{
- if(!v.welcomeLook||v.firstHair||v.spent||!welcomeHair.includes(hair))return {ok:false,value:v,reason:'invalid'};
+ if(!v.welcomeLook||v.firstHair||v.spent||!firstCuts(v.body).includes(hair))return {ok:false,value:v,reason:'invalid'};
  const owned=[...new Set([...v.owned,hair])];
  return {ok:true,value:{...v,owned,skin,face,firstHair:hair,welcomeLook:false,equipped:{...v.equipped,hair}}};
 },storage);

@@ -59,15 +59,14 @@ assert.equal(v.stamps.total,7);
 await verify(await pack(readSlots({getItem:k=>k===AVATAR_KEY?JSON.stringify(v):null})));
 const root=new URL('../docs/assets/studio-wardrobe/',import.meta.url);
 const book=Object.assign({},...['manifest.json','long-hair-v2.json'].map(f=>JSON.parse(readFileSync(new URL(f,root)))));
-const fitted=catalog.filter(i=>i.maleFit);
+const fitted=catalog.filter(i=>i.slot==='hair'&&i.body==='male');
 assert.equal(fitted.length,6);
 const shop=visibleItems({value:male,tab:'shop',slot:'hair',query:'',sort:'catalog'});
 const available=fitted.filter(i=>!male.owned.includes(i.id));
-assert.deepEqual(shop.slice(0,available.length),available);
-assert(shop.some(i=>!i.maleFit),'Keep the shared cuts available');
+assert.deepEqual(shop,available);
 const maleCuts=fitted.map(i=>({...i,id:'male-'+i.id}));
 for(const cut of [...catalog.filter(i=>i.slot==='hair'),...maleCuts]){
- if(cut.maleFit&&cut.id.startsWith('male-'))assert.notEqual(book[cut.id][0],book[cut.id.slice(5)][0]);
+ if(cut.id.startsWith('male-'))assert.notEqual(book[cut.id][0],book[cut.id.slice(5)][0]);
  for(const id of cut.style==='long'?[cut.id,cut.id+'-back']:[cut.id]){
   const [file,x,y,,,w,h]=book[id+'@2'];
   const [,ax,ay,,,aw,ah]=book[id];
@@ -123,7 +122,7 @@ console.log('Blazer light channels and '+coats.length+' night coat combinations 
 
 // The new male dress form has dedicated hands and a matching zoom plate
 // for each garment. A fallback is only for old caches or network failures.
-const mensPlates=new Set(catalog.filter(i=>i.body==='male').map(i=>i.plate));
+const mensPlates=new Set(catalog.filter(i=>i.body==='male'&&i.slot!=='hair').map(i=>i.plate));
 for(const tone of ['peach','honey','rose','cocoa'])mensPlates.add('mens-hands-'+tone);
 for(const id of mensPlates){
  const [,x,y,,,w,h]=book[id];

@@ -1,5 +1,5 @@
 import {themePieces} from './theme-pieces.mjs';
-import {tailor} from './menswear.mjs';
+import {tailor,mensHair,defaultHair} from './menswear.mjs';
 import {editionById,editionItems,editions} from './editions.mjs';
 import {msg} from './locale.mjs';
 export const avatarSlots=[{id:'hair',name:msg('머리')},{id:'hat',name:msg('모자')},{id:'top',name:msg('상의')},{id:'bottom',name:msg('하의')},{id:'shoes',name:msg('신발')},{id:'accessory',name:msg('소품')}];
@@ -85,12 +85,7 @@ export const runwayHair=[
  {id:'hair-plait',slot:'hair',name:msg('꿀빛 양갈래 땋은 머리'),price:120,style:'long'},
  {id:'hair-bob',slot:'hair',name:msg('잉크 보브컷'),price:70,style:'bob'},
  {id:'hair-aurora',slot:'hair',name:msg('오로라 장발'),price:160,style:'long'},
- {id:'hair-part',slot:'hair',maleFit:true,name:msg('내추럴 가르마'),price:0,style:'short'},
- {id:'hair-shadow',slot:'hair',maleFit:true,name:msg('미드나잇 섀도펌'),price:80,style:'short'},
- {id:'hair-dandy',slot:'hair',maleFit:true,name:msg('블루 댄디컷'),price:70,style:'short'},
- {id:'hair-comma',slot:'hair',maleFit:true,name:msg('모카 애즈펌'),price:90,style:'short'},
- {id:'hair-frost',slot:'hair',maleFit:true,name:msg('서리빛 은발'),price:120,style:'short'},
- {id:'hair-ronin',slot:'hair',maleFit:true,name:msg('바람결 장발'),price:130,style:'long'},
+ ...mensHair,
 ];
 export const studioItems=[...avatarItems,...longHair,...nocturne,...runwayHair];
 export const studioSkins=[...skins,
@@ -104,7 +99,7 @@ export function itemById(id){
  const variant=editionById(id);
  if(variant)return {...avatarItems.find(i=>i.id===variant.base),...variant};
 }
-export const starterOutfit={hair:'hair-cocoa',hat:null,top:'top-stripe',bottom:'bottom-denim',shoes:'shoes-canvas',accessory:null};
+export const starterOutfit={hair:defaultHair(),hat:null,top:'top-stripe',bottom:'bottom-denim',shoes:'shoes-canvas',accessory:null};
 
 export const avatarThemes=[
   {
@@ -136,4 +131,4 @@ export const avatarThemes=[
 
 export const mensItems=tailor([...studioItems,...editionItems],[...avatarThemes,...editions]);
 const studioIndex=new Map([...studioItems,...mensItems,...themePieces].map(item=>[item.id,item]));
-export const maleStarter={...starterOutfit,hair:'hair-part',top:'m-top-stripe',bottom:'m-bottom-denim',shoes:'m-shoes-canvas'};
+export const maleStarter={...starterOutfit,hair:defaultHair('male'),top:'m-top-stripe',bottom:'m-bottom-denim',shoes:'m-shoes-canvas'};

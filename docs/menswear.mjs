@@ -41,8 +41,30 @@ export function tailor(items,sets){
    pattern:basic?null:it.pattern??n%5};
  });
 }
-export const isFor=(item,body)=>!garmentSlots.includes(item?.slot)||(item.body||'female')===(body||'female');
-export const forBody=(item,body)=>!item||isFor(item,body)?item?.id:body==='male'?'m-'+item.id:item.source;
-export function matchingOutfit(outfit,body){
+// Hair IDs predate the separate wardrobes. Keep receipts and style codes stable.
+export const mensHair=[
+ {id:'hair-part',slot:'hair',body:'male',name:msg('내추럴 가르마'),price:0,style:'short'},
+ {id:'hair-shadow',slot:'hair',body:'male',name:msg('미드나잇 섀도펌'),price:80,style:'short'},
+ {id:'hair-dandy',slot:'hair',body:'male',name:msg('블루 댄디컷'),price:70,style:'short'},
+ {id:'hair-comma',slot:'hair',body:'male',name:msg('모카 애즈펌'),price:90,style:'short'},
+ {id:'hair-frost',slot:'hair',body:'male',name:msg('서리빛 은발'),price:120,style:'short'},
+ {id:'hair-ronin',slot:'hair',body:'male',name:msg('바람결 장발'),price:130,style:'long'},
+];
+const maleCuts=new Set(mensHair.map(item=>item.id));
+export const defaultHair=body=>body==='male'?'hair-part':'hair-cocoa';
+export const matchingHair=(id,body)=>typeof id==='string'&&maleCuts.has(id)===(body==='male');
+export function isFor(item,body){
+ if(item?.slot==='hair')return matchingHair(item.id,body);
+ return !garmentSlots.includes(item?.slot)||(item.body||'female')===(body||'female');
+}
+export function forBody(item,body){
+ if(!item||isFor(item,body))return item?.id;
+ if(item.slot==='hair')return undefined;
+ return body==='male'?'m-'+item.id:item.source;
+}
+export function matchingGarments(outfit,body){
  return garmentSlots.every(k=>typeof outfit?.[k]==='string'&&outfit[k].startsWith('m-')===(body==='male'));
+}
+export function matchingOutfit(outfit,body){
+ return matchingGarments(outfit,body)&&matchingHair(outfit.hair,body);
 }
