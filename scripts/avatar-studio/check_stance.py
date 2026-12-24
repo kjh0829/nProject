@@ -1,0 +1,67 @@
+"""Check menswear silhouettes in the fixed 680 x 1060 portrait camera."""
+import json
+from math import atan2, degrees
+from pathlib import Path
+import sys
+
+from PIL import Image
+
+
+def check_stance(folder, entries, sources=None):
+    for key, entry in entries.items():
+        name = key.removesuffix('@2')
+        if not (name.startswith(('mens-jacket', 'mens-pants', 'mens-kicks'))
+                or name == 'mantle-starlight-station'):
+            continue
+        scale = 2 if name != key else 1
+        filename, x, y, u, v, w, h = entry
+        path = folder / filename
+        if sources is not None and not path.exists():
+            path = sources[filename] / filename
+        with Image.open(path) as image:
+            alpha = image.crop((u, v, u+w, v+h)).getchannel('A')
+        if name.startswith(('mens-pants', 'mens-kicks')):
+            check_legs(key, alpha, x, y, scale)
+        else:
+            # Same pose as the two-skin composite in avatar-wardrobe-browser.
+            def rim(col):
+                return next((row for row in range(230, 269)
+                             if alpha.getpixel(((col-x)*scale, (row-y)*scale)) >= 128), None)
+
+            left, front, right = map(rim, (319, 335, 344))
+            if (None in (left, front, right) or left < 234 or front-left < 5
+                    or right-left < 3 or front <= right):
+                raise ValueError(f'{key}: check collar occlusion and turn {left, front, right}')
+
+
+def check_legs(key, alpha, x, y, scale):
+    split = (320-x)*scale
+    for side, start, end, target in [('left', 0, split, 225), ('right', split, alpha.width, 386)]:
+        def centre(row):
+            cols = [i for i in range(start, end) if alpha.getpixel((i, (row-y)*scale)) >= 128]
+            if not cols:
+                raise ValueError(f'{key}: missing {side} silhouette at {row}')
+            return x + (cols[0]+cols[-1]) / (2*scale)
+
+        pants = key.startswith('mens-pants')
+        ankle = centre(909 if pants else 938)
+        if abs(ankle-target) > 3:
+            raise ValueError(f'{key}: {side} ankle centre {ankle} expected near {target}')
+        if pants:
+            thigh = centre(585)
+            for row in (689, 709, 737):
+                axis = thigh + (ankle-thigh)*(row-585)/(909-585)
+                if abs(centre(row)-axis) > 8:
+                    raise ValueError(f'{key}: {side} knee out of line at {row}')
+            knee = centre(689)
+            change = atan2(knee-thigh, 689-585) - atan2(centre(900)-knee, 900-689)
+            print(f'{key} {side}: projected knee change {abs(degrees(change)):.1f} deg')
+        else:
+            # Sole shape affects the projection. Review it with the outfit, not as a joint angle.
+            print(f'{key} {side}: review sole offset {centre(1004)-ankle:+g} px')
+
+
+if __name__ == '__main__':
+    manifest = (Path(sys.argv[1]) if len(sys.argv) > 1 else
+                Path(__file__).resolve().parents[2] / 'docs/assets/studio-wardrobe/manifest.json')
+    check_stance(manifest.parent, json.loads(manifest.read_text()))

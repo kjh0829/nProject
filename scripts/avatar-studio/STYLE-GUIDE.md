@@ -107,6 +107,8 @@ node tests/avatar-wardrobe-browser.cjs
 
 ## T-46 · 타이 블레이저와 밤하늘 코트
 
+이 절의 구형 블레이저는 현 남성 재킷과 키가 같다. 코트를 다시 만들 때도 T-47의 최신 `$GENT/fit/pack`을 마지막 인수로 함께 전달한다. 최신 촬영분 없이 구형 블레이저만 등록하면 목선 검사에서 중단될 수 있다.
+
 Blender 4.3.2와 Inkscape, Python의 Pillow와 NumPy를 사용한다. MODEL은 render.py의 기본 스튜디오 장면, PRINTS는 wardrobe_outfits.py가 준비한 목과 멜빵 투영용 폴더다. PHOTOS에는 wardrobe_photograph.py로 조립 촬영한 680×1060 크기의 top-night_bottom-*.png 열 장이 필요하다. OUT은 별도 작업 폴더다.
 
 ```sh
@@ -114,7 +116,7 @@ studio=scripts/avatar-studio
 blender -b -t 3 --python-exit-code 1 -P "$studio/tie_study.py" -- "$OUT"
 blender -b "$MODEL" -t 3 --python-exit-code 1 -P "$studio/coat_study.py" -- "$PRINTS" "$OUT"
 python3 "$studio/pack_tailoring.py" "$OUT" "$PHOTOS" "$OUT/pack"
-python3 "$studio/install_couture.py" "$OUT/pack"
+python3 "$studio/install_couture.py" "$OUT/pack" "$GENT/fit/pack"
 node scripts/offline-catalog.mjs
 node tests/runway-wardrobe.test.mjs
 node tests/avatar-wardrobe-browser.cjs
@@ -207,3 +209,9 @@ node scripts/offline-catalog.mjs
 - menswear.py의 fit_necks는 render.py의 카메라와 목을 사용한다. fit_pose, fit_reference_pose, seat_neck 순서를 초상화와 맞춘다. 목은 Blender의 holdout으로 두어 앞깃의 픽셀을 남기고 목에 가려진 뒷깃은 투명하게 출력한다. 피부색을 옷에 굽지 않는다.
 - collar는 안감, 접힌 가장자리, 장식선과 밑단을 하나의 단면으로 이어 목을 감싼다. 타이 블레이저와 차장 제복은 tie_study.py의 shirt_collar를 공유한다. 새 상의 원형을 추가하면 촬영 대상과 tests/avatar-wardrobe-browser.cjs의 collars에 함께 넣는다.
 - 680×1060 카메라에서 x=319, 335, 344의 피부 경계를 비교한다. 현재 자세에서는 화면 왼쪽이 높고, 앞깃이 오른쪽으로 내려오다가 먼 쪽에서 다시 올라간다. 앞여밈을 옮기면 parade.py의 테마 장식과 후드 끈, 넥타이도 함께 비교한다.
+
+### 남성 착장 방향 검사
+
+- `python3 scripts/avatar-studio/check_stance.py`로 등록된 원화를 확인한다. 새 촬영분만 볼 때는 해당 `pack/cuts.json` 경로를 인수로 준다. `install_couture.py`는 여러 촬영분을 합친 후 남성복과 차장 제복의 최종 원화를 검사하고 통과한 경우에만 파일을 복사한다. 새 원형의 키가 달라지면 검사 대상과 좌표를 확인한다.
+- 현 자세의 680×1060 화면에서 일반·확대 원화의 옷깃 세 지점을 비교한다. 허벅지(y=585)와 발목(y=909)을 이은 선에서 양 무릎(y=689, 709, 737)의 중심이 8px 넘게 벗어나거나, 바짓단과 신발 입구 중심이 각 발목 기준(x=225, 386)에서 3px 넘게 어긋나면 등록을 멈춘다. 카메라나 자세를 바꾸면 전신부터 다시 대조한다.
+- 발목(y=938)과 밑창(y=1004)의 가로 중심 차이는 신발 모양에 따라 달라지므로 수치를 출력하고 착장으로 판단한다. 화면 좌우를 구분해 허리 여밈 → 무릎 주름 → 발목 → 끈과 앞코 순서로 확인한다. 원화 검사가 끝나면 실제 합성 화면에서도 피부·옷깃과 바짓단·신발 사이에 틈이 없는지 확인한다.
