@@ -68,7 +68,7 @@ export function dressAvatar(value,patch) {
 }
 export function wishAvatar(value,id) {
  const item=itemById(id);
- if (!validAvatar(value) || id !== null && (!item || !isFor(item,value.body))) return fail(value,'invalid');
+ if (!validAvatar(value) || id !== null && (!item || item.slot==='hair' && !isFor(item,value.body))) return fail(value,'invalid');
  return {ok:true,value:{...value,collection:{...collectionOf(value),wish:id}}};
 }
 export function saveAvatarLook(value,index,name,patch={}) {

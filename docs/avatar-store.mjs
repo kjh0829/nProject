@@ -73,7 +73,7 @@ export const purchaseAndWearAvatar=(patch,storage)=>transact(v=>{
 },storage);
 export const toggleFavorite=(id,storage)=>transact(v=>{
  const item=itemById(id);
- if(!item||!isFor(item,v.body))return {ok:false,reason:'invalid',value:v};
+ if(!item||item.slot==='hair'&&!isFor(item,v.body))return {ok:false,reason:'invalid',value:v};
  const collection=collectionOf(v),ids=new Set(collection.favorites||[]);
  if(!ids.delete(id))ids.add(id);
  return {ok:true,value:{...v,collection:{...collection,favorites:[...ids],wish:collection.wish===id&&!ids.has(id)?null:collection.wish}}};

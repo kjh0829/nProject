@@ -37,6 +37,10 @@ for(const [body,allowed,other] of [['female',women,men],['male',men,women]]){
  const storage=storageFor({...base,welcomeLook:true});
  assert(!(await toggleFavorite(other[0].id,storage)).ok);
  assert(!(await setAvatarWish(other[0].id,storage)).ok);
+ // Theme boxes let a player bookmark the other model's garments.
+ const garment=body==='male'?'citrus-lane-top':'m-citrus-lane-top';
+ assert((await toggleFavorite(garment,storage)).ok);
+ assert((await setAvatarWish(garment,storage)).ok);
  const look={skin:base.skin,face:base.face};
  assert(!(await saveFirstLook({...look,hair:other[0].id},storage)).ok);
  const hair=firstCuts(body)[1];
