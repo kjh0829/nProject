@@ -27,14 +27,18 @@ def sculpt(face, camera):
     for p in face.data.vertices:
         v = mat @ p.co
         x, y = 340+v.x/scale, 530-v.y/scale
-        jaw = ramp(178, 205, y)
-        chin = ramp(210, 226, y)
-        # Subtle jaw taper and shorter chin. Keep the optical bridge fixed.
-        v.x += scale*((x-344)*(.014*jaw + .085*chin) + .9*chin)
-        v.y -= scale*(1.9*jaw + .85*chin - .95*chin*((x-344)/12)**2)
+        jaw = ramp(178, 207, y)
+        # In this three-quarter view the lip and chin lie to the right of
+        # the neck centre. Carry the jaw forward below the ears and turn
+        # under the mouth, keeping the nose bridge and the hairline seated.
+        chin = ramp(202, 228, y)
+        near = 1-ramp(311, 351, x)
+        v.x += scale*(5.55*chin + .55*jaw - 2.3*chin*ramp(349, 370, x)
+                      - 1.9*jaw*near)
+        v.y -= scale*(2.2*chin - 2.5*jaw*near + 1.7*jaw)
         def bulge(u, h, w, d):
             return exp(-((x-u)/w)**2-((y-h)/d)**2)
-        v.z += (.026*jaw + .018*chin + .010*bulge(354,180,5,14)
+        v.z += (.026*jaw + .046*chin + .018*bulge(345,220,13,7) + .010*bulge(354,180,5,14)
                 + .012*bulge(335,159,22,6) + .009*bulge(367,163,11,5)
                 - .010*bulge(325,172,12,6))
         p.co = inv @ v
@@ -69,6 +73,13 @@ def photograph(out):
             bpy.ops.wm.save_as_mainfile(filepath=str(out/'portrait.blend'), copy=True)
         r.filepath = str(out/(name+'.png'))
         bpy.ops.render.render(write_still=True)
+        if name == 'male':
+            # A second exposure gives the true contact edge even where
+            # the neck would otherwise hide the contour of the jaw.
+            for obj in visible-head:
+                obj.hide_render = True
+            r.filepath = str(out/'jaw.png')
+            bpy.ops.render.render(write_still=True)
 
 
 if __name__ == '__main__':

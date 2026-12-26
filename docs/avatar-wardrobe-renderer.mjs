@@ -30,7 +30,7 @@ async function catalog(long, male) {
     if (!response.ok) throw Error(msg('옷장 이미지 목록을 열 수 없어요.'));
     return response.json();
   };
-  manifest ??= Promise.all([load('manifest.json?v=24'), load('outfits-v1.json?v=10')])
+  manifest ??= Promise.all([load('manifest.json?v=25'), load('outfits-v1.json?v=10')])
     .then(([parts, outfits]) => ({...parts,...outfits}))
     .catch(error => { manifest = undefined; throw error; });
   if (!long) return manifest;

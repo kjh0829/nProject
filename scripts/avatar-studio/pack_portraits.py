@@ -1,10 +1,10 @@
 """Pack aligned standard and 3x portraits, with one HD sheet per head and tone."""
 import json
 import subprocess
-import sys
+import argparse
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageChops, ImageFilter
 from wardrobe_pack import save_webp, toned
 
 BOX = (284, 96, 384, 288)
@@ -23,16 +23,37 @@ def exposure(path):
     return portrait
 
 
-def build(source, output):
+def jaw_contact(source):
+    # Sample the isolated jaw at the same 3x camera as the head and neck.
+    # Only ink the occlusion over the throat. Keep the original silhouette.
+    portrait = exposure(source/'male.png')
+    jaw = exposure(source/'jaw.png')
+    head = jaw.getchannel('A')
+    skin = portrait.getchannel('A')
+    under = ImageChops.subtract(skin, head)
+    shade = head.filter(ImageFilter.GaussianBlur(12))
+    shade = ImageChops.multiply(under, shade).point(lambda a: .52*a)
+    rgb = Image.new('RGB', portrait.size, '#853e42')
+    shaded = Image.composite(rgb, portrait.convert('RGB'), shade)
+    # A lighter inside contour than the perimeter avoids a cut-out effect.
+    contact = under.filter(ImageFilter.MaxFilter(11))
+    contact = ImageChops.multiply(head, contact).point(lambda a: .63*a)
+    shaded.paste(jaw.convert('RGB'), mask=contact)
+    shaded.putalpha(skin)
+    return shaded
+
+
+def build(source, output, male_only=False):
     output.mkdir(exist_ok=True, parents=True)
     ink = source/'ink.png'
     subprocess.run(['inkscape', str(Path(__file__).with_name('portrait-ink.svg')),
                     '--export-filename='+str(ink.resolve())], check=True)
     strokes = Image.open(ink).convert('RGBA').resize((864,282), Image.Resampling.LANCZOS)
-    female = {name: exposure(source/(name+'.png')) for name in EXPRESSIONS}
-    male = exposure(source/'male.png')
+    if not male_only:
+        female = {name: exposure(source/(name+'.png')) for name in EXPRESSIONS}
+    male = jaw_contact(source)
     registry = {}
-    for body in ['female', 'male']:
+    for body in (['male'] if male_only else ['female', 'male']):
         for tone, multiplier in TONES.items():
             hd = []
             for i, expression in enumerate(EXPRESSIONS):
@@ -56,4 +77,8 @@ def build(source, output):
 
 
 if __name__ == '__main__':
-    build(*map(Path, sys.argv[1:]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('source', type=Path)
+    parser.add_argument('output', type=Path)
+    parser.add_argument('--male-only', action='store_true')
+    build(**vars(parser.parse_args()))

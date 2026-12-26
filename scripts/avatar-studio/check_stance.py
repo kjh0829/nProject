@@ -9,17 +9,22 @@ from PIL import Image
 
 def check_stance(folder, entries, sources=None):
     for key, entry in entries.items():
-        name = key.removesuffix('@2')
+        name = key.removesuffix('@2').removesuffix('@3')
+        portrait = '-face-' in name and name.endswith('-male')
         if not (name.startswith(('mens-jacket', 'look-jacket-', 'look-skirt-', 'mens-pants', 'look-trouser-', 'mens-kicks'))
-                or name == 'mantle-starlight-station'):
+                or name == 'mantle-starlight-station' or portrait):
             continue
-        scale = 2 if name != key else 1
+        scale = 3 if key.endswith('@3') else 2 if name != key else 1
         filename, x, y, u, v, w, h = entry
         path = folder / filename
         if sources is not None and not path.exists():
             path = sources[filename] / filename
         with Image.open(path) as image:
-            alpha = image.crop((u, v, u+w, v+h)).getchannel('A')
+            plate = image.crop((u, v, u+w, v+h))
+        if portrait:
+            check_jaw(key, plate, x, y, scale)
+            continue
+        alpha = plate.getchannel('A')
         if name.startswith('look-skirt-'):
             # The new panel replaces the original hem from row 510. Its
             # waist must overlap the seat before the old skirt disappears.
@@ -42,6 +47,31 @@ def check_stance(folder, entries, sources=None):
             if (None in (left, front, right) or left < 234 or front-left < 5
                     or right-left < 3 or front <= right):
                 raise ValueError(f'{key}: check collar occlusion and turn {left, front, right}')
+
+
+def check_jaw(key, plate, x, y, scale):
+    # Compare the leading edge just above the tip to the throat below it.
+    alpha = plate.getchannel('A').point(lambda a: 255 if a >= 128 else 0)
+
+    def edge(row):
+        top = (row-y)*scale
+        bounds = alpha.crop((0, top, plate.width, top+1)).getbbox()
+        if not bounds:
+            raise ValueError(f'{key}: missing jaw or throat at {row}')
+        return bounds[2]/scale
+
+    projection = edge(229)-edge(235)
+    if not 4 <= projection <= 10:
+        raise ValueError(f'{key}: check chin projection {projection:g} px')
+
+    # The jaw and throat share the same alpha. Check the internal line too.
+    gray = plate.convert('L')
+    for col in (328, 334, 340):
+        left = (col-x)*scale
+        cheek = gray.getpixel((left, (214-y)*scale))
+        low = gray.crop((left, (217-y)*scale, left+1, (231-y)*scale)).getextrema()[0]
+        if cheek-low < 35:
+            raise ValueError(f'{key}: jaw blends into throat at {col}')
 
 
 def check_legs(key, alpha, x, y, scale):
