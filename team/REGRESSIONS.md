@@ -1,5 +1,7 @@
 # 회귀 방지 기록
 
+- 기존 지역 aurora와 신규 촬영 배경이 같은 ID를 써서 조명이 섞였다. 촬영용은 studioAurora로 구분하고 tests/showcase-browser.cjs에서 두 PNG의 바탕색을 따로 확인한다.
+
 - 코디를 코드로 다시 열었을 때 의상 염색과 원단이 사라졌다. AK3로 색상·원단을 함께 전달하며 미리보기와 공개 광장에서도 같은 값을 쓴다. tests/showcase.test.mjs, tests/online.test.mjs, tests/online-browser.cjs로 확인한다.
 - 첫 선택 창의 아래 버튼이 360×780 화면 밖으로 밀리고 단상보다 발이 아래로 나왔다. 두 버튼을 한 줄에 놓고 단상과 전신 아래 여백을 맞췄다. tests/showcase-browser.cjs의 SHOTS 경로로 첫 창·런웨이·코디 목표·PNG를 확인한다. 기존 스탬프는 과거 적립액을 추정하지 않는다.
 

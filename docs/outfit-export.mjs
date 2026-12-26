@@ -11,7 +11,7 @@ const t=(ko,en)=>language==='en'?en:ko;
 const palettes={
  studio:['#fff5de','#e9b2c7'],'citrus-lane':['#fff2bd','#d9ac82'],'glass-garden':['#ecfff3','#97bdb0'],
  'starlight-station':['#403852','#9d8daf'],'prism-workshop':['#e9f8ff','#9cb2d1'],
- night:['#18173b','#574583'],aurora:['#152750','#177267'],paper:['#f2eddf','#c6baaa']
+ night:['#18173b','#574583'],studioAurora:['#152750','#177267'],paper:['#f2eddf','#c6baaa']
 };
 function star(c,x,y,r){
  c.beginPath();
@@ -31,7 +31,7 @@ function setDesign(c,h,id,dark,light){
  c.fillStyle='#fff9f129';
  c.strokeStyle='#fff9f18c';c.lineWidth=2;
  c.beginPath();c.ellipse(450,h*.49,356,h*.404,0,0,Math.PI*2);c.fill();c.stroke();
- if(id==='aurora'){
+ if(id==='studioAurora'){
   for(let i=0;i<70;i++){
    const y=h*.4-i*5;
    c.strokeStyle=i<30?'#82ffec24':'#b9bbff1c';c.lineWidth=7;
@@ -54,7 +54,7 @@ export async function createOutfitCard(value,name,prize,pair,options={}) {
  const c=canvas.getContext('2d'),h=canvas.height;
  if(!c)throw Error(msg('이미지 저장을 지원하지 않는 브라우저입니다.'));
  const id=scene&&scene!=='current'?scene:prize?.id||'studio';
- const dark=['night','aurora','starlight-station'].includes(id);
+ const dark=['night','studioAurora','starlight-station'].includes(id);
  const ink=dark?'#fff4dc':'#4d304a',accent=dark?'#ffe39b':'#851344';
  setDesign(c,h,id,dark,light);
  c.fillStyle=accent;
@@ -117,13 +117,13 @@ function picker(key,title,choices){
 picker('format',t('사진 종류','Format'),{card:t('코디 카드','Card'),cover:t('잡지 표지','Cover'),phone:t('배경화면 9:16','Wallpaper 9:16')});
 picker('camera',t('구도','Camera'),{full:t('전신','Full length'),mirror:t('반대 방향','Reverse'),portrait:t('인물 사진','Portrait')});
 picker('face',t('표정','Expression'),{current:t('그대로','As saved'),smile:t('방긋','Smile'),sparkle:t('반짝','Sparkle'),calm:t('느긋','Calm')});
-picker('scene',t('촬영 배경','Set'),{current:t('현재 배경','Current'),studio:t('봄빛','Spring'),paper:t('리넨','Linen'),night:t('별밤','Night sky'),aurora:t('오로라','Aurora')});
+picker('scene',t('촬영 배경','Set'),{current:t('현재 배경','Current'),studio:t('봄빛','Spring'),paper:t('리넨','Linen'),night:t('별밤','Night sky'),studioAurora:t('오로라','Aurora')});
 picker('light',t('조명','Light'),{natural:t('자연광','Daylight'),warm:t('노을','Sunset'),cool:t('달빛','Moonlight')});
 picker('filter',t('필터','Filter'),{clear:t('기본','Clear'),film:t('필름','Film'),mono:t('흑백','Mono')});
 function refreshSets(){
  const v=readAvatar().value;
  for(const [key,open,title,req] of [['night',hasSky(v),t('별밤','Night sky'),t('스탬프 3개','3 stamps')],
-  ['aurora',signature(v).level>=3,t('오로라','Aurora'),t('지역 수집 75%','75% collection')]]){
+  ['studioAurora',signature(v).level>=3,t('오로라','Aurora'),t('지역 수집 75%','75% collection')]]){
   const option=options.scene.querySelector('[value="'+key+'"]');
   option.disabled=!open;option.textContent=title+(open?'':' · '+req);
   if(!open&&option.selected)options.scene.value='current';

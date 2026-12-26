@@ -66,6 +66,23 @@ const base=process.env.AVATAR_BASE_URL||'http://127.0.0.1:8000/';
    await shot('home');
    await inspect.click();
    for(const item of ['top-mint','hat-beret'])await p.waitForSelector('#avatar-stage [data-item="'+item+'"]',{state:'attached'});
+   // The original aurora region uses a light gradient. Only the collection
+   // set should have the dark sky and ribbons. Check the actual PNG pixels.
+   const shades=await p.evaluate(async()=>{
+    const {createOutfitCard}=await import('./outfit-export.mjs');
+    const {readAvatar}=await import('./avatar-store.mjs');
+    const value=readAvatar().value;
+    const context=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
+    const values=[];
+    for(const scene of ['current','studioAurora']){
+     const blob=await createOutfitCard(value,'',{id:'aurora'},null,{scene,format:'phone'});
+     const bitmap=await createImageBitmap(blob);
+     context.drawImage(bitmap,0,0);bitmap.close();
+     values.push(context.getImageData(1,1,1,1).data[0]);
+    }
+    return values;
+   });
+   assert(shades[0]>200&&shades[1]<65);
    assert.deepEqual(errors,[]);
    await p.close();
    console.log(lang,width,'debut, runway, print formats, whole outfit target PASS');
