@@ -1,5 +1,7 @@
 # 회귀 방지 기록
 
+- 홈과 오늘의 코디에서 catwalk 이름을 같이 써서 모션을 켜면 홈에 회전 조명까지 생겨 320px 화면에서 345px까지 넘쳤다. 조명은 .mix-stage.catwalk에만 적용한다. tests/site-review-browser.cjs에서 프로필 → 홈 복귀, tests/showcase-browser.cjs에서 촬영을 확인한다.
+
 - 기존 지역 aurora와 신규 촬영 배경이 같은 ID를 써서 조명이 섞였다. 촬영용은 studioAurora로 구분하고 tests/showcase-browser.cjs에서 두 PNG의 바탕색을 따로 확인한다.
 
 - 코디를 코드로 다시 열었을 때 의상 염색과 원단이 사라졌다. AK3로 색상·원단을 함께 전달하며 미리보기와 공개 광장에서도 같은 값을 쓴다. tests/showcase.test.mjs, tests/online.test.mjs, tests/online-browser.cjs로 확인한다.

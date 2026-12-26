@@ -27,18 +27,18 @@
 body[data-collection-level]:not([data-collection-level="0"]) #pass-picture{outline:2px solid #ffd184;outline-offset:4px}
 #avatar-stage.rare-look:not(.detail)::after,[data-home-avatar].rare-look::after,#result-player.victory::after{
  content:"✦";position:absolute;top:17%;left:32%;color:#fff7d6;font-size:21px;line-height:1;text-shadow:0 0 5px #f09931,24px 78px #fff6be,-8px 121px #ffe1a6;pointer-events:none}
-.runway-day-sheet .catwalk{isolation:isolate;display:grid;place-items:center;background:
+.runway-day-sheet .mix-stage.catwalk{isolation:isolate;display:grid;place-items:center;background:
  radial-gradient(ellipse 43% 6% at 50% 93%,#fff7de 3%,var(--fill) 65%,#fff7de 74%,transparent 79%),
  linear-gradient(165deg,#232142,#47274c 71%,#271d35 72%);border:2px solid #f9d196}
-.catwalk::before,.catwalk::after{content:'';position:absolute;inset:-6% 0 3%;opacity:.75;transform-origin:18% 0;clip-path:polygon(16% 0,20% 0,84% 100%,18% 100%);background:linear-gradient(#fff,var(--key),transparent);pointer-events:none;z-index:-1}
-.catwalk::after{transform-origin:82% 0;clip-path:polygon(80% 0,84% 0,82% 100%,16% 100%);background:linear-gradient(#fff,var(--fill),transparent)}
-.catwalk .mix-model{position:absolute;inset:11% 0 5%;height:84%;filter:drop-shadow(0 1px 4px #fff9)}
+.mix-stage.catwalk::before,.mix-stage.catwalk::after{content:'';position:absolute;inset:-6% 0 3%;opacity:.75;transform-origin:18% 0;clip-path:polygon(16% 0,20% 0,84% 100%,18% 100%);background:linear-gradient(#fff,var(--key),transparent);pointer-events:none;z-index:-1}
+.mix-stage.catwalk::after{transform-origin:82% 0;clip-path:polygon(80% 0,84% 0,82% 100%,16% 100%);background:linear-gradient(#fff,var(--fill),transparent)}
+.mix-stage.catwalk .mix-model{position:absolute;inset:11% 0 5%;height:84%;filter:drop-shadow(0 1px 4px #fff9)}
 .flash-stars{display:none}
 @media(prefers-reduced-motion:no-preference){
  body:not(.gentle) .flash-stars{display:block;position:absolute;inset:25% 0 auto;white-space:pre;text-align:center;font-size:30px;letter-spacing:5px;color:#ffedab;opacity:0;animation:applause 1.35s ease-out}
 }
 @keyframes applause{0%{transform:translateY(40px)}28%{opacity:1;text-shadow:0 0 12px #fff}100%{transform:translateY(-30px);opacity:0}}
-.catwalk .marquee{position:absolute;top:5%;font:700 9px/1.2 system-ui;letter-spacing:.85px;color:#fff3cb;text-shadow:0 1px 3px #140623}
+.mix-stage.catwalk .marquee{position:absolute;top:5%;font:700 9px/1.2 system-ui;letter-spacing:.85px;color:#fff3cb;text-shadow:0 1px 3px #140623}
 .runway-day-sheet small{display:block;margin:4px 0}
 .player-cheer{position:fixed;z-index:5;width:60px;height:60px;pointer-events:none;overflow:hidden;border:3px solid #fff3bf;background:#fdd4cf;border-radius:50%;opacity:0;box-shadow:0 2px 9px #3c22465c}
 .player-cheer.boss{border-color:#ffca52;background:#b5f4f5}
@@ -47,8 +47,8 @@ body[data-collection-level]:not([data-collection-level="0"]) #pass-picture{outli
 .outfit-export .photo-controls label{display:grid;gap:4px;min-width:0;font-size:12px;text-align:left}
 .photo-controls select{width:100%;min-width:0;border-radius:10px;border:1px solid #cfbdc6;background:#fffaf5;color:#46283e;padding:7px;font-size:14px;min-height:40px}
 @media(prefers-reduced-motion:no-preference){
- body:not(.gentle) .catwalk::before,body:not(.gentle) .catwalk::after{animation:spot 4s ease-in-out infinite alternate}
- body:not(.gentle) .catwalk::after{animation-delay:-2s}
+ body:not(.gentle) .mix-stage.catwalk::before,body:not(.gentle) .mix-stage.catwalk::after{animation:spot 4s ease-in-out infinite alternate}
+ body:not(.gentle) .mix-stage.catwalk::after{animation-delay:-2s}
  body:not(.gentle) :is(#avatar-stage,[data-home-avatar]).rare-look::after{animation:shimmer 2.5s ease-in-out infinite alternate}
  body:not(.gentle) .player-cheer.arrive{animation:cheer 1s both}
  body:not(.gentle) :is(.final-walk .mix-model,#result-player.victory,[data-signature="4"]:not([data-avatar-mini])) canvas{animation:curtain 1s ease-out both}
