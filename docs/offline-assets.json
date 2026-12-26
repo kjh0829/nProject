@@ -619,6 +619,7 @@
     "avatar-cel.css",
     "avatar-core.mjs",
     "avatar-data.mjs",
+    "avatar-garment-fit.mjs",
     "avatar-motion.mjs",
     "avatar-quality.css",
     "avatar-raster.css",

@@ -1,3 +1,4 @@
+import {garmentFrame} from './avatar-garment-fit.mjs';
 import {signature} from './showcase-core.mjs';
 import {isFor} from './menswear.mjs';
 import {owns,avatarSlots,itemById} from './avatar-data.mjs';
@@ -34,9 +35,8 @@ export function detailFrame(slot,outfit){
   eyes:[247,91,177,174],hat:portrait,
   closeup:outfit.hat?[212,21,246,397]:[212,75,246,397],
   hair:itemById(outfit.hair)?.style==='long'?[180,24,300,512]:portrait,
-  top:outfit.top?.startsWith('m-')?[135,64,385,553]:[155,68,361,556],
-  bottom:itemById(outfit.bottom)?.regular?[145,365,375,536]:outfit.bottom==='bottom-overall'?[155,219,360,735]:
-   (itemById(outfit.bottom)?.style==='pants'||outfit.bottom==='bottom-nocturne')?[167,382,332,594]:[168,360,345,343],
+  top:garmentFrame(itemById(outfit.top)),
+  bottom:garmentFrame(itemById(outfit.bottom)),
   shoes:[160,763,342,284],
   accessory:style==='glasses'?portrait:style==='bag'?[143,162,353,460]:[199,105,241,295]
  }[slot==='tips'?'hair':slot];

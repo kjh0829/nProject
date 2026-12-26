@@ -769,9 +769,27 @@ const assert = require('node:assert/strict');
         if(edge<0 || edge===28 || widest-edge>2) throw Error('Dungaree waistband breaks the outer hip seam');
         widest=Math.max(widest,edge);
       }
+      // Theme cuts can extend past the photographed shirt. A split tail
+      // must not appear below the bib, even when the shirt changes colour.
+      const {upperFit}=await import('./avatar-garment-fit.mjs');
+      const {themedItems}=await import('./avatar-data.mjs');
+      const split=themedItems.filter(i=>i.slot==='top'&&upperFit(i).type==='split-jacket');
+      for(const hd of [false,true]){
+        for(const {id:top,base} of split){
+          const front=(id,color)=>patch({...overalls,top:id},[301,431,92,85],false,'peach','smile',hd,{top:color});
+          const worn=await front(top,5);
+          if(distance(worn,await front(base,5))>1||distance(worn,await front(top,8))>1)
+            throw Error('Exposed jacket tail or dye on the bib '+top+' hd='+hd);
+        }
+        // The ribbed hem should stay in front of both hip trim and a new skirt.
+        const hem=bottom=>patch({...starterOutfit,top:'top-mint',bottom},[361,491,39,5],false,'peach','smile',hd);
+        const original=await hem('bottom-starlit');
+        for(const id of ['bottom-starlit-theme','glass-garden-skirt-theme','starlight-station-skirt-theme']){
+          if(distance(original,await hem(id))>1)throw Error('Belt covers the hoodie '+id+' hd='+hd);
+        }
+      }
       // The paired skirt photos cut through both outer seams of the coat.
       // Check both panels and make sure the actual opening still shows the skirt.
-      const {themedItems}=await import('./avatar-data.mjs');
       const {collectionCut}=await import('./collection-cuts.mjs');
       const coatSkirts=new Map();
       for(const item of themedItems){

@@ -184,10 +184,10 @@ function underCoat(c,draw,scale,density,[sheet,[,x,y,sx,sy,w,h]]){
 
 // Return a finish for this exact cut. Dyes replace the pigment, never the
 // identity of the material. Normal and detail plates share camera coordinates.
-export function materialPass(key,outfit,items,scale){
+export function materialPass(key,outfit,items,scale,fit){
  const paired=key===outfit.top+'_'+outfit.bottom;
  const upper=paired||key===outfit.top,lower=paired||key===outfit.bottom;
- const bib=outfit.bottom==='bottom-overall';
+ const bib=!!fit.lower.bib;
  let front,back;
  if(upper){
   if(items.top.edition==='rose-silk'&&['top-blossom','mens-jacket2','look-jacket-2'].includes(outfit.top))front=b=>satin(b,!!items.top.plate,false,bib);
@@ -213,7 +213,7 @@ export function materialPass(key,outfit,items,scale){
   c.scale(density,density);c.translate(145-x,230-y);
   c.lineJoin='round';c.lineCap='round';
   const tools=brush(c,scale);
-  if(back&&paired&&outfit.top==='top-night'){
+  if(back&&paired&&fit.upper.opening){
    if(opening)underCoat(c,back,scale,density,opening);
   }
   else back?.(tools);

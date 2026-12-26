@@ -1,3 +1,4 @@
+import './avatar-garment-fit.test.mjs';
 import {avatarProfiles} from '../docs/avatar-profiles.mjs';
 import assert from 'node:assert/strict';
 import {avatarItems,avatarSlots,faces,skins} from '../docs/avatar-data.mjs';

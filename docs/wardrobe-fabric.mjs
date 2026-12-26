@@ -25,8 +25,8 @@ function weave(item){
  };
 }
 export async function drawFabric(ctx,bitmap,sprite,upper,finish,pair={}){
- const {lower,bottomSprite,texture,bib,coat,waist,density=1}=pair;
- const hem=coat?645:513;
+ const {fit,lower,bottomSprite,texture,bib,coat,waist,density=1}=pair;
+ const hem=fit?.upper.hem;
  const [,x,y,sx,sy,w,h]=sprite;
  const visible=waist&&!bib;
  const cut=document.createElement('canvas');
@@ -40,10 +40,10 @@ export async function drawFabric(ctx,bitmap,sprite,upper,finish,pair={}){
    const [,left,,,,width]=pair.slit;
    const [sheet,bx,by,tx,ty,bw,bh]=coat;
    const wool=await texture(sheet);
-   const start=(510-y)*density;
+   const start=(fit.join-y)*density;
    c.save();
    c.beginPath();
-   if(pair.replaceSkirt)c.rect(0,start,w,h-start);
+   if(fit.replaceSkirt)c.rect(0,start,w,h-start);
    else{
     // Preserve the actual centre opening, including exposed legs.
     const a=(left-x)*density,b=a+width*density;
@@ -52,11 +52,11 @@ export async function drawFabric(ctx,bitmap,sprite,upper,finish,pair={}){
    }
    c.clip();
    if(!restore)c.globalCompositeOperation='destination-out';
-   else if(pair.cropSides)c.clearRect(0,0,w,h);
+   else if(fit.cropSides)c.clearRect(0,0,w,h);
    c.drawImage(wool,tx,ty,bw,bh,(bx-x)*density,(by-y)*density,bw*density,bh*density);
    c.restore();
   }
-  if(pair.restoreHem)await coatPanels(true);
+  if(coat&&fit.restoreHem)await coatPanels(true);
   if(upper||lower){
    const picture=c.getImageData(0,0,w,h),d=picture.data;
    let mask;
@@ -68,10 +68,11 @@ export async function drawFabric(ctx,bitmap,sprite,upper,finish,pair={}){
     }
     // Long skirts, jeans and shorts keep their own silhouette. Clear lower
     // dye only where the coat is opaque, so fabric below the hem still dyes.
-    if(coat&&visible&&!pair.cropSides)await coatPanels(false);
+    if(coat&&visible&&!fit.cropSides)await coatPanels(false);
     mask=c.getImageData(0,0,w,h).data;
    }
    const a=upper&&weave(upper),b=lower&&weave(lower);
+   const inset=8*density;
    const bibEnd=coat&&bib ? bib[2]+bib[6] : 0;
    for(let j=0;j<h;j++)for(let i=0;i<w;i++){
     const k=(j*w+i)*4;
@@ -83,12 +84,16 @@ export async function drawFabric(ctx,bitmap,sprite,upper,finish,pair={}){
     // Faint strap edges in the separate bib mask can otherwise pass the
     // RGB distance test through the lapels, leaving flecks after dyeing.
     const covered=py<bibEnd && d[k+2]>d[k+1]+8;
-    const isBottom=visible ? py>=660||mask[k+3]>=128 :
+    // The centre of a tucked bib includes buttons and seams that differ
+    // from the card. Keep the colour test near sleeves and coat lapels.
+    const insideBib=bib&&!coat&&i>=inset&&i<w-inset&&mask[k+3]>=128&&
+      mask[k+3-inset*4]>=128&&mask[k+3+inset*4]>=128;
+    const isBottom=visible ? py>=660||mask[k+3]>=128 : insideBib ||
      !covered&&mask&&mask[k+3]>0&&(py>hem||
      Math.abs(d[k]-mask[k])+Math.abs(d[k+1]-mask[k+1])+Math.abs(d[k+2]-mask[k+2])<58);
     // The fitted theme skirt overlaps the waistband from row 487.
     // Retire the wider underskirt below the overlap, preserving coat fronts.
-    if(pair.replaceSkirt&&isBottom&&py>=510){d[k+3]=0;continue;}
+    if(fit?.replaceSkirt&&isBottom&&py>=fit.join){d[k+3]=0;continue;}
     (isBottom?b:a)?.(d,k,x+Math.floor(i/density),py);
    }
    c.putImageData(picture,0,0);

@@ -1,11 +1,12 @@
+import {outfitFit} from './avatar-garment-fit.mjs';
 import {collectionCut} from './collection-cuts.mjs';
-import {materialPass} from './wardrobe-materials.mjs?v=3';
+import {materialPass} from './wardrobe-materials.mjs?v=4';
 import {paintMenswear} from './menswear-paint.mjs?v=3';
 import {forBody,garmentSlots,isFor} from './menswear.mjs';
 import {finishHair} from './atelier-paint.mjs?v=3';
 import {palette as ink,roseGold} from './atelier-color.mjs';
 import {studioSkin} from './studio-palette.mjs?v=5';
-import {drawFabric} from './wardrobe-fabric.mjs?v=5';
+import {drawFabric} from './wardrobe-fabric.mjs?v=6';
 import {editionById} from './editions.mjs';
 import {msg} from './locale.mjs';
 // Assembled garment photographs and interchangeable studio details on one Canvas 2D surface.
@@ -116,7 +117,7 @@ function wornHair({hair,hat}) {
 }
 
 const fullFrame = [160, -100, 700, 1640];
-function framing(options, outfit, layers, train, cuts) {
+function framing(options, outfit, layers, train, cuts, fit) {
   if (options.frame || !['portrait','slot'].includes(options.framing)) {
     const [x, y, w, h] = options.frame || fullFrame;
     return [340 + (x-528)*.6183, 1015 + (y-1508)*.6183, w*.6183, h*.6183];
@@ -149,7 +150,7 @@ function framing(options, outfit, layers, train, cuts) {
         x=Math.min(x,a);
         y=Math.min(y,b);
       }
-      const top = id === 'bottom-overall' ? layers['overall-bib'][2] : y;
+      const top = options.focusSlot==='bottom' && fit.lower.bib ? layers[fit.lower.bib][2] : y;
       const pad = Math.max(8, Math.max(w,y+h-top)*.065);
       return [x-pad, top-pad, w+2*pad, y+h-top+2*pad];
     }
@@ -157,7 +158,7 @@ function framing(options, outfit, layers, train, cuts) {
   return framing({},outfit,layers);
 }
 
-function costume(outfit, skin, expression, options, male) {
+function costume(outfit, skin, expression, options, male, fit) {
   if(male){
     const {top,bottom,shoes,hair,accessory}=outfit;
     const perched=itemById(accessory)?.style==='bird';
@@ -168,18 +169,17 @@ function costume(outfit, skin, expression, options, male) {
   const {top, bottom, shoes, accessory} = outfit;
   // The picker shows the garment itself so a long coat cannot obscure a skirt's print.
   if (options.framing === 'slot' && options.focusSlot === 'bottom') {
-    return bottom === 'bottom-overall' ? [bottom,'overall-bib'] : [bottom];
+    return fit.lower.bib ? [bottom,fit.lower.bib] : [bottom];
   }
-  const bareLegs = ['skirt', 'shorts'].includes(itemById(bottom).style);
   const lowShoe = !['boots','star'].includes(itemById(shoes).style);
   const perched = itemById(accessory)?.style === 'bird';
   return [
     // Lengths sit behind the shoulders. The exposed face and the matching
     // pre-fitted hat/fringe keep the same depth order as every studio cut.
     itemById(outfit.hair)?.style==='long' && outfit.hair+'-back',
-    bareLegs && skin+'-legs', skin+(top === 'top-stripe' ? '-arms' : '-hands'),
+    fit.lower.legs && skin+'-legs', skin+(fit.upper.arms ? '-arms' : '-hands'),
     skin+'-face-'+expression, top+'_'+bottom,
-    bottom === 'bottom-denim' && lowShoe && 'denim-cuffs', shoes,
+    lowShoe && fit.lower.cuff, shoes,
     !perched && accessory, wornHair(outfit), perched && accessory,
   ].filter(Boolean);
 }
@@ -284,17 +284,17 @@ function tuckTrouser(rim,finish){
 // In this three-quarter view the right coat panel is much narrower.
 // Take in just the side folds, then release them below the two hem corners.
 // Keep the central print and the lower train in the original camera frame.
-function fitSkirtSides(ctx,left,top,density){
+function fitSkirtSides(ctx,left,top,density,fit){
   const {width,height}=ctx.canvas;
   const side=document.createElement('canvas');
   side.width=width;
-  const release=734-top;
+  const release=fit.lower.release-top;
   side.height=Math.min(height,release*density);
   try{
     side.getContext('2d').drawImage(ctx.canvas,0,0);
-    for(const [anchor,scale,corner] of [[320,.82,630],[380,.51,615]]){
+    for(const [anchor,scale,corner] of fit.upper.folds){
       const pivot=(anchor-left)*density;
-      const near=anchor===320;
+      const near=anchor===fit.upper.opening[0];
       const start=near?0:pivot;
       const span=near?pivot:width-pivot;
       const hem=corner-top;
@@ -315,15 +315,18 @@ function fitSkirtSides(ctx,left,top,density){
 
 // The overlaid skirt passes behind the two open coat fronts. A tucked
 // overall bib passes in front of the shirt, including its new yoke.
-async function conceal(layer,opening,skirt=false){
+async function conceal(layer,opening,fit){
   const [sheet,x,y,sx,sy,w,h]=layer;
   const bitmap=await texture(sheet);
   const aperture=opening && await texture(opening[0]);
   return (ctx,left,top,density)=>{
-    if(aperture && skirt)fitSkirtSides(ctx,left,top,density);
+    if(aperture && fit.replaceSkirt)fitSkirtSides(ctx,left,top,density,fit);
     ctx.save();
     ctx.globalCompositeOperation='destination-out';
     if(!aperture){
+      // The bib exposure fades at the waistband. Keep split jacket tails
+      // tucked all the way into the trousers instead of fading back in.
+      if(fit.lower.bib)ctx.clearRect(0,(fit.lower.tuck-top)*density,ctx.canvas.width,ctx.canvas.height);
       ctx.drawImage(bitmap,sx,sy,w,h,(x-left)*density,(y-top)*density,w*density,h*density);
     }else{
       // The isolated coat also contains its back lining. Only the two
@@ -334,7 +337,7 @@ async function conceal(layer,opening,skirt=false){
         const m=mask.getContext('2d');
         const [,a,b,u,v,r,s]=opening;
         // Hip trims are short enough to be entirely inside the coat.
-        if(skirt)m.drawImage(bitmap,sx,sy,w,h,0,0,w,h);
+        if(fit.replaceSkirt)m.drawImage(bitmap,sx,sy,w,h,0,0,w,h);
         else m.fillRect(0,0,w,h);
         m.globalCompositeOperation='destination-out';
         m.drawImage(aperture,u,v,r,s,a-x,b-y,r,s);
@@ -385,7 +388,8 @@ async function paint(value, options) {
   const cut=top.trim && (male?'mantle-':'cape-')+top.box;
   const train=cut && layers[cut] && layers[cut+'-back'] ? cut+'-back' : null;
   if(train && male)outfit.top=cut;
-  let [x,y,w,h] = framing(options, outfit, layers, train, cuts);
+  const fit=outfitFit(items,cuts);
+  let [x,y,w,h] = framing(options, outfit, layers, train, cuts, fit);
   const sourceSkin=['ivory','porcelain','rosy'].includes(skin)?'peach':skin;
   const scale = Math.min((options.width || 700)/w, (options.height || 1200)/h,
     limits.dimension/Math.max(w,h), Math.sqrt(limits.surfacePixels/(w*h)));
@@ -404,7 +408,7 @@ async function paint(value, options) {
     ctx.setTransform(canvas.width/w,0,0,canvas.height/h,-x*canvas.width/w,-y*canvas.height/h);
     const topCard=(train || cuts.top) && options.framing==='slot' && options.focusSlot==='top';
     const shoeCard=cuts.shoes && options.framing==='slot' && options.focusSlot==='shoes';
-    const order=topCard ? [outfit.top] : shoeCard ? [outfit.shoes] : costume(outfit,sourceSkin,face,options,male);
+    const order=topCard ? [outfit.top] : shoeCard ? [outfit.shoes] : costume(outfit,sourceSkin,face,options,male,fit);
     dressCollection(order,cuts,outfit,male,topCard);
     if(top.trim){
       const body=order.indexOf(male||topCard?outfit.top:outfit.top+'_'+outfit.bottom);
@@ -421,17 +425,17 @@ async function paint(value, options) {
     }
     if(pin?.box)tailored[pin.id]=pin;
     const base=ctx;
-    const skirt=cuts.bottom?.part?.startsWith('look-skirt-');
     const waist=layers[outfit.top+'-waist'];
-    const coat=outfit.top==='top-night' && waist && layers[outfit.top];
-    // The original short skirts intersect the coat in the paired photos.
-    // Preserve the photographed drape of long skirts below the coat.
+    const coat=fit.upper.opening && waist && layers[outfit.top];
     const bottom=layers[outfit.bottom];
-    const restoreHem=coat && (skirt || itemById(outfit.bottom).style==='skirt');
-    const cropSides=restoreHem && (skirt || bottom[2]+bottom[6]<=coat[2]+coat[6]);
-    // The shared waist mask also contains the protruding side folds.
-    // Only allow the opening between the two fronts to reveal an overlay.
-    const slit=coat && [waist[0],320,waist[2],waist[3]+320-waist[1],waist[4],90,waist[6]];
+    // Mask only the actual opening between the panels of an open outer layer.
+    let slit;
+    if(coat){
+      const [left,right]=fit.upper.opening;
+      slit=[waist[0],left,waist[2],waist[3]+left-waist[1],waist[4],right-left,waist[6]];
+    }
+    const bib=fit.lower.bib && layers[fit.lower.bib];
+    const paired=!male && order.includes(outfit.top+'_'+outfit.bottom);
     let shoulderHD;
     for (const key of order) {
       const portrait=key.includes('-face-');
@@ -445,16 +449,17 @@ async function paint(value, options) {
       if(options.separate)ctx=options.separate(key,base);
       const capped=outfit.hat && key===wornHair(outfit);
       const dressed=key===outfit.top+'_'+outfit.bottom;
-      let finish=materialPass(key,outfit,items,scale);
-      if(skirt && key===outfit.bottom){
+      let finish=materialPass(key,outfit,items,scale,fit);
+      if(fit.replaceSkirt && key===outfit.bottom){
         // A single-item card has no paired top. Keep its fitted waistband.
-        finish=(c,x,y,density)=>c.clearRect(0,(510-y)*density,c.canvas.width,c.canvas.height);
+        finish=(c,x,y,density)=>c.clearRect(0,(fit.join-y)*density,c.canvas.width,c.canvas.height);
       }
       const rim=bootRims[cuts.shoes?.part];
       if(male && rim && key===outfit.bottom && order.includes(outfit.shoes))finish=tuckTrouser(rim,finish);
-      if(!male && order.includes(outfit.top+'_'+outfit.bottom)){
-        if(key===cuts.bottom?.part && coat)finish=await conceal(coat,slit,skirt);
-        if(key===cuts.top?.part && outfit.bottom==='bottom-overall')finish=await conceal(layers['overall-bib']);
+      if(paired){
+        // Use the shirt's actual asymmetric hem and cuffs over theme belts.
+        if(key===cuts.bottom?.part)finish=await conceal(layers[outfit.top],slit,fit);
+        if(key===cuts.top?.part && bib)finish=await conceal(bib,null,fit);
       }
       const garment=dressed || !!tailored[key];
       const detail=options.zoom || options.highResolution;
@@ -499,18 +504,17 @@ async function paint(value, options) {
           current();
           options.lowerLids(ctx,()=>studioSkin(ctx,closed,calm,skin,'calm',null,high?3:1,male),male,options.lids==='half');
         }
-      }else if(dressed&&(restoreHem||fabric.top||fabric.bottom||finish)){
+      }else if(dressed&&(fit.restoreHem||fabric.top||fabric.bottom||finish)){
         await drawFabric(ctx,bitmap,high?hd:plate,fabric.top,finish,{
-          replaceSkirt:skirt,lower:fabric.bottom,bottomSprite:bottom,texture,
-          bib:outfit.bottom==='bottom-overall'?layers['overall-bib']:null,
-          coat,restoreHem,cropSides,slit,waist:cropSides?slit:waist,density:high?2:1
+          fit,lower:fabric.bottom,bottomSprite:bottom,texture,bib,coat,slit,
+          waist:slit && fit.cropSides?slit:waist,density:high?2:1
         });
         current();
       }else if(topCard && key===outfit.top){
         // The isolated knit has no lower garment to mask.
         await drawFabric(ctx,bitmap,plate,fabric.top,finish);
       }else if(finish || (key===outfit.shoes && fabric.shoes) ||
-          (key===outfit.bottom||key==='denim-cuffs'||key==='overall-bib') && fabric.bottom){
+          (key===outfit.bottom||key===fit.lower.cuff||key===fit.lower.bib) && fabric.bottom){
         await drawFabric(ctx,bitmap,plate,key===outfit.shoes?fabric.shoes:fabric.bottom,finish);
       }else if (propStyle==='bag' || propStyle==='bird') {
         const perched=propStyle==='bird';
