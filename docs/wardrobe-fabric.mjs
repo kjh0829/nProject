@@ -34,17 +34,29 @@ export async function drawFabric(ctx,bitmap,sprite,upper,finish,pair={}){
  try{
   const c=cut.getContext('2d',{willReadFrequently:true});
   c.drawImage(bitmap,sx,sy,w,h,0,0,w,h);
-  if(pair.coatHem){
-   // Recover the clean coat silhouette below the waistband before dyeing.
-   // The paired photo itself contains the old skirt at the outer seams.
-   const [sheet,bx,by,tx,ty,bw,bh]=pair.coatHem;
+  // All paired photos share a visibility mask. Its outer patches come from
+  // flared skirts intersecting the coat, not from holes in the fabric.
+  async function coatPanels(restore){
+   const [,left,,,,width]=pair.slit;
+   const [sheet,bx,by,tx,ty,bw,bh]=coat;
+   const wool=await texture(sheet);
    const start=(510-y)*density;
    c.save();
-   c.beginPath();c.rect(0,start,w,h-start);c.clip();
-   c.clearRect(0,0,w,h);
-   c.drawImage(await texture(sheet),tx,ty,bw,bh,(bx-x)*density,(by-y)*density,bw*density,bh*density);
+   c.beginPath();
+   if(pair.replaceSkirt)c.rect(0,start,w,h-start);
+   else{
+    // Preserve the actual centre opening, including exposed legs.
+    const a=(left-x)*density,b=a+width*density;
+    c.rect(0,start,a,h-start);
+    c.rect(b,start,w-b,h-start);
+   }
+   c.clip();
+   if(!restore)c.globalCompositeOperation='destination-out';
+   else if(pair.cropSides)c.clearRect(0,0,w,h);
+   c.drawImage(wool,tx,ty,bw,bh,(bx-x)*density,(by-y)*density,bw*density,bh*density);
    c.restore();
   }
+  if(pair.restoreHem)await coatPanels(true);
   if(upper||lower){
    const picture=c.getImageData(0,0,w,h),d=picture.data;
    let mask;
@@ -54,6 +66,9 @@ export async function drawFabric(ctx,bitmap,sprite,upper,finish,pair={}){
     for(const [sheet,bx,by,tx,ty,bw,bh] of (visible?[waist]:[bottomSprite,bib].filter(Boolean))){
      c.drawImage(await texture(sheet),tx,ty,bw,bh,(bx-x)*density,(by-y)*density,bw*density,bh*density);
     }
+    // Long skirts, jeans and shorts keep their own silhouette. Clear lower
+    // dye only where the coat is opaque, so fabric below the hem still dyes.
+    if(coat&&visible&&!pair.cropSides)await coatPanels(false);
     mask=c.getImageData(0,0,w,h).data;
    }
    const a=upper&&weave(upper),b=lower&&weave(lower);

@@ -68,10 +68,10 @@ const assert = require('node:assert/strict');
       }
       // Look through the coat opening. Changing the jeans below the coat hem
       // would also change a full-body hash without ever revealing the waist.
-      async function patch(outfit, box, picker=false, skin='peach', face='smile', highResolution=false) {
+      async function patch(outfit, box, picker=false, skin='peach', face='smile', highResolution=false, dyes) {
         const [x,y,w,h] = box, scale=.6183;
         const body=fitted.includes(outfit.hair)?'male':'female';
-        const c=await renderAvatarCanvas({skin,face,body},{outfit, frame:[528+(x-340)/scale,
+        const c=await renderAvatarCanvas({skin,face,body,dyes},{outfit, frame:[528+(x-340)/scale,
           1508+(y-1015)/scale,w/scale,h/scale],width:w,height:h,highResolution,
           ...(picker ? {framing:'slot',focusSlot:'bottom'} : {})});
         try { return c.getContext('2d').getImageData(0,0,c.width,c.height).data; }
@@ -780,16 +780,59 @@ const assert = require('node:assert/strict');
         if(part?.startsWith('look-skirt-')&&!coatSkirts.has(part))coatSkirts.set(part,item.id);
       }
       const seams=[[246,587,8,12],[416,580,6,10]], gap=[355,527,20,14];
-      for(const [part,bottom] of coatSkirts){
-        const outfit={...coat,bottom};
-        const reference=await patch(outfit,gap,true);
-        for(const hd of [false,true]){
-          for(const box of seams){
-            const edge=await patch(outfit,box,false,'peach','smile',hd);
-            if(distance(edge,await layerPatch(box,['top-night']))>6)throw Error('Missing coat panel '+part);
+      const shortSkirts=bottoms.filter(item=>item.style==='skirt').map(item=>item.id);
+      const trims=themedItems.filter(item=>shortSkirts.includes(item.regular)&&
+        collectionCut(item)?.part?.startsWith('look-hip-')).map(item=>item.id);
+      // Render each hem once per density. Check the fronts, the centre
+      // opening and the transparent exterior on that same composite.
+      async function hemSample(bottom,hd,dyes){
+        const pixels=await patch({...coat,bottom},[230,510,230,100],false,'peach','smile',hd,dyes);
+        return ([x,y,w,h])=>{
+          const data=new Uint8ClampedArray(4*w*h);
+          for(let row=0;row<h;row++){
+            const i=((y-510+row)*230+x-230)*4;
+            data.set(pixels.subarray(i,i+4*w),row*w*4);
           }
-          if(distance(await patch(outfit,gap,false,'peach','smile',hd),reference)>18)
-            throw Error('Skirt hidden behind coat '+part);
+          return data;
+        };
+      }
+      for(const hd of [false,true]){
+        for(const bottom of [...shortSkirts,...trims,...coatSkirts.values()]){
+          const sample=await hemSample(bottom,hd);
+          for(const box of seams){
+            if(distance(sample(box),await layerPatch(box,['top-night']))>6)
+              throw Error('Missing coat panel '+[bottom,hd]);
+          }
+          if(!trims.includes(bottom)){
+            const reference=await patch({...coat,bottom},gap,true);
+            if(distance(sample(gap),reference)>18)throw Error('Skirt hidden behind coat '+[bottom,hd]);
+          }
+          const side=sample([436,570,20,36]);
+          if(side.some((a,i)=>i%4===3&&a>32))throw Error('Skirt outside coat '+[bottom,hd]);
+        }
+        // The original long skirt already drapes around the far panel.
+        // Adding the belt must leave its outer silhouette unchanged.
+        const outer=async bottom=>patch({...coat,bottom},[425,540,30,75],false,'peach','smile',hd);
+        const long=await outer('bottom-nocturne'),belt=await outer('bottom-nocturne-theme');
+        if(long.some((a,i)=>Math.abs(a-belt[i])>2))
+          throw Error('Belt visible outside long skirt '+hd);
+        // Changing only the bottom dye must not recolour either coat panel.
+        for(const bottom of [...shortSkirts,'bottom-nocturne','bottom-denim','bottom-lilac',
+          'bottom-starlit-theme','prism-workshop-skirt-theme']){
+          const red=await hemSample(bottom,hd,{top:8,bottom:5});
+          const mint=await hemSample(bottom,hd,{top:8,bottom:9});
+          for(const box of seams){
+            if(distance(red(box),mint(box))>1)
+              throw Error('Bottom dye on coat '+[bottom,hd,box]);
+          }
+          if(distance(red(gap),mint(gap))<10)
+            throw Error('Missing skirt dye in opening '+[bottom,hd]);
+        }
+        for(const bottom of ['bottom-nocturne','starlight-station-skirt-theme']){
+          const band=[280,692,120,9];
+          if(distance(await patch({...coat,bottom},band,false,'peach','smile',hd),
+            await patch({...coat,bottom},band,false,'peach','smile',hd,{bottom:5}))<5)
+            throw Error('Missing skirt below coat '+[bottom,hd]);
         }
       }
       const opening=[373,606,6,8], skirt={...coat,bottom:'bottom-check'};

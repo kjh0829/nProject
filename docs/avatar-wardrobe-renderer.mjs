@@ -5,7 +5,7 @@ import {forBody,garmentSlots,isFor} from './menswear.mjs';
 import {finishHair} from './atelier-paint.mjs?v=3';
 import {palette as ink,roseGold} from './atelier-color.mjs';
 import {studioSkin} from './studio-palette.mjs?v=5';
-import {drawFabric} from './wardrobe-fabric.mjs?v=4';
+import {drawFabric} from './wardrobe-fabric.mjs?v=5';
 import {editionById} from './editions.mjs';
 import {msg} from './locale.mjs';
 // Assembled garment photographs and interchangeable studio details on one Canvas 2D surface.
@@ -281,13 +281,46 @@ function tuckTrouser(rim,finish){
   };
 }
 
+// In this three-quarter view the right coat panel is much narrower.
+// Take in just the side folds, then release them below the two hem corners.
+// Keep the central print and the lower train in the original camera frame.
+function fitSkirtSides(ctx,left,top,density){
+  const {width,height}=ctx.canvas;
+  const side=document.createElement('canvas');
+  side.width=width;
+  const release=734-top;
+  side.height=Math.min(height,release*density);
+  try{
+    side.getContext('2d').drawImage(ctx.canvas,0,0);
+    for(const [anchor,scale,corner] of [[320,.82,630],[380,.51,615]]){
+      const pivot=(anchor-left)*density;
+      const near=anchor===320;
+      const start=near?0:pivot;
+      const span=near?pivot:width-pivot;
+      const hem=corner-top;
+      const end=Math.min(hem*density,side.height);
+      ctx.clearRect(start,0,span,side.height);
+      function fold(row,rows,factor){
+        const w=span*factor;
+        ctx.drawImage(side,start,row,span,rows,near?pivot-w:start,row,w,rows);
+      }
+      fold(0,end,scale);
+      for(let row=end;row<side.height;row++){
+        const t=(row/density-hem)/(release-hem);
+        fold(row,1,scale+(1-scale)*t*t*(3-2*t));
+      }
+    }
+  }finally{side.width=side.height=0;}
+}
+
 // The overlaid skirt passes behind the two open coat fronts. A tucked
 // overall bib passes in front of the shirt, including its new yoke.
-async function conceal(layer,opening){
+async function conceal(layer,opening,skirt=false){
   const [sheet,x,y,sx,sy,w,h]=layer;
   const bitmap=await texture(sheet);
   const aperture=opening && await texture(opening[0]);
   return (ctx,left,top,density)=>{
+    if(aperture && skirt)fitSkirtSides(ctx,left,top,density);
     ctx.save();
     ctx.globalCompositeOperation='destination-out';
     if(!aperture){
@@ -300,7 +333,9 @@ async function conceal(layer,opening){
       try{
         const m=mask.getContext('2d');
         const [,a,b,u,v,r,s]=opening;
-        m.drawImage(bitmap,sx,sy,w,h,0,0,w,h);
+        // Hip trims are short enough to be entirely inside the coat.
+        if(skirt)m.drawImage(bitmap,sx,sy,w,h,0,0,w,h);
+        else m.fillRect(0,0,w,h);
         m.globalCompositeOperation='destination-out';
         m.drawImage(aperture,u,v,r,s,a-x,b-y,r,s);
         ctx.drawImage(mask,(x-left)*density,(y-top)*density,w*density,h*density);
@@ -386,16 +421,17 @@ async function paint(value, options) {
     }
     if(pin?.box)tailored[pin.id]=pin;
     const base=ctx;
-    // The shared visibility plate includes places where the old, wider
-    // skirt poked through the sides of the coat. Only keep the centre slit
-    // for the fitted skirt, both when tinting and when layering the fronts.
     const skirt=cuts.bottom?.part?.startsWith('look-skirt-');
-    let waist=layers[outfit.top+'-waist'];
-    const coatHem=skirt && outfit.top==='top-night' && waist && layers[outfit.top];
-    if(coatHem){
-      const [sheet,x,y,u,v,,h]=waist;
-      waist=[sheet,320,y,u+320-x,v,90,h];
-    }
+    const waist=layers[outfit.top+'-waist'];
+    const coat=outfit.top==='top-night' && waist && layers[outfit.top];
+    // The original short skirts intersect the coat in the paired photos.
+    // Preserve the photographed drape of long skirts below the coat.
+    const bottom=layers[outfit.bottom];
+    const restoreHem=coat && (skirt || itemById(outfit.bottom).style==='skirt');
+    const cropSides=restoreHem && (skirt || bottom[2]+bottom[6]<=coat[2]+coat[6]);
+    // The shared waist mask also contains the protruding side folds.
+    // Only allow the opening between the two fronts to reveal an overlay.
+    const slit=coat && [waist[0],320,waist[2],waist[3]+320-waist[1],waist[4],90,waist[6]];
     let shoulderHD;
     for (const key of order) {
       const portrait=key.includes('-face-');
@@ -417,7 +453,7 @@ async function paint(value, options) {
       const rim=bootRims[cuts.shoes?.part];
       if(male && rim && key===outfit.bottom && order.includes(outfit.shoes))finish=tuckTrouser(rim,finish);
       if(!male && order.includes(outfit.top+'_'+outfit.bottom)){
-        if(key===cuts.bottom?.part && outfit.top==='top-night')finish=await conceal(layers['top-night'],waist);
+        if(key===cuts.bottom?.part && coat)finish=await conceal(coat,slit,skirt);
         if(key===cuts.top?.part && outfit.bottom==='bottom-overall')finish=await conceal(layers['overall-bib']);
       }
       const garment=dressed || !!tailored[key];
@@ -463,11 +499,11 @@ async function paint(value, options) {
           current();
           options.lowerLids(ctx,()=>studioSkin(ctx,closed,calm,skin,'calm',null,high?3:1,male),male,options.lids==='half');
         }
-      }else if(dressed&&(fabric.top||fabric.bottom||finish)){
+      }else if(dressed&&(restoreHem||fabric.top||fabric.bottom||finish)){
         await drawFabric(ctx,bitmap,high?hd:plate,fabric.top,finish,{
-          replaceSkirt:skirt,lower:fabric.bottom,bottomSprite:layers[outfit.bottom],texture,
+          replaceSkirt:skirt,lower:fabric.bottom,bottomSprite:bottom,texture,
           bib:outfit.bottom==='bottom-overall'?layers['overall-bib']:null,
-          coat:outfit.top==='top-night',coatHem,waist,density:high?2:1
+          coat,restoreHem,cropSides,slit,waist:cropSides?slit:waist,density:high?2:1
         });
         current();
       }else if(topCard && key===outfit.top){
