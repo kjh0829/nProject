@@ -227,7 +227,10 @@ function fitCollection(items,outfit,layers,tailored,fabric,male){
     for(const key of [cut.part,cut.back])if(key)tailored[key]=piece;
     if(male){
       if(slot==='bottom')outfit.bottom=cut.part;
-      else tailored[outfit[slot]]={...item,color,pattern:null};
+      else {
+        if(cut.lining&&layers[cut.lining])outfit.top=cut.lining;
+        tailored[outfit[slot]]={...item,color,pattern:null};
+      }
     }else if(item.base){
       fabric[slot]={slot,color,custom:fabric[slot]?.custom};
     }
@@ -264,7 +267,7 @@ function tuckTrouser(rim,finish){
     ctx.beginPath();
     ctx.rect(0,rim-28,680,28-rim);
     for(const leg of [225+(920-rim)*.155,381]){
-      const width=rim===900?26:32;
+      const width=rim===900?23:rim===865?25:28;
       ctx.moveTo(leg-65,rim-29);
       ctx.quadraticCurveTo(leg-width-2,rim-14,leg-width,rim);
       ctx.lineTo(leg-width+2,rim+10);
@@ -397,6 +400,11 @@ async function paint(value, options) {
       const capped=outfit.hat && key===wornHair(outfit);
       const dressed=key===outfit.top+'_'+outfit.bottom;
       let finish=materialPass(key,outfit,items,scale);
+      const skirt=cuts.bottom?.part?.startsWith('look-skirt-');
+      if(skirt && key===outfit.bottom){
+        // A single-item card has no paired top. Keep its fitted waistband.
+        finish=(c,x,y,density)=>c.clearRect(0,(510-y)*density,c.canvas.width,c.canvas.height);
+      }
       const rim=bootRims[cuts.shoes?.part];
       if(male && rim && key===outfit.bottom && order.includes(outfit.shoes))finish=tuckTrouser(rim,finish);
       if(!male && order.includes(outfit.top+'_'+outfit.bottom)){
@@ -448,7 +456,7 @@ async function paint(value, options) {
         }
       }else if(dressed&&(fabric.top||fabric.bottom||finish)){
         await drawFabric(ctx,bitmap,high?hd:plate,fabric.top,finish,{
-          lower:fabric.bottom,bottomSprite:layers[outfit.bottom],texture,
+          replaceSkirt:skirt,lower:fabric.bottom,bottomSprite:layers[outfit.bottom],texture,
           bib:outfit.bottom==='bottom-overall'?layers['overall-bib']:null,
           coat:outfit.top==='top-night',waist:layers[outfit.top+'-waist'],density:high?2:1
         });

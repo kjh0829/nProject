@@ -246,7 +246,7 @@ set -eu
 OUT=$(mktemp -d)
 studio=scripts/avatar-studio
 set --
-for group in woman1 woman2 woman3 man1 man2 man3 skirt hip trouser shoe boot train
+for group in woman1 woman2 woman3 man1 man2 man3 skirt hip trouser shoe boot train jacket
 do
   blender -b -t 3 --python-exit-code 1 -P "$studio/collection.py" -- "$group" "$OUT/$group"
   python3 "$studio/pack_collection.py" "$OUT/$group"
@@ -264,3 +264,6 @@ node tests/avatar-wardrobe-browser.cjs
 - 부츠 입구 높이를 바꾸면 렌더러의 bootRims와 바짓단 가림을 같이 확인한다. 단품에서는 넓은 바지통이 남고, 착용하면 부츠 안에 들어가야 한다. 새 테마는 양쪽 모델에서 같은 색으로 비교한다. 구분이 어렵다면 외곽의 길이, 소매나 단의 형태를 다시 설계한다.
 
 - 새 디자인은 원래 아이템 번호의 촬영본을 덮지 않는다. 기존 의상과 함께 해금하는 경우 실제 새 부품이 있는 항목에만 `-theme` 착용 번호를 붙인다. `catalog`는 보유·가격·진척 기준이고 `wearables`는 입을 수 있는 디자인 전체다. 착용은 디자인 번호, 획득은 `regularId`, 보유 여부는 `owns`로 처리한다. 일반 의상의 이전 모습과 새 테마의 단품·세트·혼합 코디를 모두 확인한다.
+
+- 테마 재킷은 jacket 그룹으로 별도 촬영한다. 목과 어깨, 손목을 고정하고 허리 다트와 팔통을 조정한다. 허리부터 퍼지는 치마와 큰 어깨 장식을 겹치지 않는다. 치마 사선 패널은 각 지점의 실제 높이에서 안쪽 곡면을 따라 재단한다.
+- 테마 치마는 680×1060 촬영 기준 y=510부터 원래 하의 밑단을 가린다. 단품과 코트 조합에서 허리와 앞섶을 확인한다. check_stance.py는 y=506·510·528에서 치마 중심부의 빈틈을 확인한다. 테마 바지는 y=708에서 한쪽 무릎 폭 45~82px을 기준으로 확인하고 부츠 안에 넣었을 때 발목 축을 다시 비교한다.

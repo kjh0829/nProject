@@ -60,6 +60,9 @@ export async function drawFabric(ctx,bitmap,sprite,upper,finish,pair={}){
     const isBottom=visible ? py>=660||mask[k+3]>=128 :
      !covered&&mask&&mask[k+3]>0&&(py>hem||
      Math.abs(d[k]-mask[k])+Math.abs(d[k+1]-mask[k+1])+Math.abs(d[k+2]-mask[k+2])<58);
+    // The fitted theme skirt overlaps the waistband from row 487.
+    // Retire the wider underskirt below the overlap, preserving coat fronts.
+    if(pair.replaceSkirt&&isBottom&&py>=510){d[k+3]=0;continue;}
     (isBottom?b:a)?.(d,k,x+Math.floor(i/density),py);
    }
    c.putImageData(picture,0,0);

@@ -190,9 +190,9 @@ export function materialPass(key,outfit,items,scale){
  const bib=outfit.bottom==='bottom-overall';
  let front,back;
  if(upper){
-  if(items.top.edition==='rose-silk'&&['top-blossom','mens-jacket2'].includes(outfit.top))front=b=>satin(b,!!items.top.plate,false,bib);
+  if(items.top.edition==='rose-silk'&&['top-blossom','mens-jacket2','look-jacket-2'].includes(outfit.top))front=b=>satin(b,!!items.top.plate,false,bib);
   else if(outfit.top==='top-coral')front=b=>knit(b,false,bib);
-  else if(outfit.top==='mens-jacket3')front=b=>knit(b,true,false);
+  else if(['mens-jacket3','look-jacket-3'].includes(outfit.top))front=b=>knit(b,true,false);
  }
  if(lower){
   if(outfit.bottom==='bottom-denim'||outfit.bottom==='mens-pants0')back=b=>denim(b,!!items.bottom.plate);

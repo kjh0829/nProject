@@ -53,7 +53,19 @@ def stance(x,y,z):
     # Bind the pieces in camera space BEFORE the lighting passes. A small
     # counter-rotation from the pelvis into the shoulder line keeps the
     # neck, shoulder ornaments and wrists registered to the costume.
-    if block.startswith(('jacket','mantle-')):
+    if block.startswith(('jacket','mantle-','look-jacket-')):
+        # A second dress form for the theme collection only. Keep the
+        # collar, sleeve heads and wrist casts on the original rig.
+        if block.startswith('look-jacket-'):
+            cut=int(block[-1])
+            if sleeve_side:
+                ease_in=ease(272,315,y)*(1-ease(416,466,y))
+                axis=329+sleeve_side*(76+.34*(y-300))
+                x-=(x-axis)*ease_in*(.16 if cut in (1,3) else .07)
+            else:
+                dart=ease(283,389,y)*(1-ease(394,495,y))
+                x-=(x-330)*dart*[.095,.15,.065,.17,.085][cut]
+
         centre=0 if sleeve_side else 1
         lift=ease(234,284,y)*(1-ease(395,478,y))
         belt=ease(335,466,y)*centre
@@ -380,7 +392,7 @@ def fit_necks():
     # Use the portrait rig, including its subdivision and clavicle flare.
     # EEVEE's holdout leaves the occluded cloth transparent for every skin.
     targets=[row for key,row in layout.items()
-             if key.startswith('jacket') or key=='mantle-starlight-station']
+             if key.startswith(('jacket','look-jacket-')) or key=='mantle-starlight-station']
     if not targets:
         return
     sys.path.insert(0,str(Path(__file__).resolve().parent))

@@ -77,12 +77,13 @@ export function collectionCut(item){
   return {part:'look-'+(male?'boot-':'shoe-')+shoes,color:foot};
  }
  if(item.slot!=='top')return null;
+ const lining=male?item.plate.replace('mens-jacket','look-jacket-'):null;
  if(item.box){
   if(!alt[2])return null;
-  return {back:'look-train-'+alt[2],color:item.color};
+  return {lining,back:'look-train-'+alt[2],color:item.color};
  }
  if(item.reward==='gold')[front,back]=alt[i].split(' ');
  if(item.reward==='spotlight'){front=alt[5+i];back=male?'flight':'ribbon';}
- return {part:'look-'+(male?'man':'woman')+front,back:back&&'look-train-'+back,
+ return {lining,part:'look-'+(male?'man':'woman')+front,back:back&&'look-train-'+back,
    color:item.reward==='spotlight'?bottom:jacket};
 }

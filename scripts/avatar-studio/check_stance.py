@@ -1,4 +1,4 @@
-"""Check menswear silhouettes in the fixed 680 x 1060 portrait camera."""
+"""Check photographed silhouettes in the fixed 680 x 1060 portrait camera."""
 import json
 from math import atan2, degrees
 from pathlib import Path
@@ -10,7 +10,7 @@ from PIL import Image
 def check_stance(folder, entries, sources=None):
     for key, entry in entries.items():
         name = key.removesuffix('@2')
-        if not (name.startswith(('mens-jacket', 'mens-pants', 'look-trouser-', 'mens-kicks'))
+        if not (name.startswith(('mens-jacket', 'look-jacket-', 'look-skirt-', 'mens-pants', 'look-trouser-', 'mens-kicks'))
                 or name == 'mantle-starlight-station'):
             continue
         scale = 2 if name != key else 1
@@ -20,7 +20,17 @@ def check_stance(folder, entries, sources=None):
             path = sources[filename] / filename
         with Image.open(path) as image:
             alpha = image.crop((u, v, u+w, v+h)).getchannel('A')
-        if name.startswith(('mens-pants', 'look-trouser-', 'mens-kicks')):
+        if name.startswith('look-skirt-'):
+            # The new panel replaces the original hem from row 510. Its
+            # waist must overlap the seat before the old skirt disappears.
+            for row in (506,510,528):
+                pixels=alpha.crop((0,(row-y)*scale,w,(row-y)*scale+1))
+                rim=pixels.point(lambda a:255 if a>=128 else 0).getbbox()
+                if not rim or x+rim[0]/scale>279 or x+rim[2]/scale<421:
+                    raise ValueError(f'{key}: open skirt seat at row {row}')
+                if pixels.crop(((284-x)*scale,0,(416-x)*scale,1)).getextrema()[0]<200:
+                    raise ValueError(f'{key}: hole at row {row}')
+        elif name.startswith(('mens-pants', 'look-trouser-', 'mens-kicks')):
             check_legs(key, alpha, x, y, scale)
         else:
             # Same pose as the two-skin composite in avatar-wardrobe-browser.
@@ -44,6 +54,11 @@ def check_legs(key, alpha, x, y, scale):
             return x + (cols[0]+cols[-1]) / (2*scale)
 
         pants = key.startswith(('mens-pants','look-trouser-'))
+        if key.startswith('look-trouser-'):
+            row=alpha.crop((start,(708-y)*scale,end,(708-y)*scale+1))
+            span=row.point(lambda a:255 if a>=128 else 0).getbbox()
+            if not span or not 45 <= (span[2]-span[0])/scale <= 82:
+                raise ValueError(f'{key}: review {side} knee width')
         ankle = centre(909 if pants else 938)
         if abs(ankle-target) > 3:
             raise ValueError(f'{key}: {side} ankle centre {ankle} expected near {target}')

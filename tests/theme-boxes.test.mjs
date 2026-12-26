@@ -22,7 +22,7 @@ for(const item of catalog){
  const cut=collectionCut(item);
  if(!cut)continue;
  assert.match(cut.color,/^#[0-9a-f]{6}$/i,item.id);
- for(const key of [cut.part,cut.back].filter(Boolean)){
+ for(const key of [cut.part,cut.back,cut.lining].filter(Boolean)){
   blocks.add(key);
   const normal=plates[key],zoom=plates[key+'@2'];
   assert(normal&&zoom,item.id+' missing '+key);
