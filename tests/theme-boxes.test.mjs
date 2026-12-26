@@ -4,7 +4,7 @@ import {boxThemes,boxState,boxLedger,openBox} from '../docs/theme-boxes.mjs';
 import {themePieces} from '../docs/theme-pieces.mjs';
 import {chapters} from '../docs/campaign.mjs';
 import {JOURNEY_KEY} from '../docs/journey-saves.mjs';
-import {itemById} from '../docs/avatar-data.mjs';
+import {itemById,designId} from '../docs/avatar-data.mjs';
 import {emptyAvatar,grantAvatarReward,validAvatar,avatarBalance,buyAvatarItem,dressAvatar} from '../docs/avatar-core.mjs';
 import {AVATAR_KEY,claimWardrobeRewards,openThemeBox,readAvatar,purchaseAndWearAvatar} from '../docs/avatar-store.mjs';
 import {collectionCut} from '../docs/collection-cuts.mjs';
@@ -91,6 +91,14 @@ for(const region of boxThemes){
  for(const [k,item] of s.draw.entries()){
   const gift=tryDraw(funded,'free',(k+.5)/3,region);
   assert.equal(gift.item.id,item.id);
+  if(item.slot==='top'&&!item.body){
+   const variant=designId(item.id,true);
+   assert(!dressAvatar(funded,{top:variant}).ok);
+   const worn=dressAvatar(gift.value,{top:variant});
+   assert(worn.ok&&validAvatar(worn.value));
+   assert.deepEqual(worn.value.boxes,gift.value.boxes);
+   assert.equal(avatarBalance(worn.value),avatarBalance(gift.value));
+  }
   assert(validAvatar(gift.value));
   assert.equal(avatarBalance(gift.value),avatarBalance(funded));
   assert(!tryDraw(gift.value,'free',0,region).ok);

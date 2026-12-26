@@ -8,7 +8,7 @@ import {recalledPreview} from './earn.mjs';
 import {language,msg, formatLocale} from './locale.mjs';
 import {claimAvatarGame,readAvatar} from './avatar-store.mjs';
 import {avatarBalance} from './avatar-core.mjs';
-import {studioItems as avatarItems,itemById} from './avatar-data.mjs';
+import {regularId,owns,studioItems as avatarItems,itemById} from './avatar-data.mjs';
 import {collectionOf} from './collection-core.mjs';
 import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v11';
 
@@ -30,11 +30,12 @@ export function refreshAvatarBadges() {
 }
 
 function suggestedItems(value) {
-  const affordable = avatarItems.map(item=>activeItem(item,value)).filter(item => item && !item.box && !item.reward && !value.owned.includes(item.id) && item.price <= avatarBalance(value));
-  const wish = affordable.find(item => item.id === collectionOf(value).wish);
+  const affordable = avatarItems.map(item=>activeItem(item,value)).filter(item => item && !item.box && !item.reward && !owns(value.owned,item.id) && item.price <= avatarBalance(value));
+  const wished = collectionOf(value).wish;
+  const wish = affordable.some(item => item.id === regularId(wished)) && itemById(wished);
   const target=targetFor(value);
   const suggestions = target?Object.values(target.outfit).map(itemById)
-   .filter(item=>item&&!value.owned.includes(item.id)&&item.price<=avatarBalance(value)).slice(0,3):wish ? [wish] : [];
+   .filter(item=>item&&!owns(value.owned,item.id)&&item.price<=avatarBalance(value)).slice(0,3):wish ? [wish] : [];
   if(suggestions.length===3)return suggestions;
   for (const slot of ['top', 'bottom', 'hat', 'shoes', 'hair', 'accessory']) {
     if (suggestions.some(item => item.slot === slot)) continue;

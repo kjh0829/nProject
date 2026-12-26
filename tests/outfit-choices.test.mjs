@@ -97,3 +97,58 @@ for(const active of [true,false]){
 memory.set(AVATAR_KEY,JSON.stringify({...old,owned:[...old.owned,top]}));
 assert(!readAvatar(storage).writable);
 console.log('Menswear plates, outfit isolation, legacy looks, mixed claims, duplicates and backups PASS');
+
+// An additional cut gets a wearable ID but shares its original receipt.
+// The other body, boxes and saved regular outfits must remain independent.
+const {designPatch,visibleItems}=await import('../docs/wardrobe-core.mjs');
+const {regularId,themedItems}=await import('../docs/avatar-data.mjs');
+const {loadAvatarLook}=await import('../docs/avatar-core.mjs');
+assert.equal(themedItems.length,new Set(themedItems.map(i=>i.id)).size);
+for(const piece of themedItems){
+ const regular=itemById(regularId(piece.id));
+ assert.equal(piece.slot,regular.slot);
+ assert.equal(piece.body,regular.body);
+ assert.equal(piece.price,regular.price);
+ assert.equal(piece.reward,regular.reward);
+ assert.equal(piece.box,regular.box);
+ assert.notEqual(piece.id,regular.id);
+ assert(!validAvatar({...start,owned:[...start.owned,piece.id]}));
+}
+for(const wallet of [start,male]){
+ for(const set of setsFor(wallet)){
+  const patch=designPatch(set.patch,true);
+  assert.notEqual(patch.top,set.patch.top);
+  assert.deepEqual(designPatch(patch,false),set.patch);
+  assert.deepEqual(outfitEffect(patch),outfitEffect(set.patch));
+  const look={...wallet,equipped:{...wallet.equipped,...patch}};
+  assert.deepEqual(decodeStyle(styleCode(look)).equipped,look.equipped);
+  if(set.chapter)assert(!dressAvatar(wallet,patch).ok);
+ }
+ const baseId=wallet===male?'m-top-blossom':'top-blossom',extra=baseId+'-theme';
+ for(const top of [baseId,extra]){
+  const bought=dressAvatar(wallet,{top});
+  assert(bought.ok&&validAvatar(bought.value));
+  const saved=saveAvatarLook(bought.value,0,'First').value;
+  const second=dressAvatar(saved,{top:top===baseId?extra:baseId}).value;
+  assert.deepEqual(second.purchases,{[baseId]:{price:itemById(baseId).price}});
+  assert.equal(avatarBalance(second),avatarBalance(saved));
+  assert.deepEqual(saved.owned,second.owned);
+  assert.equal(loadAvatarLook(second,0).value.equipped.top,top);
+  for(const themed of [false,true]){
+   const list=tab=>visibleItems({tab,value:second,themed,slot:'top',query:''}).map(i=>i.id);
+   assert(list('wardrobe').includes(themed?extra:baseId));
+   assert(!list('shop').includes(themed?extra:baseId));
+  }
+  const backup=saveAvatarLook(second,1,'Second').value;
+  memory.set(AVATAR_KEY,JSON.stringify(backup));
+  assert.deepEqual(read().collection.looks,backup.collection.looks);
+  await verify(await pack(readSlots(storage)));
+ }
+}
+memory.delete(AVATAR_KEY);
+assert((await claim(top+'-theme')).ok);
+assert.equal((await claim(alt+'-theme')).reason,'chosen');
+assert.deepEqual(read().choices,{[top]:top});
+assert((await purchaseAndWearAvatar({top:top+'-theme'},storage)).ok);
+assert.deepEqual(read().owned,[...start.owned,top]);
+console.log(themedItems.length+' additional designs, original receipts, reward choices, both models, saved looks, codes and backups PASS');

@@ -1,9 +1,9 @@
 import {signature} from './showcase-core.mjs';
 import {isFor} from './menswear.mjs';
-import {avatarSlots,itemById} from './avatar-data.mjs';
+import {owns,avatarSlots,itemById} from './avatar-data.mjs';
 import {palette,channels,roseGold} from './atelier-color.mjs';
 import {outfitPrice} from './collection-core.mjs';
-import {catalog,setsFor} from './wardrobe-core.mjs';
+import {wearables,setsFor} from './wardrobe-core.mjs';
 import {readAvatar,setDyes} from './avatar-store.mjs';
 import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v11';
 import {language} from './locale.mjs';
@@ -35,7 +35,7 @@ export function detailFrame(slot,outfit){
   closeup:outfit.hat?[212,21,246,397]:[212,75,246,397],
   hair:itemById(outfit.hair)?.style==='long'?[180,24,300,512]:portrait,
   top:outfit.top?.startsWith('m-')?[135,64,385,553]:[155,68,361,556],
-  bottom:outfit.bottom==='bottom-overall'?[155,219,360,735]:
+  bottom:itemById(outfit.bottom)?.regular?[145,365,375,536]:outfit.bottom==='bottom-overall'?[155,219,360,735]:
    (itemById(outfit.bottom)?.style==='pants'||outfit.bottom==='bottom-nocturne')?[167,382,332,594]:[168,360,345,343],
   shoes:[160,763,342,284],
   accessory:style==='glasses'?portrait:style==='bag'?[143,162,353,460]:[199,105,241,295]
@@ -91,7 +91,7 @@ export function openMix(mode,initial,part,accept){
    frame:full?undefined:detailFrame(channel,look),onReady:()=>{apply.disabled=original;}});
   if(!coloring){
    const cost=outfitPrice(v,outfit);
-   const unpaid=Object.values(outfit).some(id=>id&&!v.owned.includes(id));
+   const unpaid=Object.values(outfit).some(id=>id&&!owns(v.owned,id));
    note.textContent=(unpaid?t('미보유 포함','Includes unowned')+' · '+cost+' P':t('보유 의상','Owned clothes'))+
     t(' · 입어 봐도 차감되지 않아요.',' · Trying on is free.');
   }
@@ -147,20 +147,20 @@ export function openMix(mode,initial,part,accept){
  const shuffle=button(t('섞기','Shuffle'),()=>{
   for(const {id} of avatarSlots){
    if(locked.has(id))continue;
-   const options=catalog.filter(i=>isFor(i,v.body)&&i.slot===id&&i.id!==outfit[id]&&
-    (v.owned.includes(i.id)||withShop&&!i.reward&&!i.box)).map(i=>i.id);
+   const options=wearables.filter(i=>isFor(i,v.body)&&i.slot===id&&i.id!==outfit[id]&&
+    (owns(v.owned,i.id)||withShop&&!i.reward&&!i.box)).map(i=>i.id);
    if(['hat','accessory'].includes(id)&&outfit[id])options.push(null);
    if(options.length)outfit[id]=options[Math.floor(Math.random()*options.length)];
   }
   original=false;draw();
  },'mix-shuffle');
- shop.checked=withShop=Object.values(initial).some(id=>id&&!v.owned.includes(id))||
+ shop.checked=withShop=Object.values(initial).some(id=>id&&!owns(v.owned,id))||
   !v.owned.some(id=>!Object.values(initial).includes(id));
  shop.onchange=()=>{
   withShop=shop.checked;
   if(!withShop){
    for(const [slot,id] of Object.entries(outfit)){
-    if(id&&!v.owned.includes(id))outfit[slot]=v.equipped[slot];
+    if(id&&!owns(v.owned,id))outfit[slot]=v.equipped[slot];
    }
    original=false;draw();
   }
@@ -169,7 +169,7 @@ export function openMix(mode,initial,part,accept){
  const today=sets[Math.floor(Date.now()/86400000)%sets.length];
  const daily=button(t('오늘의 테마','Today’s theme')+' · '+today.name+'  ↗',()=>{
   for(const [id,piece] of Object.entries(today.patch))if(!locked.has(id))outfit[id]=piece;
-  if(Object.values(outfit).some(id=>id&&!v.owned.includes(id)))shop.checked=withShop=true;
+  if(Object.values(outfit).some(id=>id&&!owns(v.owned,id)))shop.checked=withShop=true;
   original=false;draw();
  },'mix-daily');
  tools.append(daily,make('p',t('유지할 부위를 선택한 뒤 섞어 보세요.','Select parts to keep, then shuffle.')),locks,include);

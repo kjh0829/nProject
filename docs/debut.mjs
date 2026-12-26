@@ -1,5 +1,5 @@
 // Trial clothes never grant ownership. Only a successful one-time receipt does.
-import {itemById} from './avatar-data.mjs';
+import {owns,itemById} from './avatar-data.mjs';
 import {matchingOutfit} from './menswear.mjs';
 import {validOutfit,outfitPrice} from './collection-core.mjs';
 
@@ -23,14 +23,14 @@ export function giftItems(v){
  const patch=starterPatch(gift.body,gift.set);
  if(!patch)return null;
  const ids=Object.values(patch);
- return ids.every(id=>v.owned.includes(id)&&!Object.hasOwn(v.purchases,id))?ids:null;
+ return ids.every(id=>owns(v.owned,id)&&!Object.hasOwn(v.purchases,id))?ids:null;
 }
 
 export function validTarget(v,target){
  if(!target||!['male','female'].includes(target.body))return false;
  const outfit=target.outfit;
  return !!outfit&&validOutfit(outfit,Object.values(outfit).filter(Boolean))&&matchingOutfit(outfit,target.body)&&
-  Object.values(outfit).every(id=>!id||v.owned.includes(id)||(!itemById(id).box&&!itemById(id).reward));
+  Object.values(outfit).every(id=>!id||owns(v.owned,id)||(!itemById(id).box&&!itemById(id).reward));
 }
 export function targetFor(v){
  const target=v.collection?.target;

@@ -1,7 +1,8 @@
 import {themePieces} from './theme-pieces.mjs';
 import {tailor,mensHair,defaultHair} from './menswear.mjs';
 import {editionById,editionItems,editions} from './editions.mjs';
-import {msg} from './locale.mjs';
+import {collectionCut} from './collection-cuts.mjs';
+import {language,msg} from './locale.mjs';
 export const avatarSlots=[{id:'hair',name:msg('머리')},{id:'hat',name:msg('모자')},{id:'top',name:msg('상의')},{id:'bottom',name:msg('하의')},{id:'shoes',name:msg('신발')},{id:'accessory',name:msg('소품')}];
 export const skins=[{id:'peach',name:msg('복숭아빛'),color:'#f4c8a2'},{id:'honey',name:msg('꿀빛'),color:'#c99262'},{id:'cocoa',name:msg('코코아빛'),color:'#8e5e49'},{id:'rose',name:msg('장밋빛'),color:'#f4d6c4'}];
 export const faces=[{id:'smile',name:msg('방긋')},{id:'sparkle',name:msg('반짝')},{id:'calm',name:msg('느긋')}];
@@ -132,3 +133,24 @@ export const avatarThemes=[
 export const mensItems=tailor([...studioItems,...editionItems],[...avatarThemes,...editions]);
 const studioIndex=new Map([...studioItems,...mensItems,...themePieces].map(item=>[item.id,item]));
 export const maleStarter={...starterOutfit,hair:defaultHair('male'),top:'m-top-stripe',bottom:'m-bottom-denim',shoes:'m-shoes-canvas'};
+
+// A design is a wearable ID, never a second purchase or reward receipt.
+// Only pieces that actually have an additional cut get a companion.
+export const themedItems=[];
+for(const source of [...studioItems,...editionItems,...mensItems,...themePieces]){
+ if(!collectionCut(source))continue;
+ const original=itemById(source.id);
+ const item={...original,id:source.id+'-theme',regular:source.id,
+   name:(language==='en'?'Theme · ':'테마 · ')+original.name};
+ if(source.source)item.source=source.source+'-theme';
+ studioIndex.set(item.id,item);
+ themedItems.push(item);
+}
+export const regularId=id=>studioIndex.get(id)?.regular??id;
+export function designId(id,themed){
+ const base=regularId(id);
+ return themed&&studioIndex.has(base+'-theme')?base+'-theme':base;
+}
+// A wallet contains regular IDs. Drafts used for slot validation can
+// instead contain their exact wearable IDs, without any wallet attached.
+export const owns=(owned,id)=>owned.includes(id)||(studioIndex.has(id)&&owned.includes(regularId(id)));

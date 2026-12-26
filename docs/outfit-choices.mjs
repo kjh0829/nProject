@@ -1,9 +1,9 @@
 // A chapter entitlement is shared by two distinct item IDs. The receipt does
 // not change when a future non-stage source grants the other piece.
-import {itemById,maleStarter} from './avatar-data.mjs';
+import {itemById,maleStarter,regularId} from './avatar-data.mjs';
 import {forBody,garmentSlots,matchingOutfit,matchingGarments,matchingHair,defaultHair} from './menswear.mjs';
 
-export const choiceKey=item=>item.source||item.id;
+export const choiceKey=item=>regularId(item.source||item.id);
 export function chosenPiece(v,item){
  const key=choiceKey(item);
  return v.choices?.[key] || (v.owned.includes(key)?key:v.owned.includes('m-'+key)?'m-'+key:null);

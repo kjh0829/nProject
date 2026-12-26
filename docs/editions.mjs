@@ -59,7 +59,7 @@ const classic={
 const marks={petals:'✿',waves:'≈',stars:'✦',leaves:'❧',snow:'❄',prism:'◆'};
 export function outfitEffect(outfit){
  const parts=['top','bottom','shoes'].map(slot=>{
-  const id=outfit[slot]?.replace(/^m-/,''),item=editionById(id?.replace(/-couture$/,'-top'));
+  const id=outfit[slot]?.replace(/^m-/,'').replace(/-theme$/,''),item=editionById(id?.replace(/-couture$/,'-top'));
   if(item)return item;
   const edition=id?.split('-')[1],pair=classic[edition];
   return pair?{edition,effect:pair[0],color:pair[1]}:null;

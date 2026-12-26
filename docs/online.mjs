@@ -1,4 +1,4 @@
-import {itemById} from './avatar-data.mjs';
+import {owns,itemById} from './avatar-data.mjs';
 // Only inserted by the same-origin Node host. The Pages build makes no API requests.
 import {language} from './locale.mjs';
 import {regions} from './regions.mjs';
@@ -239,7 +239,7 @@ function inspectLook(box,code){
  const details=add('details','',portrait);
  add('summary',t('착용 아이템 보기','View pieces'),details);
  for(const id of Object.values(outfit.equipped).filter(Boolean)){
-  add('p',itemById(id).name+(owned.includes(id)?t(' · 보유',' · Owned'):''),details);
+  add('p',itemById(id).name+(owns(owned,id)?t(' · 보유',' · Owned'):''),details);
  }
  const codeField=add('input','',details);
  codeField.readOnly=true;codeField.value=code;codeField.setAttribute('aria-label',t('공개 코디 코드','Public outfit code'));

@@ -2,7 +2,7 @@ import {matchingOutfit} from './menswear.mjs';
 import {validDyes} from './atelier-color.mjs';
 import {regions} from './journey-content/expansion.mjs';
 import {msg} from './locale.mjs';
-import {avatarSlots,itemById,studioSkins as skins,faces} from './avatar-data.mjs';
+import {owns,avatarSlots,itemById,studioSkins as skins,faces} from './avatar-data.mjs';
 import {journeyCatalog} from './campaign.mjs';
 
 export const collectionDefaults = () => ({wish:null,looks:Array(6).fill(null),background:'studio'});
@@ -27,7 +27,7 @@ export function unlockedPrizes(progress) {
 export function validOutfit(outfit,owned) {
  return outfit && typeof outfit === 'object' && !Array.isArray(outfit) && Object.keys(outfit).length === avatarSlots.length &&
   avatarSlots.every(({id}) => outfit[id] === null && ['hat','accessory'].includes(id) ||
-   owned.includes(outfit[id]) && itemById(outfit[id])?.slot === id);
+   owns(owned,outfit[id]) && itemById(outfit[id])?.slot === id);
 }
 export function validCollection(collection,owned) {
  return collection && (collection.favorites===undefined || Array.isArray(collection.favorites) &&
@@ -41,5 +41,5 @@ export function validCollection(collection,owned) {
 export function outfitPrice(value,patch) {
  const outfit = {...value.equipped,...patch};
  if (!matchingOutfit(outfit,value.body)||!validOutfit(outfit, Object.values(outfit).filter(Boolean))) return null;
- return Object.values(outfit).reduce((total,id) => total + (id && !value.owned.includes(id) ? itemById(id).price : 0),0);
+ return Object.values(outfit).reduce((total,id) => total + (id && !owns(value.owned,id) ? itemById(id).price : 0),0);
 }

@@ -2,7 +2,7 @@ import {msg} from './locale.mjs';
 import {avatarBalance} from './avatar-core.mjs';
 import {readAvatar} from './avatar-store.mjs';
 import {outfitPrice} from './collection-core.mjs';
-import {itemById,avatarSlots} from './avatar-data.mjs';
+import {owns,itemById,avatarSlots} from './avatar-data.mjs';
 import {questIds,questConfig,nextHour} from './quest-data.mjs';
 import {readQuest} from './quest-saves.mjs';
 import {readScore} from './score-saves.mjs';
@@ -54,7 +54,7 @@ export function openEarnings(patch=null){
  const choices=earningOptions(v,journey.value,score.value.run?.state,slots,need);
  body.replaceChildren();
  const header=document.createElement('p');
- const parts=patch?Object.values(patch).map(itemById).filter(i=>i&&!v.owned.includes(i.id)).map(i=>i.name):[];
+ const parts=patch?Object.values(patch).map(itemById).filter(i=>i&&!owns(v.owned,i.id)).map(i=>i.name):[];
  header.textContent=need?parts.join(' + ')+' · '+need+msg(' P 더 필요해요.'):msg('보유 {0} P',avatarBalance(v));
  body.append(header);
  if(!wallet.writable||!journey.writable||!score.writable||slots.some(s=>!s.writable&&!s.paid)){

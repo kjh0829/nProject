@@ -792,13 +792,13 @@ const assert = require('node:assert/strict');
 
     // Compare contours with the same pose, hair and dye. Ignore RGB entirely.
     const silhouettes=await page.evaluate(async()=>{
-      const {setsFor}=await import('./wardrobe-core.mjs');
+      const {setsFor,designPatch}=await import('./wardrobe-core.mjs');
       const {renderAvatarCanvas,avatarCanvasStats}=await import('./avatar-wardrobe-renderer.mjs?v=27');
       const result={};
       for(const body of ['female','male']){
         const seen=new Map();
         for(const {id,patch} of setsFor({body})){
-          const canvas=await renderAvatarCanvas({body,equipped:patch,dyes:{top:7,bottom:7,shoes:7}},
+          const canvas=await renderAvatarCanvas({body,equipped:designPatch(patch,true),dyes:{top:7,bottom:7,shoes:7}},
             {width:168,height:400});
           try{
             const {width,height}=canvas;

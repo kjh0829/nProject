@@ -219,7 +219,7 @@ async function drawShoulderAccessory(ctx, bitmap, sprite, surface, perched, dens
 function fitCollection(items,outfit,layers,tailored,fabric,male){
   const cuts={};
   for(const slot of garmentSlots){
-    const item=items[slot],cut=collectionCut(item);
+    const item=items[slot],cut=item.regular&&collectionCut(item);
     if(!cut || (cut.part&&!layers[cut.part]) || (cut.back&&!layers[cut.back]))continue;
     cuts[slot]=cut;
     const color=fabric[slot]?.custom||fabric[slot]?.fair?fabric[slot].color:cut.color;
@@ -321,6 +321,7 @@ async function paint(value, options) {
   for(const slot of ['top','bottom','shoes']){
     const edition=editionById(outfit[slot])||itemById(outfit[slot]);
     items[slot]=edition;
+    if(edition.regular)outfit[slot]=edition.regular;
     if(male){
       tailored[edition.plate]=edition;
       outfit[slot]=edition.plate;

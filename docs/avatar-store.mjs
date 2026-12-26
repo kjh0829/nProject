@@ -5,7 +5,7 @@ import {currentFair,updateFair} from './fair-core.mjs';
 import {allowSave} from './backup-guard.mjs';
 import {countGame,updateWeek,period} from './week-core.mjs';
 import {isFor} from './menswear.mjs';
-import {itemById} from './avatar-data.mjs';
+import {itemById,regularId,owns} from './avatar-data.mjs';
 import {choiceKey,chosenPiece,migrateShared} from './outfit-choices.mjs';
 import {milestones} from './stage-prizes.mjs';
 import {collectionOf,unlockedPrizes} from './collection-core.mjs';
@@ -63,13 +63,13 @@ function grantPieces(v,items,storage){
  return {ok:true,value:{...v,choices,owned:[...v.owned,...new Set(rewards.map(i=>i.id))]}};
 }
 export const claimWardrobeRewards=(ids,storage)=>transact(v=>{
- const items=Array.isArray(ids)?ids.map(itemById):[];
+ const items=Array.isArray(ids)?ids.map(id=>itemById(regularId(id))):[];
  if(!items.length||items.some(i=>!i?.reward))return {ok:false,reason:'invalid',value:v};
  return grantPieces(v,items,storage);
 },storage);
 export const purchaseAndWearAvatar=(patch,storage)=>transact(v=>{
  // Previewing or applying a look must never use up a stage choice.
- if(Object.values(patch||{}).some(id=>itemById(id)?.reward&&!v.owned.includes(id)))return {ok:false,reason:'locked',value:v};
+ if(Object.values(patch||{}).some(id=>itemById(id)?.reward&&!owns(v.owned,id)))return {ok:false,reason:'locked',value:v};
  return dressAvatar(v,patch);
 },storage);
 export const toggleFavorite=(id,storage)=>transact(v=>{

@@ -30,7 +30,7 @@ export function chooseRewards(v,items,region,save){
  close.setAttribute('aria-label',t('닫기','Close'));
  close.onclick=()=>dialog.close();
  head.append(heading,close);
- const sub=el('p',region+' · '+t('부위마다 한쪽만 받을 수 있어요. 받은 뒤에는 바꿀 수 없어요.','Choose one version per piece. Claims are final.'));
+ const sub=el('p',region+' · '+t('부위마다 한쪽을 고르면 일반·테마 의상을 함께 받아요. 선택은 바꿀 수 없어요.','Choose one model per piece to get both designs. Claims are final.'));
  const preview=el('div','','choice-models');
  const models=[currentModel(v),otherModel(v)].sort((a,b)=>a.body===b.body?0:a.body==='female'?-1:1);
  const selected=new Map(), rows=[];

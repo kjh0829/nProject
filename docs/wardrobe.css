@@ -91,3 +91,12 @@
 }
 #set-progress>span{float:left;width:38px;margin-right:8px}
 #set-progress svg{display:block;width:100%}
+
+/* Use the existing rack header, keeping the cards in the same place. */
+#avatar #avatar-list-title.design-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.rack-designs{display:flex;gap:2px;background:#f4e9e3;border-radius:12px;padding:2px}
+#avatar .rack-designs button{min-height:36px;min-width:44px;padding:3px 9px;color:#654359;background:none;border:0;border-radius:10px;font-size:13px;font-weight:700}
+#avatar .rack-designs button[aria-pressed=true]{background:#68234f;color:white}
+@media(max-width:370px){
+ #avatar .rack-designs button,#avatar #rack-toggle,#avatar #filter-toggle{padding-inline:4px;font-size:12px}
+}

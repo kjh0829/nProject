@@ -4,7 +4,7 @@ import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wra
 import {albumFor} from './lookbook-core.mjs';
 import {readAvatar} from './avatar-store.mjs';
 import {readJourney} from './journey-saves.mjs';
-import {rewardStatus} from './wardrobe-core.mjs';
+import {designPatch,rewardStatus} from './wardrobe-core.mjs';
 import {language} from './locale.mjs';
 const t=(ko,en)=>language==='en'?en:ko;
 const seasonNames=[t('겨울','Winter'),t('봄','Spring'),t('여름','Summer'),t('가을','Autumn')];
@@ -17,7 +17,7 @@ const make=(tag,text,cls)=>{
  if(text)el.textContent=text;
  return el;
 };
-let filter=0;
+let filter=0,themed=false;
 const stamps=new Map();
 const observer=new IntersectionObserver(entries=>{
  for(const {target,isIntersecting} of entries){
@@ -61,7 +61,7 @@ function display(){
  filters.forEach((name,i)=>{
   const b=make('button',name);
   b.setAttribute('aria-pressed',String(i===filter));
-  b.onclick=()=>{filter=i;display();dialog.querySelectorAll('.album-tabs button')[i].focus({preventScroll:true});};
+  b.onclick=()=>{filter=i;display();dialog.querySelectorAll('.album-tabs:not(.album-designs) button')[i].focus({preventScroll:true});};
   tabs.append(b);
  });
  const list=make('div',null,'album-list');
@@ -77,7 +77,7 @@ function display(){
   // Preserve the player's face and hair. Show the set's own fabric and shoes.
   const {hair,tips,fade,eyes}=wallet.dyes||{};
   stamps.set(badge,{...wallet,dyes:{hair,tips,fade,eyes},fair:undefined,
-   equipped:{...wallet.equipped,...set.patch,accessory:null,hat:null}});
+   equipped:{...wallet.equipped,...designPatch(set.patch,themed),accessory:null,hat:null}});
   observer.observe(badge);
   const copy=make('span'),missing=set.pieces.filter(it=>!wallet.owned.includes(it.id));
   if(featured)copy.append(make('small',seasonNames[season]+t(' 추천',' picks'),'album-season'));
@@ -91,12 +91,12 @@ function display(){
   b.append(badge,copy,progress);
   b.onclick=()=>{
    if(filter===3){
-    dialog.close();location.hash='avatar?item='+missing[0].id;return;
+    dialog.close();location.hash='avatar?item='+designPatch(set.patch,themed)[missing[0].slot];return;
    }
    const picker=document.getElementById('edition-picker');
    dialog.close();picker.value=set.id;
    picker.dispatchEvent(new Event('change'));
-   document.getElementById('edition-set').click();
+   document.getElementById('edition-set').dispatchEvent(new CustomEvent('teum-preview-set',{detail:{themed}}));
    document.getElementById('avatar-stage').scrollIntoView({block:'center',behavior:'instant'});
   };
   const box=set.chapter&&boxState(wallet,journey,set.id,ledger);
@@ -112,10 +112,21 @@ function display(){
  }
  if(!sorted.length)list.append(make('p',t('상의·하의·신발을 모아 첫 테두리를 열어 보세요.','Collect a top, bottom and shoes from one set to unlock your first frame.')));
  if(filter===3&&!sorted.length)list.append(make('p',t('두 벌을 모은 세트가 여기에 표시돼요.','Sets with two pieces appear here.')));
- const hint=make('p',t('세트를 누르면 옷장에서 미리 입어 볼 수 있어요.','Tap a set to try it on in your closet.'));
- dialog.replaceChildren(header,summary,hint,tabs,list);dialog.scrollTop=0;
+ const designs=make('div',null,'album-tabs album-designs');
+ for(const mode of [false,true]){
+  const button=make('button',mode?t('테마 의상','Theme outfits'):t('일반 의상','Regular outfits'));
+  button.setAttribute('aria-pressed',String(mode===themed));
+  button.onclick=()=>{
+   const scroll=dialog.scrollTop;
+   themed=mode;display();dialog.scrollTop=scroll;
+   dialog.querySelector('.album-designs [aria-pressed=true]').focus({preventScroll:true});
+  };
+  designs.append(button);
+ }
+ const hint=make('p',t('한 부위를 얻으면 일반과 테마 디자인을 함께 입을 수 있어요.','Unlock a piece once to wear both designs.'));
+ dialog.replaceChildren(header,summary,hint,designs,tabs,list);dialog.scrollTop=0;
 }
-button.onclick=()=>{filter=0;display();dialog.showModal();};
+button.onclick=()=>{filter=0;themed=document.querySelector('[data-design=theme]')?.getAttribute('aria-pressed')==='true';display();dialog.showModal();};
 window.addEventListener('hashchange',()=>{if(dialog.open)dialog.close();});
 function decorate(){
  const wallet=readAvatar().value;

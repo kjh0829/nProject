@@ -6,7 +6,7 @@ import {openEarnings} from './earn.mjs';
 import {scenery} from './landscape.mjs';
 import {msg} from './locale.mjs';
 import {journeyCatalog} from './campaign.mjs';
-import {itemById} from './avatar-data.mjs';
+import {owns,itemById} from './avatar-data.mjs';
 import {avatarBalance} from './avatar-core.mjs';
 import {readAvatar,setAvatarWish} from './avatar-store.mjs';
 import {readJourney} from './journey-saves.mjs';
@@ -56,7 +56,7 @@ function render() {
  badge.textContent=selected?selected.symbol+' '+selected.badge:prizes.length?prizes.at(-1).symbol+' '+prizes.at(-1).badge:'';
  const targetItem=itemById(collection.wish);
  const goal=targetFor(value);
- const remaining=goal?Object.values(goal.outfit).filter(id=>id&&!value.owned.includes(id)):[];
+ const remaining=goal?Object.values(goal.outfit).filter(id=>id&&!owns(value.owned,id)):[];
  const label=remaining.slice(0,2).map(id=>itemById(id).name).join(' + ')+(remaining.length>2?' +'+(remaining.length-2):'');
  const wish=goal?{name:label||msg('내 목표 의상')}:isFor(targetItem,value.body)&&targetItem;
  const url=goal?'#avatar?goal=1':'#avatar?item='+wish?.id;
@@ -64,7 +64,7 @@ function render() {
   target.replaceChildren();target.hidden=!wish;
   target.classList.toggle('outfit-target',!!goal);
   if(!wish)continue;
-  const owned=goal?!goal.cost:value.owned.includes(wish.id),needed=goal?goal.need:Math.max(0,wish.price-avatarBalance(value));
+  const owned=goal?!goal.cost:owns(value.owned,wish.id),needed=goal?goal.need:Math.max(0,wish.price-avatarBalance(value));
   const copy=element('div','collection-wish-copy');
   copy.append(element('small','','🎯 '+msg('내 목표 의상')),element('strong','',wish.name),
    element('p','',!avatar.writable?msg('저장 상태를 확인해 주세요.'):owned?msg('구매 완료! 다음 코디를 골라보세요.'):needed?needed+msg(' P 더 모으면 구매할 수 있어요.'):msg('지금 구매할 수 있어요!')));
