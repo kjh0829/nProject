@@ -1,6 +1,6 @@
 # 런웨이팝의 작은 제품팀
 
-[남성 캐릭터 개선](briefs/CHARACTER-QUALITY.md) · 기본 자세, 얼굴, 손과 의상, 남성 전용 헤어 6종과 신발 3종
+[남성 캐릭터 개선](briefs/CHARACTER-QUALITY.md) · 기본 자세, 얼굴, 손과 의상, 남성 전용 헤어 10종과 신발 3종
 
 [캐릭터 품질 개선 7단계](briefs/CHARACTER-QUALITY.md) · 홈·옷장·확대 화면의 눈 깜빡임과 머리끝 움직임
 
@@ -18,7 +18,7 @@
 
 다음 작업에도 이어갈 사용자 선호와 보류 항목은 [프로젝트 작업 기억](REQUEST-MEMORY.md)에 모은다.
 
-현재 기준은 [20개 지역과 156판](briefs/CAMPAIGN.md), [수호자전·세트 도감·오프라인 플레이](briefs/TOUR-RELEASE.md), 기존 의상·헤어·소품 193개와 남성복 147개, 테마 상자 전용 60개로 총 400개다. [첫 방문과 코디 구매 동선](briefs/FIRST-VISIT.md)을 참고한다. 다음 변경 전에는 [회귀 방지 기록](REGRESSIONS.md)을 확인한다. 과거 기획서의 수치는 각 작업 당시의 범위다.
+현재 기준은 [20개 지역과 156판](briefs/CAMPAIGN.md), [수호자전·세트 도감·오프라인 플레이](briefs/TOUR-RELEASE.md), 의상·헤어·소품 197개와 남성복 147개, 테마 상자 전용 60개로 총 404개다. [첫 방문과 코디 구매 동선](briefs/FIRST-VISIT.md)을 참고한다. 다음 변경 전에는 [회귀 방지 기록](REGRESSIONS.md)을 확인한다. 과거 기획서의 수치는 각 작업 당시의 범위다.
 
 [롱헤어 5종 제작 방식과 착모 비교](briefs/LONG-HAIR-STUDIO.md)에서 현재 렌더링과 검수 기준을 확인한다.
 

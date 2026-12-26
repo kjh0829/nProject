@@ -49,6 +49,10 @@ export const mensHair=[
  {id:'hair-comma',slot:'hair',body:'male',name:msg('모카 애즈펌'),price:90,style:'short'},
  {id:'hair-frost',slot:'hair',body:'male',name:msg('서리빛 은발'),price:120,style:'short'},
  {id:'hair-ronin',slot:'hair',body:'male',name:msg('바람결 장발'),price:130,style:'long'},
+ {id:'hair-pomade',slot:'hair',body:'male',name:msg('에스프레소 포마드'),price:80,style:'short'},
+ {id:'hair-cloud',slot:'hair',body:'male',name:msg('살구 구름펌'),price:90,style:'short'},
+ {id:'hair-merlot',slot:'hair',body:'male',name:msg('와인 언밸런스컷'),price:100,style:'short'},
+ {id:'hair-wolf',slot:'hair',body:'male',name:msg('애시 울프컷'),price:120,style:'long'},
 ];
 const maleCuts=new Set(mensHair.map(item=>item.id));
 export const defaultHair=body=>body==='male'?'hair-part':'hair-cocoa';

@@ -76,6 +76,18 @@ const server=createServer(async(req,res)=>{
    await p.waitForSelector('#avatar-stage canvas');
    assert.equal(await p.inputValue('#edition-picker'),'cafe');
    assert.equal(await wallet(),before);
+   // No network is available for the new male-only atlas, including the separate nape.
+   await p.click('#avatar .model-picker [data-body=male]');
+   await p.waitForSelector('#avatar-stage canvas[data-body=male]');
+   await p.click('[data-avatar-slot=hair]');
+   await p.click('[data-avatar-tab=shop]');
+   const male=await wallet();
+   for(const style of ['pomade','cloud','merlot','wolf']){
+    await p.click('[data-avatar-item=hair-'+style+']');
+    await p.waitForSelector('#avatar-stage [data-item=hair-'+style+']',{state:'attached'});
+    await fits();
+   }
+   assert.equal(await wallet(),male);
    await route('challenge?journey=5');
    await p.waitForSelector('.weak-star');
    await fits();

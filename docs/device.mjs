@@ -30,7 +30,7 @@ offline.addEventListener('toggle',()=>{
  let at=0;
  const sw=navigator.serviceWorker;
  function show(){
-  save.textContent=at?t('다시 저장','Refresh files'):t('오프라인 저장 · 약 6.4 MB','Download · ~6.4 MB');
+  save.textContent=at?t('다시 저장','Refresh files'):t('오프라인 저장 · 약 26 MB','Download · ~26 MB');
   remove.hidden=!at;
   status.textContent=at?t('저장 완료 · ','Saved · ')+new Date(at).toLocaleString(formatLocale):'';
  }

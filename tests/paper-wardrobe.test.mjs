@@ -56,9 +56,11 @@ for(const top of slot('top'))for(const bottom of slot('bottom')){
  assert(parts[(top.base||top.id)+'-waist'],top.id);
  pairs++;
 }
-for(const hair of slot('hair'))for(const hat of slot('hat')){
- const key=hair.id+'_'+hat.id;
+const cuts=catalog.filter(item=>item.slot==='hair');
+const plate=item=>item.slot==='hair'&&item.body==='male'?'male-'+item.id:item.plate||item.base||item.id;
+for(const hair of cuts)for(const hat of slot('hat')){
+ const key=plate(hair)+'_'+hat.id;
  assert(parts[key]&&parts[key+'-dye'],key);
 }
-for(const item of catalog)assert(parts[item.plate||item.base||item.id],item.id);
-console.log(pairs+' compatible combinations, '+slot('hair').length*slot('hat').length+' dye masks, 6 looks, prior unlocks and wallet safety PASS');
+for(const item of catalog)assert(parts[plate(item)],item.id);
+console.log(pairs+' compatible combinations, '+cuts.length*slot('hat').length+' dye masks, 6 looks, prior unlocks and wallet safety PASS');

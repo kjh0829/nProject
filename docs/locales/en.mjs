@@ -16,6 +16,10 @@ export const english = {
   "모카 애즈펌": "Mocha comma hair",
   "서리빛 은발": "Frost silver",
   "바람결 장발": "Windswept long hair",
+  "에스프레소 포마드": "Espresso slick back",
+  "살구 구름펌": "Apricot cloud perm",
+  "와인 언밸런스컷": "Merlot side fringe",
+  "애시 울프컷": "Ash wolf cut",
 
   "밤의 왈츠": "Midnight Waltz",
   "진주 리본 브로치": "Pearl bow pin",

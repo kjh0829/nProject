@@ -71,7 +71,8 @@ export async function prepareMotion(canvas,render,layers,outfit){
   // Keep the crown, eyes and hat attachments anchored. A short cut only
   // moves at the near temple. A long cut has a separate, slower rear layer.
   const end=bottom(layers[hair]);
-  const short=end<=211;
+  // A cropped fringe can still have a separate nape on both sides of the jaw.
+  const short=!back && end<=211;
   // The fitted ribbon can hang below the loose hat's card. The cropped
   // cut includes that drop, without including a long wave in the anchor.
   const band=outfit.hat?bottom(layers['hair-cocoa_'+outfit.hat])+5:0;

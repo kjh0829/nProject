@@ -19,7 +19,7 @@ module.exports=async function motionTest(browser,base){
   await page.evaluate(()=>document.body.classList.add('gentle'));
   await page.emulateMedia({reducedMotion:'no-preference'});
   const counts=await page.evaluate(async()=>{
-   const {renderAvatarCanvas,prepareAvatarMotion}=await import('./avatar-wardrobe-renderer.mjs?v=26');
+   const {renderAvatarCanvas,prepareAvatarMotion}=await import('./avatar-wardrobe-renderer.mjs?v=27');
    const options={frame:[528-160/.6183,1508-945/.6183,300/.6183,450/.6183],width:600,height:900,zoom:true};
    let count=0;
    for(const body of ['female','male'])for(const face of ['smile','sparkle','calm']){
@@ -54,7 +54,8 @@ module.exports=async function motionTest(browser,base){
    }
    // Short cuts may have no movable ends beneath a hat. Even then the
    // eyes must close, without moving the crown or the bridge of the glasses.
-   for(const hair of ['hair-part','hair-dandy','hair-comma','hair-frost','hair-shadow','hair-ronin']){
+   const {mensHair}=await import('./menswear.mjs');
+   for(const {id:hair} of mensHair){
     const value={body:'male',face:'smile',skin:'honey',equipped:{
      hair,hat:'hat-forest',accessory:'acc-glasses',top:'m-top-stripe'}};
     const c=await renderAvatarCanvas(value,options);
@@ -72,6 +73,17 @@ module.exports=async function motionTest(browser,base){
       if(y>=188&&y<=228&&x>=258&&x<328)eyes++;
      }
      if(eyes<60)throw Error('Missing blink '+hair);
+     if(hair==='hair-wolf'){
+      // The short front piece must not restrict the nape to the near temple.
+      for(const [left,right] of [[260,303],[366,401]]){
+       let movement=0;
+       for(let y=226;y<257;y++)for(let x=left;x<right;x++){
+        const i=4*((y-70)*2*c.width+(x-180)*2);
+        if(Math.abs(after[i]-before[i])+Math.abs(after[i+3]-before[i+3])>10)movement++;
+       }
+       if(movement<8)throw Error('Clipped wolf nape at '+left);
+      }
+     }
      motion.restore();
      if(!capture().every((v,i)=>v===before[i]))throw Error('Rest pose changed '+hair);
     }finally{motion.close();c.width=c.height=0;}

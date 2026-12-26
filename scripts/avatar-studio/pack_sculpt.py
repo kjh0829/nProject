@@ -17,7 +17,14 @@ GENT={name: Hair(1,0,1,.096) for name in ('shadow','comma','frost','ronin')}
 MALE={'part':Hair(.99,1,1,.10,crown_limit=124),'shadow':Hair(1,0,1,.11,crown_limit=124),
       'dandy':Hair(.97,1,2,.07,crown_limit=124),'comma':Hair(.99,1,1,.10,crown_limit=124),
       'frost':Hair(1,0,1,.12,crown_limit=124),'ronin':Hair(.99,1,1,.08,crown_limit=124)}
+# Pack each release separately so the original six textures keep their URLs.
+MENS_SECOND={'pomade':Hair(.98,1,0,.08,crown_limit=124),'cloud':Hair(1,0,1,.115,crown_limit=124),
+             'merlot':Hair(.99,1,1,.09,crown_limit=124),'wolf':Hair(1,0,1,.105,crown_limit=124)}
 PALETTE={
+    'pomade':('11111c','191520','251f29','352e39','483f48','605560','897e86','c9bcc0','ffede4'),
+    'cloud':('41202b','5e2c32','7e3b32','a74e32','cb693b','e98c54','ffb574','ffdbab','fff3dc'),
+    'merlot':('230d24','3a1029','571536','791e42','982949','ba3e60','e16680','ffb39e','ffe8da'),
+    'wolf':('372437','514253','735f61','938077','b29d86','cbb899','e9d3ad','fff0ca','fffced'),
     'shadow':('111227','151733','21223f','323458','41476a','626b95','8e9dc6','d2dcff','faf8ff'),
     'comma':('261620','3c2025','552e29','723f32','97583f','bb7351','d89468','ffcd98','ffead1'),
     'frost':('262037','413952','675e80','89829e','b3aec9','d0cee6','ede7ff','fffaff','ffffff'),
@@ -60,7 +67,7 @@ def finish(folder,style):
 def build(folder,patterns,native,target,styles=FIRST):
     target.mkdir(exist_ok=True,parents=True)
     # Use the same head as the Blender holdout for the lining behind the ear.
-    male=styles is MALE
+    male=styles is MALE or styles is MENS_SECOND
     density=3 if male else 1
     with Image.open(native/('male.png' if male else 'face-smile.png')) as portrait:
         if portrait.size!=tuple(n*density for n in SIZE):
@@ -102,7 +109,7 @@ def build(folder,patterns,native,target,styles=FIRST):
         shot=('male-' if male else '')+style
         plain=finish(folder,shot)
         base=plain
-        if style in ('chocolate','ronin'):
+        if style in ('chocolate','ronin','wolf'):
             store(key+'-back','portrait-back',finish(folder,shot+'-back'))
         if style=='silver':
             bow=finish(folder,'ribbon')
@@ -131,5 +138,8 @@ if __name__=='__main__':
     mode.add_argument('--expansion',action='store_true')
     mode.add_argument('--gent',action='store_true')
     mode.add_argument('--male',action='store_true')
+    mode.add_argument('--male-expansion',action='store_true')
     args=parser.parse_args()
-    build(args.shots,args.patterns,args.native,args.output,MALE if args.male else GENT if args.gent else EXPANSION if args.expansion else FIRST)
+    build(args.shots,args.patterns,args.native,args.output,
+          MENS_SECOND if args.male_expansion else MALE if args.male else
+          GENT if args.gent else EXPANSION if args.expansion else FIRST)

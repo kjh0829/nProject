@@ -13,7 +13,17 @@ const cuts=catalog.filter(i=>i.slot==='hair');
 const women=cuts.filter(i=>isFor(i,'female'));
 const men=cuts.filter(i=>isFor(i,'male'));
 assert.equal(women.length,22);
-assert.equal(men.length,6);
+assert.equal(men.length,10);
+for(const cut of men){
+ const start=changeModel(grantAvatarReward(emptyAvatar(),{kind:'journey',id:'journey:1',amount:80}).value,'male').value;
+ const result=dressAvatar(start,{hair:cut.id});
+ assert(result.ok);
+ assert.equal(avatarBalance(start)-avatarBalance(result.value),cut.price);
+ assert.equal(decodeStyle(styleCode(result.value)).equipped.hair,cut.id);
+ const woman=changeModel(result.value,'female').value;
+ assert(!wearAvatarItem(woman,'hair',cut.id).ok);
+ assert.equal(changeModel(woman,'male').value.equipped.hair,cut.id);
+}
 assert.equal(new Set([...women,...men]).size,cuts.length);
 assert.equal(women.length+men.length,cuts.length);
 const storageFor=value=>{

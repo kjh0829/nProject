@@ -60,13 +60,15 @@ await verify(await pack(readSlots({getItem:k=>k===AVATAR_KEY?JSON.stringify(v):n
 const root=new URL('../docs/assets/studio-wardrobe/',import.meta.url);
 const book=Object.assign({},...['manifest.json','long-hair-v2.json'].map(f=>JSON.parse(readFileSync(new URL(f,root)))));
 const fitted=catalog.filter(i=>i.slot==='hair'&&i.body==='male');
-assert.equal(fitted.length,6);
+assert.equal(fitted.length,10);
 const shop=visibleItems({value:male,tab:'shop',slot:'hair',query:'',sort:'catalog'});
 const available=fitted.filter(i=>!male.owned.includes(i.id));
 assert.deepEqual(shop,available);
 const maleCuts=fitted.map(i=>({...i,id:'male-'+i.id}));
-for(const cut of [...catalog.filter(i=>i.slot==='hair'),...maleCuts]){
- if(cut.id.startsWith('male-'))assert.notEqual(book[cut.id][0],book[cut.id.slice(5)][0]);
+const originalCuts=catalog.filter(i=>i.slot==='hair'&&(!i.body||book[i.id]));
+for(const cut of [...originalCuts,...maleCuts]){
+ // Six historical IDs also have an unused shared plate. New men's cuts have only male assets.
+ if(cut.id.startsWith('male-'))assert.notEqual(book[cut.id][0],book[cut.id.slice(5)]?.[0]);
  for(const id of cut.style==='long'?[cut.id,cut.id+'-back']:[cut.id]){
   const [file,x,y,,,w,h]=book[id+'@2'];
   const [,ax,ay,,,aw,ah]=book[id];
