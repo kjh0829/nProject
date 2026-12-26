@@ -2,7 +2,7 @@ import {materialPass} from './wardrobe-materials.mjs?v=3';
 import {paintMenswear} from './menswear-paint.mjs?v=3';
 import {forBody,garmentSlots,isFor} from './menswear.mjs';
 import {finishHair} from './atelier-paint.mjs?v=2';
-import {palette as ink} from './atelier-color.mjs';
+import {palette as ink,roseGold} from './atelier-color.mjs';
 import {studioSkin} from './studio-palette.mjs?v=4';
 import {drawFabric} from './wardrobe-fabric.mjs?v=3';
 import {editionById} from './editions.mjs';
@@ -238,7 +238,7 @@ async function paint(value, options) {
     if(palette)['top','bottom','shoes'].forEach((slot,i)=>{fabric[slot]={slot,color:palette[i],pattern:[0,1,2,4][style]};});
   }
   for(const slot of ['top','bottom','shoes']){
-    const color=ink[value.dyes?.[slot]];
+    const color=slot==='top'&&value.dyes?.top===12?roseGold:ink[value.dyes?.[slot]];
     if(color)fabric[slot]={...fabric[slot],slot,color,custom:true};
   }
   const skin = skins.some(s => s.id === value.skin) ? value.skin : 'peach';

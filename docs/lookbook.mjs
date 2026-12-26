@@ -1,3 +1,4 @@
+import {signature} from './showcase-core.mjs';
 import {boxState,boxLedger} from './theme-boxes.mjs';
 import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v11';
 import {albumFor} from './lookbook-core.mjs';
@@ -47,6 +48,14 @@ function display(){
  summary.dataset.tier=tier;
  summary.append(make('b',total+' / '+rows.length),make('strong',tiers[tier]+t(' 프로필 테두리',' profile frame')),
   make('small',next?t(next+'세트 완성 시 다음 테두리','Next frame at '+next+' sets'):t('모든 테두리 획득','All frames unlocked')));
+ const {level,chapter}=signature(wallet);
+ const awards=make('details',null,'signature');
+ awards.append(make('summary',chapter.name+' · '+(level*25)+t('% 수집 보상','% collection rewards')));
+ awards.append(make('p',t('같은 지역의 신발·하의·상의·골드 보상을 모으세요. 남녀 중 하나만 받아도 돼요.','Collect shoes, bottoms, top and gold in one chapter. Either model counts.')));
+ [t('별빛 테두리','Star frame'),t('로즈골드 상의 염색','Rose gold top dye'),t('화보 배경 · 오로라','Aurora photo set'),t('런웨이 입장 효과','Runway entrance')].forEach((name,i)=>{
+  awards.append(make('div',(level>i?'✓ ':'')+25*(i+1)+'% · '+name));
+ });
+ summary.append(awards);
  const tabs=make('div',null,'album-tabs');
  const filters=[t('전체','All'),t('지역','Regions'),t('완성','Complete'),t('한 벌 남음','One left')];
  filters.forEach((name,i)=>{
@@ -109,7 +118,9 @@ function display(){
 button.onclick=()=>{filter=0;display();dialog.showModal();};
 window.addEventListener('hashchange',()=>{if(dialog.open)dialog.close();});
 function decorate(){
- const album=albumFor(readAvatar().value);
+ const wallet=readAvatar().value;
+ const album=albumFor(wallet);
+ document.body.dataset.collectionLevel=signature(wallet).level;
  document.body.dataset.frameTier=album.tier;
  if(dialog.open)display();
 }

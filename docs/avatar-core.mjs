@@ -1,3 +1,5 @@
+import {signature} from './showcase-core.mjs';
+import {giftItems,validTarget} from './debut.mjs';
 import {boxLedger} from './theme-boxes.mjs';
 import {isFor,matchingOutfit} from './menswear.mjs';
 import {validRunway} from './runway-core.mjs';
@@ -16,15 +18,19 @@ export const avatarBalance=v=>v.welcome+v.earned-v.spent;
 const object=v=>v&&typeof v==='object'&&!Array.isArray(v);
 export function validAvatar(v){
  if(!v||!validDyes(v.dyes)||v.version!==1||v.welcome!==WELCOME_POINTS||!['earned','spent'].every(k=>Number.isSafeInteger(v[k])&&v[k]>=0&&v[k]<1e9)||!Array.isArray(v.owned)||new Set(v.owned).size!==v.owned.length||!v.owned.every(id=>!!itemById(id))||!object(v.equipped)||!object(v.claims)||!object(v.purchases)||!skins.some(s=>s.id===v.skin)||!faces.some(f=>f.id===v.face)||avatarBalance(v)<0)return false;
- if(!validRunway(v))return false;
+ if(!validRunway(v)||v.collection!==undefined&&!validCollection(v.collection,v.owned))return false;
+ const rose=look=>look?.dyes?.top===12;
+ if((rose(v)||rose(v.partner)||v.collection?.looks.some(rose)||v.partner?.looks.some(rose))&&signature(v).level<2)return false;
+ const gifts=giftItems(v);
+ if(!gifts||v.collection?.target!==undefined&&!validTarget(v,v.collection.target))return false;
  if(v.firstHair!==undefined&&((!welcomeHair.includes(v.firstHair)&&!mensWelcome.includes(v.firstHair))||!v.owned.includes(v.firstHair)||Object.hasOwn(v.purchases,v.firstHair)))return false;
- if(v.collection !== undefined && !validCollection(v.collection,v.owned))return false;
+
  if(!avatarItems.filter(i=>!i.price).every(i=>v.owned.includes(i.id)))return false;
  if(Object.keys(v.equipped).length!==avatarSlots.length||!avatarSlots.every(({id})=>{const value=v.equipped[id];return ['hat','accessory'].includes(id)&&value===null||v.owned.includes(value)&&itemById(value)?.slot===id;}))return false;
  if(v.routine!==undefined&&!validRoutine(v.routine))return false;
  if(v.fair!==undefined&&!validFair(v.fair))return false;
  const ledger=boxLedger(v);if(!ledger)return false;
- let earned=(v.routine?routinePoints(v.routine):0)+(v.fair?.credit||0),spent=ledger.spend;
+ let earned=(v.stamps?.credit||0)+(v.routine?routinePoints(v.routine):0)+(v.fair?.credit||0),spent=ledger.spend;
  for(const [id,r]of Object.entries(v.claims)){
   if(r?.kind==='quest'){
    if(!validQuestClaim(id,r))return false;
@@ -33,7 +39,7 @@ export function validAvatar(v){
   }
   if(!object(r)||!['journey','stage','daily','score','lab'].includes(r.kind)||!id.startsWith(r.kind+':')||id.length>130||!Number.isInteger(r.amount)||!(r.kind==='journey'?r.amount===80:r.kind==='score'?r.amount>=40&&r.amount<=80&&r.amount%5===0:r.amount===50))return false;earned+=r.amount;}
  for(const [id,r]of Object.entries(v.purchases)){const item=itemById(id);if(!item?.price||!object(r)||r.price!==item.price||!v.owned.includes(id))return false;spent+=r.price;}
- return earned===v.earned&&spent===v.spent&&v.owned.every(id=>!itemById(id).price||v.firstHair===id||(Object.hasOwn(v.purchases,id)||v.tailored?.includes(id)));
+ return earned===v.earned&&spent===v.spent&&v.owned.every(id=>!itemById(id).price||v.firstHair===id||gifts.includes(id)||(Object.hasOwn(v.purchases,id)||v.tailored?.includes(id)));
 }
 const fail=(value,reason)=>({ok:false,value,reason});
 export function buyAvatarItem(value,id){const item=itemById(id);if(!validAvatar(value)||!item)return fail(value,'invalid');if(item.reward||item.box)return fail(value,'locked');if(!isFor(item,value.body))return fail(value,'invalid');if(!item.price&&!value.owned.includes(id))return {ok:true,value:{...value,owned:[...value.owned,id]}};if(value.owned.includes(id))return fail(value,'owned');if(avatarBalance(value)<item.price)return fail(value,'funds');const next={...value,owned:[...value.owned,id],spent:value.spent+item.price,purchases:{...value.purchases,[id]:{price:item.price}}};return {ok:true,value:next};}
@@ -69,7 +75,8 @@ export function dressAvatar(value,patch) {
 export function wishAvatar(value,id) {
  const item=itemById(id);
  if (!validAvatar(value) || id !== null && (!item || item.slot==='hair' && !isFor(item,value.body))) return fail(value,'invalid');
- return {ok:true,value:{...value,collection:{...collectionOf(value),wish:id}}};
+ const {target,...collection}=collectionOf(value);
+ return {ok:true,value:{...value,collection:{...collection,wish:id}}};
 }
 export function saveAvatarLook(value,index,name,patch={}) {
  if (!validAvatar(value) || !Number.isInteger(index) || index < 0 || index > 5 ||

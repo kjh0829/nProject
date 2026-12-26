@@ -80,8 +80,17 @@ function showChallenge(message=''){
  const close=el('button','×');close.setAttribute('aria-label',t('닫기','Close'));close.onclick=()=>challenge.close();
  head.append(name,close);
  const preview=el('div','','mix-stage'),model=el('div','','mix-model');
- preview.append(model);
- const note=el('p',message||t('저장한 모습을 기준으로 해요. 두 색을 맞춰 오늘의 스탬프를 모으세요.','Match both colors on your saved outfit to collect today’s stamp.'));
+ preview.classList.add('catwalk');
+ preview.classList.toggle('final-walk',code.complete);
+ preview.style.setProperty('--key',palette[code.rules[0].index]);
+ preview.style.setProperty('--fill',palette[code.rules[1].index]);
+ if(message&&code.complete){
+  const burst=el('div','✦     ✧     ✦','flash-stars');
+  burst.setAttribute('aria-hidden','true');
+  preview.append(burst);
+ }
+ preview.append(model,el('span',code.complete?'✦ ENCORE ✦':'RUNWAY  /  '+code.en.toUpperCase(),'marquee'));
+ const note=el('p',message||(code.complete?t('오늘의 런웨이 완료 ✓','Runway complete ✓'):t('저장한 코디에 두 색을 맞추면 스탬프와 10 P를 받아요.','Match both colors on your saved look for a stamp and 10 P.')));
  note.setAttribute('role','status');
  challenge.append(head,preview,note);
  renderAvatar(model,v,{outfit:v.equipped});
@@ -102,9 +111,11 @@ function showChallenge(message=''){
  stamp.onclick=async()=>{
   stamp.disabled=true;
   const r=await earnStamp(code.day);
-  if(challenge.open)showChallenge(r.ok?t('오늘의 코디 완성!','Look complete!'):t('저장 상태와 오늘의 테마를 확인해 주세요.','Check your save and today’s theme.'));
+  if(challenge.open)showChallenge(r.ok?t('오늘의 코디 완성! +10 P','Look complete! +10 P'):t('저장 상태와 오늘의 테마를 확인해 주세요.','Check your save and today’s theme.'));
  };
  foot.append(el('span',t('스탬프 ','Stamps ')+(v.stamps?.total||0)),stamp);
+ const n=v.stamps?.total||0;
+ challenge.append(el('small',n>=3?t('✓ 사진·공유에서 별밤 배경 사용 가능','✓ Night sky unlocked in Photos'):t('별밤 화보 배경까지 스탬프 '+(3-n)+'개',(3-n)+' more stamps for Night sky')));
  challenge.append(el('small',t('매일 00:00 UTC 갱신 · 구매 필요 없음','Daily at 00:00 UTC · No purchase needed')),foot);
 }
 

@@ -51,11 +51,13 @@ try{
  assert.equal((await req('save',b.c)).copy,null);
  await req('publish',a.c,{style:styleCode(emptyAvatar())});
  await req('publish',b.c,{style:'bad'},400);
- await req('publish',b.c,{style:styleCode(emptyAvatar())});
+ const dyed=styleCode({...emptyAvatar(),dyes:{top:6,eyes:7},fair:{style:1}});
+ await req('publish',b.c,{style:dyed.replace('female','male')},400);
+ await req('publish',b.c,{style:dyed});
  for(const kind of ['vote','friend'])await req('connect',a.c,{other:b.id,kind,on:true});
  await req('connect',b.c,{other:a.id,kind:'friend',on:true});
  const friends=(await req('community',a.c)).list;
- assert.equal(friends.length,1);
+ assert.equal(friends.length,1);assert.equal(friends[0].style,dyed);
  assert.equal(friends[0].votes,1);assert.equal(friends[0].received,1);
  let r=startRound('daily',calendar().day);
  while(r.status==='playing')r=advance(r,...pairs(r)[0]).next;

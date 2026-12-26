@@ -138,11 +138,39 @@ function paintStats(snapshot=state,animate=false){$('puzzle-score').hidden=mode=
   if(config.delivery)mission.textContent=snapshot.cleared<config.ice.length?msg('1단계 · 얼음을 모두 깨세요'):msg('2단계 · 선물 배달 {0}/{1}',snapshot.missionCount,config.mission.target);
  }
  if(mode==='score'){$('puzzle-target-icon').textContent=msg('이번 점수 · 시작 전 최고 ')+scoreBaseline.toLocaleString(formatLocale);$('puzzle-collected').textContent=snapshot.score.toLocaleString(formatLocale)+msg('점');$('puzzle-ice-wrap').hidden=true;$('puzzle-goals').style.gridTemplateColumns='1fr auto';$('puzzle-moves').textContent=state.moves;$('puzzle-score').textContent=snapshot.score+msg('점');$('puzzle-goal-fill').style.width=(20-state.moves)*5+'%';return;}$('puzzle-collected').textContent=`${Math.min(snapshot.collected,config.target)} / ${config.target}`;$('puzzle-target-icon').innerHTML=pieceArt(config.color)+pieces[config.color].name;$('puzzle-ice').textContent=`${snapshot.cleared} / ${config.ice.length}`;$('puzzle-ice-wrap').hidden=!config.ice.length;$('puzzle-goals').style.gridTemplateColumns=config.ice.length?'1fr 1fr auto':'1fr auto';$('puzzle-moves').textContent=state.moves;$('puzzle-score').textContent=snapshot.score+msg('점');$('puzzle-goal-fill').style.width=Math.min(100,snapshot.collected/config.target*100)+'%';}
+// The portrait stays above the board. Do not wait for optional art in the turn loop.
+let cheer;
+function clearCheer(){
+ if(!cheer)return;
+ releaseAvatar(cheer);
+ cheer.remove();
+ cheer=null;
+}
+function react(frame){
+ if(!(frame.bossDown||frame.combination||frame.combo===5)||cheer&&!frame.bossDown||
+  document.body.matches('.gentle,.game-focused')||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const board=$('puzzle-board').getBoundingClientRect();
+ if(board.top<76||document.hidden)return;
+ clearCheer();
+ const el=cheer=document.createElement('span');
+ el.className='player-cheer'+(frame.bossDown?' boss':'');
+ el.setAttribute('aria-hidden','true');
+ el.style.top='8px';
+ el.style.left=Math.max(6,board.left+4)+'px';
+ $('challenge').append(el);
+ const done=()=>{if(cheer===el)clearCheer();};
+ setTimeout(done,1450);
+ renderAvatar(el,{...readAvatar().value,face:'sparkle'},{decorative:true,framing:'portrait',mini:true,
+  onReady:()=>{el.classList.add('arrive');el.addEventListener('animationend',done,{once:true});}});
+}
+window.addEventListener('hashchange',clearCheer);
+window.addEventListener('pagehide',clearCheer);
 let newClear=false;
 function resultPlayer(){
  const el=$('result-player');
  const show=mode==='journey'&&['won','lost'].includes(state?.status)&&document.body.dataset.view==='challenge'&&!document.body.classList.contains('game-focused');
  el.hidden=!show;
+ el.classList.toggle('victory',show&&state.status==='won');
  if(show)renderAvatar(el,{...readAvatar().value,face:state.status==='won'?'sparkle':'calm'},{decorative:true,mini:true});
  else releaseAvatar(el);
 }
@@ -344,6 +372,7 @@ async function choose(i) {
   paintStats(frame,true);
   for (const index of frame.clear) $('puzzle-board').children[index].classList.add('clearing');
   fx.frame(frame, previous);
+  react(frame);
   previous = frame;
   $('puzzle-live').textContent = frame.combo > 1 ? msg("{0}연쇄!", frame.combo) :
    frame.combination || (frame.created ? msg('특수 조각이 생겼어요!') : frame.fired ? msg('특수 조각 발동!') : msg('매치 성공!'));

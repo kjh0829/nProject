@@ -1,3 +1,4 @@
+import {itemById} from './avatar-data.mjs';
 // Only inserted by the same-origin Node host. The Pages build makes no API requests.
 import {language} from './locale.mjs';
 import {regions} from './regions.mjs';
@@ -129,8 +130,8 @@ async function show(){
   else if(user.stars>=5)btn(t('달빛 테두리 교환 · 5★','Get moon frame · 5★'),async()=>{
    if(confirm(t('별 5개를 사용할까요?','Spend 5 stars?'))){await api('exchange',{});await show();}
   });
- add('p',t('광장에는 번호와 선택한 기본 코디만 표시됩니다. 랭킹에 참여하면 오늘의 점수와 수순을 서버에서 검증합니다.',
- 'Share only your player number and base outfit. Ranking submissions send daily moves for score verification.'));
+ add('p',t('광장에 번호와 현재 외모·의상·염색·원단을 공개합니다. 랭킹에 참여하면 오늘의 점수와 수순을 서버에서 검증합니다.',
+ 'Publish your player number, look, dyes and fabric. Ranking submissions send daily moves for score verification.'));
  btn(t('코디 공개 · 갱신','Publish outfit'),async()=>{await api('publish',{style:styleCode(readAvatar().value)});await show();});
  if(user.style)btn(t('코디 비공개','Hide outfit'),async()=>{if(!confirm(t('출품한 코디가 있으면 시즌 참가와 득표도 삭제됩니다. 계속할까요?','Hiding a contest entry also withdraws it and removes votes. Continue?')))return;await api('publish',{style:null});await show();});
  btn(t('시즌 순위 · 코디 대회','Season · Style contest'),()=>seasonDesk());
@@ -216,9 +217,7 @@ async function seasonDesk(request){
    const name=row.rank+' · '+(mine?t('나','You'):row.owner.slice(0,8))+' · '+(row.style?'♥ ':'')+row.points;
    if(!row.style){add('p',name,box);continue;}
    btn(name+' ▾',()=>{
-    if(portrait){releaseAvatar(portrait);portrait.remove();}
-    portrait=add('div','',box);portrait.className='star-model';
-    renderAvatar(portrait,decodeStyle(row.style),{decorative:true});
+    inspectLook(box,row.style);
    },box);
    if(!mine)btn(row.voted?t('투표 취소','Undo vote'):t('투표','Vote'),action(row.voted?'undo':'vote',row.owner),box);
   }
@@ -227,6 +226,24 @@ async function seasonDesk(request){
   const [,s,kind]=reward.ref.split(':');
   add('p',label(+s)+' · '+(kind==='style'?t('코디','Style'):t('점수','Score'))+' +'+reward.delta+' ★');
  }
+}
+// Inspect published pieces without saving the other player's look or granting ownership.
+function inspectLook(box,code){
+ const outfit=decodeStyle(code);
+ if(!outfit)return;
+ if(portrait){releaseAvatar(portrait);portrait.remove();}
+ portrait=add('div','',box);
+ const model=add('div','',portrait);model.className='star-model';
+ renderAvatar(model,outfit,{decorative:true});
+ const owned=readAvatar().value.owned;
+ const details=add('details','',portrait);
+ add('summary',t('착용 아이템 보기','View pieces'),details);
+ for(const id of Object.values(outfit.equipped).filter(Boolean)){
+  add('p',itemById(id).name+(owned.includes(id)?t(' · 보유',' · Owned'):''),details);
+ }
+ const codeField=add('input','',details);
+ codeField.readOnly=true;codeField.value=code;codeField.setAttribute('aria-label',t('공개 코디 코드','Public outfit code'));
+ codeField.onclick=()=>codeField.select();
 }
 async function community(){
  const {list,board,blocked}=await api('community');
@@ -238,9 +255,7 @@ async function community(){
  for(const player of list){
   const box=add('div','');
   btn(player.id.slice(0,8)+' · ♥ '+player.votes,()=>{
-   if(portrait){releaseAvatar(portrait);portrait.remove();}
-   portrait=add('div','',box);portrait.className='star-model';
-   renderAvatar(portrait,decodeStyle(player.style),{decorative:true});
+   inspectLook(box,player.style);
   },box);
   const connect=(kind,on)=>async()=>{await api('connect',{kind,other:player.id,on});await community();};
   btn(player.voted?t('취소','Unvote'):t('투표','Vote'),connect('vote',!player.voted),box);

@@ -15,11 +15,12 @@ function weave(item){
    y%30<2||x%30<2,Math.abs(u*v)<6&&edge<8,
    (item.slot==='shoes'?y<943:y<301||y>425)&&Math.abs(u*v)<7&&edge<8
   ][item.pattern];
+  const satin=item.custom?Math.max(0,1-Math.abs(light-.78)*6):0;
   const shade=item.custom?1:item.slot==='bottom'?.76:1;
   for(let i=0;i<3;i++){
    const thread=glint?(gold?.72:item.pattern===5?.68:.32):0;
    const base=rgb[i]*shade*(1-thread)+[255,223,144][i]*thread;
-   data[k+i]=Math.round(base*(.19+light*.94)+Math.max(0,light-.69)*146+thread*20);
+   data[k+i]=Math.round(base*(.19+light*.94)+Math.max(0,light-.69)*146+thread*20+satin*(255-base)*.13);
   }
  };
 }

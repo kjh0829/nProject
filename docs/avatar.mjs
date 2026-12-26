@@ -1,3 +1,5 @@
+import {targetFor} from './debut.mjs';
+import {setOutfitTarget} from './avatar-store.mjs';
 import {chooseRewards} from './reward-choice.mjs';
 import {choiceKey} from './outfit-choices.mjs';
 import {isFor} from './menswear.mjs';
@@ -335,6 +337,17 @@ function renderCheckout(v,outfit,progress,enabled){
  wish.hidden=!item||item.box||item.reward||v.owned.includes(item.id)||(!wished&&!collectionOf(v).favorites?.includes(item.id));
  wish.textContent=wished?msg('목표 해제'):'🎯 '+msg('대표 목표');
  wish.disabled=!enabled;
+ const goal=$('outfit-goal');
+ goal.hidden=!!exclusive||rewards.length>0||!cost||changes.length<2;
+ if(!goal.hidden){
+  wish.hidden=true;
+  const saved=targetFor(v)?.outfit;
+  const same=saved&&avatarSlots.every(({id})=>saved[id]===outfit[id]);
+  goal.textContent=same?msg('목표 해제'):language==='en'?'Save outfit goal':'코디 목표 저장';
+  goal.disabled=!enabled;
+  goal.onclick=()=>mutate(()=>same?setAvatarWish(null):setOutfitTarget({...outfit}),
+   same?msg('목표 해제'):language==='en'?'See your goal on Home.':'홈에서 코디 목표를 확인하세요.');
+ }
  wish.setAttribute('aria-pressed',String(!!wished));
  const fx=outfitEffect(outfit);
  let note=cost?msg('미보유 {0}개 · 총 {1} P',pending.length,cost):'';
@@ -615,7 +628,8 @@ function loadLinkedItem(){
  selected=item?.id??null;
  draft=item?{[item.slot]:item.id}:{};
  picker.value=item?.edition||item?.theme||'';
- const previous=recalledPreview(readAvatar().value);
+ const goal=query.has('goal')&&targetFor(readAvatar().value);
+ const previous=goal?{origin:location.hash,patch:goal.outfit}:recalledPreview(readAvatar().value);
  if(query.has('gifts')){showGifts();return;}
  if(query.has('reward'))requestAnimationFrame(()=>{if(document.body.dataset.view==='avatar')openPanel('collection-prizes');});
  if(previous&&(previous.origin===location.hash||query.has('resume')||(!query.has('view')&&!query.has('reward')&&!item))){

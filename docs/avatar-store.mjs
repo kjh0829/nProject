@@ -1,3 +1,4 @@
+import {starterPatch,validTarget} from './debut.mjs';
 import {openBox} from './theme-boxes.mjs';
 import {changeModel,stampOutfit} from './runway-core.mjs';
 import {currentFair,updateFair} from './fair-core.mjs';
@@ -79,6 +80,11 @@ export const toggleFavorite=(id,storage)=>transact(v=>{
  return {ok:true,value:{...v,collection:{...collection,favorites:[...ids],wish:collection.wish===id&&!ids.has(id)?null:collection.wish}}};
 },storage);
 export const setAvatarWish=(id,storage)=>transact(v=>wishAvatar(v,id),storage);
+export const setOutfitTarget=(outfit,storage)=>transact(v=>{
+ const target={body:v.body||'female',outfit};
+ if(!validTarget(v,target))return {ok:false,reason:'invalid',value:v};
+ return {ok:true,value:{...v,collection:{...collectionOf(v),wish:null,target}}};
+},storage);
 export const saveLook=(index,name,patch,storage)=>transact(v=>saveAvatarLook(v,index,name,patch),storage);
 export const loadLook=(index,storage)=>transact(v=>loadAvatarLook(v,index),storage);
 export const setAvatarBackground=(id,storage,journeyStorage)=>transact(v=>{
@@ -89,10 +95,15 @@ export const setAvatarBackground=(id,storage,journeyStorage)=>transact(v=>{
  return {ok:true,value:{...v,collection:{...collectionOf(v),background:id}}};
 },storage);
 
-export const saveFirstLook=({hair,face,skin},storage)=>transact(v=>{
- if(!v.welcomeLook||v.firstHair||v.spent||!firstCuts(v.body).includes(hair))return {ok:false,value:v,reason:'invalid'};
- const owned=[...new Set([...v.owned,hair])];
- return {ok:true,value:{...v,owned,skin,face,firstHair:hair,welcomeLook:false,equipped:{...v.equipped,hair}}};
+export const saveFirstLook=({body,hair,face,skin,set='berry'},storage)=>transact(current=>{
+ body??=current.body||'female';
+ const switched=changeModel(current,body),v=switched.value;
+ const patch=starterPatch(body,set);
+ if(!switched.ok||!patch||!v.welcomeLook||v.firstHair||v.spent||!firstCuts(body).includes(hair))
+  return {ok:false,value:current,reason:'invalid'};
+ const owned=[...new Set([...v.owned,hair,...Object.values(patch)])];
+ return {ok:true,value:{...v,owned,skin,face,firstHair:hair,debut:{body,set},welcomeLook:false,
+  equipped:{...v.equipped,...patch,hair}}};
 },storage);
 export const skipFirstLook=storage=>transact(v=>({ok:true,value:v.welcomeLook?{...v,welcomeLook:false}:v}),storage);
 

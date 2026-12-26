@@ -5,56 +5,158 @@ import {createAvatarImage} from './avatar-runtime.mjs?canvas=studio-wrap-v11';
 import {collectionOf,unlockedPrizes} from './collection-core.mjs';
 import {readJourney} from './journey-saves.mjs';
 
-export async function createOutfitCard(value,name,prize,pair) {
-
- const canvas=document.createElement('canvas');canvas.width=900;canvas.height=1200;
- const context=canvas.getContext('2d');
- if(!context)throw Error(msg('이미지 저장을 지원하지 않는 브라우저입니다.'));
- const palettes={studio:['#fff5de','#e9b2c7'],'citrus-lane':['#fff2bd','#d9ac82'],'glass-garden':['#ecfff3','#97bdb0'],'starlight-station':['#403852','#9d8daf'],'prism-workshop':['#e9f8ff','#9cb2d1']};
- const region=regions.find(r=>r.id===prize?.id);
- const colors=region?['#fff1d7',region.color]:palettes[prize?.id||'studio']||palettes.studio;
- const background=context.createLinearGradient(0,0,900,1200);background.addColorStop(0,colors[0]);background.addColorStop(1,colors[1]);
- context.fillStyle=background;context.fillRect(0,0,900,1200);
- context.fillStyle='#fff9f1';context.globalAlpha=.28;context.beginPath();context.ellipse(450,560,330,445,0,0,Math.PI*2);context.fill();context.globalAlpha=1;
- context.strokeStyle='#fff9f177';context.lineWidth=2;context.stroke();
- const dark=prize?.id==='starlight-station';
- context.fillStyle=dark?'#ffe39b':'#851344';
- context.font='bold 32px sans-serif';context.fillText(msg('런웨이팝'),62,64);
- context.fillStyle=dark?'#fff4dc':'#4d3b5b';
- context.font='18px sans-serif';context.fillText(pair?'DUO  /  RUNWAY POP':msg('별빛 배달 여행 · 내 코디'),62,100);
- const positions=pair?[259,641]:[450];
+import {language} from './locale.mjs';
+import {signature,hasSky} from './showcase-core.mjs';
+const t=(ko,en)=>language==='en'?en:ko;
+const palettes={
+ studio:['#fff5de','#e9b2c7'],'citrus-lane':['#fff2bd','#d9ac82'],'glass-garden':['#ecfff3','#97bdb0'],
+ 'starlight-station':['#403852','#9d8daf'],'prism-workshop':['#e9f8ff','#9cb2d1'],
+ night:['#18173b','#574583'],aurora:['#152750','#177267'],paper:['#f2eddf','#c6baaa']
+};
+function star(c,x,y,r){
+ c.beginPath();
+ for(let i=0;i<8;i++){
+  const a=i*Math.PI/4,d=i%2?r*.22:r;
+  c.lineTo(x+d*Math.cos(a),y+d*Math.sin(a));
+ }
+ c.fill();
+}
+function setDesign(c,h,id,dark,light){
+ const region=regions.find(r=>r.id===id);
+ const colors=region?['#fff1d7',region.color]:palettes[id]||palettes.studio;
+ const gradient=c.createLinearGradient(0,0,660,h);
+ colors.forEach((color,i)=>gradient.addColorStop(i,color));
+ c.fillStyle=gradient;c.fillRect(0,0,900,h);
+ c.save();
+ c.fillStyle='#fff9f129';
+ c.strokeStyle='#fff9f18c';c.lineWidth=2;
+ c.beginPath();c.ellipse(450,h*.49,356,h*.404,0,0,Math.PI*2);c.fill();c.stroke();
+ if(id==='aurora'){
+  for(let i=0;i<70;i++){
+   const y=h*.4-i*5;
+   c.strokeStyle=i<30?'#82ffec24':'#b9bbff1c';c.lineWidth=7;
+   c.beginPath();c.moveTo(0,y);c.bezierCurveTo(450,y-620,530,740-i*8,900,y-150);c.stroke();
+  }
+ }
+ c.fillStyle=dark?'#ffe4b6':'#fffdf0';
+ for(let i=0;i<(dark?76:18);i++)star(c,36+i*317%824,h*.15+i*229%(h*.68),3+i*5%13);
+ if(light==='warm'||light==='cool'){
+  const x=light==='warm'?50:850,shade=c.createRadialGradient(x,160,8,x,160,880);
+  shade.addColorStop(0,light==='warm'?'#ffcf82db':'#88dffcda');shade.addColorStop(1,'#ffffff00');
+  c.fillStyle=shade;c.fillRect(0,0,900,h);
+ }
+ c.restore();
+}
+export async function createOutfitCard(value,name,prize,pair,options={}) {
+ const {format,scene,light,face,camera,filter}=options;
+ const cover=format==='cover',phone=format==='phone',close=camera==='portrait';
+ const canvas=document.createElement('canvas');canvas.width=900;canvas.height=phone?1600:1200;
+ const c=canvas.getContext('2d'),h=canvas.height;
+ if(!c)throw Error(msg('이미지 저장을 지원하지 않는 브라우저입니다.'));
+ const id=scene&&scene!=='current'?scene:prize?.id||'studio';
+ const dark=['night','aurora','starlight-station'].includes(id);
+ const ink=dark?'#fff4dc':'#4d304a',accent=dark?'#ffe39b':'#851344';
+ setDesign(c,h,id,dark,light);
+ c.fillStyle=accent;
+ c.font='bold 32px sans-serif';
+ if(cover){
+  c.textAlign='center';c.font='bold 122px Georgia, serif';c.fillText('RUNWAY',450,124,805);
+  c.font='bold 26px sans-serif';c.fillText('P O P    /    S T Y L E    I S S U E',450,163);
+ }else if(!phone){
+  c.fillText(msg('런웨이팝'),62,64);c.fillStyle=ink;
+  c.font='18px sans-serif';c.fillText(pair?'DUO  /  RUNWAY POP':msg('별빛 배달 여행 · 내 코디'),62,100);
+ }
+ const start=phone?318:cover?184:110,bottom=h-(phone?174:cover?170:140);
+ const positions=pair?[252,648]:[450];
  for(const [i,cx] of positions.entries()){
   const model=pair?pair[i]:value;
-  const character=await createAvatarImage(model,{width:pair?395:600,height:960,highResolution:true});
-  context.fillStyle='#52465c30';context.beginPath();context.ellipse(cx,1023,pair?141:180,28,0,0,Math.PI*2);context.fill();
-  if(pair&&i===1){context.save();context.translate(cx*2,0);context.scale(-1,1);}
-  context.drawImage(character,cx-character.width/2,110);
-  if(pair&&i===1)context.restore();
-  character.width=character.height=0;
+  const actor=face&&face!=='current'?{...model,face}:model;
+  const character=await createAvatarImage(actor,{width:pair?404:760,height:bottom-start,highResolution:true,framing:close?'portrait':'full'});
+  c.save();
+  if(!close){
+   c.fillStyle='#39254238';c.beginPath();c.ellipse(cx,bottom-35,pair?132:180,23,0,0,Math.PI*2);c.fill();
+  }else{
+   c.beginPath();c.roundRect(cx-character.width/2,(start+bottom-character.height)/2,character.width,character.height,character.width*.44);c.clip();
+  }
+  if((camera==='mirror')!==!!i){c.translate(cx*2,0);c.scale(-1,1);}
+  c.shadowBlur=!light||light==='natural'?9:24;c.shadowOffsetY=5;
+  c.shadowColor=light==='warm'?'#ffc572':light==='cool'?'#9edfff':'#321a4536';
+  c.drawImage(character,cx-character.width/2,close?(start+bottom-character.height)/2:bottom-character.height);
+  c.restore();character.width=character.height=0;
  }
- if(prize&&!pair){
-  context.fillStyle='#fff5cfbb';context.beginPath();context.roundRect(696,871,135,140,26);context.fill();
-  context.fillStyle='#9f743b';context.font='70px sans-serif';context.textAlign='center';context.fillText(prize.symbol,764,970);
+ c.textAlign='center';
+ if(!phone){
+  c.fillStyle=ink;c.font=cover?'italic bold 65px Georgia, serif':'bold 32px sans-serif';
+  c.fillText(name.trim().slice(0,20)||msg('나의 별빛 코디'),450,1105,760);
+  c.font='20px sans-serif';
+  c.fillText(id===prize?.id?prize.symbol+'   '+prize.badge:pair?'RUNWAY POP   /   DUO':msg('나만의 코디 컬렉션'),450,1152,760);
+  if(cover){c.strokeStyle=accent;c.lineWidth=2;c.strokeRect(22,22,856,h-44);}
  }
- context.textAlign='center';context.fillStyle=dark?'#fff4dc':'#4d3b5b';
- context.font='bold 32px sans-serif';context.fillText(name.trim().slice(0,20)||msg('나의 별빛 코디'),450,1100,760);
- context.font='20px sans-serif';context.fillText(prize?prize.badge:msg('나만의 코디 컬렉션'),450,1142,760);
+ // Apply to the complete print, including text. Canvas filter isn't universal on mobile.
+ if(filter==='mono'||filter==='film'){
+  const pixels=c.getImageData(0,0,900,h),d=pixels.data;
+  for(let i=0;i<d.length;i+=4){
+   if(filter==='mono'){d[i]=d[i+1]=d[i+2]=d[i]*.299+d[i+1]*.587+d[i+2]*.114;}
+   else{d[i]=d[i]*.92+23;d[i+1]=d[i+1]*.91+13;d[i+2]=d[i+2]*.83+15;}
+  }
+  c.putImageData(pixels,0,0);
+ }
  return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error(msg('PNG를 저장하지 못했어요.'))),'image/png'));
 }
 
+const controls=document.createElement('div');
+controls.className='photo-controls';
+document.getElementById('outfit-card-name').closest('label').before(controls);
+const options={};
+function picker(key,title,choices){
+ const label=document.createElement('label'),select=document.createElement('select');
+ label.textContent=title;select.id='photo-'+key;
+ for(const [id,text] of Object.entries(choices))select.add(new Option(text,id));
+ options[key]=select;label.append(select);controls.append(label);
+}
+picker('format',t('사진 종류','Format'),{card:t('코디 카드','Card'),cover:t('잡지 표지','Cover'),phone:t('배경화면 9:16','Wallpaper 9:16')});
+picker('camera',t('구도','Camera'),{full:t('전신','Full length'),mirror:t('반대 방향','Reverse'),portrait:t('인물 사진','Portrait')});
+picker('face',t('표정','Expression'),{current:t('그대로','As saved'),smile:t('방긋','Smile'),sparkle:t('반짝','Sparkle'),calm:t('느긋','Calm')});
+picker('scene',t('촬영 배경','Set'),{current:t('현재 배경','Current'),studio:t('봄빛','Spring'),paper:t('리넨','Linen'),night:t('별밤','Night sky'),aurora:t('오로라','Aurora')});
+picker('light',t('조명','Light'),{natural:t('자연광','Daylight'),warm:t('노을','Sunset'),cool:t('달빛','Moonlight')});
+picker('filter',t('필터','Filter'),{clear:t('기본','Clear'),film:t('필름','Film'),mono:t('흑백','Mono')});
+function refreshSets(){
+ const v=readAvatar().value;
+ for(const [key,open,title,req] of [['night',hasSky(v),t('별밤','Night sky'),t('스탬프 3개','3 stamps')],
+  ['aurora',signature(v).level>=3,t('오로라','Aurora'),t('지역 수집 75%','75% collection')]]){
+  const option=options.scene.querySelector('[value="'+key+'"]');
+  option.disabled=!open;option.textContent=title+(open?'':' · '+req);
+  if(!open&&option.selected)options.scene.value='current';
+ }
+}
+refreshSets();
+window.addEventListener('teum-avatar-changed',refreshSets);
 const button=document.getElementById('outfit-export-button');
 const status=document.getElementById('outfit-export-status');
 const preview=document.getElementById('outfit-export-preview');
-let imageURL=null;
+let imageURL=null,revision=0;
+function discard(){
+ revision++;
+ if(imageURL)URL.revokeObjectURL(imageURL);
+ imageURL=null;preview.hidden=true;preview.replaceChildren();status.textContent='';
+}
+controls.addEventListener('change',discard);
+document.getElementById('outfit-card-name').addEventListener('input',discard);
+document.getElementById('duo-studio').addEventListener('change',discard);
+document.getElementById('duo-studio').addEventListener('click',e=>{if(e.target.closest('#duo-toggle'))discard();});
+document.getElementById('fitting-sheet').addEventListener('close',discard);
 button.addEventListener('click',async()=>{
  if(button.disabled)return;
+ discard();refreshSets();const snapshot=revision;
  button.disabled=true;status.textContent=msg('저장된 코디로 카드를 만들고 있어요…');
  try {
   const avatar=readAvatar();
   if(!avatar.writable)throw Error(msg('저장된 코디를 읽지 못했어요.'));
   const prize=unlockedPrizes(readJourney().value).find(p=>p.id===collectionOf(avatar.value).background);
   const name=document.getElementById('outfit-card-name').value;
-  const blob=await createOutfitCard(avatar.value,name,prize,document.getElementById('duo-studio').getPair?.());
+  const blob=await createOutfitCard(avatar.value,name,prize,document.getElementById('duo-studio').getPair?.(),
+   Object.fromEntries(Object.entries(options).map(([key,select])=>[key,select.value])));
+  if(snapshot!==revision)return;
   if(imageURL)URL.revokeObjectURL(imageURL);
   imageURL=URL.createObjectURL(blob);
   const image=new Image();image.src=imageURL;image.alt=(name.trim()||msg('나의 별빛 코디'))+msg(' · 저장할 코디 카드');
@@ -69,6 +171,6 @@ button.addEventListener('click',async()=>{
    preview.append(share);
   }
   status.textContent=msg('카드를 만들었어요. 휴대폰에서는 이미지를 길게 눌러 저장할 수도 있어요.');
- }catch(error){status.textContent=error.message||msg('카드를 만들지 못했어요. 다시 시도해 주세요.');}
+ }catch(error){if(snapshot===revision)status.textContent=error.message||msg('카드를 만들지 못했어요. 다시 시도해 주세요.');}
  finally{button.disabled=false;}
 });

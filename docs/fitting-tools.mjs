@@ -1,4 +1,6 @@
-import {msg} from './locale.mjs';
+import {changeModel} from './runway-core.mjs';
+import {starterPatch} from './debut.mjs';
+import {msg,language} from './locale.mjs';
 import {readAvatar,saveFirstLook,skipFirstLook} from './avatar-store.mjs';
 import {firstCuts} from './avatar-core.mjs';
 import {itemById,studioSkins,faces} from './avatar-data.mjs';
@@ -43,42 +45,67 @@ document.querySelector('.player-coins').onclick=()=>window.dispatchEvent(new Eve
 window.addEventListener('hashchange',()=>{
  for(const d of [sheet,first,$('earn-dialog')])if(d.open)d.close();
 });
-let look;
+const tr=(ko,en)=>language==='en'?en:ko;
+let look,committing=false;
 function drawFirst(){
  if(!first.open)return;
- const v=readAvatar().value;
- const save=$('first-save');
- save.disabled=true;
- renderAvatar($('first-art'),{...v,...look},{outfit:{...v.equipped,hair:look.hair},framing:'portrait',onReady:()=>{save.disabled=false;}});
+ const v=changeModel(readAvatar().value,look.body).value;
+ const buttons=[$('first-save'),$('first-play')];
+ for(const b of buttons)b.disabled=true;
+ const outfit={...v.equipped,...starterPatch(look.body,look.set),hair:look.hair};
+ renderAvatar($('first-art'),{...v,skin:look.skin,face:look.face},{outfit,
+  framing:look.zoom?'portrait':'full',onReady:()=>{if(!committing)for(const b of buttons)b.disabled=false;}});
  for(const b of first.querySelectorAll('[data-choice]'))b.setAttribute('aria-pressed',String(look[b.dataset.choice]===b.value));
 }
-function choices(group,items){
+function choices(group,items,key=group){
+ const row=$('first-'+group);
+ row.replaceChildren();
  for(const it of items){
   const b=document.createElement('button');
-  b.type='button';b.dataset.choice=group;b.value=it.id;b.textContent=it.name;
-  if(group==='skin')b.style.setProperty('--swatch',it.color);
-  b.onclick=()=>{look[group]=it.id;drawFirst();};
-  $('first-'+group).append(b);
+  b.type='button';b.dataset.choice=key;b.value=it.id;b.textContent=it.name;
+  if(key==='skin')b.style.setProperty('--swatch',it.color);
+  b.onclick=()=>{
+   if(committing)return;
+   if(key==='body'&&look.body!==it.id){
+    look.hair=firstCuts(it.id)[0];
+    choices('hair',firstCuts(it.id).map(itemById));
+   }
+   look[key]=it.id;look.zoom=['skin','face','hair'].includes(key);drawFirst();
+  };
+  row.append(b);
  }
 }
+choices('model',[{id:'female',name:tr('여성','Woman')},{id:'male',name:tr('남성','Man')}],'body');
+choices('sets',[{id:'berry',name:tr('베리','Berry')},{id:'lagoon',name:tr('라군','Lagoon')},{id:'dusk',name:tr('별빛','Starlight')}],'set');
 choices('skin',studioSkins);
 choices('face',faces);
+$('first-title').textContent=tr('첫 코디와 헤어 선물','A free outfit & hairstyle');
+$('first-play').textContent=tr('이 모습으로 1판 시작','Save & play stage 1');
+$('first-save').textContent=tr('저장하고 홈으로','Save & go home');
 $('first-open').onclick=()=>{
  const v=readAvatar().value;
- const cuts=firstCuts(v.body);
- $('first-hair').replaceChildren();
- choices('hair',cuts.map(itemById));
- look={skin:v.skin,face:v.face,hair:cuts[0]};
+ const body=v.body||'female';
+ choices('hair',firstCuts(body).map(itemById));
+ look={body,set:'berry',skin:v.skin,face:v.face,hair:firstCuts(body)[0]};
+ $('first-play').hidden=!!readJourney().value.records[1];
+ $('first-state').textContent=tr('한 번만 선택할 수 있어요.','One gift per save.');
  first.showModal();drawFirst();
 };
 $('first-skip').onclick=async()=>{if(!(await skipFirstLook()).ok)$('welcome-look').hidden=true;};
-$('first-save').onclick=async()=>{
- if(!hasAvatarPreview($('first-art')))return;
- $('first-save').disabled=true;
+async function finishFirst(play){
+ if(committing||!hasAvatarPreview($('first-art')))return;
+ committing=true;
+ $('first-play').disabled=$('first-save').disabled=true;
  const result=await saveFirstLook({...look});
- if(result.ok)first.close();
- else {$('first-state').textContent=msg('저장하지 못했어요. 포인트를 차감하거나 착장을 바꾸지 않았습니다.');drawFirst();}
-};
+ committing=false;
+ if(!first.open)return;
+ if(result.ok){
+  first.close();
+  if(play)location.hash='challenge?journey=1';
+ }else {$('first-state').textContent=msg('저장하지 못했어요. 포인트를 차감하거나 착장을 바꾸지 않았습니다.');drawFirst();}
+}
+$('first-play').onclick=()=>finishFirst(true);
+$('first-save').onclick=()=>finishFirst(false);
 first.onclose=()=>releaseAvatar($('first-art'));
 window.addEventListener('teum-avatar-art-ready',e=>{if(!e.detail?.target)drawFirst();});
 export {availableGifts};

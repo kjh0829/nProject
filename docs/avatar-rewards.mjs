@@ -1,3 +1,4 @@
+import {targetFor} from './debut.mjs';
 import {chosenPiece} from './outfit-choices.mjs';
 import {activeItem} from './wardrobe-core.mjs';
 import {journeyLevels,chapters} from './campaign.mjs';
@@ -29,9 +30,12 @@ export function refreshAvatarBadges() {
 }
 
 function suggestedItems(value) {
-  const affordable = avatarItems.map(item=>activeItem(item,value)).filter(item => item && !value.owned.includes(item.id) && item.price <= avatarBalance(value));
+  const affordable = avatarItems.map(item=>activeItem(item,value)).filter(item => item && !item.box && !item.reward && !value.owned.includes(item.id) && item.price <= avatarBalance(value));
   const wish = affordable.find(item => item.id === collectionOf(value).wish);
-  const suggestions = wish ? [wish] : [];
+  const target=targetFor(value);
+  const suggestions = target?Object.values(target.outfit).map(itemById)
+   .filter(item=>item&&!value.owned.includes(item.id)&&item.price<=avatarBalance(value)).slice(0,3):wish ? [wish] : [];
+  if(suggestions.length===3)return suggestions;
   for (const slot of ['top', 'bottom', 'hat', 'shoes', 'hair', 'accessory']) {
     if (suggestions.some(item => item.slot === slot)) continue;
     const item = affordable.find(item => item.slot === slot);

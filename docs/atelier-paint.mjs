@@ -22,7 +22,10 @@ export function finishFace(pixels,x,y,width,expression,eyes,density=1,male=false
    // Preserve the ink, catchlights, and gold stars on the bright expression.
    const amount=clamp((1-a*a-b*b)*6)*clamp((210-l)/45)*clamp((l-30)/25);
    for(let c=0;c<3;c++){
-    const colour=iris[c]*(.20+l/180)+Math.max(0,l-112)*.83;
+    // Dark limbal ring and a soft pool of reflected light below the pupil.
+    const rim=1-.26*ease(clamp((a*a+b*b-.42)*2));
+    const bounce=clamp(1-a*a*2-(b-.48)**2*9);
+    const colour=iris[c]*(.20+l/180)*rim+Math.max(0,l-112)*.83+bounce*[18,21,23][c];
     pixels[k+c]+=amount*(colour-pixels[k+c]);
    }
   }
@@ -81,12 +84,14 @@ export async function finishHair(ctx,bitmap,sprite,stencil,texture,dyes,back,den
    const mix=tips?ease(clamp((progress-start)/(1-start))):0;
    const light=data[k]*.3+data[k+1]*.57+data[k+2]*.13;
    const ratio=light/mid;
+   // Use highlights already present in the strand plate, never paint over a hat.
    const spec=clamp((ratio-1.02)*.89);
+   const sheen=ease(clamp((ratio-1.12)*2.1))*(1-spec)*(back?.04:.11);
    for(let j=0;j<3;j++){
     const source=data[k+j];
     const color=tone=>{
      const shade=tone*(.17+.65*Math.min(1.12,ratio)**1.29)*Math.min(1,ratio*2);
-     const glint=spec*(.45+.24*(1-tone/255));
+     const glint=spec*(.45+.24*(1-tone/255))+sheen;
      return shade+( [245,241,255][j]-shade)*glint;
     };
     let target=root?color(root[j]):source;

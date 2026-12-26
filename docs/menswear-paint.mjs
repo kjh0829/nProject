@@ -20,7 +20,8 @@ export function paintMenswear(ctx,bitmap,plate,item,override,density=1,finish){
    const mark=pattern===0?(px+py)%27<2:pattern===1?u*u+v*v<10:pattern===2?Math.abs(u)+Math.abs(v)===6:
     pattern===3?u===0||v===0:pattern===4?Math.abs(u*v)<5&&Math.abs(u)+Math.abs(v)<7:false;
    const thread=mark&&r>.4&&item.slot!=='shoes'?.19:0;
-   const shine=Math.max(0,r-.75)*84;
+   const sheen=override?.custom?Math.max(0,1-Math.abs(r-.76)*6)*9:0;
+   const shine=Math.max(0,r-.75)*84+sheen;
    for(let i=0;i<3;i++){
     const cloth=weight*dye[i]*(1-thread)+metal[i]*thread;
     d[k+i]=cloth*r*1.12+pearl[i]*g+metal[i]*b+shine;

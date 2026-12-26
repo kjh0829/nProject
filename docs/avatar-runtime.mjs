@@ -1,3 +1,5 @@
+import {signature} from './showcase-core.mjs';
+import {itemById} from './avatar-data.mjs';
 import {period,trialOutfit} from './week-core.mjs';
 import {msg} from './locale.mjs';
 // A DOM boundary around optional, bounded Canvas artwork. No SVG mesh enters UI.
@@ -32,6 +34,11 @@ export function renderAvatar(target,value={},options={}){
  if(!options.outfit&&value.routine?.trial&&value.routine.week===period().week&&
     target.matches('[data-home-avatar],[data-avatar-mini],.map-player,#result-player')){
   options={...options,outfit:{...value.equipped,...trialOutfit(value.routine.week)}};
+ }
+ if(target.matches('[data-home-avatar],#avatar-stage,#result-player,.catwalk .mix-model,[data-avatar-mini]')){
+  const pieces=Object.values(options.outfit||value.equipped||{}).map(itemById);
+  target.classList.toggle('rare-look',pieces.some(p=>p?.box||p?.reward==='gold'));
+  target.dataset.signature=signature(value).level;
  }
  const framing=options.framing||'full';
  const size=options.thumbnail?{width:192,height:192}:options.mini?{width:152,height:280}:framing==='slot'?{width:420,height:420}:framing==='portrait'?{width:400,height:650}:options.zoom?{width:656,height:1536}:{width:560,height:1312};

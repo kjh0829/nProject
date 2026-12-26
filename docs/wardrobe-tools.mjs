@@ -28,11 +28,11 @@ export function mount(key,sheet){
  const render=(value,style)=>{
   host.append(preview);
   const {hair,tips,fade,eyes}=value.dyes||{};
-  renderAvatar(preview,{...value,dyes:{hair,tips,fade,eyes},fair:{style}},{decorative:true});
+  renderAvatar(preview,{...value,dyes:sharing?value.dyes:{hair,tips,fade,eyes},fair:{style}},{decorative:true});
  };
  if(sharing){
   mountDuo(sheet);
-  note.textContent=t('외모와 기본 착장만 공유돼요.','Only appearance and base outfit are shared.');
+  note.textContent=t('외모·의상·염색·원단을 공유해요.','Share your look, dyes and fabric.');
   const code=make('input'),tools=make('div','','star-tools');
   code.placeholder=t('코드 붙여넣기','Paste a code');code.maxLength=260;
   code.setAttribute('aria-label',code.placeholder);
@@ -45,7 +45,7 @@ export function mount(key,sheet){
    const v=decodeStyle(code.value);
    releaseAvatar(preview);preview.remove();
    if(!v){note.textContent=t('코드를 확인해 주세요.','Check the code.');return;}
-   render(v,0);note.textContent=t('미리보기만 표시해요. 내 코디는 그대로예요.','Preview only. Your look is unchanged.');
+   render(v,v.fair?.style||0);note.textContent=t('미리보기만 표시해요. 내 코디는 그대로예요.','Preview only. Your look is unchanged.');
   }));
   host.append(tools);return;
  }

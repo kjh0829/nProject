@@ -1,6 +1,7 @@
+import {signature} from './showcase-core.mjs';
 import {isFor} from './menswear.mjs';
 import {avatarSlots,itemById} from './avatar-data.mjs';
-import {palette,channels} from './atelier-color.mjs';
+import {palette,channels,roseGold} from './atelier-color.mjs';
 import {outfitPrice} from './collection-core.mjs';
 import {catalog,setsFor} from './wardrobe-core.mjs';
 import {readAvatar,setDyes} from './avatar-store.mjs';
@@ -20,7 +21,7 @@ function button(label,run,cls=''){
 const names=[
  t('잉크','Ink'),t('코코아','Cocoa'),t('밀크티','Milk tea'),t('진주','Pearl'),
  t('벚꽃','Cherry blossom'),t('체리','Cherry'),t('라일락','Lilac'),t('자정','Midnight'),
- t('하늘','Sky'),t('민트','Mint'),t('세이지','Sage'),t('꿀','Honey')
+ t('하늘','Sky'),t('민트','Mint'),t('세이지','Sage'),t('꿀','Honey'),t('로즈골드','Rose gold')
 ];
 const labels={hair:t('머리','Hair'),tips:t('끝 색','Tips'),eyes:t('눈','Eyes'),
  top:t('상의','Top'),bottom:t('하의','Bottom'),shoes:t('신발','Shoes')};
@@ -104,6 +105,7 @@ export function openMix(mode,initial,part,accept){
   }
   const update=()=>{
    for(const b of parts.children)b.setAttribute('aria-pressed',String(b.value===channel));
+   if(swatches.children[12])swatches.children[12].hidden=channel!=='top';
    for(const b of swatches.children)b.setAttribute('aria-pressed',String(b.value===String(dyes[channel]??-1)));
    fade.hidden=channel!=='tips'||dyes.tips===undefined;
    Array.from(fade.children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===(dyes.fade??0))));
@@ -117,7 +119,7 @@ export function openMix(mode,initial,part,accept){
    const b=button(labels[id],()=>{channel=id;full=false;update();});
    b.value=id;parts.append(b);
   }
-  for(const [index,color] of palette.entries()){
+  for(const [index,color] of (signature(v).level>=2?[...palette,roseGold]:palette).entries()){
    const b=button('',()=>{dyes[channel]=index;update();});
    b.style.setProperty('--ink',color);b.setAttribute('aria-label',names[index]);
    b.title=names[index];b.value=index;swatches.append(b);

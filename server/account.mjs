@@ -35,15 +35,28 @@ export function exchangeFrame(db,owner){
 export function simulate(db,owner,action,id,now,season){
  if(!/^[a-z0-9-]{1,40}$/.test(id)||!Number.isSafeInteger(now))throw Error('Invalid simulation');
  return transaction(db,()=>{
-  if(action==='rewarded-view')return post(db,owner,'demo-ad:'+id,1);
+  if(action==='rewarded-view'){
+   const start=Math.floor(now/86400000)*86400000;
+   const count=db.prepare("SELECT count(*) n FROM ledger WHERE owner=? AND ref LIKE 'demo-ad:%' AND at>=? AND at<?").get(owner,start,start+86400000).n;
+   if(count>=3)return 0;
+   const ref='demo-ad:'+id;
+   if(!post(db,owner,ref,1))return 0;
+   db.prepare('UPDATE ledger SET at=? WHERE owner=? AND ref=?').run(now,owner,ref);
+   return 1;
+  }
   if(action==='credit')return post(db,owner,'demo-charge:'+id,10,'test-credit');
   if(action==='refund'){
    if(!db.prepare("SELECT 1 FROM ledger WHERE owner=? AND ref=?").get(owner,'demo-charge:'+id))throw Error('Missing charge');
    return post(db,owner,'demo-refund:'+id,-10,'test-credit');
   }
-  if(!season||now<season.start||now>=season.end||!['season-pass',season.item].includes(action))throw Error('Offer unavailable');
+  if(!Number.isSafeInteger(season?.start)||!Number.isSafeInteger(season.end)||now<season.start||now>=season.end||!['season-pass',season.item].includes(action))throw Error('Offer unavailable');
   const ref='demo-buy:'+id;
-  if(!grant(db,owner,ref,action))return 0;
-  return post(db,owner,ref,-5,'test-credit');
+  // One demo pass per season, permanent ownership for the garment.
+  const added=action==='season-pass'?
+   db.prepare('INSERT OR IGNORE INTO inventory VALUES(?,?,?,?)').run(owner,'demo-pass:'+season.start,ref,now).changes:
+   grant(db,owner,ref,action);
+  if(!added)return 0;
+  if(!post(db,owner,ref,-5,'test-credit'))throw Error('Duplicate order');
+  return 1;
  });
 }

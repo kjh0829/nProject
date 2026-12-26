@@ -11,6 +11,8 @@ export function validRunway(v){
  if(v.body!==undefined&&!models.includes(v.body))return false;
  if(v.stamps!==undefined&&(!Number.isSafeInteger(v.stamps?.last)||v.stamps.last<0||
     !Number.isSafeInteger(v.stamps.total)||v.stamps.total<1||v.stamps.total>v.stamps.last+1))return false;
+ if(v.stamps?.credit!==undefined&&(!Number.isSafeInteger(v.stamps.credit)||v.stamps.credit<0||
+    v.stamps.credit%10!==0||v.stamps.credit>v.stamps.total*10))return false;
  const p=v.partner;
  if(p===undefined)return true;
  return !!p && validCloset(p.body,p.equipped,p.looks)&&p.body===(modelOf(v)==='female'?'male':'female')&&
@@ -62,5 +64,7 @@ export function dressCode(v,now=Date.now()){
 export function stampOutfit(v,day,now=Date.now()){
  const code=dressCode(v,now);
  if(day!==code.day||code.complete||!code.ready)return {ok:false,reason:'changed',value:v};
- return {ok:true,value:{...v,stamps:{last:day,total:(v.stamps?.total||0)+1}}};
+ // Past stamps predate the bonus. Credit only newly completed shows.
+ return {ok:true,value:{...v,earned:v.earned+10,stamps:{last:day,total:(v.stamps?.total||0)+1,
+  credit:(v.stamps?.credit||0)+10}}};
 }
