@@ -2,6 +2,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH,args:['--no-sandbox']}:{})});
  try {
+  await checkQuickSwaps(browser);
   for(const width of [360,390]){
    const context=await browser.newContext({viewport:{width,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'}),page=await context.newPage(),errors=[];
    page.on('pageerror',e=>errors.push(e.message));
@@ -153,4 +154,59 @@ async function checkZoom(page,cdp,a,b){
  await page.waitForTimeout(320);
  assert.equal(await scale(),initial,'Pinching or double tapping zoomed the stage');
  assert.equal(await page.locator('.puzzle-tile.selected').count(),0);
+}
+
+// Fast gestures can start and finish on different cells without a move event,
+// or move only a few pixels when the finger starts beside a cell boundary.
+async function checkQuickSwaps(browser){
+ const page=await browser.newPage({viewport:{width:360,height:800},isMobile:true,hasTouch:true,reducedMotion:'no-preference'});
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ try{
+  await page.goto('http://127.0.0.1:8000/#challenge?journey=1');
+  await page.waitForSelector('.puzzle-tile');
+  const {first,second,bad,expected,initial}=await page.evaluate(async()=>{
+   const {legalMoves,applyMove}=await import('./puzzle-core.mjs');
+   const board=document.querySelector('#puzzle-board'),cols=Number(board.dataset.cols);
+   const initial=JSON.parse(localStorage.getItem('teum-journey-v1')).slots[1].state;
+   const [a,b]=legalMoves(initial.board).find(([i,j])=>j-i===cols);
+   const c=initial.board.findIndex((_,i)=>i%cols!==cols-1&&!applyMove(initial,i,i+1).valid);
+   const point=i=>{
+    const r=board.children[i].getBoundingClientRect();
+    return {x:r.left+r.width/2,y:r.top+r.height/2,top:r.top,bottom:r.bottom};
+   };
+   return {initial,first:point(a),second:point(b),bad:[point(c),point(c+1)],expected:applyMove(initial,a,b).state};
+  });
+  const cdp=await page.context().newCDPSession(page);
+  const touch=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y,id:1}]});
+  async function tap(point,jitter=0){
+   await touch('touchStart',point.x,point.y);
+   if(jitter)await touch('touchMove',point.x+jitter,point.y);
+   await touch('touchEnd');
+  }
+  const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('teum-journey-v1')).slots[1].state);
+  const ready=()=>page.waitForFunction(()=>!document.getElementById('puzzle-hint').disabled);
+  async function check(label){
+   await ready();
+   assert.deepEqual(await read(),expected,label);
+   assert.equal(await page.locator('.puzzle-tile.selected,.is-dragging,.drag-target').count(),0,label);
+   await page.evaluate(()=>document.getElementById('puzzle-undo').click());
+   assert.deepEqual(await read(),initial);
+  }
+  await tap(bad[0]);await tap(bad[1]);await ready();
+  assert.deepEqual(await read(),initial,'invalid swap must not consume a move');
+  await tap(first);await tap(second);await check('rapid separate taps');
+  await tap(first,10);await tap(second,-10);await check('tap jitter inside each tile');
+  assert(second.top-first.bottom+10<22);
+  await touch('touchStart',first.x,first.bottom-5);
+  await touch('touchMove',second.x,second.top+5);
+  await touch('touchEnd');
+  await check('short cross-boundary drag');
+  await page.mouse.move(first.x,first.y);
+  await page.mouse.down();
+  await cdp.send('Input.dispatchMouseEvent',{type:'mouseReleased',x:second.x,y:second.y,button:'left',clickCount:1});
+  await check('different up cell with no pointermove');
+  assert.deepEqual(errors,[]);
+  console.log('Fast taps, jitter, short crossing, no intermediate move and unmatched swap recovery PASS');
+ }finally{await page.close();}
 }

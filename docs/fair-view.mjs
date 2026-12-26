@@ -6,7 +6,7 @@ import {guardianPortrait} from './guardian.mjs';
 import {pieceArt} from './soft-graphics.mjs';
 import {specialMarks} from './puzzle-specials.mjs';
 import {pieces} from './puzzle-core.mjs';
-import {createPuzzleDrag} from './puzzle-drag.mjs?v=2';
+import {createPuzzleDrag} from './puzzle-drag.mjs?v=3';
 
 const t=(ko,en)=>language==='en'?en:ko;
 const $=id=>document.getElementById(id);
@@ -98,7 +98,14 @@ function play(mode){
   season:seasons[r.theme]+' · '+t('이동하는 ★ 제거 +2, 특수 조각 발동 +1.','Hit moving ★ for +2. Trigger a special for +1.'),
  }[mode];
  body.append(hero,text,board,alert,hint);
- const drag=createPuzzleDrag(board,{canPlay:()=>!busy&&r.status==='playing',onSwap:move});
+ const drag=createPuzzleDrag(board,{canPlay:()=>!busy&&r.status==='playing',onTap:select,onSwap:move});
+ function select(i){
+  if(busy||token!==version)return;
+  if(active>=0&&active!==i){move(active,i);return;}
+  active=active===i?-1:i;
+  draw();
+  board.children[i].focus({preventScroll:true});
+ }
  function draw(){
   drag.cancel();
   const score=mode==='boss'?t('체력 ','HP ')+Math.max(0,r.goal-r.progress):
@@ -107,7 +114,7 @@ function play(mode){
   board.replaceChildren();
   for(const [i,tile]of r.state.board.entries()){
    const lock=r.shield.includes(i),star=mode!=='daily'&&i===starAt(r);
-   const el=button('',()=>{if(busy)return;if(active<0||active===i){active=active===i?-1:i;draw();board.children[i].focus({preventScroll:true});}else move(active,i);});
+   const el=button('',()=>select(i));
    el.dataset.puzzleIndex=i;el.dataset.color=tile.color;
    el.disabled=lock||r.status!=='playing';
    el.innerHTML=pieceArt(tile.color);

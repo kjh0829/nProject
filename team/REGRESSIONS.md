@@ -1,5 +1,7 @@
 # 회귀 방지 기록
 
+- 빠른 교환이 선택 취소처럼 보였다. 8px부터 드래그로 간주하면서 22px 미만은 교환도 탭도 하지 않았고 중간 이동 이벤트가 없으면 종료 위치를 버렸다. 누를 때 이웃 칸의 위치를 읽고 손을 뗄 때 교환과 탭 중 하나를 처리한다. 매치 실패 시 비어 있는 효과 프레임도 참조하지 않는다. tests/play-upgrades-browser.cjs의 checkQuickSwaps로 14px 경계 통과, 이동 이벤트 누락, 흔들린 탭 두 번, 매치 실패 후 정상 입력을 검사한다.
+
 - 홈과 오늘의 코디에서 catwalk 이름을 같이 써서 모션을 켜면 홈에 회전 조명까지 생겨 320px 화면에서 345px까지 넘쳤다. 조명은 .mix-stage.catwalk에만 적용한다. tests/site-review-browser.cjs에서 프로필 → 홈 복귀, tests/showcase-browser.cjs에서 촬영을 확인한다.
 
 - 기존 지역 aurora와 신규 촬영 배경이 같은 ID를 써서 조명이 섞였다. 촬영용은 studioAurora로 구분하고 tests/showcase-browser.cjs에서 두 PNG의 바탕색을 따로 확인한다.

@@ -15,7 +15,7 @@ import {navigateTo} from './navigation.mjs';
 import {msg, formatLocale} from './locale.mjs';
 import {createObjectiveFeedback,objectiveHint} from './puzzle-objectives.mjs';
 import {updateScoreChase} from './score-journal.mjs';
-import {createPuzzleDrag} from './puzzle-drag.mjs?v=2';
+import {createPuzzleDrag} from './puzzle-drag.mjs?v=3';
 import {createPuzzleGuide} from './puzzle-guide.mjs?v=2';
 import {syncAvatarReward,refreshAvatarBadges} from './avatar-rewards.mjs?canvas=studio-wrap-v11';
 import {stageNumber,journeyLevels,chapters,nextJourneyLevel,isJourneyChapterEnd} from './campaign.mjs';
@@ -331,9 +331,6 @@ async function choose(i) {
   if (token !== generation) return;
   busy = false;
   render();
-  if(!turn.reshuffled&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
-   for(const cell of turn.frames.at(-1).affected||[])$('puzzle-board').children[cell].animate(
-    [{boxShadow:'inset 0 0 0 3px #ffe5a0',filter:'brightness(1.6)'},{filter:'brightness(1)'}],{duration:650});
   if (restoreFocus && document.activeElement === document.body) {
    $('puzzle-board').children[focusIndex]?.focus({preventScroll: true});
   }
@@ -418,7 +415,7 @@ async function choose(i) {
  if(won&&mode==='journey')fx.chime(starsFor(state),newClear);
  window.dispatchEvent(new CustomEvent('teum-game-finished', {detail: {score: state.score,mode,level:config.id,quest:state.quest,won}}));
 }
-drag=createPuzzleDrag($('puzzle-board'),{canPlay:()=>document.body.dataset.view==='challenge'&&!document.hidden&&!busy&&state?.status==='playing',onSwap:(first,second)=>{if(!movable(state.board[first])||!movable(state.board[second]))return;selected=first;void choose(second);}});
+drag=createPuzzleDrag($('puzzle-board'),{canPlay:()=>document.body.dataset.view==='challenge'&&!document.hidden&&!busy&&state?.status==='playing',onTap:choose,onSwap:(first,second)=>{if(!movable(state.board[first])||!movable(state.board[second]))return;selected=first;void choose(second);}});
 function undoLastMove(fromResult=false){if(busy||state.status==='won'||!undoState)return;finale.dismiss();objectives.reset();generation++;if(state.hintTurn!==undefined)undoState.hintTurn=state.hintTurn;if(state.assisted)undoState.assisted=true;state=undoState;undoState=null;selected=-1;hints=[];storeRun();render();if(document.body.dataset.view==='challenge'){if(fromResult)$('puzzle-board').scrollIntoView({block:'center',behavior:'instant'});$('puzzle-board').children[focusIndex]?.focus({preventScroll:true});}$('puzzle-live').textContent=msg('한 수 전으로 돌아왔어요. 조각·얼음·점수·이동이 함께 복원됩니다.');}
 $('puzzle-undo').addEventListener('click',()=>undoLastMove());
 $('puzzle-result-undo').addEventListener('click',()=>undoLastMove(true));
