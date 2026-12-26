@@ -1,3 +1,4 @@
+import {collectionCut} from './collection-cuts.mjs';
 import {materialPass} from './wardrobe-materials.mjs?v=3';
 import {paintMenswear} from './menswear-paint.mjs?v=3';
 import {forBody,garmentSlots,isFor} from './menswear.mjs';
@@ -29,7 +30,7 @@ async function catalog(long, male) {
     if (!response.ok) throw Error(msg('옷장 이미지 목록을 열 수 없어요.'));
     return response.json();
   };
-  manifest ??= Promise.all([load('manifest.json?v=23'), load('outfits-v1.json?v=10')])
+  manifest ??= Promise.all([load('manifest.json?v=24'), load('outfits-v1.json?v=10')])
     .then(([parts, outfits]) => ({...parts,...outfits}))
     .catch(error => { manifest = undefined; throw error; });
   if (!long) return manifest;
@@ -115,7 +116,7 @@ function wornHair({hair,hat}) {
 }
 
 const fullFrame = [160, -100, 700, 1640];
-function framing(options, outfit, layers, train) {
+function framing(options, outfit, layers, train, cuts) {
   if (options.frame || !['portrait','slot'].includes(options.framing)) {
     const [x, y, w, h] = options.frame || fullFrame;
     return [340 + (x-528)*.6183, 1015 + (y-1508)*.6183, w*.6183, h*.6183];
@@ -139,8 +140,10 @@ function framing(options, outfit, layers, train) {
     const id = outfit[options.focusSlot];
     if (id && layers[id]) {
       let [,x,y,,,w,h] = layers[id];
-      if (train && options.focusSlot==='top') {
-        const [,a,b,,,cw,ch]=layers[train];
+      const cut=cuts[options.focusSlot];
+      for(const extra of [cut?.part,cut?.back,options.focusSlot==='top'&&train]){
+        if(!extra||extra===id)continue;
+        const [,a,b,,,cw,ch]=layers[extra];
         w=Math.max(x+w,a+cw)-Math.min(x,a);
         h=Math.max(y+h,b+ch)-Math.min(y,b);
         x=Math.min(x,a);
@@ -211,6 +214,99 @@ async function drawShoulderAccessory(ctx, bitmap, sprite, surface, perched, dens
   } finally { cut.width=cut.height=0; }
 }
 
+// A cut belongs to a single equipped slot, even when all three come from
+// different sets. Old cached manifests can still use the original garment.
+function fitCollection(items,outfit,layers,tailored,fabric,male){
+  const cuts={};
+  for(const slot of garmentSlots){
+    const item=items[slot],cut=collectionCut(item);
+    if(!cut || (cut.part&&!layers[cut.part]) || (cut.back&&!layers[cut.back]))continue;
+    cuts[slot]=cut;
+    const color=fabric[slot]?.custom||fabric[slot]?.fair?fabric[slot].color:cut.color;
+    const piece={slot,color,pattern:null};
+    for(const key of [cut.part,cut.back])if(key)tailored[key]=piece;
+    if(male){
+      if(slot==='bottom')outfit.bottom=cut.part;
+      else tailored[outfit[slot]]={...item,color,pattern:null};
+    }else if(item.base){
+      fabric[slot]={slot,color,custom:fabric[slot]?.custom};
+    }
+  }
+  return cuts;
+}
+
+function dressCollection(order,cuts,outfit,male,topCard){
+  const pair=outfit.top+'_'+outfit.bottom;
+  const upper=male||topCard?outfit.top:pair;
+  const lower=male||!order.includes(pair)?outfit.bottom:pair;
+  function after(key,part){
+    const i=order.indexOf(key);
+    if(part && i>=0)order.splice(i+1,0,part);
+  }
+  if(cuts.top && order.includes(upper)){
+    after(upper,cuts.top.part);
+    if(cuts.top.back)order.unshift(cuts.top.back);
+  }
+  if(!male)after(lower,cuts.bottom?.part);
+  after(outfit.shoes,cuts.shoes?.part);
+}
+
+// Tuck wide trousers into the photographed boot shaft. The slot preview
+// keeps the original hem. Rim heights follow collection.py shoes().
+const bootRims={'look-boot-guard':797,'look-boot-winter':841,'look-boot-dance':865,'look-boot-hike':900};
+function tuckTrouser(rim,finish){
+  return (ctx,left,top,density)=>{
+    finish?.(ctx,left,top,density);
+    ctx.save();
+    ctx.scale(density,density);
+    ctx.translate(-left,-top);
+    ctx.globalCompositeOperation='destination-in';
+    ctx.beginPath();
+    ctx.rect(0,rim-28,680,28-rim);
+    for(const leg of [225+(920-rim)*.155,381]){
+      const width=rim===900?26:32;
+      ctx.moveTo(leg-65,rim-29);
+      ctx.quadraticCurveTo(leg-width-2,rim-14,leg-width,rim);
+      ctx.lineTo(leg-width+2,rim+10);
+      ctx.lineTo(leg+width-2,rim+10);
+      ctx.lineTo(leg+width,rim);
+      ctx.quadraticCurveTo(leg+width+2,rim-14,leg+65,rim-29);
+      ctx.closePath();
+    }
+    ctx.fill();
+    ctx.restore();
+  };
+}
+
+// The overlaid skirt passes behind the two open coat fronts. A tucked
+// overall bib passes in front of the shirt, including its new yoke.
+async function conceal(layer,opening){
+  const [sheet,x,y,sx,sy,w,h]=layer;
+  const bitmap=await texture(sheet);
+  const aperture=opening && await texture(opening[0]);
+  return (ctx,left,top,density)=>{
+    ctx.save();
+    ctx.globalCompositeOperation='destination-out';
+    if(!aperture){
+      ctx.drawImage(bitmap,sx,sy,w,h,(x-left)*density,(y-top)*density,w*density,h*density);
+    }else{
+      // The isolated coat also contains its back lining. Only the two
+      // fronts should obscure the skirt through the waist and open hem.
+      const mask=document.createElement('canvas');
+      mask.width=w;mask.height=h;
+      try{
+        const m=mask.getContext('2d');
+        const [,a,b,u,v,r,s]=opening;
+        m.drawImage(bitmap,sx,sy,w,h,0,0,w,h);
+        m.globalCompositeOperation='destination-out';
+        m.drawImage(aperture,u,v,r,s,a-x,b-y,r,s);
+        ctx.drawImage(mask,(x-left)*density,(y-top)*density,w*density,h*density);
+      }finally{mask.width=mask.height=0;}
+    }
+    ctx.restore();
+  };
+}
+
 async function paint(value, options) {
   const current = () => {
     if (options.isCurrent && !options.isCurrent()) throw new DOMException('Preview cancelled','AbortError');
@@ -235,12 +331,13 @@ async function paint(value, options) {
   if(style&&options.framing!=='slot'&&!options.thumbnail&&
     ['top','bottom','shoes'].every(slot=>equipped[slot]===value.equipped?.[slot])){
     const palette=[null,['#42bba0','#364b89','#78d7bd'],['#ff845b','#ad4255','#ffbd72'],['#523476','#252042','#ae85ed']][style];
-    if(palette)['top','bottom','shoes'].forEach((slot,i)=>{fabric[slot]={slot,color:palette[i],pattern:[0,1,2,4][style]};});
+    if(palette)['top','bottom','shoes'].forEach((slot,i)=>{fabric[slot]={slot,color:palette[i],pattern:[0,1,2,4][style],fair:true};});
   }
   for(const slot of ['top','bottom','shoes']){
     const color=slot==='top'&&value.dyes?.top===12?roseGold:ink[value.dyes?.[slot]];
     if(color)fabric[slot]={...fabric[slot],slot,color,custom:true};
   }
+  const cuts=fitCollection(items,outfit,layers,tailored,fabric,male);
   const skin = skins.some(s => s.id === value.skin) ? value.skin : 'peach';
   const face = faces.some(f => f.id === value.face) ? value.face : 'smile';
   // A box item keeps its published base and trim for older catalogs.
@@ -249,7 +346,7 @@ async function paint(value, options) {
   const cut=top.trim && (male?'mantle-':'cape-')+top.box;
   const train=cut && layers[cut] && layers[cut+'-back'] ? cut+'-back' : null;
   if(train && male)outfit.top=cut;
-  let [x,y,w,h] = framing(options, outfit, layers, train);
+  let [x,y,w,h] = framing(options, outfit, layers, train, cuts);
   const sourceSkin=['ivory','porcelain','rosy'].includes(skin)?'peach':skin;
   const scale = Math.min((options.width || 700)/w, (options.height || 1200)/h,
     limits.dimension/Math.max(w,h), Math.sqrt(limits.surfacePixels/(w*h)));
@@ -266,8 +363,10 @@ async function paint(value, options) {
     let ctx = canvas.getContext('2d');
     if (!ctx) throw Error(msg('캐릭터를 그릴 수 없어요.'));
     ctx.setTransform(canvas.width/w,0,0,canvas.height/h,-x*canvas.width/w,-y*canvas.height/h);
-    const topCard=train && options.framing==='slot' && options.focusSlot==='top';
-    const order=topCard ? [outfit.top] : costume(outfit,sourceSkin,face,options,male);
+    const topCard=(train || cuts.top) && options.framing==='slot' && options.focusSlot==='top';
+    const shoeCard=cuts.shoes && options.framing==='slot' && options.focusSlot==='shoes';
+    const order=topCard ? [outfit.top] : shoeCard ? [outfit.shoes] : costume(outfit,sourceSkin,face,options,male);
+    dressCollection(order,cuts,outfit,male,topCard);
     if(top.trim){
       const body=order.indexOf(male||topCard?outfit.top:outfit.top+'_'+outfit.bottom);
       if(body>=0){
@@ -296,7 +395,13 @@ async function paint(value, options) {
       if(options.separate)ctx=options.separate(key,base);
       const capped=outfit.hat && key===wornHair(outfit);
       const dressed=key===outfit.top+'_'+outfit.bottom;
-      const finish=materialPass(key,outfit,items,scale);
+      let finish=materialPass(key,outfit,items,scale);
+      const rim=bootRims[cuts.shoes?.part];
+      if(male && rim && key===outfit.bottom && order.includes(outfit.shoes))finish=tuckTrouser(rim,finish);
+      if(!male && order.includes(outfit.top+'_'+outfit.bottom)){
+        if(key===cuts.bottom?.part && outfit.top==='top-night')finish=await conceal(layers['top-night'],layers['top-night-waist']);
+        if(key===cuts.top?.part && outfit.bottom==='bottom-overall')finish=await conceal(layers['overall-bib']);
+      }
       const garment=dressed || !!tailored[key];
       const detail=options.zoom || options.highResolution;
       const large=!options.thumbnail && options.framing!=='slot' && scale>1.2;
@@ -317,7 +422,7 @@ async function paint(value, options) {
       if(tailored[key]){
         const item=tailored[key];
         // The underlayer's woven pattern must not cross the star embroidery.
-        const dye=fabric[item.slot];
+        const dye=key.startsWith('look-')?null:fabric[item.slot];
         const plain=train && (key===cut || key===train) && dye;
         paintMenswear(ctx,bitmap,high?hd:plate,item,plain?{color:dye.color}:dye,high?2:1,finish);
       }else if(key===wornHair(outfit)||key===outfit.hair+'-back'){

@@ -7,13 +7,43 @@ import {JOURNEY_KEY} from '../docs/journey-saves.mjs';
 import {itemById} from '../docs/avatar-data.mjs';
 import {emptyAvatar,grantAvatarReward,validAvatar,avatarBalance,buyAvatarItem,dressAvatar} from '../docs/avatar-core.mjs';
 import {AVATAR_KEY,claimWardrobeRewards,openThemeBox,readAvatar,purchaseAndWearAvatar} from '../docs/avatar-store.mjs';
-import {setsFor,availableGifts,visibleItems} from '../docs/wardrobe-core.mjs';
+import {collectionCut} from '../docs/collection-cuts.mjs';
+import {catalog,setsFor,availableGifts,visibleItems} from '../docs/wardrobe-core.mjs';
 import {outfitEffect,editionItems} from '../docs/editions.mjs';
 import {chosenPiece} from '../docs/outfit-choices.mjs';
 import {readSlots} from '../docs/backup-guard.mjs';
 import {pack,verify} from '../docs/backup-core.mjs';
 const dir=new URL('../docs/assets/studio-wardrobe/',import.meta.url);
 const plates=JSON.parse(readFileSync(new URL('manifest.json',dir)));
+// A recolour of the same cut is not a new silhouette. Check the actual
+// plate rectangles, independently of translated names, prices and dyes.
+const blocks=new Set();
+for(const item of catalog){
+ const cut=collectionCut(item);
+ if(!cut)continue;
+ assert.match(cut.color,/^#[0-9a-f]{6}$/i,item.id);
+ for(const key of [cut.part,cut.back].filter(Boolean)){
+  blocks.add(key);
+  const normal=plates[key],zoom=plates[key+'@2'];
+  assert(normal&&zoom,item.id+' missing '+key);
+  const [file,x,y,u,v,w,h]=normal;
+  assert.deepEqual(zoom.slice(1),[x,y,2*u,2*v,2*w,2*h],key);
+  for(const name of [file,zoom[0]])assert(existsSync(new URL(name,dir)),name);
+ }
+}
+for(const body of ['female','male']){
+ const seen=new Set();
+ for(const set of setsFor({body})){
+  const {part,back}=collectionCut(itemById(set.patch.top));
+  assert(part.startsWith(body==='male'?'look-man':'look-woman'),set.id);
+  const signature=JSON.stringify([plates[part],plates[back]]);
+  assert(!seen.has(signature),'Repeated upper cut '+body+' '+set.id);
+  seen.add(signature);
+ }
+}
+assert.deepEqual(blocks,new Set(Object.keys(plates).filter(k=>k.startsWith('look-')&&!k.endsWith('@2'))));
+console.log(blocks.size+' fitted collection pieces, distinct fronts and matching HD anchors PASS');
+
 // The station box retains its old IDs and fits. Both new camera passes
 // must use identical anchors, with no extra request for the reverse.
 for(const prefix of ['cape','mantle']){

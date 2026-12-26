@@ -236,3 +236,29 @@ node tests/avatar-runtime-browser.cjs
 - male_guides.py에서 가까운 귀를 따라 옆머리와 구레나룻을 나눈다. 먼 쪽 관자놀이가 눈이나 볼을 덮지 않도록 한다. 정수리와 이마 경계에서 가닥 뿌리가 다른 가닥을 뚫고 나오지 않는지 본다. 장발 꼬리나 울프컷의 목덜미는 별도로 촬영해 턱과 어깨 뒤에 둔다. 양쪽 머리끝이 움직이고 제자리로 돌아오는지 확인한다.
 - 8종 모자의 남성 착용본은 680×1060 카메라에서 y=124 위쪽의 머리카락과 염색 영역을 가린다. 이 기준은 현재 모자 안에 가려진 영역이다. 새 모자 추가 시 챙의 가장 높은 지점과 귀·끈을 함께 확인한다.
 - 새 착용본은 long-hair-v2.json의 male-hair- 접두어로 등록한다. 남성 헤어는 menswear.mjs의 mensHair에 고유 ID와 body 값을 등록한다. 여성용과 ID를 겹치지 않는다. 남성 촬영분이 없을 때 여성 원화를 대신 쓰지 않는다. 기존 공용 원본은 이전 버전 호환용이다. 새 헤어는 해당 모델의 맨머리와 모자 8종을 촬영해 염색·움직임·확대를 검사한다. 두 모델의 옷장, 상점과 공유 코드에서 착용 범위를 확인한다.
+
+## 테마별 재단
+
+`collection.py`는 여성·남성 카메라의 고정 접점에 맞춰 앞판, 퍼프소매, 견장, 바지, 주름단, 부츠와 뒤자락을 입체로 만든다. `menswear.py`의 촬영 도구를 공유한다. 원단·진주·금속 채널을 3배 크기로 촬영하고 `pack_collection.py`에서 1배·2배 피팅 좌표를 함께 만든다. 저장소 루트에서 Blender 4.3.2와 Pillow로 재촬영한다.
+
+```sh
+set -eu
+OUT=$(mktemp -d)
+studio=scripts/avatar-studio
+set --
+for group in woman1 woman2 woman3 man1 man2 man3 skirt hip trouser shoe boot train
+do
+  blender -b -t 3 --python-exit-code 1 -P "$studio/collection.py" -- "$group" "$OUT/$group"
+  python3 "$studio/pack_collection.py" "$OUT/$group"
+  set -- "$@" "$OUT/$group/pack"
+done
+python3 "$studio/install_couture.py" "$@"
+node scripts/offline-catalog.mjs
+python3 "$studio/check_stance.py"
+node tests/theme-boxes.test.mjs
+# docs를 8000번 포트에 띄운 뒤 실행
+node tests/avatar-wardrobe-browser.cjs
+```
+
+- `docs/collection-cuts.mjs`의 기본형은 세트 ID별로 여성·남성의 상의, 하의, 신발, 선택 뒤자락 순서다. 보상 변형은 finale에서 정한다. 앞판이 몸 바깥으로 뜨거나 퍼프소매가 어깨를 끊지 않게 한다. 허리 앞단은 코트 트임과 멜빵을 함께 확인한다.
+- 부츠 입구 높이를 바꾸면 렌더러의 bootRims와 바짓단 가림을 같이 확인한다. 단품에서는 넓은 바지통이 남고, 착용하면 부츠 안에 들어가야 한다. 새 테마는 양쪽 모델에서 같은 색으로 비교한다. 구분이 어렵다면 외곽의 길이, 소매나 단의 형태를 다시 설계한다.

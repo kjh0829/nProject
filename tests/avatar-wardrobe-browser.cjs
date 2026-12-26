@@ -13,7 +13,7 @@ const assert = require('node:assert/strict');
       const {avatarItems, runwayHair, skins, studioSkins, longHair, faces, starterOutfit} = await import('./avatar-data.mjs');
       const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=27');
       const assets=new URL('./assets/studio-wardrobe/',location.href);
-      const atlas=await (await fetch(new URL('manifest.json?v=23',assets))).json();
+      const atlas=await (await fetch(new URL('manifest.json?v=24',assets))).json();
       const lengths=await (await fetch(new URL('long-hair-v2.json?v=8',assets))).json();
       Object.assign(atlas,lengths);
       const plan = buildAvatarQaPlan();
@@ -789,5 +789,37 @@ const assert = require('node:assert/strict');
     assert.equal(report.faces,12);
     assert.equal(report.hats,report.expectedHats);
     console.log(engine+' studio wardrobe PASS',report);
+
+    // Compare contours with the same pose, hair and dye. Ignore RGB entirely.
+    const silhouettes=await page.evaluate(async()=>{
+      const {setsFor}=await import('./wardrobe-core.mjs');
+      const {renderAvatarCanvas,avatarCanvasStats}=await import('./avatar-wardrobe-renderer.mjs?v=27');
+      const result={};
+      for(const body of ['female','male']){
+        const seen=new Map();
+        for(const {id,patch} of setsFor({body})){
+          const canvas=await renderAvatarCanvas({body,equipped:patch,dyes:{top:7,bottom:7,shoes:7}},
+            {width:168,height:400});
+          try{
+            const {width,height}=canvas;
+            const pixels=canvas.getContext('2d').getImageData(0,0,width,height).data;
+            const mask=new Uint8Array(width*height);
+            let visible=0;
+            for(let i=0;i<mask.length;i++)visible+=(mask[i]=Number(pixels[4*i+3]>128));
+            if(visible<mask.length*.05)throw Error('Empty outfit '+body+' '+id);
+            const signature=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',mask))).join('.');
+            if(seen.has(signature))throw Error(body+' identical silhouettes '+id+' and '+seen.get(signature));
+            seen.set(signature,id);
+            const stats=avatarCanvasStats();
+            if(stats.texturePixels>stats.limits.texturePixels)throw Error('Texture limit '+body+' '+id);
+          }finally{canvas.width=canvas.height=0;}
+        }
+        result[body]=seen.size;
+      }
+      return result;
+    });
+
+    assert(silhouettes.female>=31 && silhouettes.female===silhouettes.male);
+    console.log(engine,'distinct same-dye silhouettes PASS',silhouettes);
   } finally { await browser.close(); }
 })().catch(error => {console.error(error);process.exitCode=1;});

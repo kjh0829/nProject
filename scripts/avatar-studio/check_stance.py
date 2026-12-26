@@ -10,7 +10,7 @@ from PIL import Image
 def check_stance(folder, entries, sources=None):
     for key, entry in entries.items():
         name = key.removesuffix('@2')
-        if not (name.startswith(('mens-jacket', 'mens-pants', 'mens-kicks'))
+        if not (name.startswith(('mens-jacket', 'mens-pants', 'look-trouser-', 'mens-kicks'))
                 or name == 'mantle-starlight-station'):
             continue
         scale = 2 if name != key else 1
@@ -20,7 +20,7 @@ def check_stance(folder, entries, sources=None):
             path = sources[filename] / filename
         with Image.open(path) as image:
             alpha = image.crop((u, v, u+w, v+h)).getchannel('A')
-        if name.startswith(('mens-pants', 'mens-kicks')):
+        if name.startswith(('mens-pants', 'look-trouser-', 'mens-kicks')):
             check_legs(key, alpha, x, y, scale)
         else:
             # Same pose as the two-skin composite in avatar-wardrobe-browser.
@@ -43,7 +43,7 @@ def check_legs(key, alpha, x, y, scale):
                 raise ValueError(f'{key}: missing {side} silhouette at {row}')
             return x + (cols[0]+cols[-1]) / (2*scale)
 
-        pants = key.startswith('mens-pants')
+        pants = key.startswith(('mens-pants','look-trouser-'))
         ankle = centre(909 if pants else 938)
         if abs(ankle-target) > 3:
             raise ValueError(f'{key}: {side} ankle centre {ankle} expected near {target}')
