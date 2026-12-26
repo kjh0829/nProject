@@ -4,7 +4,7 @@ import {forBody,garmentSlots,isFor} from './menswear.mjs';
 import {finishHair} from './atelier-paint.mjs?v=2';
 import {palette as ink,roseGold} from './atelier-color.mjs';
 import {studioSkin} from './studio-palette.mjs?v=4';
-import {drawFabric} from './wardrobe-fabric.mjs?v=3';
+import {drawFabric} from './wardrobe-fabric.mjs?v=4';
 import {editionById} from './editions.mjs';
 import {msg} from './locale.mjs';
 // Assembled garment photographs and interchangeable studio details on one Canvas 2D surface.

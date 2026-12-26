@@ -506,6 +506,15 @@ const assert = require('node:assert/strict');
         if(body==='female'){
           const skirt=await suit('peach',{bottom:8},null,'bottom-overall');
           const bib=await suit('peach',{bottom:5},null,'bottom-overall');
+          // Both straps disappear under the lapels. Changing the lower dye
+          // must leave even the antialiased piping alone at native density.
+          for(const [left,right,start,limit] of [[296,326,260,309],[380,396,260,291]]){
+            for(let y=start;y<limit;y+=1/scale)for(let x=left;x<right;x+=1/scale){
+              const other=bib(x,y);
+              if(skirt(x,y).some((channel,k)=>Math.abs(channel-other[k])>3))
+                throw Error('Bib dye on coat lapel '+[scale,x,y]);
+            }
+          }
           // The near roll climbs diagonally across the ribbing. A second
           // exposure leaves a level shelf at y=248 or two trim lines.
           for(const look of [base,bib]){

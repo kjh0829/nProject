@@ -46,14 +46,19 @@ export async function drawFabric(ctx,bitmap,sprite,upper,finish,pair={}){
     mask=c.getImageData(0,0,w,h).data;
    }
    const a=upper&&weave(upper),b=lower&&weave(lower);
+   const bibEnd=coat&&bib ? bib[2]+bib[6] : 0;
    for(let j=0;j<h;j++)for(let i=0;i<w;i++){
     const k=(j*w+i)*4;
     if(!d[k+3])continue;
     // Visibility plates stop at row 660, below the longest coat.
     // The old masks remain a fallback for cached catalogs and tucked bibs.
     const py=y+Math.floor(j/density);
+    // In the undyed shot the folded plum wool has more blue than green.
+    // Faint strap edges in the separate bib mask can otherwise pass the
+    // RGB distance test through the lapels, leaving flecks after dyeing.
+    const covered=py<bibEnd && d[k+2]>d[k+1]+8;
     const isBottom=visible ? py>=660||mask[k+3]>=128 :
-     mask&&mask[k+3]>0&&(py>hem||
+     !covered&&mask&&mask[k+3]>0&&(py>hem||
      Math.abs(d[k]-mask[k])+Math.abs(d[k+1]-mask[k+1])+Math.abs(d[k+2]-mask[k+2])<58);
     (isBottom?b:a)?.(d,k,x+Math.floor(i/density),py);
    }
