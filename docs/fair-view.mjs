@@ -6,7 +6,7 @@ import {guardianPortrait} from './guardian.mjs';
 import {pieceArt} from './soft-graphics.mjs';
 import {specialMarks} from './puzzle-specials.mjs';
 import {pieces} from './puzzle-core.mjs';
-import {createPuzzleDrag} from './puzzle-drag.mjs?v=3';
+import {createPuzzleDrag} from './puzzle-drag.mjs?v=4';
 
 const t=(ko,en)=>language==='en'?en:ko;
 const $=id=>document.getElementById(id);

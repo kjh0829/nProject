@@ -15,7 +15,7 @@ import {navigateTo} from './navigation.mjs';
 import {msg, formatLocale} from './locale.mjs';
 import {createObjectiveFeedback,objectiveHint} from './puzzle-objectives.mjs';
 import {updateScoreChase} from './score-journal.mjs';
-import {createPuzzleDrag} from './puzzle-drag.mjs?v=3';
+import {createPuzzleDrag} from './puzzle-drag.mjs?v=4';
 import {createPuzzleGuide} from './puzzle-guide.mjs?v=2';
 import {syncAvatarReward,refreshAvatarBadges} from './avatar-rewards.mjs?canvas=studio-wrap-v11';
 import {stageNumber,journeyLevels,chapters,nextJourneyLevel,isJourneyChapterEnd} from './campaign.mjs';

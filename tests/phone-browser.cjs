@@ -43,6 +43,36 @@ const base=new URL(process.env.AVATAR_BASE_URL||'http://127.0.0.1:8000/');
     assert.deepEqual(blocked,[true,true,true],selector);
    };
    const cdp=engine==='chromium'?await p.context().newCDPSession(p):null;
+   async function checkBottomRow(level){
+    // Swipe left starting near the lower rim. The finger drifts just below
+    // the last row, less than the old 22px threshold in either direction.
+    const {from,to,initial,expected}=await p.evaluate(async id=>{
+     const {applyMove,legalMoves}=await import('./puzzle-core.mjs');
+     const board=document.getElementById('puzzle-board');
+     const initial=JSON.parse(localStorage.getItem('teum-journey-v1')).slots[id].state;
+     const start=initial.board.length-Number(board.dataset.cols);
+     const [a,b]=legalMoves(initial.board).find(([i,j])=>i>=start&&j===i+1);
+     const {left,bottom}=board.children[b].getBoundingClientRect();
+     return {from:{x:Math.round(left)+7,y:Math.round(bottom)-6},to:{x:Math.round(left)-11,y:Math.round(bottom)+5},
+       initial,expected:applyMove(initial,b,a).state};
+    },level);
+    const read=()=>p.evaluate(id=>JSON.parse(localStorage.getItem('teum-journey-v1')).slots[id].state,level);
+    if(cdp){
+     for(const [type,point] of [['touchStart',from],['touchMove',to],['touchEnd',null]]){
+      if(type==='touchEnd')await frame();
+      await cdp.send('Input.dispatchTouchEvent',{type,touchPoints:point?[{id:1,...point}]:[]});
+     }
+    }else{
+     await p.mouse.move(from.x,from.y);
+     await p.mouse.down();
+     await p.mouse.move(to.x,to.y);
+     await p.mouse.up();
+    }
+    await p.waitForSelector('#puzzle-hint:enabled');
+    assert.deepEqual(await read(),expected,'Last row swipe must resolve exactly once on board '+level);
+    await p.tap('#puzzle-undo');
+    assert.deepEqual(await read(),initial,'Undo bottom row swap');
+   }
    async function pinch(selector){
     if(!cdp)return;
     const {x,y,width,height}=await p.locator(selector).first().boundingBox();
@@ -80,6 +110,7 @@ const base=new URL(process.env.AVATAR_BASE_URL||'http://127.0.0.1:8000/');
      await route('challenge?'+mode);
      await p.waitForSelector('#puzzle-board .puzzle-tile');
      await check(['.play-back','#puzzle-settings','#puzzle-goals','#puzzle-board','#puzzle-hint','#puzzle-undo']);
+     if(width===320&&['journey=18','journey=101','journey=75'].includes(mode))await checkBottomRow(Number(mode.split('=')[1]));
      await checkZoomGuard('#puzzle-board');
      await checkZoomGuard('#puzzle-hint');
      if(mode==='journey=101'||mode==='journey=75'){
