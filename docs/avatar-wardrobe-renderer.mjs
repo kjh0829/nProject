@@ -386,6 +386,16 @@ async function paint(value, options) {
     }
     if(pin?.box)tailored[pin.id]=pin;
     const base=ctx;
+    // The shared visibility plate includes places where the old, wider
+    // skirt poked through the sides of the coat. Only keep the centre slit
+    // for the fitted skirt, both when tinting and when layering the fronts.
+    const skirt=cuts.bottom?.part?.startsWith('look-skirt-');
+    let waist=layers[outfit.top+'-waist'];
+    const coatHem=skirt && outfit.top==='top-night' && waist && layers[outfit.top];
+    if(coatHem){
+      const [sheet,x,y,u,v,,h]=waist;
+      waist=[sheet,320,y,u+320-x,v,90,h];
+    }
     let shoulderHD;
     for (const key of order) {
       const portrait=key.includes('-face-');
@@ -400,7 +410,6 @@ async function paint(value, options) {
       const capped=outfit.hat && key===wornHair(outfit);
       const dressed=key===outfit.top+'_'+outfit.bottom;
       let finish=materialPass(key,outfit,items,scale);
-      const skirt=cuts.bottom?.part?.startsWith('look-skirt-');
       if(skirt && key===outfit.bottom){
         // A single-item card has no paired top. Keep its fitted waistband.
         finish=(c,x,y,density)=>c.clearRect(0,(510-y)*density,c.canvas.width,c.canvas.height);
@@ -408,7 +417,7 @@ async function paint(value, options) {
       const rim=bootRims[cuts.shoes?.part];
       if(male && rim && key===outfit.bottom && order.includes(outfit.shoes))finish=tuckTrouser(rim,finish);
       if(!male && order.includes(outfit.top+'_'+outfit.bottom)){
-        if(key===cuts.bottom?.part && outfit.top==='top-night')finish=await conceal(layers['top-night'],layers['top-night-waist']);
+        if(key===cuts.bottom?.part && outfit.top==='top-night')finish=await conceal(layers['top-night'],waist);
         if(key===cuts.top?.part && outfit.bottom==='bottom-overall')finish=await conceal(layers['overall-bib']);
       }
       const garment=dressed || !!tailored[key];
@@ -458,7 +467,7 @@ async function paint(value, options) {
         await drawFabric(ctx,bitmap,high?hd:plate,fabric.top,finish,{
           replaceSkirt:skirt,lower:fabric.bottom,bottomSprite:layers[outfit.bottom],texture,
           bib:outfit.bottom==='bottom-overall'?layers['overall-bib']:null,
-          coat:outfit.top==='top-night',waist:layers[outfit.top+'-waist'],density:high?2:1
+          coat:outfit.top==='top-night',coatHem,waist,density:high?2:1
         });
         current();
       }else if(topCard && key===outfit.top){

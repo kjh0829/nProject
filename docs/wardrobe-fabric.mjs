@@ -34,6 +34,17 @@ export async function drawFabric(ctx,bitmap,sprite,upper,finish,pair={}){
  try{
   const c=cut.getContext('2d',{willReadFrequently:true});
   c.drawImage(bitmap,sx,sy,w,h,0,0,w,h);
+  if(pair.coatHem){
+   // Recover the clean coat silhouette below the waistband before dyeing.
+   // The paired photo itself contains the old skirt at the outer seams.
+   const [sheet,bx,by,tx,ty,bw,bh]=pair.coatHem;
+   const start=(510-y)*density;
+   c.save();
+   c.beginPath();c.rect(0,start,w,h-start);c.clip();
+   c.clearRect(0,0,w,h);
+   c.drawImage(await texture(sheet),tx,ty,bw,bh,(bx-x)*density,(by-y)*density,bw*density,bh*density);
+   c.restore();
+  }
   if(upper||lower){
    const picture=c.getImageData(0,0,w,h),d=picture.data;
    let mask;

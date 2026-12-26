@@ -68,11 +68,11 @@ const assert = require('node:assert/strict');
       }
       // Look through the coat opening. Changing the jeans below the coat hem
       // would also change a full-body hash without ever revealing the waist.
-      async function patch(outfit, box, picker=false, skin='peach', face='smile') {
+      async function patch(outfit, box, picker=false, skin='peach', face='smile', highResolution=false) {
         const [x,y,w,h] = box, scale=.6183;
         const body=fitted.includes(outfit.hair)?'male':'female';
         const c=await renderAvatarCanvas({skin,face,body},{outfit, frame:[528+(x-340)/scale,
-          1508+(y-1015)/scale,w/scale,h/scale],width:w,height:h,
+          1508+(y-1015)/scale,w/scale,h/scale],width:w,height:h,highResolution,
           ...(picker ? {framing:'slot',focusSlot:'bottom'} : {})});
         try { return c.getContext('2d').getImageData(0,0,c.width,c.height).data; }
         finally { c.width=c.height=0; }
@@ -764,12 +764,36 @@ const assert = require('node:assert/strict');
         if(edge<0 || edge===28 || widest-edge>2) throw Error('Dungaree waistband breaks the outer hip seam');
         widest=Math.max(widest,edge);
       }
+      // The paired skirt photos cut through both outer seams of the coat.
+      // Check both panels and make sure the actual opening still shows the skirt.
+      const {themedItems}=await import('./avatar-data.mjs');
+      const {collectionCut}=await import('./collection-cuts.mjs');
+      const coatSkirts=new Map();
+      for(const item of themedItems){
+        if(item.slot!=='bottom'||item.body==='male')continue;
+        const part=collectionCut(item)?.part;
+        if(part?.startsWith('look-skirt-')&&!coatSkirts.has(part))coatSkirts.set(part,item.id);
+      }
+      const seams=[[246,587,8,12],[416,580,6,10]], gap=[355,527,20,14];
+      for(const [part,bottom] of coatSkirts){
+        const outfit={...coat,bottom};
+        const reference=await patch(outfit,gap,true);
+        for(const hd of [false,true]){
+          for(const box of seams){
+            const edge=await patch(outfit,box,false,'peach','smile',hd);
+            if(distance(edge,await layerPatch(box,['top-night']))>6)throw Error('Missing coat panel '+part);
+          }
+          if(distance(await patch(outfit,gap,false,'peach','smile',hd),reference)>18)
+            throw Error('Skirt hidden behind coat '+part);
+        }
+      }
       const opening=[373,606,6,8], skirt={...coat,bottom:'bottom-check'};
       if(distance(await patch(skirt,opening),await patch(skirt,opening,false,'cocoa'))<20)
         throw Error('Coat back covered the visible leg below the skirt');
-      return {station,textiles,tailoring,portraitsHD:portraitsHD.size,tones:tones.size,checked:plan.cases.length, hatFits, shoulderFits, bibFits, handFits, hemFits, accessoryPortraits:portraits, strapFits, cheekFits, necklines, expectedNecklines:tops.length*2*skins.length, garments, expectedTops:tops.length, expectedGarments:tops.length*bottoms.length, distinct:[...slots.values()].reduce((sum,s)=>sum+s.size,0),
+      return {coatSkirts:coatSkirts.size,station,textiles,tailoring,portraitsHD:portraitsHD.size,tones:tones.size,checked:plan.cases.length, hatFits, shoulderFits, bibFits, handFits, hemFits, accessoryPortraits:portraits, strapFits, cheekFits, necklines, expectedNecklines:tops.length*2*skins.length, garments, expectedTops:tops.length, expectedGarments:tops.length*bottoms.length, distinct:[...slots.values()].reduce((sum,s)=>sum+s.size,0),
         bareCuts:cuts.length, items:avatarItems.length, faces:headshots.size, hats:capped.size, expectedHats:cuts.length*hats.length};
     });
+    assert(report.coatSkirts>=16);
     assert.equal(report.textiles,4);
     assert.equal(report.tailoring,4);
     assert.equal(report.station,4);
