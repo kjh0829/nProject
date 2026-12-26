@@ -34,8 +34,11 @@ def sculpt(face, camera):
         chin = ramp(202, 228, y)
         near = 1-ramp(311, 351, x)
         v.x += scale*(5.55*chin + .55*jaw - 2.3*chin*ramp(349, 370, x)
-                      - 1.9*jaw*near)
+                      - 2.8*jaw*near)
         v.y -= scale*(2.2*chin - 2.5*jaw*near + 1.7*jaw)
+        # Shorten the lower face progressively, keeping the eye and ear
+        # anchors fixed and preserving the forward projection of the chin.
+        v.y += scale*4.4*ramp(177, 229, y)
         def bulge(u, h, w, d):
             return exp(-((x-u)/w)**2-((y-h)/d)**2)
         v.z += (.026*jaw + .046*chin + .018*bulge(345,220,13,7) + .010*bulge(354,180,5,14)

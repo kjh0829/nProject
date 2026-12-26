@@ -60,7 +60,13 @@ def check_jaw(key, plate, x, y, scale):
             raise ValueError(f'{key}: missing jaw or throat at {row}')
         return bounds[2]/scale
 
-    projection = edge(229)-edge(235)
+    # Locate the last row clear of the throat before checking projection.
+    # A fixed sample at the old longer chin would now measure the neck.
+    throat = edge(235)
+    tip = next((row for row in range(233, 219, -1) if edge(row)-throat >= 3), None)
+    if tip is None or not 225 <= tip <= 228:
+        raise ValueError(f'{key}: check chin height {tip}')
+    projection = edge(tip-1)-throat
     if not 4 <= projection <= 10:
         raise ValueError(f'{key}: check chin projection {projection:g} px')
 
@@ -68,8 +74,8 @@ def check_jaw(key, plate, x, y, scale):
     gray = plate.convert('L')
     for col in (328, 334, 340):
         left = (col-x)*scale
-        cheek = gray.getpixel((left, (214-y)*scale))
-        low = gray.crop((left, (217-y)*scale, left+1, (231-y)*scale)).getextrema()[0]
+        cheek = gray.getpixel((left, (212-y)*scale))
+        low = gray.crop((left, (213-y)*scale, left+1, (tip+1-y)*scale)).getextrema()[0]
         if cheek-low < 35:
             raise ValueError(f'{key}: jaw blends into throat at {col}')
 

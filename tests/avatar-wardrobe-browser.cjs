@@ -13,7 +13,7 @@ const assert = require('node:assert/strict');
       const {avatarItems, runwayHair, skins, studioSkins, longHair, faces, starterOutfit} = await import('./avatar-data.mjs');
       const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=27');
       const assets=new URL('./assets/studio-wardrobe/',location.href);
-      const atlas=await (await fetch(new URL('manifest.json?v=25',assets))).json();
+      const atlas=await (await fetch(new URL('manifest.json?v=26',assets))).json();
       const lengths=await (await fetch(new URL('long-hair-v2.json?v=8',assets))).json();
       Object.assign(atlas,lengths);
       const plan = buildAvatarQaPlan();
@@ -163,7 +163,12 @@ const assert = require('node:assert/strict');
             if(Math.abs(red[i]-blue[i])<12)continue;
             const x=308+(i/4%width+.5)/scale, y=150+(Math.floor(i/4/width)+.5)/scale;
             if(face==='calm')throw Error('Dyed closed eyes '+body);
-            if(x>=320&&x<=334&&y>=163&&y<=179)near++;
+            // The shorter male lids leave less room for dye near the skin.
+            if(body==='male'){
+              if(x>=322.5&&x<=333&&y>=167&&y<=177)near++;
+              else if(x>=362&&x<=370&&y>=172&&y<=181.5)far++;
+              else throw Error('Male iris dye outside the eyes '+[face,scale,x,y]);
+            }else if(x>=320&&x<=334&&y>=163&&y<=179)near++;
             else if(x>=360&&x<=371&&y>=169&&y<=184)far++;
             else throw Error('Iris dye outside the eyes '+[body,face,scale,x,y]);
           }

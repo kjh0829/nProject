@@ -2,9 +2,9 @@ import {collectionCut} from './collection-cuts.mjs';
 import {materialPass} from './wardrobe-materials.mjs?v=3';
 import {paintMenswear} from './menswear-paint.mjs?v=3';
 import {forBody,garmentSlots,isFor} from './menswear.mjs';
-import {finishHair} from './atelier-paint.mjs?v=2';
+import {finishHair} from './atelier-paint.mjs?v=3';
 import {palette as ink,roseGold} from './atelier-color.mjs';
-import {studioSkin} from './studio-palette.mjs?v=4';
+import {studioSkin} from './studio-palette.mjs?v=5';
 import {drawFabric} from './wardrobe-fabric.mjs?v=4';
 import {editionById} from './editions.mjs';
 import {msg} from './locale.mjs';
@@ -30,7 +30,7 @@ async function catalog(long, male) {
     if (!response.ok) throw Error(msg('옷장 이미지 목록을 열 수 없어요.'));
     return response.json();
   };
-  manifest ??= Promise.all([load('manifest.json?v=25'), load('outfits-v1.json?v=10')])
+  manifest ??= Promise.all([load('manifest.json?v=26'), load('outfits-v1.json?v=10')])
     .then(([parts, outfits]) => ({...parts,...outfits}))
     .catch(error => { manifest = undefined; throw error; });
   if (!long) return manifest;
