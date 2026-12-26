@@ -107,22 +107,21 @@ node tests/avatar-wardrobe-browser.cjs
 
 ## T-46 · 타이 블레이저와 밤하늘 코트
 
-이 절의 구형 블레이저는 현 남성 재킷과 키가 같다. 코트를 다시 만들 때도 T-47의 최신 `$GENT/fit/pack`을 마지막 인수로 함께 전달한다. 최신 촬영분 없이 구형 블레이저만 등록하면 목선 검사에서 중단될 수 있다.
+여성 밤하늘 코트는 `--coat-only`로 독립 등록한다. 예전 타이 블레이저는 현재 남성 재킷과 같은 키를 쓰므로 여성 코트 작업에 섞지 않는다. 남성 재킷은 아래 T-47의 별도 제작 경로를 따른다.
 
 Blender 4.3.2와 Inkscape, Python의 Pillow와 NumPy를 사용한다. MODEL은 render.py의 기본 스튜디오 장면, PRINTS는 wardrobe_outfits.py가 준비한 목과 멜빵 투영용 폴더다. PHOTOS에는 wardrobe_photograph.py로 조립 촬영한 680×1060 크기의 top-night_bottom-*.png 열 장이 필요하다. OUT은 별도 작업 폴더다.
 
 ```sh
 studio=scripts/avatar-studio
-blender -b -t 3 --python-exit-code 1 -P "$studio/tie_study.py" -- "$OUT"
 blender -b "$MODEL" -t 3 --python-exit-code 1 -P "$studio/coat_study.py" -- "$PRINTS" "$OUT"
-python3 "$studio/pack_tailoring.py" "$OUT" "$PHOTOS" "$OUT/pack"
-python3 "$studio/install_couture.py" "$OUT/pack" "$GENT/fit/pack"
+python3 "$studio/pack_tailoring.py" --coat-only "$OUT" "$PHOTOS" "$OUT/pack"
+python3 "$studio/install_couture.py" "$OUT/pack"
 node scripts/offline-catalog.mjs
 node tests/runway-wardrobe.test.mjs
 node tests/avatar-wardrobe-browser.cjs
 ```
 
-블레이저의 원단·셔츠·금속 조명 채널은 무손실로 저장한다. 코트는 니트와 멜빵 두 착장을 촬영하고 coat-ink.svg로 접힘과 자수를 마감한다. 1배 좌표로 목둘레와 허리 아래는 기존 사진을 이어 쓰고 오른쪽 소매만 더 아래까지 잇는다. 바지와 치마를 바꿔 가며 열린 밑단, 손목, 어깨끈, 버클과 라펠의 앞뒤를 점검한다. 의상 일반판과 @2의 좌상단은 같고 폭과 높이만 두 배다. 상·하의 염색과 직물 패턴은 1배 카메라에 고정한다.
+코트는 니트와 멜빵 두 착장을 촬영한다. coat_study.py에서 옷깃을 목 양옆으로 올리고 각 단의 바깥 꼭짓점에 봉제선을 맞춘다. coat-ink.svg에는 니트 골지와 브로치, 소매 주름만 남긴다. 목둘레는 새 촬영분만 쓰고 허리 아래에서 기존 하의 사진으로 이어 붙인다. 오른쪽 소매만 더 아래까지 잇는다. 바지와 치마를 바꿔 가며 열린 밑단, 손목, 어깨끈, 버클과 라펠의 앞뒤를 점검한다. 의상 일반판과 @2의 좌상단은 같고 폭과 높이만 두 배다. 상·하의 염색과 직물 패턴은 1배 카메라에 고정한다.
 
 ## T-46 · 촬영본의 원단 마감
 

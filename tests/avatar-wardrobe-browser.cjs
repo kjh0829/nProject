@@ -506,6 +506,24 @@ const assert = require('node:assert/strict');
         if(body==='female'){
           const skirt=await suit('peach',{bottom:8},null,'bottom-overall');
           const bib=await suit('peach',{bottom:5},null,'bottom-overall');
+          // The near roll climbs diagonally across the ribbing. A second
+          // exposure leaves a level shelf at y=248 or two trim lines.
+          for(const look of [base,bib]){
+            if(look(314,245)[0]>165 || look(322,245)[0]<195 || look(330,253)[0]<195)
+              throw Error('Coat collar lost the turn around the neck at scale '+scale);
+            for(const [y,left,right,edge] of [[271,294,316,299],[277,366,384,372]]){
+              let peaks=0, bright=false;
+              for(let x=left;x<=right;x+=1/scale){
+                const red=look(x,y)[0];
+                if(red>140 && !bright){
+                  if(Math.abs(x-edge)>2)throw Error('Detached lapel trim '+[scale,x,y]);
+                  peaks++;
+                }
+                bright=red>140;
+              }
+              if(peaks!==1)throw Error('Expected one lapel edge '+[scale,y,peaks]);
+            }
+          }
           if(distance(skirt(375,349),bib(375,349))<15||distance(skirt(328,304),bib(328,304))>3)
             throw Error('Overalls crossed the facing at scale '+scale);
         }
@@ -617,8 +635,10 @@ const assert = require('node:assert/strict');
       // The original studies include the body and whole outfit in one exposure.
       if(distance(await originalStudy('coat',waist),await patch(coat,waist))>12)
         throw Error('The assembled coat opening no longer shows the reference denim');
-      const throat=[316,228,30,27];
-      for(const [top,study,tolerance] of [['top-mint','hoodie',9],['top-night','coat',7]]) {
+      // Compare the original skin seat. Below y=244 the coat now has
+      // a different folded lapel and ribbing, checked at both scales above.
+      for(const [top,study,tolerance,height] of [['top-mint','hoodie',9,27],['top-night','coat',7,16]]) {
+        const throat=[316,228,30,height];
         const error=distance(await originalStudy(study,throat),await patch({...coat,top},throat));
         if(error>tolerance) throw Error(top+' neckline differs from the dressed model by '+error);
       }

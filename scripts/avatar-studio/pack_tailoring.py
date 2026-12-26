@@ -1,9 +1,9 @@
 """Publish the jacket light channels and the dressed night coat at 1x and 2x."""
+import argparse
 from hashlib import sha256
 import json
 from pathlib import Path
 import subprocess
-import sys
 
 import numpy as np
 
@@ -29,7 +29,7 @@ def coat_plates(source):
         yield fabric.resize((592,504), LANCZOS)
 
 
-def pack(source, photos, target):
+def pack(source, photos, target, *, coat_only=False):
     target.mkdir(parents=True,exist_ok=True)
     entries = {}
     def register(key, artwork, x, y, channel=False):
@@ -47,12 +47,13 @@ def pack(source, photos, target):
                 name = save_webp(target,label,image,3)
             entries[key+('@2' if density==2 else '')] = [name,x,y,0,0,*image.size]
 
-    jacket = Image.open(source/'blazer.png').convert('RGBA')
-    assert jacket.size == (1020,930)
-    border = Image.new('RGBA',jacket.size,(37,4,5,255))
-    border.putalpha(jacket.getchannel('A').filter(ImageFilter.MaxFilter(7)))
-    border.alpha_composite(jacket)
-    register('mens-jacket2',border.resize((680,620),LANCZOS),154,219,True)
+    if not coat_only:
+        jacket = Image.open(source/'blazer.png').convert('RGBA')
+        assert jacket.size == (1020,930)
+        border = Image.new('RGBA',jacket.size,(37,4,5,255))
+        border.putalpha(jacket.getchannel('A').filter(ImageFilter.MaxFilter(7)))
+        border.alpha_composite(jacket)
+        register('mens-jacket2',border.resize((680,620),LANCZOS),154,219,True)
 
     regular,bib = coat_plates(source)
     # The original dressed photos supply the exact waistband, skirt opening,
@@ -63,12 +64,10 @@ def pack(source, photos, target):
     def ramp(t):
         t = np.clip(t,0,1)
         return t*t*(3-2*t)
-    # Fade the original folded collar into the new shoulder so the throat
-    # stays seated even with the darkest skin. Only the far arm extends
-    # beyond the waist join. Preserve the waistband in all ten photographs.
-    collar = (1-ramp((abs(x-330)-16)/9)) * (1-ramp((y-250)/12))
+    # Keep the fitted collar and its stitches in a single exposure. Only
+    # crossfade at the waistband, extending the join past the far sleeve.
     end = 418 + ramp((x-409)/16)*25
-    mask = Image.fromarray(np.uint8(255*(1-ramp((y-end)/28))*(1-.82*collar)))
+    mask = Image.fromarray(np.uint8(255*(1-ramp((y-end)/28))))
     outfits = sorted(photos.glob('top-night_bottom-*.png'))
     if not outfits:
         raise ValueError('Expected assembled 680x1060 photos')
@@ -85,4 +84,8 @@ def pack(source, photos, target):
 
 
 if __name__=='__main__':
-    pack(*map(Path,sys.argv[1:]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--coat-only', action='store_true', help='Leave the separate menswear pack untouched')
+    for name in ('source', 'photos', 'target'):
+        parser.add_argument(name, type=Path)
+    pack(**vars(parser.parse_args()))

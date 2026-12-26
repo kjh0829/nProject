@@ -1,15 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="2040" height="3180" viewBox="0 0 680 1060">
   <title>Night coat · folded grosgrain, knit ribs and sleeve creases</title>
   <defs>
-    <linearGradient id="near" x1="0" y1=".8" x2="1" y2=".3">
-      <stop stop-color="#4e2644"/><stop offset=".46" stop-color="#7e4465"/><stop offset=".77" stop-color="#9b5778"/><stop offset="1" stop-color="#552844"/>
-    </linearGradient>
-    <linearGradient id="far">
-      <stop stop-color="#502441"/><stop offset=".34" stop-color="#864a68"/><stop offset=".88" stop-color="#693755"/><stop offset="1" stop-color="#48233f"/>
-    </linearGradient>
-    <linearGradient id="pearl" x2="0" y2="1">
-      <stop stop-color="#e9b1aa"/><stop offset=".38" stop-color="#bd8197"/><stop offset="1" stop-color="#a16180"/>
-    </linearGradient>
     <linearGradient id="gold" x2=".6" y2="1">
       <stop stop-color="#ffe6ae"/><stop offset=".5" stop-color="#f4c277"/><stop offset="1" stop-color="#b0755a"/>
     </linearGradient>
@@ -18,24 +9,10 @@
       <path d="M1 0V4" stroke="#fff" stroke-width=".8"/>
     </pattern>
   </defs>
-  <g opacity=".44">
-    <path fill="#f1decd" d="M307 246 L312 235 Q329 239 348 234 L352 248 Q337 255 307 248Z"/>
-    <path fill="url(#rib)" d="M307 246 L312 235 Q329 239 348 234 L352 248 Q337 255 307 248Z"/>
-    <path d="M310 234 Q328 239 349 233 M306 247 Q334 254 352 247" fill="none" stroke="#a57468" stroke-width=".55"/>
-    <path fill="#bd9382" d="M324 250 Q334 254 351 249 Q341 256 329 253Z"/>
-  </g>
-  <!-- The far facing turns away from the viewer. Keep the bib fastening clear. -->
-  <path fill="#34172e" opacity=".58" d="M349 251 L372 270 L373 281 L390 296 Q407 321 390 365 Q400 335 389 320 L359 280Z"/>
-  <path fill="url(#far)" d="M351 243 Q363 252 375 270 L368 281 L387 292 Q405 326 389 365 C399 321 371 302 350 250Z"/>
-  <path fill="#4e263f" d="M368 281 L357 269 L366 285 L387 292Z"/>
-  <path d="M352 244 Q363 252 375 270 L368 281 L387 292 Q404 327 389 365" fill="none" stroke="url(#pearl)" stroke-width="1"/>
-  <path fill="#38142e" opacity=".53" d="M323 245 Q301 273 307 278 L319 293 L306 300 Q348 339 354 370 Q352 340 338 299Z"/>
-  <path fill="url(#near)" d="M307 245 Q316 241 326 249 Q343 295 353 321 Q362 349 353 366 C345 336 326 320 310 299 L325 292 L309 274 Q314 259 321 251Z"/>
-  <path d="M307 245 Q317 242 326 249 L325 250 L319 249Z" fill="#bc8093"/>
-  <path d="M325 292 L330 286 L323 297 L310 299Z" fill="#51233c"/>
-  <path d="M326 249 Q343 295 353 321 Q362 349 353 366" fill="none" stroke="#452038" stroke-width=".85"/>
-  <path d="M321 251 Q314 259 309 274 L325 292 L310 299 C326 320 345 336 353 366" fill="none" stroke="url(#pearl)" stroke-width="1.18"/>
-  <path d="M314 300 Q333 320 345 343 Q337 322 314 300 M311 274 L324 289 L314 274 L320 256Z" fill="#edb6bd" opacity=".28"/>
+  <!-- Lapels and piping are sewn in coat_study.py. Only finish the exposed knit. -->
+  <path fill="url(#rib)" opacity=".35" d="M312 235 Q328 238 348 234 L350 248 Q340 254 324 251Z"/>
+  <path d="M312 235 Q329 238 348 234 M324 251 Q340 254 350 248" fill="none" stroke="#a57468" opacity=".5" stroke-width=".55"/>
+  <path fill="#bd9382" opacity=".27" d="M324 251 Q339 254 350 248 Q342 256 328 254Z"/>
   <g transform="translate(327 304) rotate(-18)">
     <path fill="#572640" d="M0 -9 Q1 -2 7 0 Q2 1 0 10 Q-1 2 -7 0 Q-1 -1 0 -9"/>
     <path fill="url(#gold)" d="M0 -8 Q1 -1 6 -1 Q1 1 0 8 Q-1 1 -6 -1 Q-1 -1 0 -8"/>

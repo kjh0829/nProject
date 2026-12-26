@@ -23,6 +23,9 @@ def fit(piece, camera):
         def bump(cx, cy, w, h):
             return exp(-((x-cx)/w)**2 - ((y-cy)/h)**2)
         ease = max(0, min(1, (y-245)/24, (400-y)/42))
+        # Recess the ends of the coat opening under the raised collar.
+        if piece.name.startswith('Tailored night coat'):
+            v.x += unit*(5*bump(350,246,6,7) - 7*bump(326,248,8,7))
         cap = bump(265, 290, 28, 29)
         near = bump(252, 320, 32, 57)
         far = bump(392, 302, 29, 52)
@@ -50,6 +53,72 @@ def fit(piece, camera):
                 p.co, p.handle_left, p.handle_right = b,a,c
 
 
+def fold_lapels(coat, camera):
+    """Roll the two collars around the knit, then sew the actual outer edges."""
+    # From the lower notch up to the nape, in the 680 px fitting camera.
+    # The far collar turns away and its notch is foreshortened. Leave the
+    # opening over the bib and the lower fastening on the original body.
+    near = [(307,296), (315,291), (322,286), (320,285), (315,282),
+            (309,279), (304,276), (299,273), (300,267), (302,261),
+            (304,255), (306,249), (308,244), (310,240)]
+    far = [(391,294), (381,288), (370,282), (371,280), (373,276),
+           (375,272), (377,268), (374,264), (371,260), (367,255),
+           (363,250), (359,246), (354,242), (350,239)]
+    unit = camera.data.ortho_scale / 1060
+    def shift(v, x, y):
+        return (x-340)*unit-v.x, (530-y)*unit-v.y
+
+    for panel in coat:
+        if not panel.name.startswith('Notched folded lapel'):
+            continue
+        thread = bpy.data.objects[panel.name.replace('Notched folded lapel', 'Notch and lapel topstitch')]
+        stitches = thread.data.splines[0].bezier_points
+        if len(stitches) != 37 or len(panel.data.vertices) != 7*len(stitches):
+            raise ValueError('Check the night coat pattern before fitting its collar')
+        # Taper the lining too. A solid rim on the pinched ends of the
+        # pattern sticks through the collar or leaves a spur on the bust.
+        hem = panel.vertex_groups.new(name="Lapel turn")
+        panel.modifiers["Folded edge thickness"].vertex_group = hem.name
+        turns = [min(1, i/5, (len(stitches)-1-i)/4) for i in range(len(stitches))]
+        for i, turn in enumerate(turns):
+            hem.add(list(range(i*7, i*7+7)), turn, 'REPLACE')
+        vertices = list(panel.data.vertices)
+        shade = panel.data.attributes["Drape shadow"].data
+        view = camera.matrix_world.inverted() @ panel.matrix_world
+        local = view.inverted()
+        sew = thread.matrix_world.inverted() @ camera.matrix_world
+        is_near = (view @ vertices[-1].co).x < 0
+        outer = near if is_near else far
+        inner = ([(329,260), (326,254), (323,249), (317,244), (310.6,240)]
+                 if is_near else [(354,258), (352,253), (351,248), (350,243), (349.4,239)])
+        for i, stitch in enumerate(stitches):
+            j = i-len(stitches)
+            row = vertices[7*i:7*i+7]
+            a,b = view @ row[0].co, view @ row[-1].co
+            dx,dy = shift(a, *inner[j]) if j >= -len(inner) else (0,0)
+            if j >= -len(outer):
+                ex,ey = shift(b, *outer[j])
+            else:
+                # Blend back to the long roll below the notch.
+                ease = unit*max(0, (j+21)/7)
+                ex,ey = (-5*ease,3*ease) if is_near else (-ease,4*ease)
+            turn = turns[i]
+            for k, vertex in enumerate(row):
+                t = k/6
+                p = view @ vertex.co
+                p.x += (1-t)*dx + t*ex
+                p.y += (1-t)*dy + t*ey
+                # Lift the free edge clear of the shoulder and roll the fold.
+                p.z += unit*(2 + turn*(5*t + 6*t*(1-t)))
+                # Keep the returning edge darker than the ridge of the fold.
+                shade[vertex.index].value += turn*(.85*(1-t)**3 + .34*t**5)
+                vertex.co = local @ p
+            p = view @ row[-1].co
+            p.z += .8*unit
+            stitch.co = sew @ p
+            stitch.radius = 1.15*min(1, i/5, -j/3)
+
+
 def photograph(prints, out):
     scene = bpy.context.scene
     parts = setup_photographs()
@@ -60,6 +129,7 @@ def photograph(prints, out):
         piece.is_holdout = piece in head
     for piece in coat:
         fit(piece, scene.camera)
+    fold_lapels(coat, scene.camera)
     mask_neck_ink(scene, prints)
     tree = scene.node_tree
     mask = next(n for n in tree.nodes if n.type=='IMAGE' and n.image and n.image.name.startswith('neck-silhouette'))
