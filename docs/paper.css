@@ -1,9 +1,50 @@
-/* Keep the model centered between the fitting controls at narrow widths. */
-#avatar .avatar-room .fitting-tools{gap:6px;align-content:center}
+/* Reserve two side columns. Both cameras fit inside the clear middle strip. */
+#avatar .avatar-room{--rail:min(28%,100px);min-height:156px}
+#avatar .avatar-room .fitting-tools{
+ inset:50px 6px 5px;gap:6px;align-content:center;
+ grid-template-columns:repeat(2,minmax(0,var(--rail)))
+}
 #avatar .avatar-room #mix-dye,#avatar .avatar-room #mix-random{color:#fffaf5;background:#853e61;border-color:#703451;box-shadow:0 2px #5e2a46}
-#avatar .avatar-room #avatar-preview-label{font:inherit;font-size:11px;cursor:pointer;border:none;max-width:36%;padding:5px 8px;line-height:1.15;min-height:34px}
-#avatar-preview-label::after{content:' · ' attr(data-mode);font-weight:700}
-#avatar .avatar-room #avatar-stage.detail{display:grid;place-items:center;max-width:42%;margin:auto;align-self:center;overflow:hidden;border-radius:70px}
+#avatar .avatar-room :is(#avatar-preview-label,#avatar-zoom){
+ top:6px;width:var(--rail);min-height:38px;padding:3px 1px;box-sizing:border-box;
+ border-radius:12px;border:1px solid #e6c5c7;background:#fffbf3f2;color:#65234d;
+ font:inherit;font-size:12px;font-weight:700;line-height:1.15;cursor:pointer;z-index:4
+}
+#avatar .avatar-room #avatar-zoom{right:6px}
+#avatar .avatar-room #avatar-preview-label{left:6px;font-weight:500;font-size:10px}
+#avatar .avatar-room #avatar-preview-label.is-preview{background:#502341;color:#fff4dd;border-color:#502341}
+#avatar-preview-label::after{content:attr(data-mode);display:block;margin-top:2px;font-size:12px;font-weight:750}
+#avatar .avatar-room #avatar-stage{
+ display:grid;grid-template:100% / 100%;place-items:center;
+ max-width:calc(100% - 2 * var(--rail) - 18px);min-width:0;height:98%;margin:0;align-self:center
+}
+#avatar .avatar-room #avatar-stage:not(.detail) canvas{object-position:center bottom}
+#avatar .avatar-room .avatar-podium{
+ width:min(42%,200px);height:7%;bottom:0;z-index:1;
+ background:radial-gradient(ellipse,#5a264853 0%,#7e475833 36%,transparent 71%);box-shadow:none
+}
+#avatar-stage.detail+.avatar-podium{display:none}
+#avatar .avatar-room[data-collection-background=studio]{
+ background:
+  radial-gradient(ellipse 47% 14% at 50% 96%,#fff3dce8,transparent 94%),
+  linear-gradient(180deg,transparent 79%,#bf74875c 79.5%,#fff2d699 81%,#d88d9e80),
+  radial-gradient(ellipse at 50% 42%,#fff9e9 2%,#f9dcd6 47%,#cf87a8);
+ box-shadow:inset 0 1px 2px #fff3e1b0,inset 0 -4px 18px #85305721
+}
+#avatar .avatar-room[data-collection-background=studio]::before{
+ inset:3% 24% 14%;width:auto;height:auto;border-radius:50% 50% 6% 6% / 39% 39% 6% 6%;
+ border:2px solid #fff5d9;opacity:.95;
+ background:linear-gradient(116deg,#ffffff5c,transparent 38%),linear-gradient(#e8bfd1,#fff3db);
+ box-shadow:0 0 0 3px #a14e681f,0 0 18px #fff2c4,inset 0 0 12px #fffce3
+}
+/* At close range the shoe and head cameras no longer share a floor line. */
+#avatar .avatar-room[data-collection-background=studio]:has(#avatar-stage.detail){
+ background:radial-gradient(ellipse at center,#fff8ea,#f8dbd8 48%,#cf87a8)
+}
+#avatar .avatar-room[data-collection-background=studio]:has(#avatar-stage.detail)::before{bottom:-5%}
+@media(min-width:701px){
+ body:not(.phone) #avatar .avatar-room{--rail:min(23%,100px);height:min(54vw,620px)}
+}
 #avatar-stage.detail .avatar-sprite,.mix-model canvas,.look-stamp canvas,.album-stamp canvas{
  width:100%;height:100%;object-fit:contain;min-height:0;min-width:0;display:block;filter:none}
 #avatar .avatar-stage-actions{gap:4px}
@@ -46,13 +87,27 @@
 .mix-room .mix-actions{top:auto;bottom:0;padding:4px 0}
 .mix-room .mix-actions button{flex:1 1 auto;font-size:13px;padding:6px}
 .mix-room .mix-actions .mix-primary{flex-grow:2}
+@media(max-height:760px){
+ #avatar .avatar-room .fitting-tools{inset:47px 6px 4px;gap:4px}
+ #avatar .avatar-room .fitting-tools button{min-height:clamp(32px,5svh,40px)}
+}
 @media(max-height:730px){
- #avatar .avatar-room .fitting-tools{inset:39px 6px 4px;gap:4px}
- #avatar .avatar-room .fitting-tools button{min-height:clamp(30px,5svh,40px)}
  .mix-room .mix-stage{height:29dvh}
  .mix-room .mix-tools{margin-top:6px}
 }
+@media(max-width:365px){
+ .phone #avatar .avatar-shopping #avatar-slots button{min-width:44px;font-size:11px}
+ .phone #avatar .collection-item-actions :is(a,button){font-size:12px;padding-inline:5px}
+ .phone #avatar #avatar-item-name button,.phone #avatar #avatar-item-description{font-size:11px}
+}
+@media(orientation:landscape) and (max-height:570px) and (max-width:705px){
+ #avatar .avatar-room #avatar-preview-label{font-size:0}
+ #avatar .avatar-room #avatar-zoom,#avatar .avatar-room .fitting-tools button,#avatar-preview-label::after{font-size:11px;padding-inline:1px}
+ .phone #avatar .avatar-shopping #avatar-slots{display:flex;overflow-x:auto}
+ .phone #avatar .avatar-shopping #avatar-slots button{flex:1 0 auto;min-width:44px;font-size:11px}
+}
 @media(max-width:355px){
+ #avatar .avatar-room .fitting-tools button,#avatar-preview-label::after{font-size:11px}
  #avatar .avatar-stage-actions button{font-size:11px;padding:3px 5px}
  #fitting-sheet .collection-look{grid-template-columns:42px minmax(0,1fr) auto auto;gap:4px}
  .mix-room .mix-parts{gap:2px}
@@ -101,8 +156,35 @@
 #avatar .avatar-zoom-heading{gap:6px}
 #avatar .avatar-zoom-heading h2{margin-right:auto;font-size:clamp(13px,3.6vw,17px)}
 #avatar .avatar-zoom-heading button{flex-shrink:0;font-size:13px;padding:6px 9px}
-#avatar #zoom-hair[aria-pressed=true]{background:#84325c;color:#fff}
+#avatar .zoom-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;background:#eadde6;padding:3px;border-radius:13px;margin:6px 0}
+#avatar .zoom-modes button{border:0;border-radius:10px;min-height:40px;background:none;color:#67244a;font-size:13px;font-weight:700;padding:4px 2px;overflow-wrap:anywhere}
+#avatar .zoom-modes button[aria-pressed=true]{background:#84325c;color:#fff}
+#avatar #avatar-zoom-stage{height:clamp(150px,calc(94dvh - 205px),780px)}
 #avatar #avatar-zoom-stage canvas{width:100%;height:100%;object-fit:contain}
+#avatar .garment .avatar-item strong{
+ display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;
+ line-height:1.35;max-width:100%;overflow:hidden;text-overflow:ellipsis
+}
+#avatar .garment .trouser-fit{
+ display:inline-block;padding:2px 6px;line-height:1.25;color:#633050;background:#f4dfeb;
+ font-weight:750;font-size:11px;border-radius:6px;white-space:nowrap
+}
+@media(max-height:620px){
+ #avatar .avatar-title-row{gap:3px}
+ #avatar .model-picker{padding:1px}
+ #avatar .model-picker button{min-height:34px;padding-inline:5px}
+ #avatar .runway-day{min-height:36px;padding:4px 6px}
+ #avatar .avatar-wallet small,#avatar .runway-day::before{display:none}
+ #avatar .avatar-wallet strong{font-size:15px}
+ #avatar #avatar-zoom-dialog{padding:10px}
+ #avatar .zoom-modes{margin-block:3px}
+ #avatar #avatar-zoom-stage{height:clamp(140px,calc(94dvh - 164px),440px)}
+}
+@media(max-height:620px) and (orientation:portrait){
+ /* Leave the price above the sticky purchase button on short phones. */
+ .phone #avatar .garment .avatar-item{padding-block:6px}
+ .phone #avatar .garment .avatar-item-art{height:50px;padding-block:0}
+}
 
 #reward-choice{width:min(420px,94vw);max-height:94dvh;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;padding:16px;border:1px solid #e9bac1;border-radius:24px;background:#fffaf4;color:#49263f;box-shadow:0 20px 80px #310f3544}
 #reward-choice::backdrop{background:#29163388;backdrop-filter:blur(4px)}

@@ -1,5 +1,6 @@
 // Fit is registered by the photographed block, never by a translated name,
 // reward ID or colour. All measurements use the 680 x 1060 studio camera.
+import {language} from './locale.mjs';
 import {collectionCut} from './collection-cuts.mjs';
 
 const shirt={type:'tee',arms:true,hem:493};
@@ -22,6 +23,22 @@ const tops={
 const splitFronts=new Set(['look-woman1-watch','look-woman1-ivy','look-woman2-rose']);
 
 const pants={type:'pants',legs:false};
+// A trouser can cover the same body layer as another and have a different
+// silhouette. Select by the photographed leg, including replacement designs.
+const trouserFits={
+  'mens-pants0':'tapered','mens-pants1':'tapered','mens-pants2':'regular','mens-pants3':'slim',
+  'look-trouser-dress':'slim','look-trouser-dive':'slim',
+  'look-trouser-race':'tapered','look-trouser-messenger':'tapered','look-trouser-watch':'tapered',
+  'look-trouser-field':'regular','look-trouser-frost':'regular','look-trouser-safari':'regular',
+  'look-trouser-rider':'regular',
+  'look-trouser-skate':'wide','look-trouser-deck':'wide','look-trouser-hakama':'wide'
+};
+const labels=language==='en'
+  ? {slim:'Slim fit',tapered:'Tapered',regular:'Regular',wide:'Wide fit'}
+  : {slim:'슬림핏',tapered:'테이퍼드핏',regular:'레귤러핏',wide:'와이드핏'};
+export function trouserFitLabel(item){
+  return labels[lowerFit(item)?.silhouette]||'';
+}
 const shorts={type:'shorts',legs:true};
 const bib={type:'overalls',legs:false,bib:'overall-bib',tuck:445};
 const mini={type:'short-skirt',legs:true,skirt:true,release:676};
@@ -54,6 +71,11 @@ export function upperFit(item,cut=design(item)){
 export function lowerFit(item,cut=design(item)){
   if(!item)return;
   const part=cut?.part;
+  if(item.body==='male'){
+    const base=bottoms[block(item)];
+    const silhouette=trouserFits[part||block(item)];
+    return base && silhouette && {...base,silhouette};
+  }
   if(!part?.startsWith('look-skirt-'))return bottoms[block(item)];
   const skirt=skirts[part.slice('look-skirt-'.length)];
   return skirt && {...skirt,overlay:true};
@@ -76,14 +98,16 @@ export function outfitFit(items,cuts){
 // regular item and a decorated version of the same length.
 export function garmentFrame(item){
   if(item?.slot==='top'){
-    if(item.body==='male')return [135,64,385,553];
-    return upperFit(item)?.opening?[155,68,361,602]:[155,68,361,556];
+    // Include hat crowns, cuffs and the seam below the jacket.
+    if(item.body==='male')return [116,20,426,608];
+    return upperFit(item)?.opening?[136,20,386,668]:[136,20,386,610];
   }
   switch(lowerFit(item)?.type){
-    case 'overalls': return [155,219,360,750];
-    case 'pants': return [145,382,375,594];
-    case 'long-skirt': return [145,365,375,536];
-    case 'midi-skirt': return [157,360,366,409];
-    default: return [168,360,345,343];
+    // Keep both soles and enough torso to judge the waist on full-length pieces.
+    case 'overalls': return [130,210,398,850];
+    case 'pants': return [123,330,412,730];
+    case 'long-skirt': return [134,330,390,730];
+    case 'midi-skirt': return [134,330,390,439];
+    default: return [134,330,390,373];
   }
 }

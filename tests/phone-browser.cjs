@@ -13,11 +13,11 @@ const base=new URL(process.env.AVATAR_BASE_URL||'http://127.0.0.1:8000/');
    base.hash='home';
    await p.goto(base.href);
    await p.waitForSelector('body.phone #home .quest-row');
-   // A private context, with no real player data or account.
-   await p.evaluate(()=>{
-    const records=Object.fromEntries(Array.from({length:75},(_,i)=>[i+1,{score:400,moves:3,stars:2}]));
+   // Synthetic clears in a private context, with no real player data.
+   const cleared=count=>p.evaluate(count=>{
+    const records=Object.fromEntries(Array.from({length:count},(_,i)=>[i+1,{score:400,moves:3,stars:2}]));
     localStorage.setItem('teum-journey-v1',JSON.stringify({version:1,records,slots:{}}));
-   });
+   },count);
    const frame=()=>p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
    const route=async hash=>{
     await p.evaluate(h=>{location.hash=h;},hash);
@@ -31,7 +31,9 @@ const base=new URL(process.env.AVATAR_BASE_URL||'http://127.0.0.1:8000/');
       return !r||!r.width||!r.height||r.x< -1||r.y< -1||r.right>innerWidth+1||r.bottom>innerHeight+1;
      });
      if(scrollX||scrollY||document.documentElement.scrollWidth>innerWidth+1||
-         document.documentElement.scrollHeight>innerHeight+1)clipped.push('document');
+         document.documentElement.scrollHeight>innerHeight+1){
+       clipped.push(['document',scrollX,scrollY,document.documentElement.scrollWidth,document.documentElement.scrollHeight]);
+     }
      return clipped;
     },selectors);
     assert.deepEqual(bad,[],lang+' '+JSON.stringify(p.viewportSize())+' '+p.url()+' clipped '+bad);
@@ -88,6 +90,32 @@ const base=new URL(process.env.AVATAR_BASE_URL||'http://127.0.0.1:8000/');
     await frame();
     assert.equal(await p.evaluate(()=>visualViewport.scale),1,selector);
    }
+   for(const [width,height] of [[360,640],[320,568]]){
+    await p.setViewportSize({width,height});
+    await frame();
+    assert(await p.evaluate(()=>{
+     const panel=document.querySelector('.lobby-tasks').getBoundingClientRect();
+     const quests=document.querySelector('.quest-list').getBoundingClientRect();
+     return document.querySelector('#home .avatar-entry').offsetHeight>=150 &&
+      quests.top>=panel.top-1 && quests.bottom<=panel.bottom+1;
+    }),'First outfit and all three quests must fit '+lang+' '+width);
+    for(const count of [0,4,9,14,19]){
+     await cleared(count);
+     await route('journey');
+     await p.waitForSelector('.journey-node.current[data-level="'+(count+1)+'"]');
+     assert(await p.evaluate(()=>{
+      const root=document.querySelector('#journey-map'), box=root.getBoundingClientRect();
+      const items=root.querySelectorAll('.journey-node b,.node-stars,.guardian-crown,.node-pin,.boss-sample');
+      return root.querySelector('.boss-sample') && [...items].every(el=>{
+       const r=el.getBoundingClientRect();
+       return r.width && r.height && r.left>=box.left-1 && r.right<=box.right+1 &&
+        r.top>=box.top-1 && r.bottom<=box.bottom+1;
+      });
+     }),'Crown, outfit, stars and player must fit '+lang+' '+width+' after '+count+' clears');
+     await route('home');
+    }
+   }
+   await cleared(75);
    for(const [width,height] of [[320,568],[390,664],[667,315],[844,390]]){
     await p.setViewportSize({width,height});
     await frame();

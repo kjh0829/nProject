@@ -11,9 +11,9 @@ const assert = require('node:assert/strict');
     const report = await page.evaluate(async () => {
       const {buildAvatarQaPlan} = await import('./avatar-qa.mjs');
       const {avatarItems, runwayHair, skins, studioSkins, longHair, faces, starterOutfit} = await import('./avatar-data.mjs');
-      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=27');
+      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=28');
       const assets=new URL('./assets/studio-wardrobe/',location.href);
-      const atlas=await (await fetch(new URL('manifest.json?v=27',assets))).json();
+      const atlas=await (await fetch(new URL('manifest.json?v=28',assets))).json();
       const lengths=await (await fetch(new URL('long-hair-v2.json?v=8',assets))).json();
       Object.assign(atlas,lengths);
       const plan = buildAvatarQaPlan();
@@ -111,19 +111,33 @@ const assert = require('node:assert/strict');
       // Measure the cloth before hands, hair or coat tails cover its outline.
       // The gap at the thigh is now centred at 344. The leg on the right
       // carries the weight while the near knee relaxes towards the viewer.
+      // Each style is measured on both legs. Boot cuffs below the knee
+      // (rider, watch) are part of the selected garment's silhouette.
+      const {lowerFit}=await import('./avatar-garment-fit.mjs');
+      const {wearables}=await import('./wardrobe-core.mjs');
+      const {collectionCut}=await import('./collection-cuts.mjs');
+      const silhouettes=new Map(wearables.filter(i=>i.body==='male'&&i.slot==='bottom')
+        .map(i=>[i.regular?collectionCut(i).part:i.plate,lowerFit(i).silhouette]));
+      // Knee and calf ranges in the 680 x 1060 camera, including ink.
+      const bounds={slim:[51,59,41,50],tapered:[56,67,46,57],regular:[56,69,49,60],wide:[60,75,53,66]};
       const trousers=Object.keys(atlas).filter(k=>/^(mens-pants|look-trouser-)/.test(k)&&!k.includes('@'));
       for(const id of trousers){
         const width=300,split=344-170;
         const data=await layerPatch([170,585,width,325],[id]);
         for(const [from,to] of [[0,split],[split,width]]){
-          function centre(y){
+          function span(y){
             const row=(y-585)*width;
             let l=from,r=to-1;
             while(l<to && data[4*(row+l)+3]<128)l++;
             while(r>=from && data[4*(row+r)+3]<128)r--;
             if(l>=r)throw Error('Missing leg '+id+' at '+y);
-            return 170+(l+r)/2;
+            return {centre:170+(l+r)/2,width:r-l+1};
           }
+          const centre=y=>span(y).centre;
+          const fit=silhouettes.get(id), [minK,maxK,minC,maxC]=bounds[fit];
+          const k=span(689).width,c=span(820).width;
+          if(k<minK||k>maxK||c<minC||c>maxC||(fit==='tapered'&&k-c<6))
+            throw Error('Wrong '+fit+' silhouette '+id+' knee='+k+' calf='+c);
           const thigh=centre(585),ankle=centre(909);
           if(from===0 ? Math.abs(centre(689)-ankle-50)>6 : Math.abs(thigh-386)>6)
             throw Error('Reversed or frontal stance '+id);
@@ -553,6 +567,41 @@ const assert = require('node:assert/strict');
         tailoring++;
       }
 
+      // Exercise the same three light channels used by both theme collections.
+      // Changing pigment should leave gold in shadow and in direct light intact.
+      {
+        const {paintMenswear}=await import('./menswear-paint.mjs?v=4');
+        const {materialPass}=await import('./wardrobe-materials.mjs?v=6');
+        const swatch=document.createElement('canvas');
+        swatch.width=3;swatch.height=1;
+        const c=swatch.getContext('2d',{willReadFrequently:true});
+        const source=new ImageData(new Uint8ClampedArray([192,0,0,255, 0,0,128,255, 0,0,255,255]),3,1);
+        function hardware(color){
+          c.putImageData(source,0,0);
+          paintMenswear(c,swatch,[null,0,0,0,0,3,1],{slot:'top',color});
+          return c.getImageData(0,0,3,1).data;
+        }
+        const warm=hardware('#d06030'),cool=hardware('#3060d0');
+        if(warm[0]-cool[0]<80 || warm.slice(4).some((v,i)=>v!==cool[i+4]) || warm[4]>=125 || warm[10]<170)
+          throw Error('Metal in shadow or direct light lost its separation from dye');
+        // Body folds stop behind a bib. The raglan sleeve still receives the
+        // same broad light on a paired photo with either lower garment.
+        for(const density of [1,2]){
+          swatch.width=300*density;swatch.height=240*density;
+          function jersey(bib){
+            c.fillStyle='#595959';c.fillRect(110*density,0,180*density,swatch.height);
+            const top='top-mint',bottom=bib?'bottom-overall':'bottom-check';
+            materialPass(top+'_'+bottom,{top,bottom},{top:{},bottom:{}},1,{lower:{bib}})(c,145,230,density);
+            const read=(x,y,k=0)=>c.getImageData(x*density,y*density,1,1).data[k];
+            return [read(128,95),read(170,150),read(104,116,3)];
+          }
+          const plain=jersey(false),tucked=jersey(true);
+          if(plain[0]<108 || plain[0]!==tucked[0] || plain[1]>=tucked[1] || tucked[1]!==89 || plain[2] || tucked[2])
+            throw Error('Cotton finish crossed the silhouette or bib at '+density+'x');
+        }
+        swatch.width=swatch.height=0;
+      }
+
       // Identical violet dye should leave ribs, rivets, the short toe
       // reflection and the long satin fold visible on both dress forms.
       let textiles=0;
@@ -799,7 +848,6 @@ const assert = require('node:assert/strict');
       }
       // The paired skirt photos cut through both outer seams of the coat.
       // Check both panels and make sure the actual opening still shows the skirt.
-      const {collectionCut}=await import('./collection-cuts.mjs');
       const coatSkirts=new Map();
       for(const item of themedItems){
         if(item.slot!=='bottom'||item.body==='male')continue;
@@ -892,7 +940,7 @@ const assert = require('node:assert/strict');
     // Compare contours with the same pose, hair and dye. Ignore RGB entirely.
     const silhouettes=await page.evaluate(async()=>{
       const {setsFor,designPatch}=await import('./wardrobe-core.mjs');
-      const {renderAvatarCanvas,avatarCanvasStats}=await import('./avatar-wardrobe-renderer.mjs?v=27');
+      const {renderAvatarCanvas,avatarCanvasStats}=await import('./avatar-wardrobe-renderer.mjs?v=28');
       const result={};
       for(const body of ['female','male']){
         const seen=new Map();

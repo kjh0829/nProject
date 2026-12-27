@@ -12,7 +12,7 @@ const group=(x,y,scale,body)=>`<g transform="translate(${x} ${y}) scale(${scale}
 export function scenery(id, prefix) {
  const map=prefix==='map';
  // Keep landmarks upright on a taller map while stretching the distant terrain.
- const place=(x,y,s,shape)=>group(x,y,s,map?`<g transform="scale(1 .55)">${shape}</g>`:shape);
+ const place=(x,y,s,shape)=>group(x,y,s,map?`<g class="map-prop" transform="scale(1 .55)">${shape}</g>`:shape);
  const region=regions.find(r=>r.id===id);
  const [sky,mist,,weather]=fabric(id);
  const [,,far,hill,grass,light,dark,fruit]=palettes[id]||(region?
@@ -51,7 +51,18 @@ export function scenery(id, prefix) {
  const landmark=custom[id]||(region?sites[region.kind]:prism?crystals:night?station:glass?greenhouse:house);
  const spark='<path fill="#fff9bb" d="M0-7Q0 0 5 0Q0 0 0 7Q0 0-5 0Q0 0 0-7"/>';
  return `<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 520 340" preserveAspectRatio="${map?'none':'xMidYMid slice'}">
- <defs><linearGradient id="${prefix}-sky" x2="0" y2="1"><stop stop-color="${sky}"/><stop offset="1" stop-color="${mist}"/></linearGradient></defs>
+ <defs>
+ <linearGradient id="${prefix}-sky" x2="0" y2="1"><stop stop-color="${sky}"/><stop offset="1" stop-color="${mist}"/></linearGradient>
+ <linearGradient id="${prefix}-lake" x2="0" y2="1">
+  <stop stop-color="${night?'#676baa':'#6fbec5'}"/><stop offset=".46" stop-color="${night?'#a396c2':'#b0ece1'}"/><stop offset="1" stop-color="${mist}"/>
+ </linearGradient>
+ <radialGradient id="${prefix}-haze">
+  <stop stop-color="${night?'#e0cfff':'#fff9cf'}" stop-opacity=".68"/><stop offset="1" stop-color="${mist}" stop-opacity="0"/>
+ </radialGradient>
+ <radialGradient id="${prefix}-depth" cx=".5" cy=".43" r=".7">
+  <stop offset=".52" stop-color="#271042" stop-opacity="0"/><stop offset="1" stop-color="#260f44" stop-opacity=".3"/>
+ </radialGradient>
+ </defs>
  <path fill="url(#${prefix}-sky)" d="M0 0H520V228H0Z"/>
  <g transform="translate(402 68) scale(1 ${map ? .55 : 1}) translate(-402 -68)"><circle cx="402" cy="68" r="44" fill="#fff6cf" opacity=".25"/><circle cx="402" cy="68" r="32" fill="#fff5c3"/>
  ${night?'<circle cx="415" cy="60" r="28" fill="#75669e"/>':''}
@@ -60,7 +71,8 @@ export function scenery(id, prefix) {
  <path d="M0 144Q43 99 92 118L117 100Q143 84 209 140Q267 88 332 142L423 110Q478 66 520 127V225H0" fill="${far}"/>
  <path d="M0 161Q79 123 177 167Q219 150 322 175Q451 112 520 149V236H0" fill="${hill}"/>
  ${skyline(id,prefix)}
- <path fill="${night?'#928ec2':'#96d6d7'}" d="M0 176H520V250H0Z"/>
+ <path fill="url(#${prefix}-lake)" d="M0 176H520V250H0Z"/>
+ <ellipse cx="265" cy="155" rx="228" ry="107" fill="url(#${prefix}-haze)"/>
  <path d="M44 185h125m-35 15h65m81-11h21m13 16h98m-252 8h97" stroke="#fff5dc" opacity=".65" stroke-width="3" stroke-linecap="round"/>
  ${place(34,179,.80,landmark)}${place(118,183,.65,tree)}${place(4,188,.99,tree)}
  ${place(395,178,.54,landmark)}${place(368,180,.6,tree)}${place(465,187,.96,tree)}
@@ -72,5 +84,6 @@ export function scenery(id, prefix) {
  <path d="M0 275q19-32 47-5 59-16 54 36 46-14 54 34H0M520 252q-42-38-67 12-36-10-35 38-43-12-50 38h152" fill="${dark}"/>
  ${repeat(32,i=>place((i%2?490:14)+(i%2?-1:1)*((i*37)%115),265+(i*17)%75,.6+(i%4)*.17,`<path d="M0 3q5 15 12 5Q6 6 0 12" fill="${grass}"/><path d="M0 0q-10-6-3-8 2-7 6 0 7 2-3 8" fill="${i%3?'#fff4bc':'#ffad98'}"/>`))}
  ${map?'':runway(id,prefix)}
+ <path d="M0 0H520V340H0Z" fill="url(#${prefix}-depth)"/>
  </svg>`;
 }

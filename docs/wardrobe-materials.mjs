@@ -1,14 +1,21 @@
 // Reflected light and seams on the fixed Blender camera. Paths are local to
 // the 350 × 800 tailoring window (145,230), independent of crop and zoom.
 const ink='#211632', light='#fff7e6', flax='#ffda93';
+// Only fixed sewing paths from this module are cached. A row of ribs can
+// reuse the same path, at any scale, without retaining a canvas or bitmap.
+const paths=new Map();
+function path(d){
+ if(!paths.has(d))paths.set(d,new Path2D(d));
+ return paths.get(d);
+}
 function brush(c,scale){
  const detail=Math.min(1,Math.max(0,(scale-.32)/.55));
  function fill(d,color,alpha){
-  c.globalAlpha=alpha;c.fillStyle=color;c.fill(new Path2D(d));
+  c.globalAlpha=alpha;c.fillStyle=color;c.fill(path(d));
  }
  function line(d,color,alpha,width=1,dash=[]){
   c.globalAlpha=alpha;c.strokeStyle=color;c.lineWidth=width;
-  c.setLineDash(dash);c.stroke(new Path2D(d));
+  c.setLineDash(dash);c.stroke(path(d));
  }
  // A narrow core over a soft field. Use the same light direction for both models.
  function gleam(d,x,y,x2,y2,strength){
@@ -26,11 +33,39 @@ function brush(c,scale){
   c.restore();
  }
  function stud(x,y){
-  for(const [r,dy,color] of [[2.5,.5,ink],[1.8,0,flax],[.95,-.6,light]]){
+  for(const [r,dy,color] of [[2.65,.5,ink],[2,0,'#bc7439'],[1.8,-.45,flax],[.97,-.9,light]]){
    c.globalAlpha=.9;c.fillStyle=color;c.beginPath();c.arc(x,y+dy,r,0,Math.PI*2);c.fill();
   }
  }
  return {c,detail,fill,line,gleam,seam,stud};
+}
+
+// Matte jersey holds light over a broad area. Follow the sleeve heads,
+// elbows and pocket instead of painting a glossy stripe across the chest.
+function cotton({c,detail,line,fill},tee,bib){
+ // The paired overalls shot already includes both straps. Confine sleeve
+ // lighting to the sides of the photographed bib (x=278..434).
+ if(bib){
+  c.beginPath();
+  c.rect(0,0,278-145,250);
+  c.rect(434-145,0,350-(434-145),250);
+  c.clip();
+ }
+ if(tee){
+  fill('M109 89Q115 59 137 46Q119 69 116 99ZM147 89Q153 64 147 46Q157 67 151 78Z',light,.23);
+  fill('M151 53Q162 71 146 104L151 81Z',ink,.17);
+  if(detail)line('M104 102Q120 114 139 116',ink,.25*detail,1.2,[2,2]);
+  return;
+ }
+ fill('M102 120Q117 55 146 42Q151 85 125 134L127 120L109 156ZM233 39Q258 55 263 84L251 68Z',light,.18);
+ fill('M88 169L120 160L101 169L114 169L102 174ZM276 155L298 172L287 158L301 166Z',ink,.18);
+ line('M92 175L112 170M280 158L290 166',light,.27,2);
+ line('M143 43Q161 68 145 119M241 40Q253 63 269 104',ink,.13,2.3);
+ if(bib)return;
+ fill('M151 142Q174 151 216 144L186 151L203 152L156 161ZM146 208L180 210L161 213L181 220Z',ink,.115);
+ fill('M158 163L194 154L184 162ZM172 209L151 206L167 201ZM185 178L178 214L164 221Z',light,.14);
+ line('M189 229Q203 233 261 233M186 227Q196 211 203 161M243 156L263 227',ink,.22,1.6);
+ if(detail)line('M191 225L205 160M241 157L258 225M145 224Q198 242 278 246',light,.37*detail,1.1,[3,2.4]);
 }
 
 function knit({c,detail,line,fill,gleam},hoodie,bib){
@@ -50,12 +85,15 @@ function knit({c,detail,line,fill,gleam},hoodie,bib){
   c.restore();
  }
  if(hoodie){
-  ribs('M142 219L143 232',23,5.6,.20,.31);
+  ribs('M138 227L139 240',24,5.6,.20,.31);
   ribs('M40 236L37 245',6,5.4,.22,1.55);
   ribs('M291 242L294 252',6,5.1,.22,-1.55);
-  line('M141 218L269 225M38 233L73 243M288 241L319 231',ink,.4,1.5);
-  line('M168 213L189 174L248 177L255 218',light,.33,1.2,[3,3]);
+  line('M137 226L272 233M38 233L73 243M288 241L319 231',ink,.4,1.5);
+  line('M166 220L187 176L250 179L258 225',light,.33,1.2,[3,3]);
   fill('M138 146Q170 155 233 146Q166 160 138 153M68 154Q81 161 96 150Q85 168 68 154M270 148L300 162Q281 161 270 148',ink,.21);
+  fill('M130 99Q135 131 161 154L140 144ZM252 101L254 135L235 174Q245 144 240 143ZM136 179L175 185L149 189L163 196Z',ink,.14);
+  fill('M138 159L190 151L151 164ZM124 82L143 47L133 78ZM143 202L172 207L145 208Z',light,.16);
+  line('M111 59Q124 75 119 112M246 45Q256 79 265 100',ink,.18,2.4);
   gleam('M69 136Q98 99 97 58Q112 93 82 134Z',71,100,111,110,.22);
   return;
  }
@@ -74,7 +112,23 @@ function knit({c,detail,line,fill,gleam},hoodie,bib){
 }
 
 // Double topstitching, brass rivets, fold shadows and directional fading.
-function denim({seam,stud,fill,gleam,line},male){
+function denim({c,detail,seam,stud,fill,gleam,line},male){
+ // Bleached diagonal twill breaks up near the bends. Fade it out in the
+ // shop cards and keep it inside the knee rather than the outside seam.
+ function wear(x,y,angle,strength){
+  c.save();
+  c.translate(x,y);c.rotate(angle);
+  const wash=c.createRadialGradient(0,0,0,0,0,21);
+  wash.addColorStop(0,'rgba(235,245,255,.26)');
+  wash.addColorStop(1,'rgba(235,245,255,0)');
+  c.scale(1,1.95);
+  c.globalAlpha=strength;c.fillStyle=wash;c.fillRect(-21,-21,42,42);
+  if(detail){
+   c.scale(1,1/1.95);
+   line('M-9 -11L3 -16M-2 -11L8 -15M-14 -2L-6 -5M-12 1L4 -5M1 0L12 -5M-5 6L13 -1M-8 11L6 6',light,.16*detail*strength,1);
+  }
+  c.restore();
+ }
  if(male){
   // The fly follows the turned jacket. The far leg is carrying the
   // weight, while the near seam bends out towards the relaxed foot.
@@ -84,8 +138,11 @@ function denim({seam,stud,fill,gleam,line},male){
   seam('M135 279Q124 355 108 449C102 495 71 586 66 674');
   seam('M259 279Q269 370 264 468L255 674',-3);
   stud(147,269);stud(260,269);
-  gleam('M139 284Q184 289 157 359L122 451Q122 325 139 284',118,330,175,346,.106);
-  gleam('M214 293Q247 273 248 292Q256 354 246 449L228 430Z',206,345,262,341,.1);
+  wear(139,432,.22,.85);wear(238,444,.01,.57);
+  gleam('M139 284Q184 289 157 359L122 451Q122 325 139 284',118,330,175,346,.17);
+  gleam('M214 293Q247 273 248 292Q256 354 246 449L228 430Z',206,345,262,341,.145);
+  fill('M124 474L152 462Q134 501 127 539L132 489ZM215 499L224 475Q225 526 220 591ZM87 652L105 649L91 656Z',ink,.18);
+  fill('M108 477L122 472L87 590ZM233 485L240 491L232 601Z',light,.105);
   fill('M111 458L146 443L130 456L141 458L117 462M221 450L260 466L228 463L245 475L225 462',ink,.27);
   line('M114 463L138 461M221 451L244 461',light,.28,1.6);
  }else{
@@ -95,8 +152,11 @@ function denim({seam,stud,fill,gleam,line},male){
   seam('M140 271C109 343 158 402 111 487C73 548 82 588 67 646');
   seam('M277 285Q268 371 262 460L253 645',-3);
   stud(153,267);stud(195,264);stud(258,266);
-  gleam('M157 281Q205 294 169 367Q154 419 127 457Q150 401 138 351Q135 312 157 281Z',133,323,192,334,.116);
-  gleam('M218 318Q247 283 260 287L261 344L238 449Q225 416 218 318',210,350,262,346,.106);
+  wear(146,459,.29,.85);wear(235,467,.02,.57);
+  gleam('M157 281Q205 294 169 367Q154 419 127 457Q150 401 138 351Q135 312 157 281Z',133,323,192,334,.17);
+  gleam('M218 318Q247 283 260 287L261 344L238 449Q225 416 218 318',210,350,262,346,.15);
+  fill('M117 511L136 503L110 560L119 524ZM212 542L220 500L221 574ZM87 623L105 617L91 625Z',ink,.19);
+  fill('M105 510L117 504L81 583ZM228 514L236 522L228 601Z',light,.12);
   fill('M108 493L143 469L118 492L136 491L110 501M219 481L259 496L227 492L248 504L220 494',ink,.24);
   line('M109 503L128 496M221 482L245 492',light,.31,1.5);
  }
@@ -158,12 +218,17 @@ function leather({gleam,fill,line},male,loafers){
   gleam('M55 766Q84 743 114 765L104 773Q83 769 64 775Z',76,y-8,76,y+20,.78);
   gleam('M266 741Q297 740 322 759L300 756Z',300,740,295,758,.56);
   fill('M69 762Q84 754 100 760L92 760L87 762ZM289 748L301 749L309 754Z',light,.62);
+  fill('M54 731Q64 751 72 749L57 755ZM221 739L229 734L242 749L230 744Z',ink,.24);
+  gleam('M57 721L65 712L64 741L57 750ZM218 701L230 710L226 733L218 715Z',0,707,0,746,.34);
+  line('M55 756Q59 749 65 747M280 745Q294 743 303 751',light,.36,1.6);
   if(!loafers)gleam('M58 692L71 696L64 725L58 717Z M225 692L239 698L232 720L225 710Z',69,694,61,721,.34);
  }else{
   gleam('M58 760Q73 738 101 757Q82 752 79 766Q76 762 58 760Z',77,745,71,779,.42);
   gleam('M258 737Q286 747 302 763L281 761L263 752Z',284,742,275,762,.54);
   fill('M62 757Q71 750 87 754L79 755L75 758ZM272 749L285 753L290 758L278 754Z',light,.63);
   line('M58 763Q75 781 99 774M257 757Q277 771 301 767',ink,.34,1.4);
+  line('M56 733Q56 724 62 715M258 718Q273 739 289 744M59 753Q64 748 75 747',light,.32,1.7);
+  fill('M56 733L86 729L71 735L77 736L53 742ZM239 721L257 727L250 731L270 745Z',ink,.21);
   gleam('M67 715L75 708Q73 726 80 742L73 735L69 737Z',61,724,81,722,.32);
  }
 }
@@ -193,6 +258,7 @@ export function materialPass(key,outfit,items,scale,fit){
  let front,back;
  if(upper){
   if(items.top.edition==='rose-silk'&&['top-blossom','mens-jacket2','look-jacket-2'].includes(outfit.top))front=b=>satin(b,!!items.top.plate,false,bib);
+  else if(outfit.top==='top-mint'||outfit.top==='top-stripe')front=b=>cotton(b,outfit.top==='top-stripe',paired&&bib);
   else if(outfit.top==='top-coral')front=b=>knit(b,false,bib);
   else if(['mens-jacket3','look-jacket-3'].includes(outfit.top))front=b=>knit(b,true,false);
  }

@@ -202,10 +202,10 @@ def hip(kind):
 
 def trousers(kind):
     style,thigh,calf,flare={
-        'race':(1,-6,-7,0),'safari':(2,0,-2,0),'dress':(3,-1,-2,0),
+        'race':(1,-2,-3,0),'safari':(2,1,0,0),'dress':(3,-1,-2,0),
         'skate':(0,5,4,6),'deck':(0,3,1,7),'rider':(3,2,0,0),
-        'frost':(1,-2,-2,0),'messenger':(0,1,0,0),'watch':(3,1,1,2),
-        'hakama':(3,8,8,5),'dive':(0,-2,-2,0),'field':(2,-1,-3,1)
+        'frost':(1,1,1,0),'messenger':(0,1,0,0),'watch':(3,1,1,2),
+        'hakama':(3,8,8,5),'dive':(0,-2,-2,0),'field':(2,0,-1,1)
     }[kind]
     m.trousers(style)
     # Fit trouser volume, seams and pockets together about the knee axis.

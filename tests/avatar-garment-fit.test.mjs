@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {wearables} from '../docs/wardrobe-core.mjs';
 import {itemById} from '../docs/avatar-data.mjs';
 import {collectionCut} from '../docs/collection-cuts.mjs';
-import {upperFit,lowerFit,outfitFit,garmentFrame} from '../docs/avatar-garment-fit.mjs';
+import {upperFit,lowerFit,outfitFit,garmentFrame,trouserFitLabel} from '../docs/avatar-garment-fit.mjs';
 
 const atlas=name=>JSON.parse(readFileSync(new URL('../docs/assets/studio-wardrobe/'+name+'.json',import.meta.url)));
 const plates=atlas('manifest'),pairs=atlas('outfits-v1');
@@ -19,6 +19,25 @@ assert.equal(upperFit(itemById('brass-tower-top-theme')).type,'split-jacket');
 const fallback=outfitFit({top:coat,bottom:gown},{});
 assert.equal(fallback.lower.type,'short-skirt');
 assert.ok(fallback.cropSides&&!fallback.replaceSkirt);
+
+// Fit labels follow photographed replacements, never the source garment name.
+const moon=itemById('m-moon-bridge-skirt-theme');
+assert.equal(lowerFit(moon).silhouette,'wide');
+assert.equal(lowerFit(moon,null).silhouette,'slim');
+assert.equal(trouserFitLabel(moon),'와이드핏');
+assert.equal(trouserFitLabel(gown),'');
+assert.equal(trouserFitLabel(coat),'');
+assert.equal(trouserFitLabel(itemById('m-top-stripe')),'');
+const fits=new Map();
+for(const item of wearables.filter(i=>i.body==='male'&&i.slot==='bottom')){
+  assert.ok(trouserFitLabel(item),'Missing trouser label '+item.id);
+  const id=cut(item)?.part||block(item), style=lowerFit(item).silhouette;
+  if(fits.has(id))assert.equal(style,fits.get(id));
+  fits.set(id,style);
+  assert.equal(lowerFit(item,null).silhouette,lowerFit(itemById(item.regular||item.id)).silhouette);
+}
+assert.deepEqual(new Set(fits.values()),new Set(['slim','tapered','regular','wide']));
+assert.deepEqual(new Set(fits.keys()),new Set(Object.keys(plates).filter(k=>/^(mens-pants|look-trouser-)/.test(k)&&!k.includes('@'))));
 
 let combinations=0;
 const types=new Set();

@@ -99,7 +99,8 @@ def stride(x,y,z):
     dx+=(9 if near else 0)*knee
     dy=hip*(x-337)*.055+(-8 if near else 2)*knee
     dz=(12 if near else -10)*knee
-    return x+dx,y+dy,z+dz
+    # Keep waistband coverage and shorten the low seat while leaving the knee fixed.
+    return x+dx,y+dy-8*ease(465,542,y)*(1-ease(555,665,y)),z+dz
 
 
 def stance(x,y,z):
@@ -114,14 +115,24 @@ def stance(x,y,z):
                 x-=(x-axis)*ease_in*(.16 if cut in (1,3) else .07)
             else:
                 dart=ease(283,389,y)*(1-ease(394,495,y))
-                x-=(x-330)*dart*[.095,.15,.065,.17,.085][cut]
+                x-=(x-330)*dart*[.06,.085,.045,.09,.055][cut]
 
         centre=0 if sleeve_side else 1
         lift=ease(234,284,y)*(1-ease(395,478,y))
         belt=ease(335,466,y)*centre
         hip=9*belt
         elbow=exp(-((y-376)/55)**2) if sleeve_side else 0
-        return runway_turn(x+hip-4*lift-elbow,y,z)
+        # Give the upper chest and shoulder caps room without shifting the wrists.
+        u,v,w=runway_turn(x+hip-4*lift-elbow,y,z)
+        t=ease(240,282,y)*(1-ease(322,428,y))
+        if sleeve_side:
+            u+=sleeve_side*(5.5*t+2*ease(315,372,y)*(1-ease(375,448,y)))
+        else:
+            u+=(u-337)*(.08*t+.042*ease(330,390,y)*(1-ease(418,488,y)))
+            w+=2*t
+            if block in ('jacket0','jacket1','jacket3','look-jacket-0','look-jacket-1','look-jacket-3'):
+                v+=8*ease(374,460,y)
+        return u,v,w
     if block.startswith('kicks') and x>320:
         # The planted shoe is farther away in the reference camera.
         y-=8*ease(946,1002,y)
@@ -156,7 +167,20 @@ def samples(rows):
                         for p,x,y,q in zip(rows[max(0,i-1)],a,b,rows[min(len(rows)-1,i+2)]))
     yield rows[-1]
 
-def tube(rows,color=fabric,fold=0,bend=0,*,bodice=False):
+def trouser_light(y, u, v, side, tailored):
+    # A pressed front and two short opposing folds where the knees flex.
+    # Use the rotating surface rather than a line pasted across the silhouette.
+    knee=y-(688 if side<0 else 701)
+    outside=u*side
+    high=exp(-((knee+8*outside)/8)**2)*ease(-.6,.74,outside)
+    low=exp(-((knee-22-9*outside)/7)**2)*(1-ease(-.6,.66,outside))
+    press=exp(-((u+.21)/(.1 if tailored else .25))**2)
+    drape=ease(525,601,y)*(1-ease(819,914,y))
+    return (1+max(0,v)*(.12*press*drape-.21*high-.14*low
+            -.075*exp(-((y-556)/50)**2)*(1-ease(-.64,.15,outside))))
+
+
+def tube(rows,color=fabric,fold=0,bend=0,*,bodice=False,leg=0):
     # Cross-sections (height, centre, half-width, depth, radius in depth).
     start=len(vertices)
     steps=64
@@ -171,6 +195,8 @@ def tube(rows,color=fabric,fold=0,bend=0,*,bodice=False):
                 lum-=.105*ease(.43,.66,u)
                 lum+=.072*exp(-((u+.77)/.08)**2)
                 lum-=.019*crease
+            if leg:
+                lum*=trouser_light(y,u,v,leg,fold<.3)
             if bodice:
                 lum*=chest_light(x+r*u,y,u,v)
                 # The front edge of the bodice is cut away inside the stand.
@@ -375,12 +401,15 @@ def trousers(style):
         centres=([303,298,294,288,280,266,261,257,254,251,238,228,226,225,225] if near
                  else [354,362,365,368,372,377,379,379,380,381,384,386,386,386,386])
         heights=[437,464,492,521,561,633,664,689,709,737,820,884,905,919,943]
-        sizes=[28,37,40,40,39,33,31,29.5,28.5,28.7,24,21,22,21,20]
+        sizes=[28,36,37,37,36,30.5,28.3,27,26.1,26,23,22.25,21.7,21,20]
         rows=[]
+        # Leave room at the thigh on jeans and slacks. Ease sportswear back
+        # into the cuff over the entire calf, not just the last few rows.
         for y,x,r in zip(heights,centres,sizes):
-            wide=[0,8,5,-1][style]*ease(491,640,y)*(1-ease(887,939,y))
-            rows.append((y,x,r+wide))
-        tube([(y,x,r,6 if near else -4,r) for y,x,r in rows],fabric,.41 if style!=3 else .26)
+            thigh=1.6 if style in (0,3) else 0
+            wide=[0,4.2,2.9,-1][style]*ease(493,627,y)*(1-ease(773,956,y))
+            rows.append((y,x,r+wide+thigh*ease(463,531,y)*(1-ease(694,890,y))))
+        tube([(y,x,r,6 if near else -4,r) for y,x,r in rows],fabric,.41 if style!=3 else .26,leg=side)
         # Press and seam travel with the new knee instead of the original vertical leg.
         stitch([(x+side*4,y) for y,x,r in rows[3:]],49,.7,shade if style==3 else (.65,.03,.02))
         if style in (1,2):
@@ -395,11 +424,11 @@ def trousers(style):
             panel([(x+sign*a,y-4),(x-sign*(a-7),y+4),(x+sign*(a-5),y+1)],50,shade,1.68)
             stitch([(x+sign*(a-4),y+3),(x-sign*(a-9),y+9)],51,.68,(.67,.085,.035))
         x=centres[-1]
-        cuff=[23,22,24,21][style]
+        cuff=[20.5,20.8,21,19.8][style]
         tube([(913,x,cuff,13,27),(926,x,cuff+.6,13,28),(940,x,20,13,25)],shade)
         tube([(907,x,cuff,32,24),(911,x,cuff+1,32,25),(924,x,cuff,32,25)],fabric)
         stitch([(x-cuff+1,921),(x,923),(x+cuff-1,921)],70,.65,shade)
-    tube([(433,337,58,12,43),(455,338,63,12,45),(485,338,67,9,45),(508,337,63,3,39),
+    tube([(433,337,58,12,43),(455,338,63,12,45),(485,338,64,9,44),(508,337,60,3,39),
           (528,334,44,1,31),(538,333,25,1,25),(546,332,1,-3,12)],fabric,.49,-4)
     if style!=0:
         stitch([(350,465),(348,500),(336,518)],70,.95,shade)

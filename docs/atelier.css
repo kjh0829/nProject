@@ -1,7 +1,14 @@
 /* A shared stage, with the avatar and prize as separate keyboard targets. */
 .catwalk{position:relative;min-height:0;isolation:isolate;container-type:inline-size}
 #home .catwalk .avatar-entry>.runway-title{width:25%;left:3%;top:5%;max-height:36%}
-#home .catwalk .avatar-entry:before{background:radial-gradient(ellipse,#60274766,transparent 70%);width:32%;bottom:2%;height:8%}
+/* The scenic SVG is cropped to fill. Anchor the lit platform to the shoes,
+   whose baseline follows the avatar frame instead of the scenery viewBox. */
+#home-landscape::after{
+ content:"";position:absolute;inset:auto 29% 1% 29%;height:11%;border-radius:50%;
+ background:radial-gradient(ellipse,#f6ae90 12%,#ffdeac 59%,#fff6d6 67%,#ffd89e 71%);
+ box-shadow:0 2px #ce7476,0 4px 7px #852f5c54,0 0 17px #fff4b680
+}
+#home .catwalk .avatar-entry:before{background:radial-gradient(ellipse,#60274788,transparent 70%);width:30%;bottom:2%;height:7%}
 #home .catwalk #star-pet{width:15%;right:10%;bottom:5%;filter:drop-shadow(0 3px 1px #62144845)}
 #home .catwalk #home-region-badge:not(:empty){top:46%;right:2%;font-size:10px;padding:3px 6px}
 #home .catwalk #home-prize:not([hidden]){
@@ -27,7 +34,8 @@
  #home .catwalk #home-prize:not([hidden]){padding:2px 5px}
 }
 #journey .journey-region>svg:nth-child(2){opacity:.61}
-.map-fog{position:absolute;inset:0 0 auto;pointer-events:none;background:linear-gradient(180deg,#dfebffe8,#fff0e494 66%,transparent)}
+.map-fog{position:absolute;inset:0 0 auto;pointer-events:none;background:linear-gradient(180deg,#dfebff82,#fff0e459 66%,transparent)}
+.map-road{filter:drop-shadow(0 2px 1px #63384942)}
 #journey .journey-node.completed b{background:radial-gradient(circle at 35% 20%,#fff7bf,#ffc146 68%,#ed9034)}
 #journey .boss-node b{width:57px;height:55px;border-color:#ffedaa;box-shadow:0 0 0 3px #783455,0 6px #542449}
 #journey .boss-node.locked b{background:linear-gradient(#776386,#45365e);color:white}
@@ -35,7 +43,11 @@
 .boss-sample{position:absolute;left:calc(100% + 10px);top:8%;pointer-events:none;border-radius:12px;background:#fff7e2;box-shadow:0 2px 0 #99595b;border:2px solid #ffcd75}
 .boss-sample.sample-left{right:calc(100% + 10px);left:auto}
 .boss-sample .sewn-sample{width:36px;height:36px}
-.current.pin-on-right .boss-sample:not(.sample-left),.current.pin-on-left .boss-sample.sample-left{top:-85%}
+.extended .current.pin-on-right .boss-sample:not(.sample-left),.extended .current.pin-on-left .boss-sample.sample-left{top:-85%}
+/* On five-stop paths the crown sits near the upper edge. Place the player
+   opposite the reward instead of moving the outfit above the crown. */
+#journey .journey-region:not(.extended) .boss-node .sample-left~.node-pin{left:calc(100% + 6px);right:auto}
+#journey .journey-region:not(.extended) .boss-node .sample-left~.node-pin:after{left:auto;right:97%;transform:rotate(180deg)}
 /* The board itself stays fixed. Scenery always paints beneath controls. */
 #challenge .puzzle-box{
  position:relative;isolation:isolate;--sky:#653473;--mist:#ffd592;--thread:#ee8281;

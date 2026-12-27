@@ -12,7 +12,8 @@
  padding:4px 9px;font-size:13px;cursor:pointer;touch-action:manipulation
 }
 #avatar-availability button[aria-pressed=true]{box-shadow:inset 0 -3px #744990;font-weight:800;color:#472655}
-.closet-tools{justify-content:space-between}
+/* Keep the visually hidden design heading inside the scrolling rack. */
+.closet-tools{position:relative;justify-content:space-between}
 #avatar #avatar-list-title{margin:0;font-size:14px}
 #filter-toggle[aria-expanded=true]{color:#673198;font-weight:bold}
 #avatar .avatar-shop-tools{grid-template-columns:repeat(2,minmax(0,1fr));margin:3px 0 12px}

@@ -64,6 +64,10 @@ def check_stance(folder, entries, sources=None):
                 return next((row for row in range(235, 303)
                              if alpha.getpixel(((col-x)*scale, (row-y)*scale)) >= 128), None)
 
+            chest = (300-y)*scale
+            bounds = alpha.crop((0,chest,w,chest+1)).point(lambda a: 255 if a >= 128 else 0).getbbox()
+            if not bounds or not 195 <= (bounds[2]-bounds[0])/scale <= 220:
+                raise ValueError(f'{key}: review sleeve-to-sleeve width at 300')
             near, far = map(shoulder, (255, 405))
             if near is None or far is None or not 3 <= near-far <= 15:
                 raise ValueError(f'{key}: check shoulder turn {near, far}')
@@ -113,6 +117,15 @@ def check_jaw(key, plate, x, y, scale):
 def check_legs(key, alpha, x, y, scale):
     # The gap between the two thighs moves to x=344 under the new hip.
     split = (344-x)*scale
+    pants = key.startswith(('mens-pants','look-trouser-'))
+    if pants:
+        # The waistband is fixed. Locate the division between the legs
+        # independently of the small offset from rotating the pelvis.
+        rise = next((row for row in range(520,560)
+                     if any(alpha.getpixel(((i-x)*scale,(row-y)*scale)) < 128
+                            for i in range(323,361))), None)
+        if rise is None or not 536 <= rise <= 543:
+            raise ValueError(f'{key}: review trouser rise {rise}')
     for side, start, end, target in [('left', 0, split, 225), ('right', split, alpha.width, 386)]:
         def centre(row):
             cols = [i for i in range(start, end) if alpha.getpixel((i, (row-y)*scale)) >= 128]
@@ -120,8 +133,7 @@ def check_legs(key, alpha, x, y, scale):
                 raise ValueError(f'{key}: missing {side} silhouette at {row}')
             return x + (cols[0]+cols[-1]) / (2*scale)
 
-        pants = key.startswith(('mens-pants','look-trouser-'))
-        if key.startswith('look-trouser-'):
+        if pants:
             row=alpha.crop((start,(708-y)*scale,end,(708-y)*scale+1))
             span=row.point(lambda a:255 if a>=128 else 0).getbbox()
             if not span or not 45 <= (span[2]-span[0])/scale <= 82:

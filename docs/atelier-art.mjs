@@ -37,7 +37,8 @@ export function runway(id,prefix){
  <radialGradient id="${prefix}-lamp"><stop stop-color="#fff"/><stop offset="1" stop-color="#ffdf8a" stop-opacity="0"/></radialGradient></defs>
  <path fill="url(#${prefix}-silk)" stroke="#ffe4a5" stroke-width="5" d="M214 219H306L476 345H44Z"/>
  <path stroke="#fffde5" stroke-dasharray="5 4" stroke-width="2" d="M220 222L74 340M300 222L446 340" fill="none"/>
- <ellipse cx="260" cy="317" rx="104" ry="17" fill="#ffedc3" opacity=".42"/>
+ <path fill="url(#${prefix}-haze)" opacity=".65" d="M169 0H351L415 340H105Z"/>
+ <path fill="#fff8e6" opacity=".27" d="M231 219H242L201 340H161ZM280 219H286L369 340H348Z"/>
  ${lamps}
  <g class="drift">${repeat(11,i=>`<path transform="translate(${(i*83+27)%515} ${(i*57)%251+45}) rotate(${i*43})" fill="${weather==='petal'?'#fff2db':'#fffacf'}" opacity=".85" d="${weather==='petal'||weather==='leaf'?'M0 0Q-1-9 11-6Q10 2 0 0':'M-4 0Q0 0 0-6Q0 0 4 0Q0 0 0 6Q0 0-4 0'}"/>`)}</g>`;
 }

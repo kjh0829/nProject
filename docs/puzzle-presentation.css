@@ -181,6 +181,20 @@
   justify-content: center;
 }
 
+#challenge .puzzle-finale #puzzle-result[data-cleared] > #puzzle-next:not([hidden]) {
+  display: grid;
+  place-items: center;
+  clear: both;
+  min-height: 46px;
+  margin: 10px 0 13px;
+  padding: 7px 12px;
+  background: linear-gradient(#ec416f, #b91550);
+  border-radius: 14px;
+  box-shadow: 0 3px #8f1447;
+  color: white;
+  font-weight: 800;
+}
+
 #challenge .puzzle-finale .result-actions [id="puzzle-next"]:not([hidden]) {
   width: 100%;
 }

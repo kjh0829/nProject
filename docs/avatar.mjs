@@ -6,6 +6,7 @@ import {isFor} from './menswear.mjs';
 import {mountStudio,updateStudio} from './runway-studio.mjs';
 import {switchModel} from './avatar-store.mjs';
 import {openMix,detailFrame} from './mix-room.mjs';
+import {trouserFitLabel} from './avatar-garment-fit.mjs';
 import {openEarnings,rememberPreview,recalledPreview} from './earn.mjs';
 import {openPanel,availableGifts} from './fitting-tools.mjs';
 import {guardianPortrait} from './guardian.mjs';
@@ -23,7 +24,7 @@ import {refreshAvatarBadges} from './avatar-rewards.mjs?canvas=studio-wrap-v11';
 const $=id=>document.getElementById(id);
 const picker=$('edition-picker'), grid=$('avatar-items');
 let tab='wardrobe',slot='top',draft={},selected=null,pose='idle',busy=false,ready=false;
-let comparing=false,detail=false,themed=false;
+let comparing=false,detail=false,themed=false,zoomView='full';
 const designs=document.createElement('div');
 designs.className='rack-designs';
 designs.setAttribute('role','group');
@@ -48,7 +49,6 @@ for(const mode of [false,true]){
    if(id!==outfit[part])draft[part]=id;
   }
   selected=draft[slot]||null;
-  detail=false;
   browse();
  };
  designs.append(b);
@@ -74,7 +74,8 @@ function keepPreview(outfit){
  }catch{}
 }
 function checkpoint(){
- undo.push({draft:{...draft},selected,tab,slot,detail,themed});
+ // Undo clothing changes, never a camera choice made afterwards.
+ undo.push({draft:{...draft},selected,tab,slot,themed});
  if(undo.length>20)undo.shift();
  comparing=false;
 }
@@ -106,7 +107,8 @@ $('avatar-undo').setAttribute('aria-label',msg('이전 선택으로 되돌리기
 $('avatar-undo').onclick=()=>{
  const previous=undo.pop();
  if(!previous)return;
- ({draft,selected,tab,slot,detail,themed}=previous);
+ if(previous.slot!==slot)detail=false;
+ ({draft,selected,tab,slot,themed}=previous);
  comparing=false;resetFilters();browse();
 };
 window.addEventListener('teum-game-restored',()=>{keepPreview(null);resetTools();draft={};selected=null;});
@@ -116,7 +118,7 @@ window.addEventListener('teum-show-earnings',()=>openEarnings(document.body.data
 const showGifts=()=>{
  const gifts=availableGifts(readAvatar().value,readJourney().value);
  if(!gifts.length)return;
- resetFilters();themed=false;filter='claim';tab='shop';slot=gifts[0].slot;
+ resetFilters();themed=false;detail=false;filter='claim';tab='shop';slot=gifts[0].slot;
  browse();
 };
 $('unclaimed').onclick=showGifts;
@@ -235,7 +237,8 @@ function revealRack(){
 window.addEventListener('teum-linked-garment',revealRack);
 function tryItem(it){
  if(busy)return;
- checkpoint();detail=true;
+ checkpoint();
+ if(slot!==it.slot){slot=it.slot;detail=false;}
  selected=it.id;
  draft[it.slot]=it.id;
  say('');
@@ -284,7 +287,9 @@ function renderItems(v,outfit,progress,enabled){
   b.setAttribute('aria-pressed',String(chosen));
   const art=previous.get(it.id)||document.createElement('span'),name=document.createElement('strong'),label=document.createElement('small');
   art.className='avatar-item-art';
-  name.textContent=it.regular?itemById(it.regular).name:it.name;
+  name.textContent=it.name;
+  name.title=it.name;
+  const fit=it.slot==='bottom'?trouserFitLabel(it):'';
   if(tab==='wardrobe'){
    label.textContent=worn?'✓ '+msg('착용 중'):chosen?msg('미리보기'):'';
    if(worn)card.classList.add('worn');
@@ -295,9 +300,16 @@ function renderItems(v,outfit,progress,enabled){
    label.textContent=it.price+' P';
    if(it.price>balance)card.classList.add('short');
   }
-  b.setAttribute('aria-label',[it.name,card.title,label.textContent,msg('미리보기')].filter(Boolean).join(' · '));
+  b.setAttribute('aria-label',[it.name,fit,label.textContent,msg('미리보기')].filter(Boolean).join(' · '));
   b.disabled=true;
-  b.append(art,name,label);
+  b.append(art);
+  if(fit){
+   const tag=document.createElement('span');
+   tag.className='trouser-fit';
+   tag.textContent=fit;
+   b.append(tag);
+  }
+  b.append(name,label);
   b.onclick=()=>tryItem(it);
   const star=document.createElement('button');
   star.type='button';
@@ -488,17 +500,23 @@ function render(){
  $('avatar-before').textContent=comparing?msg('미리보기로'):msg('비교');
  $('avatar-before').setAttribute('aria-pressed',String(comparing));
  $('avatar-resume').hidden=preview||!shelf||!avatarSlots.some(({id})=>shelf[id]!==v.equipped[id]);
- $('avatar-preview-label').dataset.mode=detail?msg('전신'):msg('자세히');
- $('avatar-preview-label').setAttribute('aria-pressed',String(detail));
- $('avatar-preview-label').setAttribute('aria-label',detail?msg('전신'):msg('자세히'));
+ const part=avatarSlots.find(s=>s.id===slot).name;
+ const label=$('avatar-preview-label');
+ label.textContent=comparing?msg('저장된 모습'):preview?msg('미리 입어보는 중'):msg('저장된 내 모습');
+ label.classList.toggle('is-preview',preview&&!comparing);
+ const focusName=language==='en'
+  ?({top:'Top',bottom:'Bottom',shoes:'Shoe',hat:'Hat',accessory:'Item'}[slot]||part)+' detail'
+  :part+' 자세히';
+ label.dataset.mode=detail?msg('전신'):focusName;
+ label.setAttribute('aria-pressed',String(detail));
+ label.setAttribute('aria-label',label.textContent+' · '+label.dataset.mode);
  if($('avatar-zoom-dialog').open){
-  const closeup=$('zoom-hair').getAttribute('aria-pressed')==='true';
+  $('zoom-part').textContent=part;
+  for(const b of zoomModes.children)b.setAttribute('aria-pressed',String(b.dataset.zoom===zoomView));
   renderAvatar($('avatar-zoom-stage'),v,{outfit:displayed,pose,zoom:true,
-   frame:closeup?detailFrame('closeup',displayed):undefined});
+   frame:zoomView==='full'?undefined:detailFrame(zoomView==='hair'?'closeup':slot,displayed)});
  }
  const enabled=writable&&exists&&ready&&!busy&&hasAvatarPreview($('avatar-stage'));
- $('avatar-preview-label').textContent=comparing?msg('저장된 모습'):preview?msg('미리 입어보는 중'):msg('저장된 내 모습');
- $('avatar-preview-label').classList.toggle('is-preview',preview&&!comparing);
  updateStudio(v,enabled);
  $('avatar-points').textContent=writable&&exists?avatarBalance(v).toLocaleString(formatLocale):'—';
  $('avatar-owned-count').textContent=msg('수집 {0}/{1}',v.owned.filter(id=>isFor(itemById(id),body)).length,catalog.filter(i=>isFor(i,body)).length);
@@ -563,7 +581,15 @@ async function mutate(action,success,resetDraft=false){
  render();
  return result;
 }
-for(const {id,name}of avatarSlots){const b=document.createElement('button');b.type='button';b.textContent=name;b.dataset.avatarSlot=id;b.onclick=()=>{detail=id!==slot||!detail;comparing=false;slot=id;browse();};$('avatar-slots').append(b);}
+for(const {id,name}of avatarSlots){
+ const b=document.createElement('button');
+ b.type='button';b.textContent=name;b.dataset.avatarSlot=id;
+ b.onclick=()=>{
+  if(slot!==id)detail=false;
+  comparing=false;slot=id;browse();
+ };
+ $('avatar-slots').append(b);
+}
 for(const [key,values]of [['skin',skins],['face',faces]])for(const value of values){const b=document.createElement('button');b.type='button';b.dataset.avatarLook=key+':'+value.id;b.textContent=value.name;if(value.color)b.style.setProperty('--swatch',value.color);b.onclick=()=>mutate(()=>setAvatarLook(key,value.id),msg('기본 모습을 저장했어요.'));$(key==='skin'?'avatar-skins':'avatar-faces').append(b);}
 $('avatar-wish').onclick=()=>{
  const item=itemById(selected);if(!item)return;
@@ -709,17 +735,19 @@ loadLinkedItem();
 render();ensureAvatar().then(r=>{ready=true;render();if(!r.ok)say(msg('저장 기능을 사용할 수 없어 구매와 착장 변경을 저장하지 못할 수 있어요.'));});
 
 for(const button of document.querySelectorAll('[data-avatar-pose]'))button.onclick=()=>{pose=button.dataset.avatarPose;render();};
-const hairZoom=document.createElement('button');
-hairZoom.id='zoom-hair';hairZoom.type='button';hairZoom.textContent=msg('헤어 확대');
-$('avatar-zoom-close').before(hairZoom);
-hairZoom.onclick=()=>{
- const closeup=hairZoom.getAttribute('aria-pressed')!=='true';
- hairZoom.setAttribute('aria-pressed',String(closeup));
- hairZoom.textContent=closeup?msg('전신'):msg('헤어 확대');
- render();
-};
+const zoomModes=document.createElement('div');
+zoomModes.className='zoom-modes';
+zoomModes.setAttribute('role','group');
+zoomModes.setAttribute('aria-label',msg('확대 부위'));
+for(const [mode,title] of [['full',msg('전신')],['part',''],['hair',msg('헤어 확대')]]){
+ const b=document.createElement('button');
+ b.type='button';b.id='zoom-'+mode;b.dataset.zoom=mode;b.textContent=title;
+ b.onclick=()=>{zoomView=mode;render();};
+ zoomModes.append(b);
+}
+$('avatar-zoom-stage').before(zoomModes);
 $('avatar-zoom').onclick=()=>{
- hairZoom.setAttribute('aria-pressed','false');hairZoom.textContent=msg('헤어 확대');
+ zoomView=detail?'part':'full';
  $('avatar-zoom-dialog').showModal();render();
 };
 $('avatar-zoom-close').onclick=()=>$('avatar-zoom-dialog').close();$('avatar-zoom-dialog').addEventListener('close',()=>releaseAvatar($('avatar-zoom-stage')));

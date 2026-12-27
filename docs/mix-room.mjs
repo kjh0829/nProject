@@ -29,16 +29,16 @@ const labels={hair:t('머리','Hair'),tips:t('끝 색','Tips'),eyes:t('눈','Eye
 
 // Use native studio bounds so the full outfit still occludes the right layers.
 export function detailFrame(slot,outfit){
- const portrait=[214,27,242,295];
+ const portrait=[200,20,260,335];
  const style=itemById(outfit.accessory)?.style;
  const crop={
   eyes:[247,91,177,174],hat:portrait,
-  closeup:outfit.hat?[212,21,246,397]:[212,75,246,397],
-  hair:itemById(outfit.hair)?.style==='long'?[180,24,300,512]:portrait,
+  closeup:outfit.hat?[207,20,246,314]:[207,58,246,276],
+  hair:itemById(outfit.hair)?.style==='long'?[180,20,300,520]:portrait,
   top:garmentFrame(itemById(outfit.top)),
   bottom:garmentFrame(itemById(outfit.bottom)),
-  shoes:[160,763,342,284],
-  accessory:style==='glasses'?portrait:style==='bag'?[143,162,353,460]:[199,105,241,295]
+  shoes:[157,762,355,298],
+  accessory:style==='glasses'?portrait:style==='bag'?[131,20,398,602]:[164,20,332,395]
  }[slot==='tips'?'hair':slot];
  if(!crop)return;
  const [x,y,w,h]=crop;

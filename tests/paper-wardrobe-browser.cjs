@@ -25,7 +25,7 @@ const base=process.env.AVATAR_BASE_URL||'http://127.0.0.1:8000/';
    // Only the visible skirt may take its dye, even against a similarly
    // colored shirt. Check two boxes inside the real photographic overlap.
    const pixels=await p.evaluate(async()=>{
-    const {renderAvatarCanvas}=await import('./avatar-wardrobe-renderer.mjs?v=27');
+    const {renderAvatarCanvas}=await import('./avatar-wardrobe-renderer.mjs?v=28');
     const equipped={top:'top-stripe',bottom:'bottom-check'};
     async function sample(bottom){
      const frame=[528-40/.6183,1508-575/.6183,100/.6183,100/.6183];
@@ -80,6 +80,45 @@ const base=process.env.AVATAR_BASE_URL||'http://127.0.0.1:8000/';
    await p.waitForFunction(()=>JSON.parse(localStorage.getItem('teum-avatar-v1')).dyes.hair===7);
    await click('#fitting-sheet [data-dismiss]');await fits();
    assert.deepEqual((await read()).dyes,colors);
+
+   // The full silhouette is the default even when changing parts or trying
+   // several pieces. Only a direct camera action may crop the preview.
+   await click('.avatar-title-row [data-body=male]');
+   await wait('#avatar-stage canvas[data-body=male]');
+   const stage='#avatar-stage canvas';
+   const frame=selector=>p.locator(selector).getAttribute('data-avatar-frame');
+   const full=await frame(stage);
+   await click('[data-avatar-slot=bottom]');
+   await click('[data-avatar-tab=shop]');
+   const pants=p.locator('[data-avatar-item]').first();
+   const fit=await pants.locator('.trouser-fit').innerText();
+   assert.match(fit,lang==='en'?/Slim fit|Tapered|Regular|Wide fit/:/슬림핏|테이퍼드핏|레귤러핏|와이드핏/);
+   assert.ok((await pants.getAttribute('aria-label')).includes(fit));
+   await pants.click();await wait(stage);
+   assert.equal(await frame(stage),full);
+   await click('#avatar-preview-label');await wait(stage);
+   const detail=await frame(stage);
+   assert.notEqual(detail,full);
+   const [,y,,h]=detail.split(' ').map(Number);
+   assert.ok(1015+(y+h-1508)*.6183>1039,'Leave room below both soles');
+   assert.ok(await p.evaluate(()=>{
+    const stage=document.querySelector('#avatar-stage');
+    const r=stage.getBoundingClientRect();
+    return !document.querySelector('.avatar-podium').getClientRects().length&&
+     getComputedStyle(stage).borderTopLeftRadius==='0px'&&
+     [...document.querySelectorAll('.avatar-room button')].every(b=>{
+      const bounds=b.getBoundingClientRect();
+      return bounds.right<=r.left || bounds.left>=r.right;
+     });
+   }),'No floor shadow, rounded mask or buttons in the detail frame');
+   await click('#avatar-zoom');await wait('#avatar-zoom-stage canvas');
+   assert.equal(await frame('#avatar-zoom-stage canvas'),detail);
+   await click('#zoom-full');await wait('#avatar-zoom-stage canvas');
+   assert.equal(await frame('#avatar-zoom-stage canvas'),full);
+   await click('#avatar-zoom-close');
+   await click('[data-avatar-slot=shoes]');await wait(stage);
+   assert.equal(await frame(stage),full);
+   await fits();
    assert.deepEqual(errors,[]);
    await p.close();
    console.log(lang,width,'colors, locks, comparison, undo, album, session preview, look #6 PASS');

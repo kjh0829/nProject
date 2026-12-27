@@ -135,6 +135,20 @@ body.phone[data-view=challenge]{touch-action:pan-y;background:#301439;color:#fff
 .phone #home .quest-row{min-height:47px;padding:5px 8px}
 .phone #home .quest-rule{margin:6px 4px;font-size:11px}
 .phone #home .collection-wish:not(:empty){margin-block:10px}
+/* Keep a full-length look and let the three quests use their natural height.
+   Extra wish text scrolls inside the list, never through the catwalk. */
+@media(orientation:portrait){
+ .phone #home .lobby-main{
+  flex:1 0 clamp(130px,calc(100dvh - 331px),236px);grid-template-rows:minmax(0,1fr) auto;max-height:510px
+ }
+ .phone #home .lobby-main .avatar-entry{height:100%}
+ .phone #home .lobby-tasks{flex:0 1 auto;max-height:234px}
+ .phone #home #star-open{margin-top:auto}
+ .phone #home .quest-rule{margin:5px 4px 0;line-height:1.4}
+}
+@media(orientation:portrait) and (min-height:700px){
+ .phone #home .quest-row{min-height:50px}
+}
 @media(max-height:700px){
  .phone #home:not([hidden]){gap:7px}
  .phone #home .lobby-main{gap:7px}
@@ -168,15 +182,51 @@ body.phone[data-view=challenge]{touch-action:pan-y;background:#301439;color:#fff
 .phone #journey:not([hidden]){display:flex;flex-direction:column;gap:6px}
 .phone #journey .map-heading,.phone #journey #journey-page-nav,.phone #journey #journey-current,.phone #journey .region-gift{margin:0;flex:none}
 .phone #journey .map-info{display:grid;gap:5px;max-height:53%;overflow:auto;overscroll-behavior:contain;flex:none;min-width:0}
-.phone #journey #journey-map{flex:1;min-height:0;max-height:none;overflow:auto;scrollbar-width:thin}
+.phone #journey #journey-map{flex:1;min-height:0;max-height:none;overflow:auto;scrollbar-width:thin;container:trail / size}
 .phone #journey .journey-region{min-height:100%}
-.phone #journey .journey-region:not(.extended){height:max(316px,100%)}
+.phone #journey .journey-region:not(.extended){height:100%;min-height:221px}
+/* Keep the road, crown, sample and star ribbons together on a short route.
+   Extended routes retain their per-stop spacing and scroll position. */
+@container trail (height < 340px) or (width < 360px){
+ .phone #journey .journey-region:not(.extended) .journey-node b{width:44px;height:44px;font-size:18px}
+ .phone #journey .journey-region:not(.extended) .guardian-crown{width:25px}
+ .phone #journey .journey-region:not(.extended) .node-stars{top:calc(100% + 1px);font-size:11px}
+ .phone #journey .journey-region:not(.extended) .node-pin{
+  right:calc(100% - 4px);left:auto;top:5px;bottom:auto;padding:2px;width:34px;border-radius:50%
+ }
+ .phone #journey .journey-region:not(.extended) .pin-on-right .node-pin{left:calc(100% - 4px);right:auto}
+ .phone #journey .journey-region:not(.extended) .map-player{width:30px;height:30px}
+ .phone #journey .journey-region:not(.extended) .node-pin>span:last-child,
+ .phone #journey .journey-region:not(.extended) .node-pin:after{display:none}
+}
+@container trail (min-aspect-ratio:1/1){
+ .phone #journey .journey-region:not(.extended) .map-prop{transform:scaleY(.86)}
+}
 .phone #journey #journey-level-preview{position:relative;bottom:auto;padding:8px;gap:6px;margin:0;flex:none}
 .phone #journey .region-gift summary{position:sticky;top:0;background:#fff7ed;z-index:1;padding:10px 6px}
 .phone #journey #journey-save-status{margin:0}
 .phone #journey #journey-save-status:empty{display:none}
-@media(max-height:620px){
- .phone #avatar .avatar-title-row{display:none}
+@media(orientation:portrait) and (max-height:620px){
+ .phone.soft-theme:is([data-view=home],[data-view=journey]) .bar{
+  display:flex;min-height:46px;padding:0 4px;gap:4px
+ }
+ .phone:is([data-view=home],[data-view=journey]) .bar .logo{display:none}
+ .phone:is([data-view=home],[data-view=journey]) .bar nav{flex:1;min-width:0}
+ .phone:is([data-view=home],[data-view=journey]) .bar nav a{
+  flex-direction:column;gap:2px;font-size:12px;line-height:1.1;white-space:nowrap;padding:2px
+ }
+ .phone:is([data-view=home],[data-view=journey]) .bar .player-coins{font-size:12px}
+}
+@media(orientation:portrait) and (max-height:665px), (orientation:landscape) and (max-height:355px){
+ .phone #home .quest-heading{padding-block:3px}
+ .phone #home .quest-row{min-height:44px;padding-block:3px}
+ .phone #home .quest-goal{gap:0}
+ .phone #home .quest-heading h2{font-size:15px}
+ .phone #home .play-mode-card{min-height:66px;padding:6px 8px;gap:2px}
+ .phone #home .play-mode-card>small{font-size:11px}
+ .phone #home #star-open{padding-block:4px}
+ .phone #home #star-open b{font-size:13px}
+ .phone #home #star-note{font-size:12px}
 }
 @media(orientation:landscape) and (max-height:570px){
  .phone.soft-theme>header .bar{display:flex;min-height:44px;padding:0 6px;gap:6px;justify-content:space-between}
@@ -233,12 +283,6 @@ body.phone[data-view=challenge]{touch-action:pan-y;background:#301439;color:#fff
  .phone #home .play-mode-card>svg{width:16px;right:6px}
  .phone #home .play-mode-card>strong{padding-right:13px}
 }
-@media(orientation:portrait) and (max-height:570px){
- .phone #home .lobby-main .avatar-entry{height:clamp(78px,calc(100svh - 458px),112px)}
- .phone #home .play-mode-card{padding:7px;min-height:66px}
- .phone #home #star-open{padding-block:4px}
-}
-
 @media(orientation:portrait) and (max-height:520px){
  .phone #home .lobby-main{gap:5px}
  .phone #home:not([hidden]){gap:5px}
@@ -290,6 +334,11 @@ body.phone[data-view=challenge]{touch-action:pan-y;background:#301439;color:#fff
 }
 .phone #challenge .puzzle-stage.tall-puzzle:has([data-cols="7"]){width:min(100cqw,87.5cqh,480px)}
 @media(orientation:landscape) and (max-height:350px){
+ .phone #home:not([hidden]){gap:4px 10px}
+ .phone #home #welcome-look button{font-size:12px;padding-inline:4px}
+ .phone #home .quest-heading{padding-block:1px}
+ .phone #home .play-mode-card>span{font-size:11px}
+ .phone #home #star-open{gap:5px}
  .phone #journey #journey-level-preview{padding:4px 6px;gap:4px}
  .phone #journey .journey-overview{gap:7px}
  .phone #journey .board-preview{padding:3px;min-width:64px}

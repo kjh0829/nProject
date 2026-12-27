@@ -40,6 +40,23 @@ const engines = require('playwright');
     const first = await wallet(), record=(await progress()).records[1];
     assert.equal(first.earned,80);
     if(process.env.STAGE_SHOTS) await page.screenshot({path:'/tmp/lobby/clear.png'});
+    await page.setViewportSize({width:320,height:568});
+    async function checkNext(){
+      const inside=await page.locator('#puzzle-next').evaluate(link=>{
+        const modal=link.closest('dialog'), box=modal.getBoundingClientRect(), rect=link.getBoundingClientRect();
+        const reward=document.querySelector('#puzzle-avatar-reward').getBoundingClientRect();
+        return modal.scrollTop===0 && rect.top>=box.top && rect.bottom<=box.bottom &&
+          rect.height>=44 && rect.bottom<=reward.top &&
+          document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2)===link;
+      });
+      assert(inside,'Next stage must be visible above shop offers without scrolling');
+    }
+    await checkNext();
+    await page.locator('.puzzle-finale[open]').evaluate(el=>el.scrollTop=el.scrollHeight);
+    await page.keyboard.press('Escape');
+    await page.locator('#puzzle-reopen-result').click();
+    await checkNext();
+    await page.setViewportSize({width:390,height:844});
     await page.locator('.puzzle-finale-tools button').last().click();
     await page.locator('header nav a[href="#journey"]').click();
     await page.waitForSelector('.journey-node.current[data-level="2"]');
