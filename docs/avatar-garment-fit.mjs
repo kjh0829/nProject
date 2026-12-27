@@ -6,9 +6,7 @@ import {collectionCut} from './collection-cuts.mjs';
 const shirt={type:'tee',arms:true,hem:493};
 const knit={type:'knit',hem:513};
 const hoodie={type:'hoodie',hem:513};
-const coat={type:'open-coat',hem:645,opening:[320,410],
-  // pivot, width under the panel, row where the folds start to spread
-  folds:[[320,.82,630],[380,.51,615]]};
+const coat={type:'open-coat',hem:645,opening:[320,410],facingEnd:615};
 const jacket={type:'jacket',hem:493};
 const blazer={type:'blazer',hem:516};
 const uniform={type:'uniform',hem:528};
@@ -41,9 +39,9 @@ export function trouserFitLabel(item){
 }
 const shorts={type:'shorts',legs:true};
 const bib={type:'overalls',legs:false,bib:'overall-bib',tuck:445};
-const mini={type:'short-skirt',legs:true,skirt:true,release:676};
-const midi={type:'midi-skirt',legs:true,skirt:true,release:703};
-const long={type:'long-skirt',legs:true,skirt:true,release:734};
+const mini={type:'short-skirt',legs:true,skirt:true};
+const midi={type:'midi-skirt',legs:true,skirt:true};
+const long={type:'long-skirt',legs:true,skirt:true};
 
 const bottoms={
   'bottom-denim':{...pants,cuff:'denim-cuffs'},'bottom-lilac':shorts,'bottom-overall':bib,
@@ -57,6 +55,14 @@ const skirts={
   petal:midi,prism:midi,ripple:midi,panel:midi,flame:midi,
   gown:long,frost:long,clock:long,moon:long,cascade:long,ball:long,pine:long,veil:long
 };
+
+// The widest pleats sit at different heights. Choose by the actual
+// photographed block, not the length or the colourway of the dress.
+const fullSkirts=new Set([
+  'bottom-check','bottom-blossom','bottom-coast','bottom-starlit',
+  'look-skirt-ball','look-skirt-cascade','look-skirt-petal','look-skirt-prism',
+  'look-skirt-ripple','look-skirt-tennis'
+]);
 
 const block=item=>item.plate||item.base||item.regular||item.id;
 const design=item=>item?.regular?collectionCut(item):null;
@@ -88,7 +94,10 @@ export function outfitFit(items,cuts){
   const lower=lowerFit(items.bottom,cuts.bottom||null);
   const replaceSkirt=!!lower.overlay;
   const restoreHem=!!(upper.opening && lower.skirt);
-  return {upper,lower,replaceSkirt,restoreHem,
+  const skirt=replaceSkirt?cuts.bottom.part:block(items.bottom);
+  const coatFront=restoreHem ? block(items.top)+(fullSkirts.has(skirt)?'-bell':'-flare') : null;
+  return {upper,lower,replaceSkirt,coatFront,restoreHem,
+    // The older, assembled photos are a fallback for cached atlases.
     cropSides:restoreHem && (replaceSkirt || lower.type==='short-skirt'),
     // In the paired photo the original hem ends just below the new waistband.
     join:510};

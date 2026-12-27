@@ -7,7 +7,7 @@ import {readSlots,epoch,equalSlots} from './backup-guard.mjs';
 import {pack,verify,restore} from './backup-core.mjs';
 import {styleCode,decodeStyle} from './style-code.mjs';
 import {readAvatar} from './avatar-store.mjs';
-import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v19';
+import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v20';
 
 const t=(ko,en)=>language==='en'?en:ko;
 const menu=document.createElement('details'),summary=document.createElement('summary');

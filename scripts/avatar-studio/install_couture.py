@@ -35,10 +35,14 @@ def install(sources, *, lighting_only=False):
             missing = required - records.keys()
             if missing:
                 raise ValueError('Missing night coat exposures: '+', '.join(sorted(missing)))
+        for name in ('top-night-flare','top-night-bell'):
+            group = {name+channel+suffix for channel in ('','-wool') for suffix in ('','@2')}
+            if records.keys() & group and not group <= records.keys():
+                raise ValueError('Incomplete coat front and wool stencils for '+name)
         for key,entry in records.items():
             if key.startswith('wear-') or (key.startswith('top-') and '_bottom-' in key):
                 book=books[2]
-            elif (key.startswith(('mens-','cape-','mantle-','look-')) or key.removesuffix('@2').endswith('-jewel')
+            elif (key.startswith(('mens-','cape-','mantle-','look-','top-night-')) or key.removesuffix('@2').endswith('-jewel')
                   or key.removesuffix('@2') in ('top-night','top-night-wool','knit-bib-visibility')
                   or '-face-' in key or key.split('_')[0].split('@')[0].removesuffix('-dye') in short):
                 book=books[0]

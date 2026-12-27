@@ -11,10 +11,10 @@ const assert = require('node:assert/strict');
     const report = await page.evaluate(async () => {
       const {buildAvatarQaPlan} = await import('./avatar-qa.mjs');
       const {avatarItems, runwayHair, skins, studioSkins, longHair, faces, starterOutfit} = await import('./avatar-data.mjs');
-      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=36');
+      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=37');
       const {finishHat}=await import('./hat-details.mjs');
       const assets=new URL('./assets/studio-wardrobe/',location.href);
-      const atlas=await (await fetch(new URL('manifest.json?v=36',assets))).json();
+      const atlas=await (await fetch(new URL('manifest.json?v=37',assets))).json();
       const lengths=await (await fetch(new URL('long-hair-v2.json?v=9',assets))).json();
       Object.assign(atlas,lengths);
       const plan = buildAvatarQaPlan();
@@ -126,7 +126,7 @@ const assert = require('node:assert/strict');
       // carries the weight while the near knee relaxes towards the viewer.
       // Each style is measured on both legs. Boot cuffs below the knee
       // (rider, watch) are part of the selected garment's silhouette.
-      const {lowerFit}=await import('./avatar-garment-fit.mjs');
+      const {lowerFit,outfitFit}=await import('./avatar-garment-fit.mjs?v=2');
       const {wearables}=await import('./wardrobe-core.mjs');
       const {collectionCut}=await import('./collection-cuts.mjs');
       const silhouettes=new Map(wearables.filter(i=>i.body==='male'&&i.slot==='bottom')
@@ -1055,7 +1055,7 @@ const assert = require('node:assert/strict');
       }
       // Theme cuts can extend past the photographed shirt. A split tail
       // must not appear below the bib, even when the shirt changes colour.
-      const {upperFit}=await import('./avatar-garment-fit.mjs');
+      const {upperFit}=await import('./avatar-garment-fit.mjs?v=2');
       const {themedItems}=await import('./avatar-data.mjs');
       const split=themedItems.filter(i=>i.slot==='top'&&upperFit(i).type==='split-jacket');
       for(const hd of [false,true]){
@@ -1072,9 +1072,11 @@ const assert = require('node:assert/strict');
           if(distance(original,await hem(id))>1)throw Error('Belt covers the hoodie '+id+' hd='+hd);
         }
       }
-      // The paired skirt photos cut through both outer seams of the coat.
-      // Check both panels and make sure the actual opening still shows the skirt.
+      // Skirts use separately photographed open fronts. Compare the dressed
+      // silhouette with the actual panels at both sides, not a fixed-width box.
       const coatSkirts=new Map();
+      const coatItem=tops.find(i=>i.id===coat.top);
+      const flares=new Set();
       for(const item of themedItems){
         if(item.slot!=='bottom'||item.body==='male')continue;
         const part=collectionCut(item)?.part;
@@ -1087,33 +1089,61 @@ const assert = require('node:assert/strict');
       // Render each hem once per density. Check the fronts, the centre
       // opening and the transparent exterior on that same composite.
       async function hemSample(bottom,hd,dyes){
-        const pixels=await patch({...coat,bottom},[230,510,230,100],false,'peach','smile',hd,dyes);
+        const pixels=await patch({...coat,bottom},[210,510,260,106],false,'peach','smile',hd,dyes);
         return ([x,y,w,h])=>{
           const data=new Uint8ClampedArray(4*w*h);
           for(let row=0;row<h;row++){
-            const i=((y-510+row)*230+x-230)*4;
+            const i=((y-510+row)*260+x-210)*4;
             data.set(pixels.subarray(i,i+4*w),row*w*4);
           }
           return data;
         };
       }
       for(const hd of [false,true]){
-        for(const bottom of [...shortSkirts,...trims,...coatSkirts.values()]){
+        for(const bottom of new Set([...shortSkirts,...trims,...coatSkirts.values(),
+                                  'bottom-nocturne','bottom-nocturne-theme','night-sky-skirt-theme'])){
+          const item=wearables.find(i=>i.id===bottom);
+          const fit=outfitFit({top:coatItem,bottom:item},{bottom:item.regular?collectionCut(item):null});
+          const front=fit.coatFront;
+          flares.add(front);
           const sample=await hemSample(bottom,hd);
-          for(const box of seams){
-            if(distance(sample(box),await layerPatch(box,['top-night']))>6)
+          for(const box of [...seams,[439,593,6,11]]){
+            if(distance(sample(box),await layerPatch(box,[front]))>6)
               throw Error('Missing coat panel '+[bottom,hd]);
           }
           if(!trims.includes(bottom)){
             const reference=await patch({...coat,bottom},gap,true);
             if(distance(sample(gap),reference)>18)throw Error('Skirt hidden behind coat '+[bottom,hd]);
           }
-          const side=sample([436,570,20,36]);
-          if(side.some((a,i)=>i%4===3&&a>32))throw Error('Skirt outside coat '+[bottom,hd]);
+          // The hands stop at row 578. Check the actual silhouette from
+          // there to just above the hem, including the formerly pinched side.
+          for(const box of [[210,580,56,36],[426,580,44,36]]){
+            const side=sample(box),reference=await layerPatch(box,[front]);
+            for(let i=3;i<side.length;i+=4){
+              if((reference[i]<8&&side[i]>65)||(reference[i]>246&&side[i]<190))
+                throw Error('Coat edge mismatch '+[bottom,hd,box[0]+(i>>2)%box[2],box[1]+Math.floor(i/4/box[2])]);
+            }
+          }
+          // Below the coat there is no reason for even one pleat, piping
+          // line or sequin to move between the card and the dressed view.
+          if(fit.replaceSkirt&&fit.lower.type!=='short-skirt'){
+            const box=[206,646,274,86];
+            const view=picker=>patch({...coat,bottom},box,picker,'peach','smile',hd);
+            const free=await view(true),worn=await view(false);
+            let count=0;
+            for(let i=0;i<free.length;i+=4){
+              if(free[i+3]!==255)continue;
+              count++;
+              for(let k=0;k<4;k++)if(Math.abs(free[i+k]-worn[i+k])>2)
+                throw Error('Coat changed the skirt '+[bottom,hd,i]);
+            }
+            if(!count)throw Error('Expected a visible hem '+bottom);
+          }
         }
+        if(flares.size!==2)throw Error('Both coat cuts must be exercised');
         // The far fold must reach under the opening. Skin once showed
         // between the belt and the right button in this narrow band.
-        for(const bottom of ['prism-workshop-skirt-theme','starlight-station-skirt-theme']){
+        for(const bottom of ['prism-workshop-skirt-theme','starlight-station-skirt-theme','night-sky-skirt-theme']){
           const edge=skin=>patch({...coat,bottom},[402,510,7,10],false,skin,'smile',hd);
           if(distance(await edge('peach'),await edge('cocoa'))>1)
             throw Error('Skin visible between skirt and coat '+[bottom,hd]);
@@ -1185,7 +1215,7 @@ const assert = require('node:assert/strict');
     // Compare contours with the same pose, hair and dye. Ignore RGB entirely.
     const silhouettes=await page.evaluate(async()=>{
       const {setsFor,designPatch}=await import('./wardrobe-core.mjs');
-      const {renderAvatarCanvas,avatarCanvasStats}=await import('./avatar-wardrobe-renderer.mjs?v=36');
+      const {renderAvatarCanvas,avatarCanvasStats}=await import('./avatar-wardrobe-renderer.mjs?v=37');
       const result={};
       for(const body of ['female','male']){
         const seen=new Map();

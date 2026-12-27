@@ -1,4 +1,4 @@
-import {garmentFrame} from './avatar-garment-fit.mjs';
+import {garmentFrame} from './avatar-garment-fit.mjs?v=2';
 import {signature} from './showcase-core.mjs';
 import {isFor} from './menswear.mjs';
 import {owns,avatarSlots,itemById} from './avatar-data.mjs';
@@ -6,7 +6,7 @@ import {palette,channels,roseGold} from './atelier-color.mjs';
 import {outfitPrice} from './collection-core.mjs';
 import {wearables,setsFor} from './wardrobe-core.mjs';
 import {readAvatar,setDyes} from './avatar-store.mjs';
-import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v19';
+import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v20';
 import {language} from './locale.mjs';
 const t=(ko,en)=>language==='en'?en:ko;
 const make=(tag,txt='',cls='')=>{

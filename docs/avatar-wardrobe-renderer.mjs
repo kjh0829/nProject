@@ -1,5 +1,5 @@
 import {accessoryDetails,drawSmallAccessory} from './accessory-details.mjs';
-import {outfitFit,upperFit} from './avatar-garment-fit.mjs';
+import {outfitFit,upperFit} from './avatar-garment-fit.mjs?v=2';
 import {collectionCut} from './collection-cuts.mjs';
 import {materialPass} from './wardrobe-materials.mjs?v=11';
 import {paintMenswear} from './menswear-paint.mjs?v=5';
@@ -32,7 +32,7 @@ async function catalog(long, male) {
     if (!response.ok) throw Error(msg('옷장 이미지 목록을 열 수 없어요.'));
     return response.json();
   };
-  manifest ??= Promise.all([load('manifest.json?v=36'), load('outfits-v1.json?v=15')])
+  manifest ??= Promise.all([load('manifest.json?v=37'), load('outfits-v1.json?v=15')])
     .then(([parts, outfits]) => ({...parts,...outfits}))
     .catch(error => { manifest = undefined; throw error; });
   if (!long) return manifest;
@@ -241,9 +241,9 @@ function fitCollection(items,outfit,layers,tailored,fabric,male){
   return cuts;
 }
 
-function dressCollection(order,cuts,outfit,male,topCard){
+function dressCollection(order,cuts,outfit,male){
   const pair=outfit.top+'_'+outfit.bottom;
-  const upper=male||topCard?outfit.top:pair;
+  const upper=male||!order.includes(pair)?outfit.top:pair;
   const lower=male||!order.includes(pair)?outfit.bottom:pair;
   function after(key,part){
     const i=order.indexOf(key);
@@ -333,48 +333,6 @@ function underBootShaft(finish){
   };
 }
 
-// In this three-quarter view the right coat panel is much narrower.
-// Take in just the side folds, then release them below the two hem corners.
-// Keep the central print and the lower train in the original camera frame.
-function fitSkirtSides(ctx,left,top,density,fit){
-  const {width,height}=ctx.canvas;
-  const side=document.createElement('canvas');
-  side.width=width;
-  const release=fit.lower.release-top;
-  side.height=Math.min(height,release*density);
-  try{
-    side.getContext('2d').drawImage(ctx.canvas,0,0);
-    for(const [anchor,scale,corner] of fit.upper.folds){
-      const pivot=(anchor-left)*density;
-      const near=anchor===fit.upper.opening[0];
-      const start=near?0:pivot;
-      const span=near?pivot:width-pivot;
-      const hem=corner-top;
-      const end=Math.min(hem*density,side.height);
-      ctx.clearRect(start,0,span,side.height);
-      function fold(row,rows,factor){
-        const w=span*factor;
-        ctx.drawImage(side,start,row,span,rows,near?pivot-w:start,row,w,rows);
-      }
-      // At the waist the opening is still wide. Seat the far fold
-      // behind that edge before drawing it in towards the narrower hem.
-      if(near)fold(0,end,scale);
-      else{
-        const waist=Math.min(end,(fit.join-top)*density);
-        fold(0,waist,.68);
-        for(let row=waist;row<end;row++){
-          const t=Math.min(1,(row-waist)/(52*density));
-          fold(row,1,.68+(scale-.68)*t*t*(3-2*t));
-        }
-      }
-      for(let row=end;row<side.height;row++){
-        const t=(row/density-hem)/(release-hem);
-        fold(row,1,scale+(1-scale)*t*t*(3-2*t));
-      }
-    }
-  }finally{side.width=side.height=0;}
-}
-
 // The overlaid skirt passes behind the two open coat fronts. A tucked
 // overall bib passes in front of the shirt, including its new yoke.
 async function conceal(layer,opening,fit,finish){
@@ -382,9 +340,7 @@ async function conceal(layer,opening,fit,finish){
   const bitmap=await texture(sheet);
   const aperture=opening && await texture(opening[0]);
   return (ctx,left,top,density)=>{
-    // Finish the whole panel before folding it into the coat opening.
     finish?.(ctx,left,top,density);
-    if(aperture && fit.replaceSkirt)fitSkirtSides(ctx,left,top,density,fit);
     ctx.save();
     ctx.globalCompositeOperation='destination-out';
     if(!aperture){
@@ -411,7 +367,7 @@ async function conceal(layer,opening,fit,finish){
           // A replacement skirt is opaque between the two coat fronts.
           // Match the same half-coverage edge used to clear the old skirt.
           const first=fit.join-b;
-          const end=Math.min(s,fit.upper.folds[1][2]-b);
+          const end=Math.min(s,fit.upper.facingEnd-b);
           const slit=m.getImageData(a-x,b-y+first,r,end-first);
           for(let row=0;row<slit.height;row++){
             const start=row*r*4;
@@ -491,9 +447,16 @@ async function paint(value, options) {
       options.framing==='slot' && options.focusSlot==='top';
     const shoeCard=cuts.shoes && options.framing==='slot' && options.focusSlot==='shoes';
     const order=topCard ? [outfit.top] : shoeCard ? [outfit.shoes] : costume(outfit,sourceSkin,face,options,male,fit);
-    dressCollection(order,cuts,outfit,male,topCard);
+    // The open Blender front carries its real hem and empty slit. Dress the
+    // skirt in the same coordinates as the picker, including any hip trim,
+    // then lay the wider wool over it. Never squeeze or crop its side folds.
+    const joint=outfit.top+'_'+outfit.bottom;
+    const pairIndex=order.indexOf(joint);
+    const drape=pairIndex>=0 && fit.coatFront && layers[fit.coatFront] && fit.coatFront;
+    if(drape)order.splice(pairIndex,1,outfit.bottom,outfit.top);
+    dressCollection(order,cuts,outfit,male);
     if(top.trim){
-      const body=order.indexOf(male||topCard?outfit.top:outfit.top+'_'+outfit.bottom);
+      const body=order.indexOf(order.includes(joint)?joint:outfit.top);
       if(body>=0){
         const front=train?cut:top.trim;
         if(!train||!male)order.splice(body+1,0,front);
@@ -518,7 +481,7 @@ async function paint(value, options) {
       slit=[waist[0],left,waist[2],waist[3]+left-waist[1],waist[4],right-left,waist[6]];
     }
     const bib=fit.lower.bib && layers[fit.lower.bib];
-    const paired=!male && order.includes(outfit.top+'_'+outfit.bottom);
+    const paired=!male && order.includes(joint);
     let shoulderHD;
     for (const key of order) {
       const portrait=key.includes('-face-');
@@ -527,7 +490,8 @@ async function paint(value, options) {
       // Capes have their own two ties. Keep the same lower exposure but
       // use a hood with empty eyelets underneath the shoulder piece.
       const coveredHood=key==='mens-jacket3' && items.top.trim==='mantle-4' && layers['mens-jacket3-yoke'];
-      const id=hands?'mens-hands-'+sourceSkin:male && portrait?key+'-male':coveredHood?'mens-jacket3-yoke':key;
+      const openFront=drape && key===outfit.top;
+      const id=openFront?drape:hands?'mens-hands-'+sourceSkin:male && portrait?key+'-male':coveredHood?'mens-jacket3-yoke':key;
       const plate=layers[id];
       const [sheet, left, top, sx, sy, width, height] = plate;
       // Move the men's clasp with the turned chest, clear of its zipper.
@@ -538,10 +502,10 @@ async function paint(value, options) {
       current();
       if(options.separate)ctx=options.separate(key,base);
       const capped=outfit.hat && key===wornHair(outfit);
-      const dressed=key===outfit.top+'_'+outfit.bottom;
+      const dressed=key===joint;
       let finish=materialPass(key,outfit,items,scale,fit);
       if(fit.replaceSkirt && key===outfit.bottom){
-        // A single-item card has no paired top. Keep its fitted waistband.
+        // Keep the fitted waistband on the card and under open coat fronts.
         finish=(c,x,y,density)=>c.clearRect(0,(fit.join-y)*density,c.canvas.width,c.canvas.height);
       }
       const rim=bootRims[cuts.shoes?.part];
@@ -558,7 +522,7 @@ async function paint(value, options) {
         if(key===cuts.bottom?.part)finish=await conceal(layers[outfit.top],slit,fit,finish);
         if(key===cuts.top?.part && bib)finish=await conceal(bib,null,fit,finish);
       }
-      const garment=dressed || !!tailored[key];
+      const garment=dressed || openFront || !!tailored[key];
       const detail=options.zoom || options.highResolution;
       const large=!options.thumbnail && options.framing!=='slot' && scale>1.2;
       // The fitted fringe needs a corresponding hat stencil. The lengths
@@ -643,9 +607,9 @@ async function paint(value, options) {
           waist:slit && fit.cropSides?slit:waist,density:high?2:1
         });
         current();
-      }else if(topCard && key===outfit.top){
+      }else if((topCard || openFront) && key===outfit.top){
         await drawFabric(ctx,bitmap,high?hd:plate,fabric.top,finish,{
-          texture,upperBlock:outfit.top,density:high?2:1,wool:coat && layers['top-night-wool'+(high?'@2':'')]
+          texture,upperBlock:outfit.top,density:high?2:1,wool:coat && layers[id+'-wool'+(high?'@2':'')]
         });
       }else if(finish || (key===outfit.shoes && fabric.shoes) ||
           (key===outfit.bottom||key===fit.lower.cuff||key===fit.lower.bib) && fabric.bottom){
@@ -665,7 +629,7 @@ async function paint(value, options) {
       }
     }
     if(crop)return canvas;
-    Object.assign(canvas.dataset, {avatarRenderer:'studio-canvas-v1', avatarStyle:'studio-v38',body:value.body||'female',
+    Object.assign(canvas.dataset, {avatarRenderer:'studio-canvas-v1', avatarStyle:'studio-v39',body:value.body||'female',
       avatarFrame:(options.frame || (!['portrait','slot'].includes(options.framing) ? fullFrame :
         [528+(x-340)/.6183, 1508+(y-1015)/.6183, w/.6183, h/.6183])).join(' '), pose:'idle', framing:options.framing || 'full', skin, face});
     for (const [slot,id] of Object.entries(equipped)) {

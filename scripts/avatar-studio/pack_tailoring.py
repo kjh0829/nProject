@@ -14,7 +14,7 @@ from wardrobe_pack import save_webp, SIZE
 LANCZOS = Image.Resampling.LANCZOS
 
 
-def contact_light(fabric):
+def contact_light(fabric, drape=None):
     """A narrow return under the opening and the raised, warm metal details."""
     rgba = np.array(fabric)
     r,g,b,a = rgba.astype(np.float32).transpose(2,0,1)
@@ -45,28 +45,49 @@ def contact_light(fabric):
     dart = 307-.42*(y-500)
     fall = .17*wash(dart-12,568,13,58) - .19*wash(dart+4,568,11,59)
     fall += .12*wash(297,456,11,40)-.18*wash(315,461,9,47)
+    if drape:
+        # A wider return turns the far facing towards the light. Place the
+        # crease under the pocket, tapering out towards the rolled hem.
+        t = np.clip((y-518)/104,0,1)
+        fold = 426 + (11 if drape=='bell' else 6)*t - 3*np.sin(np.pi*t)
+        fall += (.19*wash(fold-5,579,6,41) - .24*wash(fold+3,579,4,47)
+                 + .11*wash(fold+11,592,6,43) - .16*wash(fold+17,593,4,44))
+        fall -= .22*wash(429,522,10,5)
+        # Follow the photographed hem on each side, not a horizontal stripe.
+        level = (np.arange(len(a))[:,None]/3 + 220)
+        edge = np.max(np.where(a>128,level,0),axis=0)
+        turn = edge-y
+        fall += np.where((edge>610)&(turn>0),
+                         .085*np.exp(-((turn-5)/1.2)**2)-.16*np.exp(-((turn-2)/2.4)**2),0)
     gain = (1-shade)*(1+wool*(roll+fall))
     rgba[:,:,:3] = np.clip(np.rint(rgba[:,:,:3]*gain[:,:,None]),0,255)
     return Image.fromarray(rgba)
 
 
-def coat_plates(source):
+def coat_plates(source, fronts=None):
     path = source/'coat-ink.png'
     subprocess.run(['inkscape', str(Path(__file__).with_name('coat-ink.svg')),
                     '--export-filename='+str(path.resolve())],check=True)
     box = (175*3, 220*3, 471*3, 646*3)
     ink = Image.open(path).convert('RGBA').crop(box)
-    for name in ['night','bib']:
-        with Image.open(source/(name+'.png')) as shot:
+    for name in (('flare','bell') if fronts else ('night','bib')):
+        with Image.open(source/(('night' if fronts else name)+'.png')) as shot:
             assert shot.size == (2040,3180)
             fabric = shot.convert('RGBA').crop(box)
+        if fronts:
+            # Reuse the original sleeves, head holdout and collar. Join the
+            # front-only exposure inside opaque twill, above the knit hem.
+            with Image.open(fronts/(name+'.png')) as shot:
+                assert shot.size == (2040,3180)
+                fabric.paste(shot.convert('RGBA').crop((box[0],450*3,box[2],box[3])),
+                             (0,(450-220)*3))
         alpha = fabric.getchannel('A')
         fabric.alpha_composite(ink)
         fabric.putalpha(alpha)
-        yield contact_light(fabric)
+        yield contact_light(fabric, name if fronts else None)
 
 
-def pack(source, photos, target, *, coat_only=False):
+def pack(source, photos, target, *, coat_only=False, skirt_fronts=False):
     target.mkdir(parents=True,exist_ok=True)
     entries = {}
     def register(key, artwork, x, y, channel=False):
@@ -86,6 +107,20 @@ def pack(source, photos, target, *, coat_only=False):
                 name = save_webp(target,label,image,3)
             entries[key+('@2' if density==2 else '')] = [name,x,y,0,0,*image.size]
 
+    def wool_stencil(image):
+        rgba = np.asarray(image,dtype=np.int16)
+        wool = np.clip((rgba[:,:,2]-rgba[:,:,1]-1)/10,0,1)
+        return Image.fromarray(np.uint8(np.rint(255*wool)))
+
+    size = (592,852)
+    if skirt_fronts:
+        for name,coat in zip(('flare','bell'),coat_plates(source,photos)):
+            key = 'top-night-'+name
+            register(key,coat.resize(size,LANCZOS),175,220)
+            register(key+'-wool',wool_stencil(coat).resize(size,Image.Resampling.BOX),175,220,True)
+        (target/'cuts.json').write_text(json.dumps(entries,sort_keys=True,indent=2)+'\n')
+        return
+
     if not coat_only:
         jacket = Image.open(source/'blazer.png').convert('RGBA')
         assert jacket.size == (1020,930)
@@ -98,10 +133,7 @@ def pack(source, photos, target, *, coat_only=False):
     # Extract the cool wool before WebP chroma subsampling. The warm inner
     # knit and brass are fixed, including the brooch and the tiny cuff studs.
     # Use one stencil for all bottoms. Their own visibility runs first.
-    rgba = np.asarray(regular,dtype=np.int16)
-    wool = np.clip((rgba[:,:,2]-rgba[:,:,1]-1)/10,0,1)
-    stencil = Image.fromarray(np.uint8(np.rint(255*wool)))
-    size = (592,852)
+    stencil = wool_stencil(regular)
     regular,bib = (im.resize(size,LANCZOS) for im in (regular,bib))
     register('top-night',regular,175,220)
     register('top-night-wool',stencil.resize(size,Image.Resampling.BOX),175,220,True)
@@ -141,7 +173,9 @@ def pack(source, photos, target, *, coat_only=False):
 
 if __name__=='__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--coat-only', action='store_true', help='Leave the separate menswear pack untouched')
+    mode=parser.add_mutually_exclusive_group()
+    mode.add_argument('--skirt-fronts',action='store_true', help='Pack the original upper and the two open skirt exposures')
+    mode.add_argument('--coat-only', action='store_true', help='Leave the separate menswear pack untouched')
     for name in ('source', 'photos', 'target'):
         parser.add_argument(name, type=Path)
     pack(**vars(parser.parse_args()))

@@ -1,6 +1,6 @@
 import {text as t,number,sections,awardXP,maxLevel} from './profile-core.mjs';
 import {updateProfile,validNickname} from './profile-store.mjs';
-import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v19';
+import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v20';
 import {period,trialOutfit} from './week-core.mjs';
 
 function node(tag,copy,cls){

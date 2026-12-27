@@ -19,6 +19,18 @@ assert.equal(upperFit(itemById('brass-tower-top-theme')).type,'split-jacket');
 const fallback=outfitFit({top:coat,bottom:gown},{});
 assert.equal(fallback.lower.type,'short-skirt');
 assert.ok(fallback.cropSides&&!fallback.replaceSkirt);
+assert.equal(fallback.coatFront,'top-night-bell');
+assert.equal(outfitFit({top:coat,bottom:gown},{bottom:cut(gown)}).coatFront,'top-night-flare');
+assert.equal(outfitFit({top:coat,bottom:itemById('bottom-denim')},{}).coatFront,null);
+for(const style of ['top-night-flare','top-night-bell']){
+  for(const suffix of ['','@2']){
+    const panel=plates[style+suffix],mask=plates[style+'-wool'+suffix];
+    assert.deepEqual(panel.slice(1),plates['top-night'+suffix].slice(1));
+    assert.deepEqual(mask.slice(1),panel.slice(1));
+    for(const [file] of [panel,mask])
+      assert.ok(existsSync(new URL('../docs/assets/studio-wardrobe/'+file,import.meta.url)),file);
+  }
+}
 
 // Fit labels follow photographed replacements, never the source garment name.
 const moon=itemById('m-moon-bridge-skirt-theme');
@@ -88,7 +100,8 @@ for(const body of ['female','male']){
     }
     assert.equal(fit.restoreHem,!!(fit.upper.opening&&fit.lower.skirt),pair);
     assert.equal(fit.replaceSkirt,!!cut(bottom)?.part?.startsWith('look-skirt-'),pair);
-    if(fit.restoreHem)assert.ok(fit.lower.release>fit.upper.hem,pair);
+    if(fit.restoreHem)assert.ok(plates[fit.coatFront]&&plates[fit.coatFront+'-wool'],pair);
+    else assert.equal(fit.coatFront,null,pair);
     if(fit.lower.bib)assert.ok(fit.lower.tuck<fit.upper.hem,pair);
     types.add(body+'/'+fit.upper.type+'/'+fit.lower.type);
     combinations++;

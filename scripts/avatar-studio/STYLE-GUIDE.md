@@ -4,6 +4,8 @@
 
 - `collection.py`로 `woman1`, `woman2`, `woman3`, `skirt`, `hip`을 동명 폴더에 각각 촬영하고 `pack_collection.py`로 묶는다. 주름의 골마다 같은 광택을 주지 않는다. 플리츠는 접힌 가장자리, 울은 넓은 그늘, 새틴은 비스듬한 반사 띠를 확인한다. 옷의 굴곡을 바꾸지 않을 때는 `install_couture.py --lighting-only`에 각 pack 폴더를 넘겨 위치와 모든 알파를 대조한다.
 - 밤하늘 코트는 `coat_study.py`로 일반·멜빵의 두 조명을 촬영하고 `pack_tailoring.py --coat-only`에 촬영 폴더와 하의 10종의 원본 착장 폴더를 함께 넘긴다. 앞판의 단추, 팔꿈치, 허리 다트, 주머니와 안감은 같은 빛을 따라야 한다. 프리즘·별빛 정거장 치마로 화면 오른쪽 단추 안쪽과 앞트임 아래를 확대한다.
+- 치마용 앞판은 위 촬영에서 저장한 `night.blend`로 `blender -b 촬영폴더/night.blend --python-exit-code 1 -P coat_drape.py -- 치마용폴더`를 실행한다. `pack_tailoring.py --skirt-fronts 촬영폴더 치마용폴더 출력폴더`로 두 재단의 1배·2배 앞판과 염색판을 묶고 `install_couture.py 출력폴더`로 등록한다. 사진과 염색판을 함께 갱신한다.
+- 치마 폭은 길이와 따로 판단한다. 고정 카메라의 허리부터 양쪽 밑단 모서리까지 좌우 끝을 재고 좁은 앞판(`flare`)에 가려지지 않는 주름은 `avatar-garment-fit.mjs`의 `fullSkirts`에 재단 키를 등록해 여유 있는 앞판(`bell`)과 비교한다. 둘 다 맞지 않으면 코트를 교정한다. 치마 실루엣은 단품과 동일하게 유지한다.
 - 벚꽃 상의와 멜빵은 `wardrobe_photograph.py --top top-blossom --bottom bottom-overall`로 함께 찍는다. 소매의 접힌 부분에 주머니 리본 끝이 찍히지 않게 한다. 별도 출력 폴더에서 이 두 품목만 든 catalog.json으로 `wardrobe_outfits.py pack`을 실행한다. 결과 outfits-v1.json을 cuts.json으로 복사하고 부분 설치한다. 전체 착장 등록부를 덮어쓰지 않는다.
 - 긴팔 원본 6종과 멜빵의 착장 PNG를 모아 `wardrobe_panels.py --bib-only 사진폴더 출력폴더`로 염색용 경계를 추출한다. 신규 마스크 등록 시에만 `install_couture.py 출력폴더`로 별도 설치한다. 의상 위치가 바뀌면 이 경계도 다시 만들어야 한다. 단품의 색을 기준으로 소매 범위를 추정하지 않는다.
 
