@@ -21,10 +21,8 @@ const settings=byId('puzzle-settings'), summary=settings.querySelector('summary'
 const actions=settings.querySelector('.puzzle-setting-actions');
 const context=challenge.querySelector('.puzzle-context');
 const newRound=byId('puzzle-new-round');
-const buttonLabels=['puzzle-hint','puzzle-undo','puzzle-new-round'].map(id=>{
- const button=byId(id);
- return [button,button.textContent];
-});
+// The hint label may include the current star limit. Never reset it on resize.
+const newRoundLabel=newRound.textContent;
 const menu=document.createElement('dialog');
 menu.id='play-menu';
 menu.setAttribute('aria-labelledby','play-menu-title');
@@ -102,7 +100,8 @@ function route(){
   if(challenge.hidden)exit();
   const map=Number(new URLSearchParams(location.hash.split('?')[1]).get('journey'));
   back.href=map?stageMapLink(map):'#home';
-  back.textContent='‹ '+msg(map?'스테이지':'홈');
+  back.title=msg(map?'스테이지':'홈');
+  back.textContent='‹ '+back.title;
   if(!byId('journey').hidden){
    byId('journey').querySelector('.map-info').scrollTop=0;
    centerNode();
@@ -119,7 +118,7 @@ function layout(){
  if(challenge.classList.contains('is-game-focused'))challenge.querySelector('.focus-exit').click();
  dismiss();
  document.body.classList.toggle('phone',mobile.matches);
- for(const [button,text] of buttonLabels)button.textContent=mobile.matches?text.replace(/ [↗↶]$/u,''):text;
+ newRound.textContent=mobile.matches?newRoundLabel.replace(/ ↗$/u,''):newRoundLabel;
  if(mobile.matches){
   top.prepend(back);
   stage.before(frame);

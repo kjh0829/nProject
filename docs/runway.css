@@ -25,7 +25,7 @@ body.soft-theme .bar .logo{color:var(--rp-plum);font-weight:950;gap:7px;letter-s
 #home .quest-panel .quest-list{border-color:#edd6ca;background:#fffcf6;box-shadow:0 3px 0 #efdcd3}
 #home .quest-row .quest-action{color:var(--rp-rose);font-weight:800}
 #home .quest-heading h2,#avatar #avatar-title,#challenge #puzzle-title{color:var(--rp-ink);letter-spacing:-.045em}
-#home #first-open,#journey .journey-play,#avatar #avatar-item-action:not(:disabled),#avatar .avatar-tabs [aria-pressed=true]:not(#favorite-filter){background:linear-gradient(#e63767,#ba184f);border-color:#ab154d;color:white;box-shadow:inset 0 2px 0 #ff97a354,0 3px 0 #8f1443}
+#home #first-open,#journey .journey-play,#avatar #avatar-item-action:not(:disabled),#avatar .avatar-tabs [data-avatar-tab][aria-pressed=true]{background:linear-gradient(#e63767,#ba184f);border-color:#ab154d;color:white;box-shadow:inset 0 2px 0 #ff97a354,0 3px 0 #8f1443}
 #home #first-open{border-radius:16px}
 #journey .journey-node.current b{color:#fff;background:linear-gradient(#ff6192,#ce1555);box-shadow:0 4px #950d45,0 7px 11px #75123a59}
 #journey .journey-node.current.is-selected b{outline-color:#88164e}

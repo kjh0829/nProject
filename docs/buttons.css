@@ -1,0 +1,375 @@
+/* One language-neutral 6 × 6 atlas. Percentages span the five intervals between cell origins. */
+:root {
+ --rp-detail:0% 0%;
+ --rp-full:20% 0%;
+ --rp-zoom:40% 0%;
+ --rp-dye:60% 0%;
+ --rp-shuffle:80% 0%;
+ --rp-face:100% 0%;
+ --rp-scene:0% 20%;
+ --rp-save:20% 20%;
+ --rp-camera:40% 20%;
+ --rp-closet:60% 20%;
+ --rp-shop:80% 20%;
+ --rp-hanger:100% 20%;
+ --rp-hair:0% 40%;
+ --rp-hat:20% 40%;
+ --rp-shirt:40% 40%;
+ --rp-trousers:60% 40%;
+ --rp-shoe:80% 40%;
+ --rp-glasses:100% 40%;
+ --rp-undo:0% 60%;
+ --rp-compare:20% 60%;
+ --rp-cancel:40% 60%;
+ --rp-goal:60% 60%;
+ --rp-coin:80% 60%;
+ --rp-check:100% 60%;
+ --rp-flag:0% 80%;
+ --rp-dice:20% 80%;
+ --rp-bulb:40% 80%;
+ --rp-gift:60% 80%;
+ --rp-lock:80% 80%;
+ --rp-tag:100% 80%;
+ --rp-back:0% 100%;
+ --rp-gear:20% 100%;
+ --rp-skip:40% 100%;
+ --rp-retry:60% 100%;
+ --rp-next:80% 100%;
+ --rp-star:100% 100%;
+}
+
+/* Text is the fallback until controls.svg has loaded. Pseudo-elements survive
+   a re-render of a price, action or hint and never intercept a tap. */
+.illustrated body :is(
+ [data-pin], [data-avatar-tab], [data-avatar-slot],
+ #avatar-undo, #avatar-before, #avatar-preview-cancel, #avatar-item-action,
+ #outfit-goal, #avatar-go, #avatar-wish, .garment.priced small, .garment.claimable small, .garment.locked small, .reward-runway b,
+ .find-clothes, .home-outfit-link, #first-open, #star-open b, .quest-pay,
+ .journey-play, .zoom-play, .region-gift summary, #journey-current, #play-menu #puzzle-restart,
+ #puzzle-hint, #puzzle-undo, #puzzle-result-undo, #puzzle-next, #puzzle-retry,
+ .play-back, #puzzle-settings summary, .puzzle-guide button
+)::before,
+.illustrated #home .play-mode-card::after,
+.illustrated .soft-theme .player-coins i {
+ content:""; display:inline-block; pointer-events:none; flex:none;
+ width:var(--glyph,24px); height:var(--glyph,24px); vertical-align:middle;
+ background:transparent url("./icons/controls.svg") var(--cell) / 600% 600% no-repeat;
+}
+.illustrated :is(button,summary,a):focus-visible {
+ outline:3px solid #1475bd; outline-offset:1px; box-shadow:0 0 0 2px #fff;
+}
+
+/* Mirror. Both rails use the room's height, not the length of a translation.
+   The first pair stays outside .fitting-tools to preserve camera control order. */
+[data-pin=detail] {--cell:var(--rp-detail)}
+[data-pin=full] {--cell:var(--rp-full)}
+[data-pin=zoom] {--cell:var(--rp-zoom)}
+[data-pin=dye] {--cell:var(--rp-dye)}
+[data-pin=shuffle] {--cell:var(--rp-shuffle)}
+[data-pin=face] {--cell:var(--rp-face)}
+[data-pin=scene] {--cell:var(--rp-scene)}
+[data-pin=save] {--cell:var(--rp-save)}
+[data-pin=camera] {--cell:var(--rp-camera)}
+.illustrated #avatar .avatar-room {
+ container:mirror / size; min-height:188px;
+ --pin:clamp(44px,calc(25cqh - 4px),52px);
+ --step:min(25cqh,85px);
+ --side:clamp(6px,4cqw,22px);
+ --first:calc(50cqh - 1.5 * var(--step) - .5 * var(--pin));
+}
+.illustrated #avatar .avatar-room :is(#avatar-preview-label,#avatar-zoom) {top:var(--first)}
+.illustrated #avatar .avatar-room #avatar-preview-label {left:var(--side)}
+.illustrated #avatar .avatar-room #avatar-zoom {right:var(--side)}
+.illustrated #avatar .avatar-room .fitting-tools {
+ inset:calc(var(--first) + var(--step)) var(--side) auto;
+ grid-template-columns:repeat(2,var(--pin)); grid-auto-rows:var(--pin);
+ gap:calc(var(--step) - var(--pin)) 0; align-content:start; justify-content:space-between;
+}
+.illustrated #avatar .avatar-room :is(#avatar-preview-label,#avatar-zoom,#mix-dye,#mix-random,[data-sheet])[data-pin] {
+ display:grid; place-items:center; width:var(--pin); height:var(--pin);
+ min-height:44px; padding:0; margin:0; border:1px solid #a65851; border-radius:44%;
+ font-size:0; line-height:0; cursor:pointer; pointer-events:auto;
+ background:radial-gradient(ellipse at 48% 10%,#fff 10%,#fffaed 54%,#ffdbcd) padding-box;
+ box-shadow:inset 0 0 0 1px #fff0c0,inset 0 0 0 3px #ffc86e,inset 0 0 0 4px #dc8b56,
+  inset 0 6px 6px #f9ca90,0 2px 0 #9b4d57,0 4px 6px #84245440;
+}
+.illustrated #avatar .avatar-room .fitting-tools button {position:relative}
+.illustrated #avatar .avatar-room [data-pin]::before {
+ --glyph:calc(var(--pin) * .77); position:absolute; filter:drop-shadow(0 1px #7c345742);
+}
+.illustrated #avatar .avatar-room [data-pin]::after {content:none}
+.illustrated:is(.tool-names, :has(#avatar [data-pin]:focus-visible)) #avatar .avatar-room [data-pin]::before {
+ --glyph:calc(var(--pin) * .62); margin-top:-8px;
+}
+.illustrated:is(.tool-names, :has(#avatar [data-pin]:focus-visible)) #avatar .avatar-room [data-pin]::after {
+ content:attr(data-caption); position:absolute; bottom:-1px; margin:0;
+ box-sizing:border-box; min-width:calc(var(--pin) - 3px); padding:1px 3px;
+ background:linear-gradient(#90365f,#61173f); border:1px solid #ffdb96;
+ border-radius:10px; color:white; font:700 11px/1.15 system-ui,sans-serif;
+ white-space:nowrap; text-align:center; pointer-events:none;
+}
+.illustrated #avatar .avatar-room [data-pin][aria-pressed=true]::after {background:#086d74}
+#mirror-state {display:none}
+.illustrated #mirror-state:not([hidden]) {
+ display:block; position:absolute; top:6px; left:calc(var(--side) + var(--pin) + 3px);
+ z-index:5; font-size:10px; line-height:1.35; font-weight:700; pointer-events:none;
+ color:white; background:#6c224b; border-radius:12px; padding:2px 5px
+}
+.illustrated .avatar-room:has(.detail) #mirror-state {top:auto; bottom:5px}
+.illustrated #avatar .avatar-tabs [data-tool-labels] {
+ margin-left:auto; line-height:1; padding:0; width:44px; height:44px; flex:none;
+ background:radial-gradient(circle,#fff5eb 49%,#bc7a8a 51%,transparent 55%);
+ border:0; color:#79425f; font:bold 17px Georgia,serif; box-shadow:none;
+}
+.illustrated #avatar .avatar-tabs [data-tool-labels][aria-pressed=true] {
+ background:radial-gradient(circle,#84395e 50%,#eca362 52%,transparent 57%); color:#fff;
+}
+.illustrated #avatar #favorite-filter {margin-left:0; padding:0}
+.illustrated #read [data-tool-labels][aria-pressed=true]::before {content:'✓ '}
+
+/* On a short landscape phone, the model switch belongs above the rack.
+   The mirror then has room for four 44px controls and the edit row. */
+@media(orientation:landscape) and (max-height:370px) {
+ .illustrated .phone #avatar:not([hidden]) {
+  display:grid; grid-template-columns:40% minmax(0,1fr);
+  grid-template-rows:auto minmax(0,1fr); column-gap:9px;
+ }
+ .illustrated .phone #avatar :is(#avatar-legacy,.avatar-layout) {display:contents}
+ .illustrated .phone #avatar .collection-management {margin:0}
+ .illustrated .phone #avatar .avatar-title-row {grid-area:1/2}
+ .illustrated .phone #avatar .avatar-dressing {grid-area:1/1/3; min-height:0; padding-top:0}
+ .illustrated .phone #avatar .avatar-shopping {grid-area:2/2}
+ .illustrated .phone #avatar .avatar-stage-actions {margin:2px 0 0}
+ .illustrated .phone #avatar .avatar-stage-actions button {padding-inline:2px}
+ .illustrated .phone #avatar .avatar-stage-actions #avatar-before {width:90px}
+ .illustrated .phone #avatar .avatar-stage-actions :is(#avatar-undo,#avatar-preview-cancel) {width:44px}
+}
+
+@media(orientation:landscape) and (max-height:430px) {
+ .illustrated .phone #avatar #avatar-item-detail:not(.bundle) {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(110px,.9fr); padding:2px;
+ }
+ .illustrated .phone #avatar #avatar-item-detail:not(.bundle) .outfit-summary {display:block}
+ .illustrated .phone #avatar #avatar-item-detail #avatar-item-description {max-width:100%; padding-left:3px}
+ .illustrated .phone #avatar #avatar-item-detail.points-short:not(.bundle) #avatar-item-name button {padding-bottom:19px}
+ .illustrated .phone #avatar #avatar-item-detail.points-short:not(.bundle) #avatar-item-description {
+  margin-top:-17px; line-height:17px; pointer-events:none;
+ }
+ .illustrated .phone #avatar .garment .avatar-item {min-height:0; padding-block:2px; gap:0}
+ .illustrated .phone #avatar .garment .avatar-item-art {height:40px}
+ .illustrated .phone #avatar .garment .avatar-item strong {margin-block:1px; line-height:1.22}
+ .illustrated .phone #avatar .garment small {margin-top:0}
+}
+
+/* Closet and fitting actions. */
+[data-avatar-tab=wardrobe] {--cell:var(--rp-closet)}
+[data-avatar-tab=shop],.find-clothes {--cell:var(--rp-shop)}
+#avatar-undo,#puzzle-undo,#puzzle-result-undo {--cell:var(--rp-undo)}
+#avatar-before {--cell:var(--rp-compare)}
+#avatar-preview-cancel {--cell:var(--rp-cancel)}
+#avatar-wish,#outfit-goal,#journey-current {--cell:var(--rp-goal)}
+#avatar-go,.garment.priced small,.quest-pay,.player-coins i {--cell:var(--rp-coin)}
+#avatar-go[href^="#journey"] {--cell:var(--rp-flag)}
+#avatar-item-action[data-action=wear] {--cell:var(--rp-check)}
+#avatar-item-action[data-action=buy] {--cell:var(--rp-tag)}
+html:not(.illustrated) .garment.locked small::before {content:"🔒 "}
+.garment.locked small {--cell:var(--rp-lock)}
+.reward-runway b {--cell:var(--rp-star); --glyph:19px}
+#avatar-item-action[data-action=gift],.garment.claimable small {--cell:var(--rp-gift)}
+.illustrated #avatar :is([data-avatar-tab],.avatar-stage-actions button,.collection-item-actions :is(button,a)) {
+ display:inline-flex; align-items:center; justify-content:center; gap:4px;
+ padding:4px 10px; min-height:44px; line-height:1.15; text-decoration:none;
+ background:linear-gradient(#fffef8,#ffebdc); color:#752146; border-radius:14px;
+ border:1px solid #d69790; box-shadow:inset 0 2px #fff, inset 0 -2px #d58980;
+ font-weight:750;
+}
+.illustrated #avatar :is([data-avatar-tab][aria-pressed=true],#avatar-before[aria-pressed=true],#avatar-item-action,#avatar-go) {
+ background:linear-gradient(#ed497b,#cf1959 52%,#ac134a) #ac134a;
+ color:#fff; border-color:#ac234e; box-shadow:inset 0 2px #ffb4c5,inset 0 -3px #831038;
+ text-shadow:0 1px 1px #6e1735;
+}
+.illustrated #avatar .avatar-tabs [data-avatar-tab] {--glyph:28px; white-space:nowrap; min-width:92px}
+.illustrated #avatar .avatar-stage-actions :is(#avatar-preview-cancel,#avatar-undo) {
+ width:50px; font-size:0; line-height:0; padding:0; gap:0;
+}
+.illustrated #avatar .avatar-stage-actions #avatar-before {width:102px; padding:3px; font-size:12px}
+.illustrated #avatar .avatar-stage-actions #avatar-before[aria-pressed=true]::before {--cell:var(--rp-hanger)}
+.illustrated #avatar #avatar-item-detail .collection-item-actions :is(button,a) {
+ --glyph:21px; padding:4px; gap:3px; line-height:1.2;
+}
+.illustrated #avatar .collection-item-actions :is(#avatar-go,#avatar-item-action) {text-align:center}
+.illustrated #avatar .collection-item-actions :disabled {filter:grayscale(.65); opacity:.67}
+@media(max-width:365px),(orientation:landscape) and (max-width:850px){
+ .illustrated #avatar .avatar-tabs [data-avatar-tab] {--glyph:24px; min-width:0; padding-inline:7px; font-size:12px}
+ .illustrated #avatar #avatar-item-detail .collection-item-actions :is(button,a) {--glyph:17px; padding-inline:2px}
+}
+[data-avatar-slot=hair] {--cell:var(--rp-hair)}
+[data-avatar-slot=hat] {--cell:var(--rp-hat)}
+[data-avatar-slot=top] {--cell:var(--rp-shirt)}
+[data-avatar-slot=bottom] {--cell:var(--rp-trousers)}
+[data-avatar-slot=shoes] {--cell:var(--rp-shoe)}
+[data-avatar-slot=accessory] {--cell:var(--rp-glasses)}
+.illustrated #avatar .avatar-shopping #avatar-slots {display:grid; overflow:visible}
+.illustrated #avatar .avatar-shopping #avatar-slots button {
+ --glyph:30px; gap:0; border-radius:14px; background:#f7e6e3;
+ border:1px solid #f1cfcb; box-shadow:inset 0 2px #fff7ee; min-width:0;
+}
+.illustrated #avatar #avatar-slots button svg {display:none}
+.illustrated #avatar .avatar-shopping #avatar-slots button[aria-pressed=true] {
+ --glyph:24px; color:white; border-color:#7f2452; background:linear-gradient(#ae3a69,#782248);
+ box-shadow:inset 0 2px #dc7193,inset 0 -2px #64163d;
+}
+.illustrated #avatar .garment .avatar-item {
+ border-radius:14px; border:1px solid #ebcbc6;
+ box-shadow:inset 0 2px #fff,0 2px 3px #81446111;
+ background:linear-gradient(#fff6ec 45%,#fffdfa 78%);
+}
+.illustrated #avatar .garment .avatar-item.selected {
+ background:linear-gradient(#ffe4ea,#fffbf5); outline:2px solid #af2c60; outline-offset:-2px;
+}
+.illustrated #avatar .garment.worn .avatar-item.selected {background:#e7f9f3; outline-color:#277c71}
+.illustrated #avatar .garment small::before {--glyph:16px; margin-right:2px; vertical-align:-3px}
+.illustrated #avatar .garment :is(.avatar-item-art,small,strong) {pointer-events:none}
+.illustrated #avatar .garment:not(.priced) small:not(:empty) {background:#f4e9f2; padding-inline:4px; border-radius:7px}
+.illustrated #avatar :is(.worn,.claimable) small:not(:empty) {background:#d7f4eb}
+.illustrated #avatar .find-clothes::before {display:block; margin:auto; --glyph:34px}
+
+/* The two entry tickets keep their live stage, resume and reward text. */
+.illustrated .soft-theme .player-coins i {
+ --glyph:20px; font-size:0; border:0; box-shadow:none; margin:0;
+}
+.illustrated #home .play-mode-stage {--cell:var(--rp-flag)}
+.illustrated #home .play-mode-random {--cell:var(--rp-dice)}
+.illustrated #home .play-mode-card {
+ --glyph:clamp(40px,5vw,58px);
+ padding:10px 9px 10px calc(var(--glyph) + 16px); justify-content:center; gap:2px;
+}
+.illustrated #home .play-mode-card::after {
+ position:absolute; left:9px; top:50%; transform:translateY(-50%); filter:drop-shadow(0 2px #4b204354);
+}
+.illustrated #home .play-mode-card>strong {padding:0; font-size:clamp(15px,2.6vw,21px)}
+.illustrated #home .play-mode-card>svg,.illustrated .home-outfit-link svg {display:none}
+.illustrated #home .play-mode-card>small {font-variant-numeric:tabular-nums; color:white; text-wrap:balance; letter-spacing:-.025em}
+.illustrated #home .home-outfit-link,.illustrated #home #first-open {
+ --cell:var(--rp-hanger); --glyph:28px; display:inline-flex; gap:4px;
+ align-items:center; justify-content:center; padding-inline:9px;
+}
+.illustrated #home #star-open b,.illustrated .region-gift summary {--cell:var(--rp-gift)}
+.illustrated #home .quest-pay::before {
+ --glyph:18px; font-size:0; border:none; box-shadow:none; vertical-align:-4px; margin-right:3px;
+}
+.illustrated #home .quest-row[data-status=paid] .quest-pay::before {--cell:var(--rp-check)}
+.illustrated #home a.quest-row[data-status=new] .quest-action {
+ color:#fff; font-size:0; display:grid; place-items:center; gap:0;
+ background:linear-gradient(#d43e72,#ad194c); width:22px; height:22px; border-radius:50%;
+ box-shadow:inset 0 1px #ffafc5,0 1px #801342;
+}
+.illustrated #home a.quest-row[data-status=new] .quest-action::before {
+ content:""; width:17px; height:17px; background:url("./icons/controls.svg") var(--rp-next) / 600% 600% no-repeat;
+}
+.illustrated #home a.quest-row:is(:hover,:focus-visible) {background-color:#fff1df}
+.illustrated #home #star-open #award-note {
+ position:static; display:block; max-width:none; width:auto; min-width:0; overflow:hidden;
+ font-size:0; transform:none; box-shadow:none; animation:none; padding:2px 6px; white-space:nowrap;
+}
+.illustrated #home #star-open #award-note::before {content:attr(data-gain); font-size:12px}
+.illustrated #star-open:has(#award-note:not([hidden])) #star-note {display:none}
+.illustrated #home #star-open #award-note[hidden] {display:none}
+@media(max-width:700px),(orientation:landscape) and (max-width:1024px) {
+ .illustrated #home .play-mode-card {
+  --glyph:clamp(32px,10vw,42px); padding:6px 6px 6px calc(var(--glyph) + 12px);
+  gap:1px; line-height:1.16;
+ }
+ .illustrated #home .play-mode-card::after {left:7px}
+ .illustrated #home .play-mode-card>small {font-size:clamp(10.5px,3.1vw,12px)}
+ .illustrated #home .play-mode-card>span {font-size:11px}
+ .illustrated #home .play-mode-card>strong {font-size:clamp(13px,4vw,16px)}
+}
+@media(max-width:340px),(orientation:landscape) and (max-height:435px) {
+ .illustrated #home #star-open {padding-inline:7px; gap:2px}
+ .illustrated #home #star-open b {--glyph:21px; font-size:12px}
+ .illustrated #home #star-note {font-size:11px; text-wrap:balance}
+ .illustrated #home .play-mode-card {--glyph:30px; padding:5px 5px 5px 39px}
+ .illustrated #home .play-mode-card::after {left:6px}
+ .illustrated #home .play-mode-card>small {font-size:10.5px; letter-spacing:-.045em}
+ .illustrated #home .play-mode-card>strong {font-size:13px}
+}
+
+/* Board and result controls share shapes, even in the phone dialog. */
+.journey-play,.zoom-play {--cell:var(--rp-flag)}
+.play-back {--cell:var(--rp-back)}
+#puzzle-settings summary {--cell:var(--rp-gear)}
+.puzzle-guide button {--cell:var(--rp-skip)}
+#puzzle-hint {--cell:var(--rp-bulb)}
+#puzzle-retry,#puzzle-restart {--cell:var(--rp-retry)}
+#puzzle-next {--cell:var(--rp-flag)}
+.illustrated #journey #journey-continue,.illustrated .stage-zoom .zoom-play {
+ display:flex; align-items:center; justify-content:center; padding-block:4px;
+}
+.illustrated #journey #journey-current svg {display:none}
+.illustrated #journey #journey-current {--glyph:30px}
+.illustrated :is(.journey-play,.zoom-play,.region-gift summary) {--glyph:23px}
+.illustrated :is(.journey-play,.zoom-play,.region-gift summary,#play-menu #puzzle-restart)::before {margin-right:4px}
+.illustrated .phone #challenge :is(.play-back,#puzzle-settings summary),
+.illustrated #challenge .puzzle-feedback .puzzle-guide button {
+ --glyph:25px; display:grid; place-items:center; grid-template-rows:1fr; grid-auto-rows:0;
+ font-size:0; line-height:0; gap:0; padding:0; width:44px; min-width:44px; height:44px;
+ border:1px solid #ffe8ca4d; border-radius:15px; background:#341d43a6;
+ box-shadow:inset 0 1px #ffdeba2e,inset 0 -2px #190a2b5e;
+}
+.illustrated #challenge .puzzle-feedback .puzzle-guide button {--glyph:21px}
+.illustrated .phone #challenge #puzzle-settings summary::before {font-size:0}
+.illustrated #challenge #puzzle-settings summary {--glyph:25px}
+.illustrated #challenge .puzzle-controls :is(#puzzle-undo,#puzzle-hint) {
+ --glyph:29px; min-height:44px; padding:3px 5px; display:inline-flex;
+ align-items:center; justify-content:center; gap:5px; line-height:1.15; border-radius:15px;
+ box-shadow:inset 0 2px #fff4cb54,inset 0 -3px #40123c45,0 2px #190b2a;
+ font-weight:750; font-size:14px; color:#fff; text-shadow:0 1px 2px #210d30;
+}
+.illustrated #challenge .puzzle-controls #puzzle-undo {
+ background:linear-gradient(#98519b,#6f387d 55%,#502867); border:1px solid #d396d8
+}
+.illustrated #challenge .puzzle-controls #puzzle-hint {
+ background:linear-gradient(#15adac,#038287 55%,#05646f); border:1px solid #6ce8df
+}
+.illustrated #challenge .puzzle-controls :is(#puzzle-undo,#puzzle-hint):disabled {
+ opacity:.75; filter:saturate(.32); background:#483450; color:#f4e7f3; box-shadow:none;
+}
+.illustrated:not(.tool-names) .phone #challenge .puzzle-controls #puzzle-hint:not(.hint-cost) {
+ font-size:0; gap:0; --glyph:32px; max-width:94px;
+}
+.illustrated #challenge .puzzle-controls #puzzle-hint.hint-cost {
+ --glyph:21px; gap:2px; font-size:12px; color:#fff8c6;
+}
+.illustrated #challenge #puzzle-result :is(#puzzle-result-undo,#puzzle-retry,#puzzle-next):not([hidden]) {
+ --glyph:23px; display:inline-flex; align-items:center; justify-content:center;
+ gap:5px; min-height:44px; border-radius:14px; padding:6px 10px; line-height:1.25;
+ box-shadow:inset 0 2px #fff6df61,inset 0 -3px #4e15482e; font-weight:750;
+}
+.illustrated #challenge #puzzle-result[data-cleared]>#puzzle-next:not([hidden]) {
+ display:flex; width:100%; background:linear-gradient(#e93972,#ac1349);
+}
+.illustrated #challenge #puzzle-result #puzzle-next[href*="mode=score"] {--cell:var(--rp-dice)}
+.illustrated #challenge #puzzle-result #puzzle-next[href^="#journey"] {--cell:var(--rp-scene)}
+.illustrated #challenge #puzzle-stars :is(.earned-star,.empty-star) {
+ color:transparent; text-shadow:none; background:transparent url("./icons/controls.svg") var(--rp-star) / 600% 600% no-repeat;
+ width:1.15em; height:1.15em; display:inline-block; line-height:1.15; vertical-align:middle;
+}
+.illustrated #challenge #puzzle-stars .empty-star {filter:grayscale(1); opacity:.45}
+
+/* A deliberate press, never a moving board. */
+@media (prefers-reduced-motion:no-preference) {
+ .illustrated body:not(.gentle) :is([data-pin],[data-avatar-slot],[data-avatar-tab],.avatar-stage-actions button,
+  .collection-item-actions button,.quest-row[href],.puzzle-controls button,.result-actions button,.journey-play,#puzzle-next) {
+  transition:scale .13s,filter .13s,box-shadow .13s;
+ }
+ .illustrated body:not(.gentle) :is([data-pin],[data-avatar-slot],[data-avatar-tab],.avatar-stage-actions button,
+  .collection-item-actions button,.quest-row[href],.puzzle-controls button,.result-actions button,.journey-play,#puzzle-next):active:not(:disabled) {
+  scale:.96; filter:brightness(.93);
+ }
+ .illustrated body:not(.gentle) #avatar :is([data-avatar-slot],[data-avatar-tab])[aria-pressed=true]::before,
+ .illustrated body:not(.gentle) .reward-runway.ready b::before {
+  animation:pop-emblem .32s ease-out;
+ }
+ @keyframes pop-emblem {0%{transform:scale(.83)}60%{transform:scale(1.1) rotate(-7deg)}100%{transform:none}}
+}

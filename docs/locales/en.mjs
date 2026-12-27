@@ -1,5 +1,11 @@
 // Keys are the Korean interface copy. Numbered placeholders preserve dynamic values.
 export const english = {
+  "마지막 수 다시 두기": "Undo last move",
+  "되돌리기": "Undo",
+  "도구 이름 표시": "Show tool labels",
+  "확대 창 열기": "Open zoom viewer",
+  "코디 저장·불러오기": "Save or load outfits",
+  "의상 염색": "Dye clothes",
   "구매 가능": "Affordable",
   "적용 중": "Active",
   "첫 코디 만들기": "Style your look",

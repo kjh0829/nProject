@@ -272,6 +272,13 @@ function revealRack({showSet=false}={}){
  if(bar.top<rack.bottom&&rack.height<bar.top-room.bottom)window.scrollBy(0,rack.bottom-bar.top);
 }
 window.addEventListener('teum-linked-garment',revealRack);
+// Rotation changes which side of the mirror holds the rack. Re-anchor the
+// selected piece once after rotation, not while the player scrolls the list.
+matchMedia('(orientation:landscape)').addEventListener('change',()=>{
+ if(document.body.dataset.view==='avatar'&&document.body.classList.contains('phone')){
+  requestAnimationFrame(()=>revealRack());
+ }
+});
 function tryItem(it){
  if(busy)return;
  checkpoint();
@@ -333,13 +340,14 @@ function renderItems(v,outfit,progress,enabled){
    label.textContent=worn?'✓ '+msg('착용 중'):chosen?msg('미리보기'):'';
    if(worn)card.classList.add('worn');
   }else if(reward){
-   label.textContent=(reward.ready?'':'🔒 ')+reward.label;
+   label.textContent=reward.label;
    card.classList.add(reward.ready?'claimable':'locked');
   }else{
+   card.classList.add('priced');
    label.textContent=it.price+' P';
    if(it.price>balance)card.classList.add('short');
   }
-  b.setAttribute('aria-label',[it.name,fit,label.textContent,msg('미리보기')].filter(Boolean).join(' · '));
+  b.setAttribute('aria-label',[it.name,fit,card.classList.contains('locked')?msg('잠김'):'',label.textContent,msg('미리보기')].filter(Boolean).join(' · '));
   b.disabled=true;
   b.append(art);
   if(fit){
@@ -454,7 +462,7 @@ function renderCheckout(v,outfit,progress,enabled){
  }
  const wished=item&&collectionOf(v).wish===item.id;
  wish.hidden=!item||item.box||item.reward||owns(v.owned,item.id)||(!wished&&!collectionOf(v).favorites?.includes(item.id));
- wish.textContent=wished?msg('목표 해제'):'🎯 '+msg('대표 목표');
+ wish.textContent=wished?msg('목표 해제'):msg('대표 목표');
  wish.disabled=!enabled;
  const goal=$('outfit-goal');
  goal.hidden=!!exclusive||rewards.length>0||!cost||changes.length<2;
@@ -483,6 +491,7 @@ function renderCheckout(v,outfit,progress,enabled){
  go.hidden=true;go.onclick=null;
  action.hidden=false;
  action.disabled=!enabled||cost===null;
+ action.dataset.action=exclusive||locked||claimable.length?'gift':cost?'buy':'wear';
  action.textContent=cost?msg('{0} P로 구매하고 입기',cost):msg('코디 적용');
  const patch={...draft};
  action.disabled ||= !!locked||shortage>0;
@@ -511,7 +520,7 @@ function renderCheckout(v,outfit,progress,enabled){
   action.hidden=true;
   go.hidden=false;
   go.href='#home';
-  go.textContent=multi?(language==='en'?'Earn P →':'P 모으기 →'):earningLabel();
+  go.textContent=multi?(language==='en'?'Earn P':'P 모으기'):earningLabel();
   go.onclick=event=>{event.preventDefault();openEarnings(patch);};
  }
  if(claimable.length){
@@ -613,6 +622,11 @@ function render(){
   ?({top:'Top',bottom:'Bottom',shoes:'Shoe',hat:'Hat',accessory:'Item'}[slot]||part)+' detail'
   :part+' 자세히';
  label.dataset.mode=detail?msg('전신'):focusName;
+ label.dataset.pin=detail?'full':'detail';
+ label.dataset.caption=detail?(language==='en'?'Full':'전신'):(language==='en'?'Detail':'부위');
+ label.title=label.dataset.mode;
+ $('mirror-state').hidden=!preview;
+ $('mirror-state').textContent=label.textContent;
  label.setAttribute('aria-pressed',String(detail));
  label.setAttribute('aria-label',label.textContent+' · '+label.dataset.mode);
  if($('avatar-zoom-dialog').open){

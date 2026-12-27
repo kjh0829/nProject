@@ -300,7 +300,8 @@ function render(){
  const hint=$('puzzle-hint');
  const limited=hintCounts(state);
  const warning=limited&&!state.assisted&&state.hintTurn!==undefined&&state.hintTurn!==state.turns.length;
- hint.textContent=warning||state.assisted?msg('힌트 · ★2'):msg('힌트');
+ hint.classList.toggle('hint-cost',!!(warning||state.assisted));
+ hint.title=hint.textContent=warning||state.assisted?msg('힌트 · ★2'):msg('힌트');
  if(limited)$('puzzle-subtitle').textContent=[config.subtitle,state.arena?arenaTip(config,state.turns.length):'',msg('★3 · 절반 이상 남기기, 힌트 한 수까지')].filter(Boolean).join(' · ');
  const questWon=mode==='quest'&&state.status==='won';
  $('puzzle-retry').hidden=$('puzzle-restart').hidden=questWon;

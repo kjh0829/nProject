@@ -198,6 +198,7 @@ async function changedPixels(page,files){
 (async()=>{
  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE_PATH});
  try{
+  await require("./button-flow.cjs")(browser,current,out);
   await require("./goal-flow.cjs")(browser,current,out);
   await require("./guardian-flow.cjs")(browser,current,out);
   const comparison=previous?await browser.newPage():null;

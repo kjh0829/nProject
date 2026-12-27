@@ -12,6 +12,7 @@ export function createPuzzleGuide(board) {
  const copy=document.createElement('span');
  copy.setAttribute('role','status');
  const dismiss=document.createElement('button');dismiss.type='button';dismiss.textContent=msg('건너뛰기');
+ dismiss.title=dismiss.textContent;
  box.append(copy,dismiss);
  const feedback=board.closest('.puzzle-box').querySelector('.puzzle-feedback');
  if(feedback)feedback.prepend(box);

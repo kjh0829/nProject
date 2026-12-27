@@ -84,7 +84,6 @@
  #first-dialog .debut-options{min-height:0}
  #first-dialog :is(#first-hair,#first-face) button{min-height:44px}
 }
-#avatar .avatar-room .fitting-tools svg{display:block;margin:0 auto 3px;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;fill:none;pointer-events:none}
 #avatar .avatar-room .fitting-tools button{padding:3px 1px;line-height:1.15}
 @media (orientation:portrait){
  .phone #avatar .avatar-room{height:clamp(174px,calc(49svh - 128px),332px);--rail:clamp(68px,21%,88px)}
@@ -93,7 +92,6 @@
  .phone #avatar .avatar-room .fitting-tools button{min-height:46px}
 }
 @media (max-height:693px), (orientation:landscape) and (max-width:950px){
- .phone #avatar .avatar-room .fitting-tools svg{display:none}
  .phone #avatar .avatar-room .fitting-tools button{min-height:32px}
 }
 @media(min-width:850px) and (min-height:570px){

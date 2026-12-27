@@ -26,7 +26,7 @@ for(const width of [64,180,192,512]){
  assert.ok(offline.has(file));
  if(width>=192)assert.ok(manifest.icons.some(i=>i.src==='./'+file));
 }
-for(const file of ['runway.css','icons/runway-logo.webp'])assert.ok(offline.has(file)&&read(file).length>0);
+for(const file of ['runway.css','icons/runway-logo.webp','buttons.css','buttons.mjs','icons/controls.svg'])assert.ok(offline.has(file)&&read(file).length>0);
 checkPng('icons/runway-share.png',1200,630);
 for(const file of ['index.html','about/index.html']){
  const html=read(file).toString();

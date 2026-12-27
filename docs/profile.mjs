@@ -39,7 +39,9 @@ function notify(awards){
  const modal=document.querySelector('dialog[open]');
  const place=()=>{
   const wallet=document.body.dataset.view==='avatar'&&document.querySelector('#avatar .avatar-wallet');
-  (wallet||document.body).append(note);
+  const rewards=document.body.dataset.view==='home'&&document.documentElement.classList.contains('illustrated')&&document.getElementById('star-open');
+  if(rewards)rewards.querySelector('#star-note').after(note);
+  else (wallet||document.body).append(note);
  };
  note.dataset.gain='✦ +'+awards.length*awardXP+' XP';
  if(modal){
