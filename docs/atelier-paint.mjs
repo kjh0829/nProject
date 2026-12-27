@@ -11,7 +11,7 @@ export function finishFace(pixels,x,y,width,expression,eyes,density=1,male=false
  // Each row is the visible iris centre and radii in the 1x fitting frame.
  const tall=expression==='sparkle';
  const regions=male
-  ? [[329.7,171.9,4.55,tall?4.45:3.95],[367.5,tall?174.35:174,3.4,tall?3.55:3.1]]
+  ? [[326.6,171.9,4.55,tall?4.45:3.95],[364.7,tall?174.35:174,3.4,tall?3.55:3.1]]
   : [[327,171,6.4,6.3],[365.5,176.7,4.65,6.2]];
  for(const [cx,cy,rx,ry] of regions){
   const left=Math.max(0,Math.floor((cx-rx-x)*density)),right=Math.min(width,Math.ceil((cx+rx-x)*density));

@@ -62,8 +62,9 @@
     <g id="eyes">
       <use xlink:href="#near" fill="url(#white)"/><use xlink:href="#far" fill="url(#white)"/>
       <g clip-path="url(#open)">
-        <use xlink:href="#pupil" transform="translate(329.7 171.5)"/>
-        <use xlink:href="#pupil" transform="translate(367.5 173.1) scale(.8 .91)"/>
+        <!-- The head turns right. Keep the gaze on the viewer within each aperture. -->
+        <use xlink:href="#pupil" transform="translate(326.6 171.5)"/>
+        <use xlink:href="#pupil" transform="translate(364.7 173.1) scale(.8 .91)"/>
       </g>
       <path fill="#361e31" opacity=".36" d="M315 168 Q328 166 341 174 Q328 169 317 171 M358 174.9 Q365.3 168.5 374.8 170.4 L373 172.5 Q365.9 171.4 358 174.9"/>
       <path fill="#251c29" d="M313.4 168 Q321.1 166.1 329.4 167.7 Q335.3 169.2 341.7 174.5 L333.1 170.9 Q326.8 168.5 316.9 169.4 L320.4 174.1 Q316.3 171.8 313.4 168 M357.2 175.25 C362 170.1 368.3 168.2 375.8 170 Q374.1 173.4 371 175.8 L373.1 171.4 C366.8 170.3 362 173.1 357.2 175.25"/>
@@ -81,7 +82,7 @@
   <g id="sparkle" transform="translate(96 0)">
     <use xlink:href="#planes"/><use xlink:href="#brows" transform="translate(0 -3)"/>
     <use xlink:href="#eyes" transform="translate(0 -24) scale(1 1.14)"/>
-    <path fill="#fff" d="M331.9 170 l.4 1 1 .4 -1 .4 -.4 1 -.4 -1 -1 -.4 1 -.4Z M369.5 172.1 l.3 .8 .9 .4 -.9 .3 -.3 .9 -.3 -.9 -.9 -.3 .9 -.4Z"/>
+    <path fill="#fff" d="M328.8 170 l.4 1 1 .4 -1 .4 -.4 1 -.4 -1 -1 -.4 1 -.4Z M366.7 172.1 l.3 .8 .9 .4 -.9 .3 -.3 .9 -.3 -.9 -.9 -.3 .9 -.4Z"/>
     <g transform="translate(2.6 -3.1)">
     <path fill="#6b2931" d="M332 203.5 Q344 207.3 358 206.1 Q354.5 215.8 346 215 Q338 214.4 332 203.5"/>
     <path fill="#fff8ee" d="M334 205 Q346 208.2 356.6 206.9 L355 209 Q345 211 336 207.5Z"/>

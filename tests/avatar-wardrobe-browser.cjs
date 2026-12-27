@@ -11,9 +11,9 @@ const assert = require('node:assert/strict');
     const report = await page.evaluate(async () => {
       const {buildAvatarQaPlan} = await import('./avatar-qa.mjs');
       const {avatarItems, runwayHair, skins, studioSkins, longHair, faces, starterOutfit} = await import('./avatar-data.mjs');
-      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=29');
+      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=30');
       const assets=new URL('./assets/studio-wardrobe/',location.href);
-      const atlas=await (await fetch(new URL('manifest.json?v=29',assets))).json();
+      const atlas=await (await fetch(new URL('manifest.json?v=30',assets))).json();
       const lengths=await (await fetch(new URL('long-hair-v2.json?v=8',assets))).json();
       Object.assign(atlas,lengths);
       const plan = buildAvatarQaPlan();
@@ -194,8 +194,8 @@ const assert = require('node:assert/strict');
       }
       // Compare the two dyes in the final composite, including a fitted hat.
       // Eye colour must stay within the two irises and off closed eyelids.
-      const portraitsHD=new Set();
-      for(const body of ['male','female'])for(const {id:face} of faces){
+      const portraitsHD=new Set(),gazeReference=new Map();
+      for(const body of ['female','male'])for(const {id:face} of faces){
         const outfit={...starterOutfit,hair:body==='male'?'hair-part':'hair-lilac',hat:'hat-beret'};
         for(const {id:skin} of studioSkins)
           portraitsHD.add(await pixels({body,skin,face},outfit,{framing:'portrait',zoom:true,width:400,height:620}));
@@ -208,25 +208,47 @@ const assert = require('node:assert/strict');
             finally{c.width=c.height=0;}
           }
           const red=await iris(5),blue=await iris(8);
-          let near=0,far=0,nearY=0,farY=0;
+          let near=0,far=0,nearX=0,farX=0,nearY=0,farY=0;
           for(let i=0;i<red.length;i+=4){
             if(Math.abs(red[i]-blue[i])<12)continue;
             const x=308+(i/4%width+.5)/scale, y=150+(Math.floor(i/4/width)+.5)/scale;
             if(face==='calm')throw Error('Dyed closed eyes '+body);
             // The shorter male lids leave less room for dye near the skin.
             if(body==='male'){
-              if(x>=324.5&&x<=335&&y>=167&&y<=177){near++;nearY+=y;}
-              else if(x>=363.5&&x<=371.5&&y>=170.5&&y<=178.5){far++;farY+=y;}
+              if(x>=321.5&&x<=331.5&&y>=167&&y<=177){near++;nearX+=x;nearY+=y;}
+              else if(x>=361&&x<=368.5&&y>=170.5&&y<=178.5){far++;farX+=x;farY+=y;}
               else throw Error('Male iris dye outside the eyes '+[face,scale,x,y]);
-            }else if(x>=320&&x<=334&&y>=163&&y<=179)near++;
-            else if(x>=360&&x<=371&&y>=169&&y<=184)far++;
+            }else if(x>=320&&x<=334&&y>=163&&y<=179){near++;nearX+=x;}
+            else if(x>=360&&x<=371&&y>=169&&y<=184){far++;farX+=x;}
             else throw Error('Iris dye outside the eyes '+[body,face,scale,x,y]);
           }
           if(face!=='calm'&&Math.min(near,far)<8*scale*scale)
             throw Error('Missing iris '+[body,face,scale,near,far]);
-          if(body==='male'&&face!=='calm'){
+          if(face==='calm')continue;
+          // Compare horizontal sightlines on the shared studio camera. The
+          // eyelid heights differ by design, so check the male tilt separately.
+          const gaze=[nearX/near,farX/far],key=face+'@'+scale;
+          if(body==='female')gazeReference.set(key,gaze);
+          else{
+            const ref=gazeReference.get(key);
+            if(gaze.some((x,i)=>Math.abs(x-ref[i])>1.5))
+              throw Error('Divergent gaze '+[key,...gaze,...ref]);
             const tilt=farY/far-nearY/near;
             if(tilt<.4 || tilt>3)throw Error('Uneven eye line '+[face,scale,tilt]);
+            // A correctly placed dye mask can still sit over the wrong artwork.
+            // Locate the undyed teal irises independently on the enlarged plate.
+            if(scale===3){
+              const original=await iris(undefined);
+              const sums=[0,0],counts=[0,0];
+              for(let i=0;i<original.length;i+=4){
+                const x=308+(i/4%width+.5)/scale,y=150+(Math.floor(i/4/width)+.5)/scale;
+                if(y<=165||y>=179||original[i+2]-original[i]<=27||original[i+1]-original[i]<=12)continue;
+                const side=x<350?0:1;
+                sums[side]+=x;counts[side]++;
+              }
+              if(gaze.some((x,i)=>!counts[i]||Math.abs(x-sums[i]/counts[i])>1))
+                throw Error('Iris artwork and dye disagree '+key);
+            }
           }
         }
       }
@@ -973,7 +995,7 @@ const assert = require('node:assert/strict');
     // Compare contours with the same pose, hair and dye. Ignore RGB entirely.
     const silhouettes=await page.evaluate(async()=>{
       const {setsFor,designPatch}=await import('./wardrobe-core.mjs');
-      const {renderAvatarCanvas,avatarCanvasStats}=await import('./avatar-wardrobe-renderer.mjs?v=29');
+      const {renderAvatarCanvas,avatarCanvasStats}=await import('./avatar-wardrobe-renderer.mjs?v=30');
       const result={};
       for(const body of ['female','male']){
         const seen=new Map();
