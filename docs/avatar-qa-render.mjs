@@ -42,6 +42,55 @@ export async function inspectShoeFit(test,picture,isolated){
  }
  return failures;
 }
+// Rasterize the same scene with each source PNG embedded only once. Follow
+// references through masks, filters and meshes so isolated cuffs / waists
+// don't pay for the whole unused wardrobe in <defs>.
+function compactScene(source){
+ const svg=source.cloneNode(true),defs=svg.querySelector(':scope > defs');
+ if(!defs)return svg;
+ const used=new Set();
+ function visit(node){
+  for(const attr of node.attributes){
+   const id=attr.localName==='href'&&attr.value.startsWith('#')?attr.value.slice(1)
+     :/^url\(#([^)]+)\)$/.exec(attr.value)?.[1];
+   if(!id||used.has(id))continue;
+   used.add(id);
+   const target=svg.querySelector('#'+CSS.escape(id));
+   if(target)visit(target);
+  }
+  for(const child of node.children)if(child.localName!=='defs')visit(child);
+ }
+ visit(svg);
+ for(const child of [...defs.children]){
+  if(child.id&&!used.has(child.id)&&!child.querySelector('[id]'))child.remove();
+ }
+ const images=new Map();
+ for(const node of svg.querySelectorAll('image')){
+  const href=node.getAttribute('href');
+  if(!images.has(href))images.set(href,[]);
+  images.get(href).push(node);
+ }
+ let n=0;
+ for(const nodes of images.values()){
+  if(nodes.length<2)continue;
+  const original=nodes[0].cloneNode(false);
+  original.removeAttribute('filter');
+  if(!nodes.every(node=>{
+   const copy=node.cloneNode(false);
+   copy.removeAttribute('filter');
+   return copy.isEqualNode(original);
+  }))continue;
+  original.id='qa-sheet-'+n++;
+  defs.append(original);
+  for(const node of nodes){
+   const use=svg.ownerDocument.createElementNS(svg.namespaceURI,'use');
+   use.setAttribute('href','#'+original.id);
+   if(node.hasAttribute('filter'))use.setAttribute('filter',node.getAttribute('filter'));
+   node.replaceWith(use);
+  }
+ }
+ return svg;
+}
 export async function avatarQaPixels(test,isolate=false,options={}){
  const doc=new DOMParser().parseFromString(avatarArt(test.look,{outfit:test.outfit}).replace('160 -100 700 1640','0 0 1024 1536'),'image/svg+xml'),svg=doc.documentElement;svg.setAttribute('width','1024');svg.setAttribute('height','1536');
  if(isolate){const target=svg.querySelector(`[data-item="${test.isolate}"]`);if(!target)throw Error('Missing item layer '+test.isolate);for(const child of [...svg.children])if(child.tagName!=='defs'&&child!==target&&!child.contains(target))child.remove();}
@@ -65,8 +114,9 @@ export async function avatarQaPixels(test,isolate=false,options={}){
   const data=c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,1024,1536).data;c.width=c.height=0;
   return{svg,data,pixel:(x,y)=>{const i=(Math.round(y)*1024+Math.round(x))*4;return[...data.slice(i,i+4)];}};
  }
- await Promise.all([...svg.querySelectorAll('image')].map(async node=>node.setAttribute('href',await textureUrl(node.getAttribute('href')))));
- const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml'}));
+ const scene=options.reference?svg:compactScene(svg);
+ await Promise.all([...scene.querySelectorAll('image')].map(async node=>node.setAttribute('href',await textureUrl(node.getAttribute('href')))));
+ const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(scene)],{type:'image/svg+xml'}));
  try{const img=new Image();img.src=url;await img.decode();const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=1536;const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(img,0,0);const data=ctx.getImageData(0,0,1024,1536).data;return {svg,pixel:(x,y)=>{const i=(Math.round(y)*1024+Math.round(x))*4;return [...data.slice(i,i+4)];},data};}finally{URL.revokeObjectURL(url);}
 }
 export async function inspectAvatarCase(test,renderer='svg'){

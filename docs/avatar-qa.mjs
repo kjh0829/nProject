@@ -6,7 +6,7 @@ import {avatarItems,avatarSlots,starterOutfit,skins,faces} from './avatar-data.m
 import {avatarLayers,avatarAtlases,avatarFaceSources} from './avatar-layers.mjs';
 import {avatarProfiles} from './avatar-profiles.mjs';
 import {avatarFootRig,fittedShoePoint,shoeOpeningBounds} from './avatar-shoe-fit.mjs';
-export const avatarQaVersion='wardrobe-qa-v3';
+export const avatarQaVersion='wardrobe-qa-v4';
 const rect=(r,positive=false)=>Array.isArray(r)&&r.length===4&&r.every(Number.isFinite)&&r[2]>0&&r[3]>0&&(!positive||r[0]>=0&&r[1]>=0);
 export function validateAvatarCatalog(items=avatarItems,layers=avatarLayers,atlases=avatarAtlases,profiles=avatarProfiles){
  const errors=[],ids=new Set(),slots=new Set(avatarSlots.map(s=>s.id));
@@ -87,11 +87,63 @@ export function buildAvatarQaPlan(items=avatarItems,layers=avatarLayers){
  for(const hair of by('hair'))for(const skin of skins)add('hair-skin',{hair:hair.id},{skin:skin.id});
  return {version:avatarQaVersion,itemCount:items.length,pairCounts,cases:[...cases.values()]};
 }
-export function avatarQaShards(plan,size=64,maxShards=16){if(!Number.isInteger(size)||size<1)throw Error('Invalid shard size');const count=Math.max(1,Math.ceil(plan.cases.length/size));if(count>maxShards)throw Error(`QA needs ${count} shards. Increase the reviewed CI budget; cases are never silently skipped.`);return Array.from({length:count},(_,index)=>({index,start:index*size,end:Math.min((index+1)*size,plan.cases.length)}));}
+
+// Count the expensive full-frame passes for one renderer. Both engines run
+// every case. Keep case order (review links and sheet order) deterministic.
+function renderWork(test){
+ const groups=test.groups;
+ let work=1+Number(!!test.isolate);
+ if(groups.includes('top-bottom'))work+=2; // separate top and bottom markers
+ if(groups.includes('top-look'))work++;
+ if(groups.includes('shoe-skin')||groups.includes('boot-skin'))work++;
+ if(test.isolate&&[test.outfit.top,test.outfit.bottom].includes(test.isolate))work++;
+ return work;
+}
+export const avatarQaBudget={cases:48,passes:72,jobs:256};
+export function avatarQaShards(plan,size=avatarQaBudget.cases,maxShards=avatarQaBudget.jobs){
+ if(!Number.isInteger(size)||size<1||!Number.isInteger(maxShards)||maxShards<1)throw Error('Invalid shard size or count');
+ const shards=[];
+ for(let start=0;start<plan.cases.length;){
+  let end=start,passes=0;
+  while(end<plan.cases.length&&end-start<Math.min(size,avatarQaBudget.cases)){
+   const cost=renderWork(plan.cases[end]);
+   if(passes+cost>avatarQaBudget.passes)break;
+   passes+=cost;
+   end++;
+  }
+  if(end===start)throw Error('QA case exceeds the per-job render budget: '+plan.cases[start].id);
+  shards.push({index:shards.length,start,end,passes});
+  start=end;
+ }
+ const limit=Math.min(maxShards,avatarQaBudget.jobs);
+ if(shards.length>limit)throw Error(`QA needs ${shards.length} jobs, limit ${limit}. Split into workflow batches; cases are never silently skipped.`);
+ return shards;
+}
+
 export function summarizeAvatarQa(plan,reports,commit=null){
  const expected=new Set(plan.cases.map(c=>c.id)),seen=new Set(),duplicate=[],extra=[],failed=[],errors=[];
  const shards=avatarQaShards(plan),shardIds=new Set();
- for(const report of reports){if(report.version!==plan.version||report.totalPlanned!==plan.cases.length||commit&&report.commit!==commit)errors.push('Report version/count/commit mismatch');if(!Number.isInteger(report.shard)||report.shard<0||report.shard>=shards.length||shardIds.has(report.shard))errors.push('Missing/duplicate/invalid shard');shardIds.add(report.shard);if(report.checked!==report.results?.length)errors.push('Reported check count mismatch');for(const result of report.results||[]){if(seen.has(result.id))duplicate.push(result.id);seen.add(result.id);if(!expected.has(result.id))extra.push(result.id);if(result.passed!==true||!Array.isArray(result.failures)||result.failures.length)failed.push(result);}}
- const missing=[...expected].filter(id=>!seen.has(id));if(shardIds.size!==shards.length)errors.push('Incomplete shard set');
+ for(const report of reports){
+  const n=report.shard,shard=shards[n];
+  const problem=message=>errors.push('Shard '+n+': '+message);
+  if(report.version!==plan.version||report.totalPlanned!==plan.cases.length||commit&&report.commit!==commit)problem('Report version/count/commit mismatch');
+  if(!Number.isInteger(n)||!shard||shardIds.has(n))problem('Missing/duplicate/invalid shard');
+  shardIds.add(n);
+  if(report.complete!==true)problem('Interrupted during '+(report.phase||'unknown step')+(report.current?' at '+report.current:''));
+  if(!Array.isArray(report.results)){problem('Missing results');continue;}
+  if(report.checked!==report.results.length||!shard||report.checked!==shard.end-shard.start)problem('Reported check count mismatch');
+  if(report.passed!==report.results.filter(r=>r.passed===true).length)problem('Reported pass count mismatch');
+  for(const [i,result] of report.results.entries()){
+   if(shard&&plan.cases[shard.start+i]?.id!==result.id)problem('Unexpected case at offset '+i);
+   if(seen.has(result.id))duplicate.push(result.id);
+   seen.add(result.id);
+   if(!expected.has(result.id))extra.push(result.id);
+   if(result.passed!==true||!Array.isArray(result.failures)||result.failures.length||
+      result.renderers?.svg!==true||result.renderers?.canvas!==true)failed.push(result);
+  }
+ }
+ const missing=[...expected].filter(id=>!seen.has(id));
+ const missingShards=shards.filter(s=>!shardIds.has(s.index)).map(s=>s.index);
+ if(missingShards.length)errors.push('Missing shards: '+missingShards.join(', '));
  return {version:plan.version,commit,planned:plan.cases.length,checked:seen.size,passed:!missing.length&&!duplicate.length&&!extra.length&&!failed.length&&!errors.length,missing,duplicate,extra,failed,errors};
 }

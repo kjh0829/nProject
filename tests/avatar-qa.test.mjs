@@ -3,7 +3,7 @@ import {avatarProfiles} from '../docs/avatar-profiles.mjs';
 import assert from 'node:assert/strict';
 import {avatarItems,avatarSlots,faces,skins} from '../docs/avatar-data.mjs';
 import {avatarLayers,avatarAtlases} from '../docs/avatar-layers.mjs';
-import {validateAvatarCatalog,buildAvatarQaPlan,avatarQaShards} from '../docs/avatar-qa.mjs';
+import {validateAvatarCatalog,buildAvatarQaPlan,avatarQaShards,avatarQaBudget} from '../docs/avatar-qa.mjs';
 const copy=v=>structuredClone(v),plan=buildAvatarQaPlan();assert.deepEqual(validateAvatarCatalog(),[]);
 const lowShoes=avatarItems.filter(item=>item.slot==='shoes'&&!avatarProfiles[avatarLayers[item.id].profile].boot);
 for(const item of lowShoes){for(const bottom of avatarItems.filter(i=>i.slot==='bottom'))for(const skin of skins)assert(plan.cases.some(c=>!c.isolate&&c.outfit.shoes===item.id&&c.outfit.bottom===bottom.id&&c.look.skin===skin.id),'Missing shoe/bottom/skin '+item.id+'/'+bottom.id+'/'+skin.id);}
@@ -19,8 +19,47 @@ const duplicate=[...avatarItems,avatarItems[0]];assert(validateAvatarCatalog(dup
 const shards=avatarQaShards(plan,17,256),indices=shards.flatMap(s=>Array.from({length:s.end-s.start},(_,i)=>s.start+i));assert.deepEqual(indices,plan.cases.map((_,i)=>i));assert.throws(()=>avatarQaShards(plan,1,1),/never silently skipped/);
 assert.equal(new Set(plan.cases.map(c=>c.id)).size,plan.cases.length);assert.deepEqual(buildAvatarQaPlan(),plan);console.log(`Catalog QA PASS: auto inclusion, all adjacent pairs, bad registration failures, deterministic IDs and complete sharding (${plan.cases.length} cases)`);
 const {summarizeAvatarQa}=await import('../docs/avatar-qa.mjs');
-const complete=avatarQaShards(plan).map(shard=>({version:plan.version,commit:'fixture',shard:shard.index,totalPlanned:plan.cases.length,checked:shard.end-shard.start,results:plan.cases.slice(shard.start,shard.end).map(c=>({id:c.id,passed:true,failures:[]}))}));
+const complete=avatarQaShards(plan).map(shard=>({
+ version:plan.version,commit:'fixture',shard:shard.index,totalPlanned:plan.cases.length,
+ checked:shard.end-shard.start,passed:shard.end-shard.start,complete:true,
+ results:plan.cases.slice(shard.start,shard.end).map(c=>({
+  id:c.id,passed:true,renderers:{svg:true,canvas:true},failures:[]
+ }))
+}));
 assert(summarizeAvatarQa(plan,complete,'fixture').passed);assert(!summarizeAvatarQa(plan,complete.slice(1),'fixture').passed);const dup=copy(complete);dup[0].results[0]=dup[0].results[1];assert(!summarizeAvatarQa(plan,dup,'fixture').passed);const falsePass=copy(complete);falsePass[0].results[0].failures.push({rule:'bad-seam'});assert(!summarizeAvatarQa(plan,falsePass,'fixture').passed);assert(!summarizeAvatarQa(plan,complete,'different-commit').passed);
+for(const corrupt of [
+ r=>r[1].complete=false,
+ r=>r[0].results[0].renderers.canvas=false,
+ r=>delete r[0].results[0].renderers.svg,
+ r=>r[0].passed--,
+ r=>{[r[0].results[0],r[1].results[0]]=[r[1].results[0],r[0].results[0]];}
+]){
+ const reports=copy(complete);
+ corrupt(reports);
+ assert(!summarizeAvatarQa(plan,reports,'fixture').passed);
+}
+// Reproduce the run that put 64 waist fits in a single ten-minute job.
+const heavy=plan.cases.filter(c=>c.groups.includes('top-bottom')).slice(0,64);
+const batches=avatarQaShards({cases:heavy});
+assert(batches.length>=3);
+assert.equal(batches.at(-1).end,heavy.length);
+assert(batches.every(b=>b.passes>=3*(b.end-b.start)&&b.passes<=avatarQaBudget.passes));
+// Keep this stress fixture bounded even when the live catalog itself grows.
+const seed=avatarSlots.flatMap(({id})=>avatarItems.filter(item=>item.slot===id).slice(0,10));
+const items=[...seed],layers=Object.fromEntries(seed.map(({id})=>[id,avatarLayers[id]]));
+for(let n=1;n<=2;n++){
+ for(const item of seed){
+  const id='copy-'+n+'-'+item.id;
+  items.push({...item,id});
+  layers[id]=avatarLayers[item.id];
+ }
+ const grown=buildAvatarQaPlan(items,layers),parts=avatarQaShards(grown);
+ assert(grown.cases.length>1024&&parts.length>16&&parts.length<=256);
+ assert(parts.every(p=>p.end>p.start&&p.end-p.start<=avatarQaBudget.cases&&p.passes<=avatarQaBudget.passes));
+ assert.deepEqual(parts.flatMap(p=>grown.cases.slice(p.start,p.end)),grown.cases);
+ console.log('Synthetic catalog',grown.itemCount,'items,',grown.cases.length,'cases,',parts.length,'jobs PASS');
+}
+assert.throws(()=>avatarQaShards({cases:Array(256*48+1).fill({groups:[]})}),/never silently skipped/);
 console.log('QA aggregation rejects missing cases, duplicates, hidden failures and mismatched commits PASS');
 for(const slot of avatarSlots){const original=avatarItems.find(i=>i.slot===slot.id),added={...original,id:'qa-added-'+slot.id},layers={...copy(avatarLayers),[added.id]:copy(avatarLayers[original.id])},grown=buildAvatarQaPlan([...avatarItems,added],layers);assert(grown.cases.some(c=>c.isolate===added.id));assert(grown.cases.some(c=>!c.isolate&&c.outfit[slot.id]===added.id),'New '+slot.id+' omitted from combinations');}
 console.log('New items in all six slots automatically enter isolated and paired checks PASS');
