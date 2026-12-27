@@ -27,7 +27,7 @@ def edge(path,z,tone=gold,r=.94):
     stitch(path,z+.3,r,tone)
 
 
-def surface(point,z,tone,folds=3,n=48,rows=18,relief=4):
+def surface(point,z,tone,folds=3,n=48,rows=18,relief=4,drape=False):
     """Continuous folds. The thread on both hems uses the same section."""
     start=len(m.vertices)
     for j in range(rows+1):
@@ -42,7 +42,17 @@ def surface(point,z,tone,folds=3,n=48,rows=18,relief=4):
             if folds>=4:
                 value-=.17*exp(-((v-.04)*11)**2)+.075*v**3
                 value+=.095*exp(-((v-.37-.09*u)*9)**2)*max(0,wave)
-            m.vertex(x,y,z+relief*(wave+.66*sin(v*pi)),tone,value)
+            height=wave+.66*sin(v*pi)
+            if drape:
+                # Compress the gathers below the waistband, with a soft
+                # return at the hem. Break up straight, full-length glints.
+                ridge=sin(2*phase+.6)+.4*cos(phase-.8)
+                tension=exp(-((v-.12)/.16)**2)
+                value+=.055*ridge+.092*tension*ridge-.14*tension
+                value+=.125*max(0,wave)*exp(-((v-.72+.14*u)/.16)**2)
+                value-=.115*exp(-((v-.93)/.045)**2)+.060*cos(phase)**4
+                height+=.28*ridge*tension-.24*exp(-((v-.93)/.047)**2)
+            m.vertex(x,y,z+relief*height,tone,value)
             if i and j:
                 k=start+j*(n+1)+i
                 m.polygons.append((k-n-2,k-n-1,k,k-1))
@@ -110,6 +120,26 @@ def band(x,y,r,tilt,tone=shade,height=13,z=72):
 
 # The joined base stays in place. These are separate folded overskirts with
 # their own hem shapes. The near hip is outside the near leg, inside the hand.
+def turned_trim(section,level,depth,thread):
+    # Follow the actual cut, including its tilted corners. The recessed
+    # edge lands on the lining and the raised thread catches the key light.
+    width=min(.045,5/depth)
+    stitch(row(section,1-width*.4),level+8,1.45,shade)
+    stitch(row(section,1),level+8.3,.85,dark)
+    edge(row(section,1-width),level+9,thread,.74)
+    stitch(row(section,1-width*1.62),level+9,.52,silk)
+
+
+def belt_loops(x,y,r,tilt,z):
+    for t in (-.68,-.55,.49,.79):
+        a=x+r*t
+        b=y+t*tilt+4*(1-t*t)
+        # Small folded tabs with a single highlight on the turned edge.
+        panel([(a-2,b),(a+4,b+.5),(a+3,b+12),(a-3,b+11)],z,dark)
+        panel([(a-2,b),(a+2,b+.5),(a+1,b+11),(a-3,b+10)],z+.3,cloth)
+        stitch([(a-1,b+.8),(a+2,b+1.3)],z+.6,.65,silk)
+
+
 def skirt(kind):
     length,width,slope,wave,folds={
         'tennis':(626,104,3,1,10), 'petal':(683,114,-12,5,6),
@@ -135,10 +165,9 @@ def skirt(kind):
             hem=end+t*angle-10*t*t-depth*scallop
             if kind in ('prism','panel','flame'):hem-=depth*(1-abs((u*flutes%1)-.5)*2)
             return (353+r*t-7*seat-5*v*v+2*v*sin(2*pi*u), (y0+5*t+5*(1-t*t))*(1-v)+hem*v)
-        surface(section,level,tone,flutes,flutes*10,25,5)
+        surface(section,level,tone,flutes,flutes*14,32,5,drape=True)
         for u in (0,1):stitch(side(section,u),level+9,1.12,dark)
-        stitch(row(section,1),level+10,1.1,dark)
-        edge(row(section,.966),level+11,trim,.78)
+        turned_trim(section,level,end-y0,trim)
         if detail:
             if kind in ('tennis','parcel','pine','frost'):
                 stitch(row(section,.938),level+11,.56,light)
@@ -171,10 +200,27 @@ def skirt(kind):
             # Sample the underlying panel at the actual drop. Both corners
             # now terminate on their side seams, even on the short flank.
             return skirt_surface(u,v*(.25+.59*u+.019*sin(3*pi*u)))
-        surface(bib,55,white if kind=='apron' else silk if kind=='parcel' else cloth,4)
+        surface(bib,55,white if kind=='apron' else silk if kind=='parcel' else cloth,4,64,27,drape=True)
+        stitch(row(bib,.997),64,1.6,shade)
+        stitch(row(bib,.937),64,.55,silk)
         edge(row(bib,.98),65,trim)
         for u in (0,1):edge(side(bib,u),64,trim,.72)
+        if kind in ('moon','gown','veil'):
+            # Embroidery follows the diagonal fall of the front, offset in
+            # camera units so short and long ends share the same allowance.
+            strand=[]
+            for j in range(43):
+                u=.12+j*.017
+                x,y=bib(u,1)
+                strand.append((x,y-19-4*cos(j*pi/14)))
+            stitch(strand,67,.56,silk)
+            for j in (0,7,14,21,28,35,42):
+                x,y=strand[j]
+                if j%14==0:medallion(x,y,4 if j!=28 else 6,68,'bloom' if kind=='veil' else 'star')
+                else:stud(x,y,1.36,68)
     band(353,487,74,4,shade,10,79)
+    if kind in ('tennis','parcel','apron','clock','panel','pine'):
+        belt_loops(353,487,74,4,85)
     if kind in ('petal','parcel','apron','ball','ripple'):bow(310,499,17,90,silk if kind=='apron' else light)
     else:badge(357,497,7,90)
 
@@ -182,12 +228,40 @@ def skirt(kind):
 def hip(kind):
     # Short half-skirts, pleated side falls, a belt purse and a sailor knot.
     band(353,492,73,4,shade,10)
+    if kind in ('purse','utility','cravat'):belt_loops(353,492,73,4,80)
     badge(359,501,7,83)
-    if kind in ('purse','utility'):
-        for x in ([300,396] if kind=='utility' else [310]):
-            panel([(x-23,510),(x+24,515),(x+21,564),(x-4,571),(x-26,560)],86,shade)
-            panel([(x-23,511),(x+24,515),(x+22,535),(x-2,542),(x-25,532)],88,silk)
-            stud(x,537,3,90)
+    if kind=='utility':
+        # The shorts and field skirt share this cut. The far pocket is
+        # narrower and a little lower. Wrap the original pocket mouths
+        # entirely so a second buckle cannot peek out at the side.
+        for x,y,scale,skew in [(298,507,1.00,-.145),(410,513,.715,.084)]:
+            def place(points):
+                return [(x+scale*u+skew*v,y+v) for u,v in points]
+            panel(place([(-24,0),(26,4),(23,70),(5,79),(-25,70)]),85,dark)
+            def pocket(u,v):
+                return place([(-23+48*u-v*(1+u),1+4*u+v*(66-4*u+8*sin(pi*u)))])[0]
+            surface(pocket,86,(.63,.055,.015),1.23,24,12,.42)
+            panel(place([(-20,21),(-15,25),(-14,67),(-20,65)]),87,cloth)
+            stitch(place([(-20,28),(-21,65),(4,72),(19,65),(20,28)]),88,.68,silk)
+            panel(place([(-24,2),(26,6),(25,29),(3,38),(-25,28)]),89,dark)
+            def flap(u,v):
+                return place([(-24+50*u-v,1+4*u+v*(23+9*sin(pi*u)-2*u))])[0]
+            surface(flap,90,(.81,.26,.03),1,24,9,.43)
+            stitch(row(flap,.82),91,.6,shade)
+            stitch(row(flap,.12),91,.57,light)
+            panel(place([(-3,21),(6,22),(6,43),(2,46),(-3,43)]),92,dark)
+            stitch(place([(-3,31),(6,31),(6,38),(-3,38),(-3,31)]),93,.9,gold)
+            stud(*place([(1,27)])[0],2.78,94)
+        return
+    if kind=='purse':
+        x=310
+        panel([(x-23,510),(x+24,515),(x+21,564),(x-4,571),(x-26,560)],86,shade)
+        stitch([(x-20,517),(x-22,557),(x-4,565),(x+17,560),(x+19,519)],87,.75,silk)
+        stitch([(x-24,533),(x-2,544),(x+21,536)],87,2.2,dark)
+        panel([(x-23,511),(x+24,515),(x+22,535),(x-2,542),(x-25,532)],88,silk)
+        stitch([(x-21,528),(x-2,537),(x+19,531)],89,.63,shade)
+        panel([(x-4,531),(x+4,532),(x+3,548),(x,551),(x-4,548)],90,dark)
+        stud(x,538,3.45,91)
         return
     if kind in ('cravat','bow'):
         bow(297 if kind=='bow' else 394,503,22,83,white if kind=='bow' else silk,1.18)

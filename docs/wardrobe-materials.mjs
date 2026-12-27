@@ -1,3 +1,8 @@
+import {finishMensJacket} from './menswear-details.mjs';
+import {trouserFinish} from './trouser-finish.mjs';
+import {shoeDetails} from './wardrobe-shoes.mjs';
+import {finishWomensTop,finishWomensBottom} from './womenswear-details.mjs';
+
 // Reflected light and seams on the fixed Blender camera. Paths are local to
 // the 350 × 800 tailoring window (145,230), independent of crop and zoom.
 const ink='#211632', light='#fff7e6', flax='#ffda93';
@@ -64,8 +69,6 @@ function cotton({c,detail,line,fill},tee,bib){
  if(bib)return;
  fill('M151 142Q174 151 216 144L186 151L203 152L156 161ZM146 208L180 210L161 213L181 220Z',ink,.115);
  fill('M158 163L194 154L184 162ZM172 209L151 206L167 201ZM185 178L178 214L164 221Z',light,.14);
- line('M189 229Q203 233 261 233M186 227Q196 211 203 161M243 156L263 227',ink,.22,1.6);
- if(detail)line('M191 225L205 160M241 157L258 225M145 224Q198 242 278 246',light,.37*detail,1.1,[3,2.4]);
 }
 
 function knit({c,detail,line,fill,gleam},hoodie,bib){
@@ -89,7 +92,6 @@ function knit({c,detail,line,fill,gleam},hoodie,bib){
   ribs('M40 236L37 245',6,5.4,.22,1.55);
   ribs('M291 242L294 252',6,5.1,.22,-1.55);
   line('M137 226L272 233M38 233L73 243M288 241L319 231',ink,.4,1.5);
-  line('M166 220L187 176L250 179L258 225',light,.33,1.2,[3,3]);
   fill('M138 146Q170 155 233 146Q166 160 138 153M68 154Q81 161 96 150Q85 168 68 154M270 148L300 162Q281 161 270 148',ink,.21);
   fill('M130 99Q135 131 161 154L140 144ZM252 101L254 135L235 174Q245 144 240 143ZM136 179L175 185L149 189L163 196Z',ink,.14);
   fill('M138 159L190 151L151 164ZM124 82L143 47L133 78ZM143 202L172 207L145 208Z',light,.16);
@@ -233,13 +235,14 @@ function leather({gleam,fill,line},male,loafers){
  }
 }
 
-// A coat is photographed together with the skirt or jeans. Use the studio's
-// visibility plate to keep the lower material behind the open coat fronts.
-function underCoat(c,draw,scale,density,[sheet,[,x,y,sx,sy,w,h]]){
+// The top is photographed together with the skirt or jeans. Use the studio's
+// visibility plate to keep the lower material behind the shirt or coat.
+function underHem(c,draw,scale,density,[sheet,[,x,y,sx,sy,w,h]]){
  const tile=document.createElement('canvas');
  tile.width=275*density;tile.height=400*density;
  try{
   const g=tile.getContext('2d');
+  g.lineCap='round';g.lineJoin='round';
   g.scale(density,density);g.translate(-40,-250);
   draw(brush(g,scale));
   g.globalAlpha=1;g.globalCompositeOperation='destination-in';
@@ -270,22 +273,36 @@ export function materialPass(key,outfit,items,scale,fit){
    if(outfit.bottom==='bottom-blossom')back=b=>silkSkirt(b,false);
   }
  }
- if(key===outfit.shoes){
+ // Follow the actual hem on paired photos, including the sloping rib of
+ // the hoodie. Overalls sit in front, except under the two coat panels.
+ if((lower||key===fit.lower.bib)&&outfit.bottom.startsWith('bottom-')&&!fit.replaceSkirt){
+  const base=back,part=paired?'whole':key===fit.lower.bib?'bib':'legs';
+  back=b=>{base?.(b);finishWomensBottom(b,outfit.bottom,part);};
+ }
+ const jacket=upper&&(key.startsWith('mens-jacket')||key.startsWith('look-jacket-'));
+ const blouse=upper&&outfit.top.startsWith('top-')&&outfit.top!=='top-night';
+ const trousers=lower&&items.bottom.plate;
+ const shoes=key===outfit.shoes;
+ if(shoes){
   if(key==='shoes-red'||key==='shoes-star')front=b=>leather(b,false,false);
   if(key==='mens-kicks1'||key==='mens-kicks2')front=b=>leather(b,true,key==='mens-kicks2');
  }
- if(!front&&!back)return;
+ if(!front&&!back&&!jacket&&!blouse&&!trousers&&!shoes)return;
  return (c,x,y,density,opening)=>{
   c.save();
   c.globalCompositeOperation='source-atop';
   c.scale(density,density);c.translate(145-x,230-y);
   c.lineJoin='round';c.lineCap='round';
   const tools=brush(c,scale);
-  if(back&&paired&&fit.upper.opening){
-   if(opening)underCoat(c,back,scale,density,opening);
+  if(back&&paired&&(opening||fit.upper?.opening)){
+   if(opening)underHem(c,back,scale,density,opening);
   }
   else back?.(tools);
+  if(trousers)trouserFinish(tools,outfit.bottom,items.bottom);
   front?.(tools);
+  if(blouse)finishWomensTop(tools,outfit.top,paired&&bib);
+  if(jacket)finishMensJacket(tools,key);
+  if(shoes)shoeDetails(tools,key,items.shoes);
   c.restore();
  };
 }

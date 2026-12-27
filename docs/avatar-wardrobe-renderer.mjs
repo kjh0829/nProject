@@ -1,12 +1,12 @@
 import {outfitFit} from './avatar-garment-fit.mjs';
 import {collectionCut} from './collection-cuts.mjs';
-import {materialPass} from './wardrobe-materials.mjs?v=6';
+import {materialPass} from './wardrobe-materials.mjs?v=7';
 import {paintMenswear} from './menswear-paint.mjs?v=4';
 import {forBody,garmentSlots,isFor} from './menswear.mjs';
 import {finishHair} from './atelier-paint.mjs?v=6';
 import {palette as ink,roseGold} from './atelier-color.mjs';
 import {studioSkin} from './studio-palette.mjs?v=8';
-import {drawFabric} from './wardrobe-fabric.mjs?v=7';
+import {drawFabric} from './wardrobe-fabric.mjs?v=8';
 import {editionById} from './editions.mjs';
 import {msg} from './locale.mjs';
 // Assembled garment photographs and interchangeable studio details on one Canvas 2D surface.
@@ -31,7 +31,7 @@ async function catalog(long, male) {
     if (!response.ok) throw Error(msg('옷장 이미지 목록을 열 수 없어요.'));
     return response.json();
   };
-  manifest ??= Promise.all([load('manifest.json?v=31'), load('outfits-v1.json?v=12')])
+  manifest ??= Promise.all([load('manifest.json?v=32'), load('outfits-v1.json?v=13')])
     .then(([parts, outfits]) => ({...parts,...outfits}))
     .catch(error => { manifest = undefined; throw error; });
   if (!long) return manifest;
@@ -282,18 +282,20 @@ function dressTrouser(sheet,plate,finish){
 // keeps the original hem. Rim heights follow collection.py shoes().
 const bootRims={
   'look-boot-guard':[797,249],'look-boot-winter':[841,238],
-  'look-boot-dance':[865,232],'look-boot-hike':[900,226]
+  'look-boot-dance':[865,232],'look-boot-hike':[900,226],
+  'look-shoe-guard':[797,240,379],'look-shoe-winter':[841,233,379],
+  'look-shoe-dance':[865,230,379],'look-shoe-hike':[900,224,379]
 };
-function tuckTrouser([rim,near],finish){
-  return (ctx,left,top,density)=>{
-    finish?.(ctx,left,top,density);
+function tuckTrouser([rim,near,far=386],finish){
+  return (ctx,left,top,density,opening)=>{
+    finish?.(ctx,left,top,density,opening);
     ctx.save();
     ctx.scale(density,density);
     ctx.translate(-left,-top);
     ctx.globalCompositeOperation='destination-in';
     ctx.beginPath();
     ctx.rect(0,rim-28,680,28-rim);
-    for(const leg of [near,386]){
+    for(const leg of [near,far]){
       const width=rim===900?23:rim===865?25:28;
       ctx.moveTo(leg-65,rim-29);
       ctx.quadraticCurveTo(leg-width-2,rim-14,leg-width,rim);
@@ -303,6 +305,26 @@ function tuckTrouser([rim,near],finish){
       ctx.quadraticCurveTo(leg+width+2,rim-14,leg+65,rim-29);
       ctx.closePath();
     }
+    ctx.fill();
+    ctx.restore();
+  };
+}
+
+// The women's tall shaft replaces the base collar and buckle. Stop inside
+// its lower band (y=950) and follow the turned instep below the strap.
+function underBootShaft(finish){
+  return (ctx,left,top,density)=>{
+    finish?.(ctx,left,top,density);
+    ctx.save();
+    ctx.scale(density,density);
+    ctx.translate(-left,-top);
+    ctx.globalCompositeOperation='destination-in';
+    ctx.beginPath();
+    ctx.moveTo(0,946);
+    ctx.lineTo(406,946);
+    ctx.quadraticCurveTo(412,956,470,979);
+    ctx.lineTo(470,1060);
+    ctx.lineTo(0,1060);
     ctx.fill();
     ctx.restore();
   };
@@ -453,7 +475,8 @@ async function paint(value, options) {
     }
     if(pin?.box)tailored[pin.id]=pin;
     const base=ctx;
-    const waist=layers[outfit.top+'-waist'];
+    const fittedDenim=outfit.bottom==='bottom-denim' && ['tee','knit'].includes(fit.upper.type);
+    const waist=(fittedDenim && layers['fitted-denim-waist']) || layers[outfit.top+'-waist'];
     const coat=fit.upper.opening && waist && layers[outfit.top];
     const bottom=layers[outfit.bottom];
     // Mask only the actual opening between the panels of an open outer layer.
@@ -483,7 +506,14 @@ async function paint(value, options) {
         finish=(c,x,y,density)=>c.clearRect(0,(fit.join-y)*density,c.canvas.width,c.canvas.height);
       }
       const rim=bootRims[cuts.shoes?.part];
-      if(male && rim && key===outfit.bottom && order.includes(outfit.shoes))finish=tuckTrouser(rim,finish);
+      if(rim && order.includes(outfit.shoes)){
+        // Women's legs are part of the paired photo; rolled cuffs can also
+        // have their own layer beneath a tall boot on a low shoe base.
+        const leg=male?key===outfit.bottom:
+          (dressed && !fit.lower.legs) || key===fit.lower.cuff;
+        if(leg)finish=tuckTrouser(rim,finish);
+        if(!male && key===outfit.shoes)finish=underBootShaft(finish);
+      }
       if(paired){
         // Use the shirt's actual asymmetric hem and cuffs over theme belts.
         if(key===cuts.bottom?.part)finish=await conceal(layers[outfit.top],slit,fit);
@@ -547,17 +577,19 @@ async function paint(value, options) {
       }else if(dressed&&(fit.restoreHem||fabric.top||fabric.bottom||finish)){
         await drawFabric(ctx,bitmap,high?hd:plate,fabric.top,finish,{
           fit,lower:fabric.bottom,bottomSprite:bottom,texture,bib,coat,slit,
+          upperBlock:outfit.top,lowerBlock:outfit.bottom,
           wool:coat && layers['top-night-wool'+(high?'@2':'')],
           waist:slit && fit.cropSides?slit:waist,density:high?2:1
         });
         current();
       }else if(topCard && key===outfit.top){
         await drawFabric(ctx,bitmap,high?hd:plate,fabric.top,finish,{
-          texture,density:high?2:1,wool:coat && layers['top-night-wool'+(high?'@2':'')]
+          texture,upperBlock:outfit.top,density:high?2:1,wool:coat && layers['top-night-wool'+(high?'@2':'')]
         });
       }else if(finish || (key===outfit.shoes && fabric.shoes) ||
           (key===outfit.bottom||key===fit.lower.cuff||key===fit.lower.bib) && fabric.bottom){
-        await drawFabric(ctx,bitmap,plate,key===outfit.shoes?fabric.shoes:fabric.bottom,finish);
+        await drawFabric(ctx,bitmap,plate,key===outfit.shoes?fabric.shoes:fabric.bottom,finish,
+          {upperBlock:key===outfit.shoes?key:outfit.bottom});
       }else if (propStyle==='bag' || propStyle==='bird') {
         const perched=propStyle==='bird';
         const surface=perched ? wornHair(outfit) : male?outfit.top:outfit.top+'_'+outfit.bottom;
@@ -572,7 +604,7 @@ async function paint(value, options) {
       }
     }
     if(crop)return canvas;
-    Object.assign(canvas.dataset, {avatarRenderer:'studio-canvas-v1', avatarStyle:'studio-v33',body:value.body||'female',
+    Object.assign(canvas.dataset, {avatarRenderer:'studio-canvas-v1', avatarStyle:'studio-v34',body:value.body||'female',
       avatarFrame:(options.frame || (!['portrait','slot'].includes(options.framing) ? fullFrame :
         [528+(x-340)/.6183, 1508+(y-1015)/.6183, w/.6183, h/.6183])).join(' '), pose:'idle', framing:options.framing || 'full', skin, face});
     for (const [slot,id] of Object.entries(equipped)) {

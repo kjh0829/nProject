@@ -32,6 +32,27 @@ def build(folder,target):
         plate = Image.new("RGBA",SIZE,"white")
         plate.putalpha(coverage)
         masks[top+"-waist"] = plate
+    # A flared skirt can show at the near hip where the fitted jeans sit
+    # entirely behind the jersey. Invert the comparison for this second
+    # plate: hold the jeans fixed and change the seven printed tops.
+    fitted = ["top-"+key for key in ("stripe","coral","blossom","coast","starlit","forest","cafe")]
+    if all((folder/(key+"_bottom-denim.png")).exists() for key in fitted):
+        samples = []
+        for key in fitted:
+            with Image.open(folder/(key+"_bottom-denim.png")) as photo:
+                samples.append(np.asarray(photo.crop(BAND).convert("RGBa")))
+        # The shared hem ends above row 500. Below it the short sleeves
+        # can reveal a different wrist, which must not change the mask.
+        delta = np.ptp(np.stack(samples),axis=0).max(2).astype(float)
+        rows = 500-BAND[1]
+        assert delta[50:55,130:140].min()>70 and delta[66:70,130:140].max()<12
+        plate = masks["top-stripe-waist"].copy()
+        alpha = np.array(plate.crop(BAND).getchannel("A"))
+        alpha[:rows] = np.minimum(alpha[:rows],np.clip((90-delta[:rows])*3,0,255))
+        coverage = plate.getchannel("A")
+        coverage.paste(Image.fromarray(alpha),BAND[:2])
+        plate.putalpha(coverage)
+        masks["fitted-denim-waist"] = plate
     pack(target,{"waist":masks})
 
 

@@ -11,9 +11,9 @@ const assert = require('node:assert/strict');
     const report = await page.evaluate(async () => {
       const {buildAvatarQaPlan} = await import('./avatar-qa.mjs');
       const {avatarItems, runwayHair, skins, studioSkins, longHair, faces, starterOutfit} = await import('./avatar-data.mjs');
-      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=31');
+      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=32');
       const assets=new URL('./assets/studio-wardrobe/',location.href);
-      const atlas=await (await fetch(new URL('manifest.json?v=31',assets))).json();
+      const atlas=await (await fetch(new URL('manifest.json?v=32',assets))).json();
       const lengths=await (await fetch(new URL('long-hair-v2.json?v=8',assets))).json();
       Object.assign(atlas,lengths);
       const plan = buildAvatarQaPlan();
@@ -661,7 +661,7 @@ const assert = require('node:assert/strict');
       // Changing pigment should leave gold in shadow and in direct light intact.
       {
         const {paintMenswear}=await import('./menswear-paint.mjs?v=4');
-        const {materialPass}=await import('./wardrobe-materials.mjs?v=6');
+        const {materialPass}=await import('./wardrobe-materials.mjs?v=7');
         const swatch=document.createElement('canvas');
         swatch.width=3;swatch.height=1;
         const c=swatch.getContext('2d',{willReadFrequently:true});
@@ -830,6 +830,37 @@ const assert = require('node:assert/strict');
               throw Error([top,bottom,skin].join('/')+' lost the neck or front collar at x='+x);
           }
           necklines++;
+        }
+      }
+      // The raised denim corner used to punch through the near seam of
+      // seven shirts. A different bottom should change the thigh only.
+      for(const top of ['top-stripe','top-coral','top-blossom','top-cafe','top-coast','top-starlit','top-forest']){
+        const jeans={...starterOutfit,top,bottom:'bottom-denim'},skirt={...jeans,bottom:'bottom-check'};
+        const diff=async box=>distance(await patch(jeans,box),await patch(skirt,box));
+        const hem=[289,471,4,5];
+        const stain=distance(await patch(jeans,hem),await patch(jeans,hem,false,'peach','smile',false,{bottom:5}));
+        if(stain>1)throw Error('Jeans dye reached the lower corner of '+top);
+        if(await diff([288,461,7,8])>6 || await diff([334,538,10,10])<35)
+          throw Error('Denim crossed the left shirt seam or disappeared under '+top);
+      }
+      for(const [top,trim,cloth] of [
+        ['top-blossom',[381,361,3,3],[352,376,10,8]],
+        ['top-cafe',[329,335,4,4],[354,336,6,5]],
+        ['top-starlit',[361,289,3,4],[350,352,10,7]]
+      ]){
+        const sample=(box,dyes)=>patch({...starterOutfit,top},box,false,'peach','smile',false,dyes);
+        const delta=async box=>distance(await sample(box),await sample(box,{top:8}));
+        if(await delta(trim)>5 || await delta(cloth)<9)throw Error('Lost trim separation on '+top);
+      }
+      // A change of trouser dye must be invisible below the boot rim.
+      // Check opacity separately so an erased ankle cannot pass.
+      for(const bottom of ['bottom-denim','bottom-overall'])for(const hd of [false,true]){
+        const worn={...starterOutfit,bottom,shoes:'shoes-forest-theme'};
+        const sample=(box,dyes)=>patch(worn,box,false,'peach','smile',hd,dyes);
+        const foot=[340,880,80,50],original=await sample(foot),dyed=await sample(foot,{bottom:5});
+        if(original.some((v,i)=>v!==dyed[i]))throw Error(bottom+' protrudes past the boot');
+        for(const leg of [[371,786,17,145],[212,816,21,100]]){
+          if((await sample(leg)).some((v,i)=>i%4===3&&v<245))throw Error(bottom+' has a gap in the boot');
         }
       }
       const coatFront=await patch(coat,lapel);
@@ -1038,7 +1069,7 @@ const assert = require('node:assert/strict');
     // Compare contours with the same pose, hair and dye. Ignore RGB entirely.
     const silhouettes=await page.evaluate(async()=>{
       const {setsFor,designPatch}=await import('./wardrobe-core.mjs');
-      const {renderAvatarCanvas,avatarCanvasStats}=await import('./avatar-wardrobe-renderer.mjs?v=31');
+      const {renderAvatarCanvas,avatarCanvasStats}=await import('./avatar-wardrobe-renderer.mjs?v=32');
       const result={};
       for(const body of ['female','male']){
         const seen=new Map();

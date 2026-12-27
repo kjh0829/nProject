@@ -1,9 +1,47 @@
 // The authored studio layers already contain body occlusion and folds. Sample the
 // underlying bottom only in the overlap so the new weave never reaches bare skin.
-function weave(item,wool){
+// These printed blocks predate separate metal and lining channels. Use
+// their photographed pigments, before dye, to retain the fine embroidery.
+// A soft range keeps the thread edges antialiased at either density.
+const ramp=t=>Math.min(1,Math.max(0,t));
+function trimMask(block){
+ switch(block){
+  case 'top-blossom': // cream inset, petals, pearl buttons and ribbon
+   return (r,g,b,x,y)=>{
+    const threads=ramp((g-139)/48)*ramp((59-r+g)/25);
+    if(y<253||y>352||x<314||x>397)return threads;
+    // Preserve the shaded bow all the way to its knot inside the facing.
+    const t=y-257, left=314+.75*t,right=352+1.02*t-.0067*t*t;
+    return Math.max(threads,ramp((x-left)/3)*ramp((right-x)/3)*ramp((352-y)/6));
+   };
+  case 'top-coral':
+   return (r,g,b,x,y)=>y<371?ramp((g-125)/53)*ramp((67-r+g)/29):0;
+  case 'top-mint':
+   return (r,g,b,x,y)=>y<363&&x>324&&x<407?ramp((r-151)/40):0;
+  case 'top-coast':case 'bottom-coast':
+   return (r,g,b)=>Math.max(ramp((r-103)/74),ramp((r-b-9)/32));
+  case 'top-starlit':case 'bottom-starlit':case 'bottom-nocturne':
+   return (r,g,b)=>ramp((r-b+11)/35)*ramp((r-68)/55);
+  case 'top-forest':case 'bottom-forest':
+   return (r,g,b)=>Math.max(ramp((r-g-7)/22),ramp((r-171)/52));
+  case 'top-cafe':
+   return (r,g,b,x,y)=>Math.max(ramp((r-g-33)/27),
+    ramp((g-115)/54)*ramp((105-Math.min((x-331)**2+(y-338)**2,(x-343)**2+(y-332)**2))/39));
+  case 'bottom-cafe':
+   return (r,g,b,x,y)=>ramp((g-138)/49)*ramp((188-Math.min((x-412)**2+(y-539)**2,(x-421)**2+(y-525)**2))/68);
+  case 'bottom-overall':
+   return (r,g,b)=>ramp((g-b-24)/36);
+  case 'bottom-blossom':
+   return (r,g,b)=>ramp((g-145)/54)*ramp((51-r+g)/27);
+ }
+}
+function weave(item,wool,block){
  const rgb=[1,3,5].map(i=>parseInt(item.color.slice(i,i+2),16));
  const gold=item.reward==='gold';
+ const mask=trimMask(block);
  return (data,k,x,y)=>{
+  const reserve=mask?.(data[k],data[k+1],data[k+2],x,y)||0;
+  if(reserve===1)return;
   const light=(data[k]*.3+data[k+1]*.57+data[k+2]*.13)/255;
   // Let the pattern bend with the folds. Use smaller accents on the
   // bodice so the collar and buttons remain the main details.
@@ -25,7 +63,10 @@ function weave(item,wool){
     // the turn of the lapel and a sliver of reflected light on dark dyes.
     const dyed=base*(.10+light*1.76)+Math.max(0,light-.35)*95+thread*20;
     data[k+i]+=(dyed-data[k+i])*wool[k]/255;
-   }else data[k+i]=Math.round(base*(.19+light*.94)+Math.max(0,light-.69)*146+thread*20+satin*(255-base)*.13);
+   }else{
+    const dyed=base*(.19+light*.94)+Math.max(0,light-.69)*146+thread*20+satin*(255-base)*.13;
+    data[k+i]=Math.round(dyed+(data[k+i]-dyed)*reserve);
+   }
   }
  };
 }
@@ -87,7 +128,7 @@ export async function drawFabric(ctx,bitmap,sprite,upper,finish,pair={}){
     if(coat&&visible&&!fit.cropSides)await coatPanels(false);
     mask=c.getImageData(0,0,w,h).data;
    }
-   const a=upper&&weave(upper,wool),b=lower&&weave(lower);
+   const a=upper&&weave(upper,wool,pair.upperBlock),b=lower&&weave(lower,null,fit?.replaceSkirt?null:pair.lowerBlock);
    const inset=8*density;
    const bibEnd=coat&&bib ? bib[2]+bib[6] : 0;
    for(let j=0;j<h;j++)for(let i=0;i<w;i++){
@@ -116,7 +157,7 @@ export async function drawFabric(ctx,bitmap,sprite,upper,finish,pair={}){
    c.putImageData(picture,0,0);
   }
   if(finish){
-   const opening=coat&&waist ? [await texture(waist[0]),waist] : null;
+   const opening=waist&&(coat||!bib&&!fit.replaceSkirt) ? [await texture(waist[0]),waist] : null;
    finish(c,x,y,density,opening);
   }
   ctx.drawImage(cut,x,y,w/density,h/density);

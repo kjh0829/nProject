@@ -99,6 +99,37 @@ def duplicate(obj, scene):
     return copy
 
 
+def fit_denim_band(jeans, scene):
+    """Ease the near hip under the fitted pullover and short jersey."""
+    # The same denim is also the foundation of the raised bib. Only the
+    # untucked close-fitting tops need this adjustment, not the bib or coat.
+    camera = scene.camera
+    unit = camera.data.ortho_scale / 1060
+    def ease(t):
+        t = max(0,min(1,t))
+        return t*t*(3-2*t)
+    fitted = {duplicate(obj,scene) for obj in jeans}
+    for obj in fitted:
+        matrix = camera.matrix_world.inverted() @ obj.matrix_world
+        inverse = matrix.inverted()
+        def shift(co):
+            p = matrix @ co
+            x, y = 340+p.x/unit,530-p.y/unit
+            t = ease((321-x)/28)*ease((488-y)/20)
+            p.x += unit*7*t
+            p.z -= unit*13*t
+            return inverse @ p
+        if obj.type == 'MESH':
+            for vertex in obj.data.vertices:
+                vertex.co = shift(vertex.co)
+        elif obj.type == 'CURVE':
+            for spline in obj.data.splines:
+                for p in spline.bezier_points:
+                    a,b,c = map(shift,(p.handle_left,p.co,p.handle_right))
+                    p.co,p.handle_left,p.handle_right = b,a,c
+    return fitted
+
+
 def tuck(obj, camera, scene):
     """Lift and narrow the shirt hem inside a dungaree waistband in the posed mesh."""
     copy = duplicate(obj,scene)
@@ -166,6 +197,9 @@ def photograph(library, prints, destination, only_top, only_bottom):
     mats = {i["id"]:projected_material(prints,i["id"])
             for i in upper+lower if i["id"] not in ("bottom-denim","top-mint","top-night")}
     include_bib = any(item["style"]=="overall" for item in lower)
+    if (any(item["id"]=="bottom-denim" for item in lower) and
+            any(item["style"] in ("stripe","knit") for item in upper)):
+        fitted_denim = fit_denim_band(jeans,scene)
     if any(item["style"]=="coat" for item in upper):
         from coat_study import tailor_coat
         tailor_coat(tops["coat"], camera)
@@ -227,6 +261,8 @@ def photograph(library, prints, destination, only_top, only_bottom):
             garment = (form("skirt-"+bottom["id"].removeprefix("bottom-"))
                        if cut=="skirt" else bottoms[cut])
             if bottom["id"]=="bottom-denim":
+                if top["style"] in ("stripe","knit"):
+                    garment = fitted_denim
                 for obj,saved in original_mats.items():
                     for slot,(link,material) in zip(obj.material_slots,saved):
                         slot.link,slot.material = link,material

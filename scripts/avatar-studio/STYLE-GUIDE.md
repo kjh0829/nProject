@@ -1,5 +1,13 @@
 # 2D 애니메이션풍 옷장 제작 기준
 
+## 재단별 마감과 부분 촬영
+
+- `wardrobe_photograph.py`에 `--bottom bottom-denim`과 `--top`을 반복해 top-stripe, top-coral, top-blossom, top-coast, top-starlit, top-forest, top-cafe를 촬영한다. 최근 티셔츠 인쇄본을 사용한다. 이때만 허리 쪽을 안으로 넣은 청바지 복사본을 쓴다. 멜빵, 코트, 후디는 원래 원형을 유지한다.
+- 부분 촬영은 여덟 품목으로 한정한 별도 catalog.json으로 `wardrobe_outfits.py pack`을 실행해 일곱 조합만 병합한다. 새 사진과 나머지 착장 원본을 모아 `wardrobe_panels.py`를 실행한다. 모든 `-waist` 항목과 `fitted-denim-waist`를 함께 교체하고 남성 착장과 고해상도 코트 등록은 보존한다.
+- 테마 하의는 `collection.py`의 hip과 skirt를 같은 이름의 폴더에 출력한 뒤 `pack_collection.py`와 `install_couture.py`로 등록한다. 변경한 원형을 입혀 양쪽 포켓과 벨트, 옆트임과 접힌 단을 1배·2배로 확인한다. 특히 숲속 탐험의 원래 버클이 새 포켓 밖에 겹치지 않아야 한다.
+- 카메라 기준은 680×1060이다. 의상별 마감은 `wardrobe-materials.mjs`에서 해당 재단에만 연결하고 염색 뒤, 테마 앞판과 손을 합치기 전에 적용한다. 원단을 바꾸면 `wardrobe-fabric.mjs`에서 안감과 장식의 색 경계도 대조한다. 작은 카드에서는 촘촘한 실밥의 강도를 낮춘다.
+- `docs`를 로컬에서 제공하고 Playwright Chromium으로 `node tests/wardrobe-items-browser.cjs`를 실행한다. 기본 주소는 http://127.0.0.1:8000/ 이며 AVATAR_BASE_URL로 바꿀 수 있다. `tests/avatar-wardrobe-browser.cjs`에서 실제 접점도 검사한다. 배포 전에 `node scripts/offline-catalog.mjs`로 활성 파일 목록을 다시 만든다. 파일 교체 시 이미 열려 있던 탭이 이전 등록부의 이미지를 호출할 수 있어 직전 배포의 사진은 한 버전 동안 유지한다.
+
 3D 시안의 기준은 옷장에 표시하는 한 장면이다. 원화와 기준 자세·카메라·배율을 맞춘 뒤 전신과 부위별 확대를 비교한다. 전신에서 캐릭터의 인상, 옷의 형태, 손발의 방향이 먼저 읽히고 확대해서 볼 때 봉제와 소재가 드러나게 한다.
 
 ## 형태와 선
