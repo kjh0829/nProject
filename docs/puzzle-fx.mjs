@@ -246,6 +246,25 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
       later(()=>strand.remove(),420);
     }
   }
+  // Open a pair of embroidered ribbons at the last hit. They live in
+  // the non-interactive effects layer so tile coordinates never move.
+  function finishGuardian(anchor,bounds){
+    const rect=anchor.getBoundingClientRect();
+    const seal=document.createElement('span');
+    seal.className='guardian-finish';
+    seal.style.left=rect.left+rect.width/2-bounds.left+'px';
+    seal.style.top=rect.top+rect.height/2-bounds.top+'px';
+    seal.style.width=Math.min(bounds.width*.52,rect.width*1.95)+'px';
+    seal.textContent='✦';
+    layer.append(seal);
+    animate(seal,[
+      {transform:'translate(-50%,-50%) scale(.25) rotate(-15deg)',opacity:0},
+      {transform:'translate(-50%,-50%) scale(1)',opacity:1,offset:.32},
+      {transform:'translate(-50%,-50%) scale(1.12)',opacity:1,offset:.54},
+      {transform:'translate(-50%,-50%) scale(1.38)',opacity:0}
+    ],{duration:540,fill:'forwards'});
+    later(()=>seal.remove(),560);
+  }
   function clear(){stopEncore?.();bannerEpoch++;for(const a of animations)a.cancel();animations.clear();for(const t of timers)clearTimeout(t);timers.clear();particles=0;
     section.querySelectorAll('.guardian-cheer,.guardian-rim,.chain-weave').forEach(el=>el.remove());
     layer.replaceChildren(banner);collection.replaceChildren();banner.textContent='';banner.className='puzzle-burst';stage.classList.remove('is-winning');}
@@ -295,6 +314,7 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
       const blasts=effects.filter(e=>e.type==='bomb'||e.type==='mega');
       for(const e of blasts.slice(0,compact?1:3))unwind(center(e.at),e.type==='mega');
       const anchor=frame.bossHit&&board.querySelector('.guardian-anchor');
+      if(frame.bossDown&&anchor)finishGuardian(anchor.querySelector('.guardian')||anchor,bounds);
       if([3,5,8,12].includes(frame.combo)||frame.bossDown){
         if(!frame.bossDown&&(look?.full||frame.combo>=5))flourish(frame.combo);
         const shade=frame.bossDown?'#ff7892':frame.combo>=8?'#74f6ea':'#ffce67';

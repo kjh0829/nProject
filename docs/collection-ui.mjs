@@ -61,17 +61,13 @@ function render() {
  const wish=goal?{name:label||msg('내 목표 의상')}:isFor(targetItem,value.body)&&targetItem;
  const url=goal?'#avatar?goal=1':'#avatar?item='+wish?.id;
  for(const target of document.querySelectorAll('[data-wish-target]')) {
-  target.replaceChildren();target.hidden=!wish;
+  releaseAvatar(target);target.hidden=!wish;
   target.classList.toggle('outfit-target',!!goal);
   if(!wish)continue;
   const owned=goal?!goal.cost:owns(value.owned,wish.id),needed=goal?goal.need:Math.max(0,wish.price-avatarBalance(value));
   const copy=element('div','collection-wish-copy');
   copy.append(element('small','','🎯 '+msg('내 목표 의상')),element('strong','',wish.name),
    element('p','',!avatar.writable?msg('저장 상태를 확인해 주세요.'):owned?msg('구매 완료! 다음 코디를 골라보세요.'):needed?needed+msg(' P 더 모으면 구매할 수 있어요.'):msg('지금 구매할 수 있어요!')));
-  if(needed&&!owned){
-   const n=goal?.rounds??Math.ceil(needed/40);
-   copy.append(element('small','',language==='en'?'About '+n+' rounds at 40 P each':'한 판 40 P 기준 약 '+n+'판'));
-  }
   const link=element('a','',owned?msg('입어보기 →'):needed?msg('포인트 모으기 →'):msg('구매하고 입기 →'));
   if(needed&&!owned){
    link.href=url;
@@ -81,6 +77,35 @@ function render() {
   const inspect=element('a','collection-wish-inspect',msg('의상 보기'));inspect.href=url;
   const remove=element('button','collection-wish-clear',msg('목표 해제'));remove.type='button';remove.disabled=!avatar.writable;
   remove.onclick=async()=>{const result=await setAvatarWish(null);if(!result.ok){remove.textContent=msg('저장 실패 · 다시 시도');}};
+  if(target.closest('#home')){
+   const art=element('span','goal-portrait'),status=element('span','goal-status');
+   const total=goal?goal.cost:wish.price;
+   const track=element('progress');
+   track.max=total||1;track.value=owned?track.max:total-needed;
+   track.setAttribute('aria-label',wish.name);
+   const label=!avatar.writable?msg('저장 상태를 확인해 주세요.'):owned?(language==='en'?'Owned':'보유 중'):
+    needed?msg('{0} P 부족',needed):(language==='en'?'Ready to buy':'구매 가능');
+   const action=needed&&!owned?(language==='en'?'Earn':'모으기'):(language==='en'?'Try on':'입어보기');
+   link.className='goal-funds';
+   link.setAttribute('aria-label',[wish.name,label,link.textContent].join(' · '));
+   status.append(element('b','',label+' · '+action),track);
+   link.replaceChildren(art,status);
+   inspect.textContent=language==='en'?'View ›':'코디 보기 ›';
+   inspect.setAttribute('aria-label',msg('의상 보기')+' · '+wish.name);
+   remove.setAttribute('aria-label',remove.textContent);
+   remove.textContent='×';
+   remove.onclick=async()=>{
+    const result=await setAvatarWish(null);
+    if(!result.ok){status.textContent=msg('저장 실패 · 다시 시도');status.setAttribute('role','alert');}
+   };
+   target.append(link,inspect,remove);
+   if(document.body.dataset.view==='home'){
+    const outfit=goal?.outfit||{...value.equipped,[wish.slot]:wish.id};
+    renderAvatar(art,value,{outfit,decorative:true,thumbnail:true,
+     framing:goal?'portrait':'slot',focusSlot:goal?undefined:wish.slot});
+   }
+   continue;
+  }
   const actions=element('div','collection-wish-actions');actions.append(link,inspect,remove);
   target.append(copy,actions);
  }

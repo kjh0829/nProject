@@ -117,3 +117,63 @@
  .phone #avatar .avatar-shopping #avatar-items {padding-bottom:2px}
  .phone #avatar #avatar-item-detail {padding-block:1px}
 }
+
+/* A single, stable action row. Expand the summary to remove individual pieces. */
+#avatar #avatar-item-detail.bundle {display:grid;grid-template-columns:minmax(106px,1fr) minmax(0,1.65fr);gap:3px;align-items:center}
+#avatar #avatar-item-detail.bundle .outfit-summary {display:block}
+#avatar #avatar-bundle {
+ display:block;min-height:44px;padding:3px;text-align:left;line-height:1.3;
+ background:transparent;color:#5a2248;border:none;box-shadow:none;font-size:12px;font-weight:800
+}
+#avatar #avatar-bundle::after {content:' ⌃';display:inline-block;margin-left:4px}
+#avatar #avatar-bundle[aria-expanded=true]::after {transform:rotate(180deg)}
+#avatar #avatar-item-detail.bundle.points-short #avatar-bundle {padding-bottom:18px}
+#avatar #avatar-item-detail.bundle.points-short #avatar-item-description {margin:-19px 0 2px 3px;pointer-events:none;font-size:12px;line-height:17px}
+#avatar #avatar-item-detail.bundle .collection-item-actions {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px}
+#avatar #avatar-item-detail.bundle .collection-item-actions :is(a,button) {min-width:0;margin:0;padding:3px;line-height:1.15;overflow-wrap:anywhere;font-size:12px}
+#avatar #avatar-item-detail.bundle:has([aria-expanded=true]) .outfit-summary {display:contents}
+#avatar #avatar-item-detail.bundle:has([aria-expanded=true]) #avatar-item-name {grid-column:1/-1;grid-row:1;flex-wrap:wrap}
+#avatar #avatar-item-detail.bundle:has([aria-expanded=true]) .collection-item-actions {grid-column:2;grid-row:2/4}
+#avatar #avatar-item-detail.bundle:has([aria-expanded=true]) #avatar-item-name button {background:#f5e7ee;padding:4px 8px;white-space:normal}
+#avatar .avatar-title-row .avatar-wallet {position:relative}
+#avatar .avatar-wallet #award-note {
+ position:absolute;left:50%;top:50%;bottom:auto;transform:translate(-50%,-50%);margin:0;
+ padding:5px 4px;box-shadow:none;animation:none;font-size:0;line-height:0;max-width:none
+}
+#avatar .avatar-wallet #award-note::before {content:attr(data-gain);font-size:11px;line-height:1.3;white-space:nowrap}
+#avatar .avatar-wallet:has(#award-note:not([hidden])) #avatar-owned-count {visibility:hidden}
+#avatar .closet-retry {min-height:44px;margin:18px auto;display:block}
+#avatar #avatar-item-name .bundle-info {flex-basis:100%;font-size:12px;line-height:1.4;color:#673355}
+.phone #avatar .avatar-shopping {overflow-anchor:none}
+
+/* Both a single wish and an entire saved look have the same footprint. */
+#home .lobby-tasks:has([data-wish-target]:not([hidden])) {display:flex;flex-direction:column}
+#home .lobby-tasks:has([data-wish-target]:not([hidden]))>* {flex:none}
+#home .lobby-tasks [data-wish-target]:not([hidden]) {
+ display:flex;flex-direction:row;order:-1;align-items:center;gap:2px;
+ padding:2px 3px 2px 7px;margin:2px 0;
+ background:linear-gradient(105deg,#fee8dc,#fff4e8);border:1px solid #efc4ae;color:#612046
+}
+#home .goal-funds {display:flex;align-items:center;gap:7px;min-width:0;flex:1;min-height:44px}
+#home .goal-portrait {flex:none;width:39px;height:39px;overflow:hidden;border-radius:50%;background:#f0c4bb}
+#home .goal-portrait canvas {display:block;width:100%;height:100%;object-fit:cover}
+#home .goal-portrait .avatar-render-fallback {display:none}
+#home .goal-status {display:grid;gap:4px;font-size:13px;min-width:0}
+#home .goal-status progress {width:100%;height:6px;accent-color:#ae2953;appearance:none;border:none;background:#eed8d2;border-radius:6px;overflow:hidden}
+#home .goal-status progress::-webkit-progress-bar {background:#eed8d2}
+#home .goal-status progress::-webkit-progress-value {background:#ae2953;border-radius:6px}
+#home .lobby-tasks :is(.collection-wish-inspect,.collection-wish-clear) {display:grid;place-items:center;border:0;background:transparent;color:#871846;min-width:44px;min-height:44px;padding:0 3px;font-size:13px;font-weight:750}
+#home .lobby-tasks .collection-wish-clear {font-size:21px;color:#855264}
+@media(orientation:portrait) {
+ .phone #home:has(.goal-funds) .lobby-tasks {max-height:none;flex:none;padding-bottom:0}
+ .phone #home:has(.goal-funds) .lobby-main {flex:1 1 auto;min-height:0}
+ .phone #home:has(.goal-funds) .quest-row {padding-block:3px;min-height:44px}
+}
+@media(max-width:345px){
+ #home .goal-status,#home .lobby-tasks .collection-wish-inspect {font-size:12px}
+}
+#earn-dialog .earn-plan {display:grid;gap:9px;color:#6c234a;background:#fff1df;border-radius:14px;padding:12px;font-size:15px}
+#earn-dialog .earn-split {display:flex;gap:3px;text-align:center;font-size:12px}
+#earn-dialog .earn-split span {border-top:6px solid #ad2455;padding-top:4px}
+#earn-dialog .earn-split span:nth-child(even) {border-color:#85539d}
+#earn-dialog .earn-split span:nth-child(3) {border-color:#208379}

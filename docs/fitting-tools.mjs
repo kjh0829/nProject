@@ -1,7 +1,8 @@
 import {changeModel} from './runway-core.mjs';
 import {starterPatch} from './debut.mjs';
 import {msg,language} from './locale.mjs';
-import {readAvatar,saveFirstLook,skipFirstLook} from './avatar-store.mjs';
+import {openEarnings} from './earn.mjs';
+import {readAvatar,ensureAvatar,saveFirstLook,skipFirstLook} from './avatar-store.mjs';
 import {firstCuts} from './avatar-core.mjs';
 import {itemById,studioSkins,faces} from './avatar-data.mjs';
 import {renderAvatar,releaseAvatar,hasAvatarPreview} from './avatar-runtime.mjs?canvas=studio-wrap-v20';
@@ -29,6 +30,10 @@ export function openPanel(key){
  if(!sheet.open)sheet.showModal();
  sheet.scrollTop=0;
  if(key==='collection-looks')window.dispatchEvent(new Event('teum-looks-open'));
+ if(key==='outfit-export'){
+  void import('./outfit-export.mjs').then(()=>$('outfit-export-button').disabled=false)
+   .catch(()=>{$('fitting-message').textContent=msg('다시 시도해 주세요.');});
+ }
  if(['avatar-base-look','outfit-export'].includes(key)){
   void import('./wardrobe-tools.mjs').then(({mount})=>{
    if(sheet.open&&!sections.get(key).panel.hidden)mount(key,sheet);
@@ -41,7 +46,7 @@ for(const d of [sheet,first,$('earn-dialog')])d.addEventListener('click',event=>
  const r=d.getBoundingClientRect();
  if(event.clientY<r.top||event.clientY>r.bottom||event.clientX<r.left||event.clientX>r.right)d.close();
 });
-document.querySelector('.player-coins').onclick=()=>window.dispatchEvent(new Event('teum-show-earnings'));
+document.querySelector('.player-coins').onclick=()=>openEarnings(closet?.currentSelection());
 window.addEventListener('hashchange',()=>{
  for(const d of [sheet,first,$('earn-dialog')])if(d.open)d.close();
 });
@@ -153,3 +158,33 @@ function refresh(){
 }
 for(const event of ['teum-avatar-changed','teum-journey-saved','hashchange','storage'])window.addEventListener(event,refresh);
 refresh();
+
+// The welcome gift, wallet and header shortcuts work before the closet is opened.
+export const initialWallet=ensureAvatar();
+let closet,loading;
+async function enterCloset(){
+ if(document.body.dataset.view!=='avatar'||closet||loading)return;
+ loading=true;
+ const panel=$('avatar-legacy');
+ panel.inert=true;
+ try{
+  closet=await import('./avatar.mjs?wardrobe=5');
+ }catch{
+  // A failed module import stays cached until reload. Keep navigation usable.
+  panel.hidden=true;
+  if(!$('avatar').querySelector('.closet-retry')){
+   const retry=document.createElement('button');
+   retry.type='button';retry.className='closet-retry';
+   retry.textContent=tr('옷장을 열 수 없어요. 다시 불러오기','Could not open your closet. Reload');
+   retry.onclick=()=>location.reload();
+   panel.before(retry);
+  }
+ }finally{panel.inert=false;loading=false;}
+}
+$('gift-dot').onclick=event=>{
+ event.preventDefault();event.stopPropagation();
+ if(location.hash==='#avatar?gifts')closet?.showGifts();
+ else location.hash='#avatar?gifts';
+};
+window.addEventListener('hashchange',enterCloset);
+enterCloset();

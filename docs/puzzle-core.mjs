@@ -119,7 +119,7 @@ export function createCampaignPuzzle(level){
  if(config.revision!==4)return createTourPuzzle(level);
  if(!config.inherit){
   const fresh=startJourney(config);
-  if(config.phaseAt&&config.chapter>=4)fresh.arena=1;
+  if(config.phaseAt&&config.chapter>=4)fresh.arena=2;
   return fresh;
  }
  const s=createTourPuzzle(level);
@@ -175,7 +175,7 @@ export function applyMove(original,a,b){
   if(combo>=40&&groups.length){resetBoard(s,config);groups=[];}
  }
  advancePhase(s,original,config);
- if(s.arena)frames.at(-1).affected=cast(s,config,b=>!matchGroups(b).length);
+ if(s.arena)frames.at(-1).affected=cast(s,config,b=>!matchGroups(b).length,original,frames);
  if(config.layout?.vine){
   spread(s,original.board.filter(t=>t.terrain==='vine').length);
   s.missionCount=terrainProgress(s.board,config.mission);
@@ -192,7 +192,7 @@ export function validSnapshot(s){
   !Number.isInteger(s.variant)||s.variant<0||s.variant>32||s.seed!==questSeed(s.quest,s.hour,s.variant)))return false;
  if(s.revision!==undefined&&(s.mode!=='journey'||(s.revision===4?campaign[s.level-1]?.revision!==4:s.revision===3?tourDesigns[s.level-1]?.revision!==3:s.revision!==2||designs[s.level-1]?.revision!==2)))return false;
  const scoreMode=s.mode==='score';if(scoreMode&&(s.stage!==1||!s.seed.startsWith('score-')))return false;if(s.mode==='journey'&&(!Number.isInteger(s.level)||!(s.revision===4?campaign:journeyLevels)[s.level-1]||s.stage!==1||s.seed!=='score-journey-v'+(s.revision||1)+'-'+s.level||s.feel!=='burst-v1'))return false;const config=configFor(s),total=scoreMode?20:config.moves;if(!Number.isInteger(s.rng)||s.rng<1||s.rng>4294967295||!Number.isInteger(s.moves)||s.moves<0||s.moves>total||!['playing','won','lost'].includes(s.status))return false;
- if(s.arena!==undefined&&(s.arena!==1||s.revision!==4||!config.phaseAt||config.chapter<4))return false;
+ if(s.arena!==undefined&&(![1,2].includes(s.arena)||s.revision!==4||!config.phaseAt||config.chapter<4))return false;
  if(s.replaying!==undefined&&(s.replaying!==true||s.mode!=='journey'))return false;
  if(s.hintTurn!==undefined&&(s.mode!=='journey'||!Number.isInteger(s.hintTurn)||s.hintTurn<0||s.hintTurn>total))return false;
  if(s.assisted!==undefined&&(s.mode!=='journey'||s.assisted!==true))return false;

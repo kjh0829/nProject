@@ -1,6 +1,6 @@
 import {pieceArt} from './soft-graphics.mjs';
 import {terrainTips} from './puzzle-terrain.mjs';
-import {msg} from './locale.mjs';
+import {language,msg} from './locale.mjs';
 import {pieces,applyMove,configFor} from './puzzle-core.mjs';
 
 const missionTips={...terrainTips,
@@ -10,6 +10,15 @@ const missionTips={...terrainTips,
  activate:msg('번개·폭탄·무지개를 옆 조각과 바꿔 발동해보세요.'),
  combine:msg('특수 조각 두 개를 서로 이웃하게 만든 뒤 바꿔보세요.')
 };
+
+// Keep the first lesson short enough to fit the phone feedback strip.
+export function openingTip(state,config){
+ const kind=config.mission?.kind;
+ if(config.delivery&&state.cleared<config.ice.length)return msg('목표 조각을 모으고, 얼음이 있는 자리에서 매치해 주세요.');
+ if(kind==='lock')return language==='en'?'Match 3 including the locked piece':'잠긴 조각을 포함해 같은 색 3개를 이어요';
+ if(kind==='boss'&&config.pattern!==undefined)return language==='en'?'Match next to the guardian · ★ deals 2':'수호자 옆에서 매치 · ★ 약점은 피해 2';
+ return missionTips[kind]||(config.layout?.thick?terrainTips.thick:'');
+}
 
 // Presentation only: read the same goals as the engine, without changing a run.
 export function puzzleObjectives(state,config=configFor(state)) {
@@ -116,6 +125,7 @@ export function createObjectiveFeedback(section) {
    const detail=document.createElement('strong');detail.textContent=goal.complete?msg('✓ 완료'):remainingLabel(goal,config);
    item.append(label,detail);
    if(!goal.complete){
+    item.classList.add('unmet-goal');
     const meter=document.createElement('progress');
     meter.max=goal.total;meter.value=boss?goal.remaining:goal.count;
     meter.setAttribute('aria-label',label.textContent);

@@ -1,3 +1,4 @@
+import {prizeLight} from './prize-light.mjs';
 import {openEarnings} from './earn.mjs';
 import {language} from './locale.mjs';
 import {chapters} from './campaign.mjs';
@@ -171,7 +172,9 @@ function display(result=null,message=''){
   if(pending.length)dialog.append(more);
  }else dialog.append(el('p','bx-rule',result.duplicate?t('이미 가진 아이템이에요. 리본으로 바꾸어 담았어요.','You own this piece. It became ribbons.'):t('옷장에 담았어요. 지금 입은 옷은 그대로예요.','In your closet. Your current look is unchanged.')));
  dialog.append(bottom);dialog.scrollTop=0;
- renderAvatar(model,{...who,equipped:outfit,dyes:undefined},{frame,decorative:true});
+ renderAvatar(model,{...who,equipped:outfit,dyes:undefined},{frame,decorative:true,onReady(){
+  if(result&&!result.duplicate)prizeLight(model,[item.slot],880);
+ }});
  function confirm(kind){
   const choice=kind==='pick';
   const question=choice?t('‘'+item.name+'’ 선택에 리본 5개를 쓸까요?', 'Spend 5 ribbons on '+item.name+'?'):

@@ -149,7 +149,8 @@ export function weakPoints(config,turn,damage=0,arena=false){
  if(config.pattern===undefined)return [];
  const [a,b,c,d]=config.layout.boss,{cols}=grid(config.size);
  const edges=[[a-cols,b-cols],[b+1,d+1],[d+cols,c+cols],[c-1,a-1]];
- const mirror=arena&&arenaKind(config,turn)===1;
+ const kind=arenaKind(config,turn);
+ const mirror=arena&&kind===1;
  if(mirror)turn=(4-turn%4)%4;
  turn+=config.offset||0;
  const phase=turn%4;
@@ -157,6 +158,13 @@ export function weakPoints(config,turn,damage=0,arena=false){
   [edges[phase][0],edges[(phase+2)%4][0]]];
  const open=i=>!config.layout.gap?.includes(i);
  const second=config.phaseAt&&damage>=config.phaseAt;
+ // Frost guards opposite corners. Vines alternate the sides and gusts
+ // sweep round the rim. The mirror reverses the direction of rotation.
+ if(arena===2){
+  const pattern=[[3,1],[0,3],[2,3],[0,2]][kind][second?1:0];
+  const marked=pairs[pattern].filter(open);
+  return marked.length?marked:edges.flat().filter(open).slice(0,2);
+ }
  const cells=pairs[mirror?(second?3:0):second?(config.pattern+1)%4:config.pattern].filter(open);
  return cells.length?cells:edges.flat().filter(open).slice(0,2);
 }

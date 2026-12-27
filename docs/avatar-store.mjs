@@ -11,7 +11,7 @@ import {milestones} from './stage-prizes.mjs';
 import {collectionOf,unlockedPrizes} from './collection-core.mjs';
 import {readJourney} from './journey-saves.mjs';
 import {firstCuts,emptyAvatar,validAvatar,buyAvatarItem,wearAvatarItem,changeAvatarLook,grantAvatarReward,dressAvatar,wishAvatar,saveAvatarLook,loadAvatarLook} from './avatar-core.mjs';
-import {avatarGameReceipt} from './avatar-reward-core.mjs';
+import {gameReceipt} from './game-receipt.mjs';
 export const AVATAR_KEY='teum-avatar-v1';
 export function readAvatar(storage){try{storage??=globalThis.localStorage;const raw=storage.getItem(AVATAR_KEY);if(raw===null)return {value:emptyAvatar(),writable:true,exists:false};const value=migrateShared(JSON.parse(raw));if(!validAvatar(value))throw Error();return {value,writable:true,exists:true};}catch{return {value:emptyAvatar(),writable:false,exists:false};}}
 async function transact(update,storage){
@@ -47,7 +47,13 @@ export const purchaseAvatar=(id,storage)=>transact(v=>buyAvatarItem(v,id),storag
 export const equipAvatar=(slot,id,storage)=>transact(v=>wearAvatarItem(v,slot,id),storage);
 export const setDyes=(dyes,storage)=>transact(value=>({ok:true,value:{...value,dyes:{...dyes}}}),storage);
 export const setAvatarLook=(key,id,storage)=>transact(v=>changeAvatarLook(v,key,id),storage);
-export const claimAvatarGame=(game,storage)=>{let receipt;try{receipt=avatarGameReceipt(game);}catch{return Promise.resolve({ok:false,reason:'ineligible'});}return receipt?transact(v=>countGame(grantAvatarReward(v,receipt)),storage):Promise.resolve({ok:false,reason:'ineligible'});};
+export async function claimAvatarGame(game,storage){
+ let receipt;
+ try{
+  receipt=game?.kind==='lab'?(await import('./avatar-reward-core.mjs')).avatarGameReceipt(game):gameReceipt(game);
+ }catch{return {ok:false,reason:'ineligible'};}
+ return receipt?transact(v=>countGame(grantAvatarReward(v,receipt)),storage):{ok:false,reason:'ineligible'};
+}
 
 function grantPieces(v,items,storage){
  const rewards=items.filter(i=>i?.reward&&!v.owned.includes(i.id));

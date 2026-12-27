@@ -114,3 +114,13 @@ assert.equal(earningOptions(base,travel,null,quests.map(s=>({...s,paid:true})),0
 assert.equal(freePlayLink({status:'won'}),'#challenge?mode=score&round=new');
 assert.equal(freePlayLink({status:'playing'}),'#challenge?mode=score');
 console.log('One-time appearance, legacy wallet and available earning routes PASS');
+
+const {earningPlan}=await import('../docs/earn.mjs');
+const available=earningOptions(base,travel,null,quests,150);
+assert.deepEqual(earningPlan(available,150).map(x=>x.amount),[80,40,30]);
+assert.deepEqual(earningPlan(available,110).map(x=>x.amount),[80,30]);
+assert.deepEqual(earningPlan(available,0),[]);
+assert.deepEqual(earningPlan([],140),[]);
+const paid=earningOptions(base,travel,null,quests.map(q=>({...q,paid:true})),150);
+assert.equal(earningPlan(paid,150)[0].rounds,4);
+assert(!earningPlan(available,150).some(x=>x.repeat));

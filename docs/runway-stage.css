@@ -324,3 +324,46 @@
 @keyframes mirror-embroider{0%{opacity:0;transform:scale(.5)}27%{opacity:1;transform:scale(1.03)}72%{opacity:1;transform:translateY(-5%)}100%{opacity:0;transform:translateY(-24%)}}
 #challenge .puzzle-feedback>.guardian-cheer{top:50%;bottom:auto;translate:0 -50%}
 .stellar-thread{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#fff3a2;stroke-width:2.5;stroke-linejoin:round;filter:drop-shadow(0 0 3px #fb8022)}
+
+/* Artwork marks stay inside cells. No transforms on the input grid. */
+#challenge #puzzle-board .lesson-cell {
+ outline:2px solid #fff0a3;outline-offset:-1px;box-shadow:0 0 10px #ffb03a;z-index:2
+}
+#challenge #puzzle-board [data-danger] {
+ outline:2px dashed #ffbc60;outline-offset:-1px;box-shadow:inset 0 0 9px #ff7832;z-index:2
+}
+#challenge #puzzle-board [data-danger]::after {
+ content:attr(data-danger);position:absolute;right:-1px;top:-3px;z-index:5;
+ width:16px;height:16px;display:grid;place-items:center;font:900 13px/1 system-ui;
+ pointer-events:none;border:1px solid #ffe99a;color:#fff7bc;border-radius:50%;background:#982a36
+}
+#challenge .puzzle-box:has([data-danger],.lesson-cell) #puzzle-live {
+ font-weight:700;color:#fff0ba;padding:5px 3px;background:#533249;border:1px solid #946462;border-radius:12px
+}
+#challenge #puzzle-result-objectives.is-short .unmet-goal {border-inline-start:4px solid #a51e49;padding:8px 10px;border-radius:10px}
+#challenge #puzzle-result-objectives p:empty {display:none}
+.guardian-finish {
+ display:grid;place-items:center;position:absolute;z-index:8;pointer-events:none;isolation:isolate;
+ aspect-ratio:1;font-size:clamp(36px,9vw,60px);color:#fffcec;text-shadow:0 0 9px #ffda59,0 2px 1px #bb4161;
+ background:radial-gradient(circle,#ffbc50 0%,rgba(255,139,91,.34) 38%,transparent 71%)
+}
+.guardian-finish::before,.guardian-finish::after {
+ content:"";position:absolute;z-index:-1;width:88%;aspect-ratio:1;border:3px double #ffdd82;
+ border-radius:12% 52% 12% 52%;box-shadow:0 0 14px #ffd368,inset 0 0 12px #ffcc64;transform:rotate(45deg)
+}
+.guardian-finish::after{transform:rotate(-45deg);border-style:dashed;border-color:#fff8d2}
+.finish-stage .prize-caption{
+ grid-column:2;grid-row:1;align-self:start;justify-self:center;
+ background:#671d49;color:#fff6cd;border-radius:12px;padding:2px 9px;font-size:11px;line-height:1.3;font-weight:800;letter-spacing:.02em
+}
+#challenge #puzzle-result[data-cleared] .finish-stage:has(.prize-caption) h2 {margin-top:20px;grid-column:2;grid-row:1}
+#avatar .reward-lineup>div,#theme-box .bx-model {position:relative}
+.prize-light {position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+.prize-light canvas {display:block;width:100%;height:100%;object-fit:contain}
+.prize-light i {position:absolute;color:#fffde9;text-shadow:0 0 4px #ffc536,0 0 10px #ffd35f;font:700 21px/1 system-ui}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.gentle) #puzzle-board :is(.lesson-cell,[data-danger]) {animation:stitch-focus .72s ease-out 2 alternate}
+ body:not(.gentle) .is-short .unmet-goal strong {animation:short-arrival .38s ease-out}
+}
+@keyframes stitch-focus {from{outline-offset:-3px}to{outline-offset:1px;filter:brightness(1.19)}}
+@keyframes short-arrival {from{transform:scale(.92)}60%{transform:scale(1.06)}}

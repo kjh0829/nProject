@@ -83,3 +83,39 @@ const oldBoss=createCampaignPuzzle(35);
  if(id===40)assert.notEqual(JSON.stringify(s.board),board);
 }
 console.log('Stage IDs, opt-in presence, contest ballot changes, season payout, hints, arena, outfits and free ranks PASS');
+
+const {forecast}=await import('../docs/arena.mjs');
+const {weakPoints}=await import('../docs/puzzle-terrain.mjs');
+const {matchGroups}=await import('../docs/puzzle-core.mjs');
+for(const id of [25,30,35,40,100]){
+ let s=createCampaignPuzzle(id);
+ const config=configFor(s);
+ assert.equal(s.arena,2);
+ assert(!validSnapshot({...s,arena:3}));
+ const legacy={...s,arena:1};
+ assert(validSnapshot(legacy));
+ assert.equal(forecast(legacy,config),null);
+ while(s.status==='playing'){
+  const copy=structuredClone(s),warning=forecast(s,config);
+  assert.deepEqual(forecast(copy,config),warning);
+  const move=applyMove(s,...bestHint(s).pair);
+  assert.deepEqual(s,copy);
+  const frame=move.frames.at(-1);
+  if(frame.affected)assert.deepEqual(frame.affected,warning.cells);
+  if(warning&&warning.kind!==3){
+   const blocked=structuredClone(s),frames=[{clear:[warning.cells[0]]}];
+   assert.equal(cast(blocked,config,()=>true,s,frames),undefined);
+   assert(frames[0].blocked);
+   assert.deepEqual(blocked,s);
+  }
+  if(warning?.kind===3){
+   const failed=structuredClone(s);
+   assert.equal(cast(failed,config,()=>false,s),undefined);
+   assert.deepEqual(failed,s);
+  }
+  if(id===30)assert(weakPoints(config,s.turns.length,s.missionCount,2).length);
+  assert(!matchGroups(move.state.board).length&&validSnapshot(move.state));
+  s=move.state;
+ }
+}
+console.log('Forecast cells, guarded attacks, legacy snapshots and stable rows PASS');

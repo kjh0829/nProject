@@ -37,10 +37,15 @@ function notify(awards){
  }
  // A modal is in the top layer. Keep the status inside it until it closes.
  const modal=document.querySelector('dialog[open]');
+ const place=()=>{
+  const wallet=document.body.dataset.view==='avatar'&&document.querySelector('#avatar .avatar-wallet');
+  (wallet||document.body).append(note);
+ };
+ note.dataset.gain='✦ +'+awards.length*awardXP+' XP';
  if(modal){
   modal.append(note);
-  modal.addEventListener('close',()=>{if(note.parentNode===modal)document.body.append(note);},{once:true});
- }else document.body.append(note);
+  modal.addEventListener('close',()=>{if(note.parentNode===modal)place();},{once:true});
+ }else place();
  note.textContent='✦ '+text('업적 달성','Achievement')+' · '+awards[0].name+
   (awards.length>1?' +'+(awards.length-1):'')+'  +'+awards.length*awardXP+' XP';
  note.hidden=false;

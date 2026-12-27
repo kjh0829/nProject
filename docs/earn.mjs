@@ -1,4 +1,4 @@
-import {msg} from './locale.mjs';
+import {language,msg} from './locale.mjs';
 import {avatarBalance} from './avatar-core.mjs';
 import {readAvatar} from './avatar-store.mjs';
 import {outfitPrice} from './collection-core.mjs';
@@ -43,6 +43,20 @@ export function earningOptions(value,progress,run,slots,need=0){
  const rank=c=>c.amount>=need?c.amount:200-c.amount;
  return choices.sort((a,b)=>rank(a)-rank(b));
 }
+// Each unpaid quest and the next first clear can be used once. The small
+// bounded set lets us prefer fewer wins, then the smallest excess reward.
+export function earningPlan(choices,need){
+ if(!(need>0))return [];
+ const unique=choices.filter(c=>!c.repeat);
+ let plans=[{steps:[],sum:0}];
+ for(const option of unique){
+  plans=plans.concat(plans.map(p=>({steps:[...p.steps,option],sum:p.sum+option.amount})));
+ }
+ const best=plans.filter(p=>p.sum>=need).sort((a,b)=>a.steps.length-b.steps.length||a.sum-b.sum)[0];
+ if(best)return best.steps;
+ const repeat=choices.find(c=>c.repeat);
+ return repeat?[{...repeat,rounds:Math.ceil(need/repeat.amount)}]:[];
+}
 export function earningLabel(now=Date.now()){
  const available=questIds.some(id=>{
   const slot=readQuest(id,now);
@@ -69,20 +83,38 @@ export function openEarnings(patch=null){
   alert.textContent=msg('저장을 확인할 수 없어요. 브라우저 저장 공간과 설정을 확인해 주세요.');
   body.append(alert);
  }
- const featured=choices[0];
- const guide=document.createElement('strong');
- const pair=need>80&&choices.some(c=>c.amount===80)&&choices.find(c=>c.href.includes('quest=')&&c.amount+80>=need);
- guide.textContent=pair?msg('첫 클리어')+' + '+pair.label+' · +'+(80+pair.amount)+' P':
-   need>Math.max(...choices.map(c=>c.amount))?msg('자유 플레이 {0}판이면 최소 {1} P',Math.ceil(need/40),Math.ceil(need/40)*40):
-   need&&featured.href.includes('quest=')?msg('퀘스트 한 번이면 구매 가능'):msg('포인트 모으기');
- body.append(guide);
- for(const option of choices){
+ const available=choices.filter(c=>wallet.writable&&(c.repeat?score.writable:c.href.includes('quest=')||journey.writable));
+ const plan=earningPlan(available,need);
+ const first=plan[0];
+ if(first){
+  const guide=document.createElement('section');
+  guide.className='earn-plan';
+  const title=document.createElement('strong'),bar=document.createElement('span');
+  const total=plan.reduce((sum,c)=>sum+c.amount*(c.rounds||1),0);
+  title.textContent=first.repeat?msg('자유 플레이 {0}판이면 최소 {1} P',first.rounds,total):
+    (language==='en'?'Suggested rewards':'추천 보상')+' · +'+total+' P';
+  guide.append(title);
+  if(plan.length>1){
+   bar.className='earn-split';
+   for(const c of plan){
+    const part=document.createElement('span');
+    part.textContent=(c.href.includes('quest=')?c.label:c.detail)+' +'+c.amount;
+    part.style.flexGrow=c.amount;
+    bar.append(part);
+   }
+   guide.append(bar);
+  }
+  body.append(guide);
+ }
+ const ordered=first?[...plan,...available.filter(c=>!plan.some(step=>step.href===c.href))]:available;
+ for(const option of ordered){
   const link=document.createElement('a');
   link.className='earn-option';
   link.href=option.href;
   const copy=document.createElement('span'),sub=document.createElement('small'),amount=document.createElement('b');
   copy.textContent=option.label;
-  sub.textContent=option.detail;
+  sub.textContent=option.repeat&&need&&!first?.repeat?
+   msg('자유 플레이 {0}판이면 최소 {1} P',Math.ceil(need/option.amount),Math.ceil(need/option.amount)*option.amount):option.detail;
   copy.append(sub);
   amount.textContent=option.repeat?'+40–80 P →':'+'+option.amount+' P →';
   link.append(copy,amount);

@@ -48,7 +48,17 @@ const engines=require('playwright');
   for(const key of ['spent','purchases','owned','choices'])assert.deepEqual(mixed[key],regular[key]);
   await fits();
   await page.click('#lookbook-open');await page.click('.album-row[data-set=night-sky]');
-  assert.match(await page.innerText('#avatar-item-description'),/1200/);
+  // The compact checkout separates total price from the outstanding balance.
+  assert(await page.isVisible('#avatar-bundle'));
+  assert.match(await page.innerText('#avatar-bundle'),/1200 P/);
+  const balance=await page.evaluate(async()=>{
+   const {avatarBalance}=await import('./avatar-core.mjs');
+   return avatarBalance(JSON.parse(localStorage.getItem('teum-avatar-v1')));
+  });
+  assert.equal(await page.innerText('#avatar-item-description'),(1200-balance)+' P 부족');
+  await page.click('#avatar-bundle');
+  assert.equal(await page.locator('#avatar-item-name button').count(),3);
+  await page.click('#avatar-bundle');
   assert(await page.isDisabled('#avatar-item-action'));assert(await page.isVisible('#avatar-go'));
   await fits();
   await page.goto(base+'#challenge?journey=36');

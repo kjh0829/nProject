@@ -1,3 +1,4 @@
+import {prizeLight} from './prize-light.mjs';
 import {language} from './locale.mjs';
 import {currentModel,otherModel} from './runway-core.mjs';
 import {activeItem} from './wardrobe-core.mjs';
@@ -61,6 +62,7 @@ export function showPrizeLook(value,pieces){
    if(--waiting)return;
    clearTimeout(timer);
    show.classList.add('ready');
+   for(const [i,look] of looks.entries())prizeLight(stage.children[i],look.items.map(piece=>piece.slot),470);
    timer=setTimeout(dismiss,2400);
   }});
  }

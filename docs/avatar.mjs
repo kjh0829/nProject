@@ -8,7 +8,7 @@ import {switchModel} from './avatar-store.mjs';
 import {openMix,detailFrame} from './mix-room.mjs';
 import {trouserFitLabel} from './avatar-garment-fit.mjs?v=2';
 import {earningLabel,openEarnings,rememberPreview,recalledPreview} from './earn.mjs';
-import {openPanel,availableGifts} from './fitting-tools.mjs';
+import {openPanel,availableGifts,initialWallet} from './fitting-tools.mjs';
 import {guardianPortrait} from './guardian.mjs';
 import {runwayTrim} from './runway-motifs.mjs';
 import {outfitEffect} from './editions.mjs';
@@ -18,7 +18,7 @@ import {collectionOf,outfitPrice,regionPrizes,unlockedPrizes} from './collection
 import {readJourney} from './journey-saves.mjs';
 import {owns,regularId,designId,avatarSlots,itemById,studioSkins as skins,faces} from './avatar-data.mjs';
 import {avatarBalance} from './avatar-core.mjs';
-import {readAvatar,ensureAvatar,purchaseAndWearAvatar,claimWardrobeRewards,toggleFavorite,setAvatarLook,setAvatarWish,saveLook,loadLook,setAvatarBackground} from './avatar-store.mjs';
+import {readAvatar,purchaseAndWearAvatar,claimWardrobeRewards,toggleFavorite,setAvatarLook,setAvatarWish,saveLook,loadLook,setAvatarBackground} from './avatar-store.mjs';
 import {renderAvatar,hasAvatarPreview,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v20';
 import {refreshAvatarBadges} from './avatar-rewards.mjs?canvas=studio-wrap-v21';
 
@@ -125,18 +125,14 @@ $('avatar-undo').onclick=()=>{
 window.addEventListener('teum-game-restored',()=>{keepPreview(null);resetTools();draft={};selected=null;});
 let filter='all',favoritesOnly=false,reveal=false;
 const say=text=>{$('avatar-status').textContent=text;$('fitting-message').textContent=text;};
-window.addEventListener('teum-show-earnings',()=>openEarnings(document.body.dataset.view==='avatar'&&Object.keys(draft).length?{...draft}:null));
-const showGifts=()=>{
+export const currentSelection=()=>document.body.dataset.view==='avatar'&&Object.keys(draft).length?{...draft}:null;
+export const showGifts=()=>{
  const gifts=availableGifts(readAvatar().value,readJourney().value);
  if(!gifts.length)return;
  resetFilters();themed=false;detail=false;filter='claim';tab='shop';slot=gifts[0].slot;
  browse();
 };
 $('unclaimed').onclick=showGifts;
-$('gift-dot').onclick=e=>{
- e.preventDefault();e.stopPropagation();
- if(location.hash==='#avatar?gifts')showGifts();else location.hash='#avatar?gifts';
-};
 $('rack-toggle').onclick=()=>{
  const open=grid.classList.toggle('expanded');
  $('rack-toggle').setAttribute('aria-pressed',String(open));
@@ -257,16 +253,15 @@ function revealRack({showSet=false}={}){
   }
   const item=grid.querySelector('.avatar-item.selected')||grid.querySelector('.avatar-item');
   if(!item)return;
-  const bounds=item.getBoundingClientRect(), top=shop.getBoundingClientRect().top;
-  const end=$('avatar-item-detail').getBoundingClientRect().top;
+  const top=shop.getBoundingClientRect().top;
   const tabs=$('avatar-slots');
-  const firstRow=bounds.top-grid.getBoundingClientRect().top<15;
-  const start=firstRow&&!tabs.hidden?tabs.getBoundingClientRect().top:bounds.top;
-  // Move only this scroller. Keep the parts visible when possible, then
-  // favor the card's label and price over controls above the first row.
-  if(bounds.bottom>end||bounds.top<top||(firstRow&&start<top)){
-   shop.scrollTop+=Math.max(bounds.bottom-end+2,start-top-2);
-  }
+  const firstRow=!grid.classList.contains('expanded')||item.getBoundingClientRect().top-grid.getBoundingClientRect().top<15;
+  const start=(firstRow&&!tabs.hidden?tabs:item).getBoundingClientRect().top;
+  // A sticky footer can be above the viewport bottom after a tap scrolls
+  // the product into view. Measure it again after restoring the part row.
+  if(start<top)shop.scrollTop+=start-top-2;
+  const overflow=item.getBoundingClientRect().bottom-$('avatar-item-detail').getBoundingClientRect().top;
+  if(overflow>0)shop.scrollTop+=overflow+2;
   return;
  }
  if(!matchMedia('(max-width:700px)').matches)return;
@@ -408,6 +403,16 @@ function renderItems(v,outfit,progress,enabled){
   else switchTab(tab==='shop'?'wardrobe':'shop');
  };
 }
+const bundle=$('avatar-bundle');
+function expandBundle(open){
+ bundle.setAttribute('aria-expanded',String(open));
+ $('avatar-item-name').hidden=!bundle.hidden&&!open;
+}
+bundle.onclick=()=>{
+ const open=bundle.getAttribute('aria-expanded')!=='true';
+ expandBundle(open);
+ if(!open)revealRack();
+};
 function renderCheckout(v,outfit,progress,enabled){
  const changes=Object.keys(draft).filter(key=>outfit[key]!==v.equipped[key]);
  const pending=changes.map(k=>itemById(outfit[k])).filter(i=>i&&!owns(v.owned,i.id));
@@ -418,6 +423,15 @@ function renderCheckout(v,outfit,progress,enabled){
  const cost=outfitPrice(v,draft),shortage=cost-avatarBalance(v);
  const item=itemById(selected),action=$('avatar-item-action'),go=$('avatar-go'),wish=$('avatar-wish');
  const detail=$('avatar-item-detail');
+ const multi=changes.length>1;
+ detail.classList.toggle('bundle',multi);
+ bundle.hidden=!multi;
+ const selection=changes.map(k=>k+'='+outfit[k]).join(',');
+ if(selection!==bundle.dataset.selection){
+  bundle.dataset.selection=selection;
+  expandBundle(false);
+  detail.scrollTop=0;
+ }
  detail.hidden=!changes.length;
  $('avatar-preview-cancel').hidden=detail.hidden;
  if(detail.hidden)return;
@@ -431,7 +445,11 @@ function renderCheckout(v,outfit,progress,enabled){
   chip.textContent=name+((shortage>0||pending.length>1)&&piece?.price&&!owns(v.owned,piece.id)?' '+piece.price+' P':'')+' ×';
   chip.setAttribute('aria-label',msg('{0} 선택 취소',name));
   chip.disabled=busy;
-  chip.onclick=()=>{checkpoint();delete draft[part];if(item?.slot===part)selected=null;render();};
+  chip.onclick=()=>{
+   checkpoint();delete draft[part];if(item?.slot===part)selected=null;
+   render();revealRack();
+   (detail.hidden?grid.querySelector('.avatar-item'):bundle.hidden?title.firstElementChild:bundle)?.focus({preventScroll:true});
+  };
   title.append(chip);
  }
  const wished=item&&collectionOf(v).wish===item.id;
@@ -444,18 +462,24 @@ function renderCheckout(v,outfit,progress,enabled){
   wish.hidden=true;
   const saved=targetFor(v)?.outfit;
   const same=saved&&avatarSlots.every(({id})=>saved[id]===outfit[id]);
-  goal.textContent=same?msg('목표 해제'):language==='en'?'Save outfit goal':'코디 목표 저장';
+  goal.textContent=same?msg('목표 해제'):language==='en'?'Save goal':'목표 저장';
   goal.disabled=!enabled;
   goal.onclick=()=>mutate(()=>same?setAvatarWish(null):setOutfitTarget({...outfit}),
    same?msg('목표 해제'):language==='en'?'See your goal on Home.':'홈에서 코디 목표를 확인하세요.');
  }
  wish.setAttribute('aria-pressed',String(!!wished));
  const fx=outfitEffect(outfit);
- let note=cost&&pending.length>1?msg('총 {0} P',cost):'';
+ let note='';
+ if(multi){
+  const count=language==='en'?changes.length+' items':changes.length+'개';
+  bundle.textContent=count+(cost?' · '+cost+' P':'');
+  bundle.setAttribute('aria-label',(language==='en'?'Review selection':'선택 내역')+' · '+bundle.textContent);
+ }
  const short=shortage>0&&!locked&&!exclusive&&!claimable.length;
  detail.classList.toggle('points-short',short);
  if(short)note=[note,msg('{0} P 부족',shortage)].filter(Boolean).join(' · ');
- if(fx?.full)note+=' '+fx.symbol+' '+(fx.guardian!=null?msg('3연쇄에 수호자 등장'):msg('세트 효과 발동'));
+ const extra=[];
+ if(fx?.full)extra.push(fx.symbol+' '+(fx.guardian!=null?msg('3연쇄에 수호자 등장'):msg('세트 효과 발동')));
  go.hidden=true;go.onclick=null;
  action.hidden=false;
  action.disabled=!enabled||cost===null;
@@ -487,7 +511,7 @@ function renderCheckout(v,outfit,progress,enabled){
   action.hidden=true;
   go.hidden=false;
   go.href='#home';
-  go.textContent=earningLabel();
+  go.textContent=multi?(language==='en'?'Earn P →':'P 모으기 →'):earningLabel();
   go.onclick=event=>{event.preventDefault();openEarnings(patch);};
  }
  if(claimable.length){
@@ -524,9 +548,15 @@ function renderCheckout(v,outfit,progress,enabled){
   }
  }
  if(!locked&&!exclusive&&!claimable.length&&changes.some(k=>designId(outfit[k],true)!==regularId(outfit[k]))){
-  note+=(language==='en'?' · Includes both designs':' · 일반·테마 함께 보유');
+  extra.push(language==='en'?'Includes both designs':'일반·테마 함께 보유');
  }
- $('avatar-item-description').textContent=note.replace(/^ · /,'').trim();
+ if(extra.length&&!locked&&!exclusive&&!claimable.length){
+  if(multi){
+   const info=document.createElement('span');
+   info.className='bundle-info';info.textContent=extra.join(' · ');title.append(info);
+  }else note=[note,...extra].filter(Boolean).join(' · ');
+ }
+ $('avatar-item-description').textContent=note;
 }
 // Only replay a complete set when it changes or is explicitly requested.
 let previewEdition=null;
@@ -755,7 +785,7 @@ window.addEventListener('hashchange', () => {
   return;
  }
  loadLinkedItem();
- requestAnimationFrame(()=>{render();if(location.hash.includes('item='))revealRack();});
+ requestAnimationFrame(()=>{render();alignRack();});
 });
 for(const b of document.querySelectorAll('[data-avatar-tab]'))b.onclick=()=>switchTab(b.dataset.avatarTab);
 for(const b of document.querySelectorAll('[data-availability]'))b.onclick=()=>{
@@ -824,10 +854,15 @@ function loadLinkedItem(){
  }
  themed=!!itemById(selected||readAvatar().value.equipped[slot])?.regular;
  reveal=!!selected;
- grid.scrollLeft=0;
+ grid.scrollLeft=grid.scrollTop=0;
 }
-loadLinkedItem();
-render();ensureAvatar().then(r=>{ready=true;render();if(!r.ok)say(msg('저장 기능을 사용할 수 없어 구매와 착장 변경을 저장하지 못할 수 있어요.'));});
+function alignRack(){
+ if(document.body.dataset.view!=='avatar'||new URLSearchParams(location.hash.split('?')[1]).has('gifts'))return;
+ grid.closest('.avatar-shopping').scrollTop=0;
+ if(selected)revealRack();
+}
+if(document.body.dataset.view==='avatar')loadLinkedItem();
+render();requestAnimationFrame(alignRack);initialWallet.then(r=>{ready=true;render();if(!r.ok)say(msg('저장 기능을 사용할 수 없어 구매와 착장 변경을 저장하지 못할 수 있어요.'));});
 
 for(const button of document.querySelectorAll('[data-avatar-pose]'))button.onclick=()=>{pose=button.dataset.avatarPose;render();};
 const zoomModes=document.createElement('div');

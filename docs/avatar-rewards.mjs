@@ -46,7 +46,7 @@ function suggestedItems(value) {
   return suggestions;
 }
 
-function chapterOffers(game,value){
+export function chapterOffers(game,value){
   if(game.kind!=='journey')return [];
   const level=journeyLevels[game.state.level-1];
   const progress=readJourney().value;
