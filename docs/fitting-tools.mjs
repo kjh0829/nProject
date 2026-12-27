@@ -4,7 +4,7 @@ import {msg,language} from './locale.mjs';
 import {readAvatar,saveFirstLook,skipFirstLook} from './avatar-store.mjs';
 import {firstCuts} from './avatar-core.mjs';
 import {itemById,studioSkins,faces} from './avatar-data.mjs';
-import {renderAvatar,releaseAvatar,hasAvatarPreview} from './avatar-runtime.mjs?canvas=studio-wrap-v11';
+import {renderAvatar,releaseAvatar,hasAvatarPreview} from './avatar-runtime.mjs?canvas=studio-wrap-v12';
 import {availableGifts} from './wardrobe-core.mjs';
 import {readJourney} from './journey-saves.mjs';
 

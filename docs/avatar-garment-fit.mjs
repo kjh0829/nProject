@@ -11,7 +11,7 @@ const coat={type:'open-coat',hem:645,opening:[320,410],
   folds:[[320,.82,630],[380,.51,615]]};
 const jacket={type:'jacket',hem:493};
 const blazer={type:'blazer',hem:516};
-const uniform={type:'uniform',hem:539};
+const uniform={type:'uniform',hem:528};
 
 const tops={
   'top-stripe':shirt,'top-mint':hoodie,'top-night':coat,

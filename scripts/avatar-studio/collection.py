@@ -200,13 +200,16 @@ def hip(kind):
         if kind=='lace':stitch(row(f,.86),36,1.61,white)
 
 
+TROUSERS={
+    'race':(1,-2,-3,0),'safari':(2,1,0,0),'dress':(3,-1,-2,0),
+    'skate':(0,5,4,6),'deck':(0,3,1,7),'rider':(3,2,0,0),
+    'frost':(1,1,1,0),'messenger':(0,1,0,0),'watch':(3,1,1,2),
+    'hakama':(3,8,8,5),'dive':(0,-2,-2,0),'field':(2,0,-1,1)
+}
+
+
 def trousers(kind):
-    style,thigh,calf,flare={
-        'race':(1,-2,-3,0),'safari':(2,1,0,0),'dress':(3,-1,-2,0),
-        'skate':(0,5,4,6),'deck':(0,3,1,7),'rider':(3,2,0,0),
-        'frost':(1,1,1,0),'messenger':(0,1,0,0),'watch':(3,1,1,2),
-        'hakama':(3,8,8,5),'dive':(0,-2,-2,0),'field':(2,0,-1,1)
-    }[kind]
+    style,thigh,calf,flare=TROUSERS[kind]
     m.trousers(style)
     # Fit trouser volume, seams and pockets together about the knee axis.
     # Never move the ankle seat or the pressed front of the waistband.
@@ -217,7 +220,10 @@ def trousers(kind):
         s=-1 if px<330 else 1
         cx=288-(py-520)*.174 if s<0 else 368+(py-520)*.05
         amount=(thigh+(calf-thigh)*m.ease(620,744,py)+flare*m.ease(755,894,py))
+        # Widen the outside of a wide cut first. Its inner edges still
+        # meet at the same rise as the fitted trousers under a short coat.
         amount*=m.ease(505,612,py)*(1-m.ease(890,920,py))
+        amount*=1-(1-m.ease(546,604,py))*m.ease(6,27,-s*(px-cx))
         m.vertices[i]=(x+amount*max(-1,min(1,(px-cx)/31)),y,z)
     for s,x in [(-1,270),(1,379)]:
         if kind in ('race','dive','skate','frost','deck','hakama'):
@@ -272,7 +278,7 @@ def lower(group):
     elif group=='hip':
         shoot(group,'purse utility cravat bow lace flare',(202,470,284,138),hip,3)
     elif group=='trouser':
-        shoot(group,'race safari dress skate deck rider frost messenger watch hakama dive field',
+        shoot(group,' '.join(TROUSERS),
               (154,416,308,554),trousers,4)
     else:
         raise ValueError(group)

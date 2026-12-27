@@ -224,12 +224,29 @@ node scripts/offline-catalog.mjs
 
 ### 남성 착장 방향 검사
 
-- 여성 전신과 나란히 비교한다. 화면 오른쪽으로 시선을 모으고 화면 왼쪽 어깨가 반대편보다 3~15px 낮아야 한다(x=255·405). 얼굴을 다시 그리면 portrait-ink.svg와 atelier-paint.mjs에서 양쪽 홍채 중심 x=329.7·367.4와 반짝 표정의 반사광을 함께 확인한다.
+- 여성 전신과 나란히 비교한다. 화면 오른쪽으로 시선을 모으고 화면 왼쪽 어깨가 반대편보다 3~15px 낮아야 한다(x=255·405). 얼굴을 다시 그리면 portrait-ink.svg와 atelier-paint.mjs에서 양쪽 홍채 중심 x=329.7·367.5와 반짝 표정의 반사광을 함께 확인한다.
 - 상의와 테마 앞판은 menswear.py의 runway_turn을 공유한다. 목 가림과 손목은 고정한다. 바지와 장식은 폭을 잡은 다음 stride를 적용한다. 허리 y=436·449·457에서 상의 밖으로 바지가 나오면 재촬영한다. 화면 오른쪽 다리는 x=386 위에 세우고 왼쪽 무릎은 발목보다 약 50px 오른쪽에 둔다. 부츠 입구를 바꿀 때 collection.py의 calf와 avatar-wardrobe-renderer.mjs의 bootRims를 일치시킨다.
 
 - `python3 scripts/avatar-studio/check_stance.py`로 등록된 원화를 확인한다. 새 촬영분만 볼 때는 해당 `pack/cuts.json` 경로를 인수로 준다. `install_couture.py`는 여러 촬영분을 합친 후 남성복과 차장 제복의 최종 원화를 검사하고 통과한 경우에만 파일을 복사한다. 새 원형의 키가 달라지면 검사 대상과 좌표를 확인한다.
 - 현 자세의 680×1060 화면에서 일반·확대 원화의 옷깃 세 지점을 비교한다. 허벅지(y=585)와 발목(y=909)을 이은 선에서 양 무릎(y=689, 709, 737)의 중심이 8px 넘게 벗어나거나, 바짓단과 신발 입구 중심이 각 발목 기준(x=225, 386)에서 3px 넘게 어긋나면 등록을 멈춘다. 카메라나 자세를 바꾸면 전신부터 다시 대조한다.
 - 발목(y=938)과 밑창(y=1004)의 가로 중심 차이는 남성 신발 0~2번에서 왼쪽 +2px, 오른쪽 +25px로 맞춘다(허용 오차 2px). 다른 원형은 수치를 출력하고 착장으로 판단한다. 화면 좌우를 구분해 허리 여밈 → 무릎 주름 → 발목 → 끈과 앞코 순서로 확인한다. 원화 검사가 끝나면 실제 합성 화면에서도 피부·옷깃과 바짓단·신발 사이에 틈이 없는지 확인한다.
+
+### 남성 상하의 동시 촬영
+
+- 몸판이나 바지 재단이 바뀌면 단품을 다시 만들고 아래 조합 촬영도 진행한다. 목과 팔은 이미 자세에 맞춰 촬영한 단품을 쓰며, 금장 제복과 별빛 차장 제복은 서로 다른 몸판이다. 테마의 탈착식 자수와 뒷자락은 기존처럼 독립 부품이다.
+- menswear_outfits.py는 단품과 같은 메시를 불러와 680×1060 기준으로 함께 입힌다. 좌우 골반, 허리띠, 밑단과 바지 장식의 가림 순서를 한 장면에서 판정한다. 빨강과 초록은 각각 상의와 하의, 파랑은 카메라 깊이다. pack_menswear_outfits.py는 겹치는 영역의 가림과 접촉 음영으로 변환해 outfits-v1.json에 등록한다. 실시간에는 바지 원단에만 적용한다.
+- 단품과 다르게 착용한 상태로 귤빛 제복 왼쪽 옆선에 바지가 없는지, 양쪽 금색 단이 트임에서 만나는지, 걸음을 내딛는 쪽 허벅지와 밑위가 매끈한지 확인한다. 블레이저, 후드, 와이드핏, 바지에 사슬 장식이 있는 테마도 비교한다. 단품의 허리 색은 착장에 물들지 않으며, 기존 저장팩에 촬영본이 빠지면 단품을 유지한다.
+
+```sh
+studio=scripts/avatar-studio
+blender -b -t 2 --python-exit-code 1 -P "$studio/menswear_outfits.py" -- "$OUT/dressed"
+python3 "$studio/pack_menswear_outfits.py" "$OUT/dressed"
+python3 "$studio/install_couture.py" "$OUT/dressed/pack"
+node scripts/offline-catalog.mjs
+python3 "$studio/check_stance.py"
+node tests/avatar-garment-fit.test.mjs
+node tests/avatar-wardrobe-browser.cjs
+```
 
 ### 남성 전용 헤어
 

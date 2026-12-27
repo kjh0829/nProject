@@ -1,5 +1,8 @@
 # 회귀 방지 기록
 
+- 귤빛 금장 제복과 워시드 테이퍼드 진을 함께 입혔을 때 왼쪽에 바지가 비치고 중앙에 작은 삼각형이 보였다. 따로 촬영한 옷의 밑단과 바지의 뾰족한 골반 메시가 6~7px 차이로 끝났다. 양쪽 다리를 밑위까지 이어 만들고, 넓은 바지의 안쪽은 밑위 아래부터 펼친다. 새 제복은 앞트임, 접힌 단과 골반 곡선을 따라 재단한다. menswear_outfits.py에서 조합별 깊이를 한 카메라로 촬영한다. tests/avatar-garment-fit.test.mjs는 모든 원형과 해상도, tests/avatar-wardrobe-browser.cjs는 제복 옆선·트임·허벅지 그림자와 독립 염색을 확인한다.
+- 얼굴 회전에 맞춰 눈을 좁히면서 화면 오른쪽 홍채와 안쪽 눈구석이 너무 내려갔다. portrait-ink.svg에서 양쪽 높이 차이와 위눈꺼풀 경사를 줄였다. 눈동자 염색은 atelier-paint.mjs에서, 반쯤 감긴 눈과 완전히 감긴 눈은 avatar-motion.mjs에서 해당 표정판과 함께 맞춘다. tests/avatar-wardrobe-browser.cjs에서 1배와 3배의 염색 영역 및 양쪽 높이 차이, tests/avatar-motion-browser.cjs에서 복원을 확인한다.
+
 - 75판 진행 후 보상 수령 버튼이 보이는 667×315 가로 화면에서 상점의 숨겨진 제목이 문서 끝을 6px 밀었다. 제목 위치의 기준을 .closet-tools로 지정했다. tests/phone-browser.cjs의 75판 진행 상태에서 첫 상품을 입어 보고 취소한 후 문서 높이와 구매 버튼을 확인한다.
 
 - 이전 남성 트랙 팬츠는 무릎부터 종아리까지 폭이 크고 발목 직전만 좁아졌다. 기존 무릎 중심선 검사만으로는 발견되지 않는다. check_stance.py에서 두 해상도의 밑위와 소매 바깥쪽 폭을 재고, tests/avatar-wardrobe-browser.cjs에서 핏별 양쪽 무릎과 종아리 폭을 검사한다. 같은 슬랙스 이름을 쓰는 벚꽃 소풍과 달빛은 서로 다른 재단이다. tests/avatar-garment-fit.test.mjs에서 실제 원형과 기본형 복귀를 함께 확인한다.

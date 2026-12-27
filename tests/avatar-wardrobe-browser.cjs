@@ -11,9 +11,9 @@ const assert = require('node:assert/strict');
     const report = await page.evaluate(async () => {
       const {buildAvatarQaPlan} = await import('./avatar-qa.mjs');
       const {avatarItems, runwayHair, skins, studioSkins, longHair, faces, starterOutfit} = await import('./avatar-data.mjs');
-      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=28');
+      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=29');
       const assets=new URL('./assets/studio-wardrobe/',location.href);
-      const atlas=await (await fetch(new URL('manifest.json?v=28',assets))).json();
+      const atlas=await (await fetch(new URL('manifest.json?v=29',assets))).json();
       const lengths=await (await fetch(new URL('long-hair-v2.json?v=8',assets))).json();
       Object.assign(atlas,lengths);
       const plan = buildAvatarQaPlan();
@@ -147,6 +147,34 @@ const assert = require('node:assert/strict');
           }
         }
       }
+      // Gold uniform: compare the dyeable side panels and contact band to
+      // the isolated trouser card. Check both densities, including the vent.
+      let exposures=0;
+      for(const bottom of ['m-bottom-denim','m-bottom-lilac','m-bottom-overall','m-bottom-check',
+                           'm-moon-bridge-skirt-theme'])for(const hd of [false,true]){
+        const outfit={hair:'hair-part',top:'m-citrus-lane-gold',bottom};
+        const box=[252,461,180,102];
+        const dressed=await patch(outfit,box,false,'peach','smile',hd);
+        const dyed=await patch(outfit,box,false,'peach','smile',hd,{bottom:5});
+        const bare=await patch(outfit,box,true,'peach','smile',hd);
+        const at=(x,y)=>4*((y-box[1])*box[2]+x-box[0]);
+        for(let y=466;y<=510;y++)for(let x=254;x<427;x++){
+          if(y>=490 && x>347 && x<394)continue; // The walking vent exposes the fly.
+          const k=at(x,y);
+          if(dressed[k+3]>150 && Math.abs(dressed[k]-dyed[k])>3)
+            throw Error('Exposed trouser through uniform '+[bottom,hd,x,y]);
+        }
+        // A covered waistband, two continuous upper thighs and a clear vent.
+        let shade=0,slit=0;
+        for(let y=497;y<=535;y++)for(let x=288;x<=407;x++){
+          const k=at(x,y);
+          if(dressed[k+3]<230)throw Error('Unseated hip '+[bottom,hd,x,y]);
+          if(y>525&&y<531&&x>302&&x<333&&bare[k+1]-dressed[k+1]>=4)shade++;
+          if(y>=510&&y<521&&x>356&&x<392&&Math.abs(dressed[k]-dyed[k])>6)slit++;
+        }
+        if(shade<24||slit<30)throw Error('Missing contact shade or slit '+[bottom,hd,shade,slit]);
+        exposures++;
+      }
       // A raised sleeve cap creates a step as the shoulder slopes outwards.
       for(const id of Object.keys(atlas).filter(k=>/^(mens-jacket|look-jacket-)\d+$/.test(k))){
         const data=await layerPatch([240,220,180,100],[id]);
@@ -180,15 +208,15 @@ const assert = require('node:assert/strict');
             finally{c.width=c.height=0;}
           }
           const red=await iris(5),blue=await iris(8);
-          let near=0,far=0;
+          let near=0,far=0,nearY=0,farY=0;
           for(let i=0;i<red.length;i+=4){
             if(Math.abs(red[i]-blue[i])<12)continue;
             const x=308+(i/4%width+.5)/scale, y=150+(Math.floor(i/4/width)+.5)/scale;
             if(face==='calm')throw Error('Dyed closed eyes '+body);
             // The shorter male lids leave less room for dye near the skin.
             if(body==='male'){
-              if(x>=324.5&&x<=335&&y>=167&&y<=177)near++;
-              else if(x>=363.5&&x<=371.5&&y>=172&&y<=181.5)far++;
+              if(x>=324.5&&x<=335&&y>=167&&y<=177){near++;nearY+=y;}
+              else if(x>=363.5&&x<=371.5&&y>=170.5&&y<=178.5){far++;farY+=y;}
               else throw Error('Male iris dye outside the eyes '+[face,scale,x,y]);
             }else if(x>=320&&x<=334&&y>=163&&y<=179)near++;
             else if(x>=360&&x<=371&&y>=169&&y<=184)far++;
@@ -196,6 +224,10 @@ const assert = require('node:assert/strict');
           }
           if(face!=='calm'&&Math.min(near,far)<8*scale*scale)
             throw Error('Missing iris '+[body,face,scale,near,far]);
+          if(body==='male'&&face!=='calm'){
+            const tilt=farY/far-nearY/near;
+            if(tilt<.4 || tilt>3)throw Error('Uneven eye line '+[face,scale,tilt]);
+          }
         }
       }
       // An @3 key in the catalog alone doesn't prove the zoomed renderer used it.
@@ -913,9 +945,10 @@ const assert = require('node:assert/strict');
       const opening=[373,606,6,8], skirt={...coat,bottom:'bottom-check'};
       if(distance(await patch(skirt,opening),await patch(skirt,opening,false,'cocoa'))<20)
         throw Error('Coat back covered the visible leg below the skirt');
-      return {coatSkirts:coatSkirts.size,station,textiles,tailoring,portraitsHD:portraitsHD.size,tones:tones.size,checked:plan.cases.length, hatFits, shoulderFits, bibFits, handFits, hemFits, accessoryPortraits:portraits, strapFits, cheekFits, necklines, expectedNecklines:tops.length*2*skins.length, garments, expectedTops:tops.length, expectedGarments:tops.length*bottoms.length, distinct:[...slots.values()].reduce((sum,s)=>sum+s.size,0),
+      return {exposures,coatSkirts:coatSkirts.size,station,textiles,tailoring,portraitsHD:portraitsHD.size,tones:tones.size,checked:plan.cases.length, hatFits, shoulderFits, bibFits, handFits, hemFits, accessoryPortraits:portraits, strapFits, cheekFits, necklines, expectedNecklines:tops.length*2*skins.length, garments, expectedTops:tops.length, expectedGarments:tops.length*bottoms.length, distinct:[...slots.values()].reduce((sum,s)=>sum+s.size,0),
         bareCuts:cuts.length, items:avatarItems.length, faces:headshots.size, hats:capped.size, expectedHats:cuts.length*hats.length};
     });
+    assert.equal(report.exposures,10);
     assert(report.coatSkirts>=16);
     assert.equal(report.textiles,4);
     assert.equal(report.tailoring,4);
@@ -940,7 +973,7 @@ const assert = require('node:assert/strict');
     // Compare contours with the same pose, hair and dye. Ignore RGB entirely.
     const silhouettes=await page.evaluate(async()=>{
       const {setsFor,designPatch}=await import('./wardrobe-core.mjs');
-      const {renderAvatarCanvas,avatarCanvasStats}=await import('./avatar-wardrobe-renderer.mjs?v=28');
+      const {renderAvatarCanvas,avatarCanvasStats}=await import('./avatar-wardrobe-renderer.mjs?v=29');
       const result={};
       for(const body of ['female','male']){
         const seen=new Map();

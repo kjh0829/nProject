@@ -2,7 +2,7 @@ const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const base=process.env.AVATAR_BASE_URL||'http://127.0.0.1:8000/';
-const renderer='**/avatar-wardrobe-renderer.mjs?v=28';
+const renderer='**/avatar-wardrobe-renderer.mjs?v=29';
 
 (async()=>{
  const {emptyAvatar,dressAvatar}=await import('../docs/avatar-core.mjs');
@@ -74,7 +74,7 @@ const renderer='**/avatar-wardrobe-renderer.mjs?v=28';
    assert.equal(await page.locator('.avatar-item:enabled').count(),0);
    await nav(page,'journey');assert.deepEqual(await records(page),saved);
    assert.equal(await page.locator('#avatar-stage canvas,#avatar-items canvas').count(),0);
-   release();await page.waitForFunction(async()=> (await import('./avatar-runtime.mjs?canvas=studio-wrap-v11')).isAvatarArtReady());
+   release();await page.waitForFunction(async()=> (await import('./avatar-runtime.mjs?canvas=studio-wrap-v12')).isAvatarArtReady());
    assert.equal(await page.locator('#avatar-stage canvas,#avatar-items canvas').count(),0,'Late loading must not recreate hidden wardrobe');
    await nav(page,'avatar');await page.waitForSelector('.avatar-item:enabled');
    await page.click('[data-avatar-tab=shop]');

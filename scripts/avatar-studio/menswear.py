@@ -95,6 +95,8 @@ def stride(x,y,z):
     # Ease the high hip into the band below a cropped blouson.
     dx+=9*(1-ease(464,535,y))*(1-ease(269,312,x))
     dx-=12*(1-ease(443,498,y))*ease(360,398,x)
+    # The forward hip rounds out below the jacket, not through its side.
+    dx+=6*ease(456,508,y)*(1-ease(518,580,y))*(1-ease(267,299,x))
     knee=ease(525,670,y)*(1-ease(695,899,y))
     dx+=(9 if near else 0)*knee
     dy=hip*(x-337)*.055+(-8 if near else 2)*knee
@@ -199,6 +201,9 @@ def tube(rows,color=fabric,fold=0,bend=0,*,bodice=False,leg=0):
                 lum*=trouser_light(y,u,v,leg,fold<.3)
             if bodice:
                 lum*=chest_light(x+r*u,y,u,v)
+                if block in ('jacket4','look-jacket-4'):
+                    # Settle into the same light field as the flared panels.
+                    lum+=(uniform_light(u)-lum)*ease(381,420,y)
                 # The front edge of the bodice is cut away inside the stand.
                 neckline=15*max(0,v)**2*(1-ease(248,278,y))
             else:
@@ -206,7 +211,28 @@ def tube(rows,color=fabric,fold=0,bend=0,*,bodice=False,leg=0):
             # The cuff sits at an angle. At the sleeve cap the same rake
             # would lift the outer edge above the shoulder seam.
             rake=bend*ease(265,326,y) if sleeve_side else bend
-            vertex(x+(r+crease)*u,y+neckline+rake*u,z+(d+crease)*v,color,lum)
+            px,pz=x+(r+crease)*u,z+(d+crease)*v
+            if leg and y<586:
+                # Build both front halves into one rise. The inseams meet
+                # above the fork, then follow a shallow arc onto each thigh.
+                inside=-leg*u
+                seam=326-2*ease(459,545,y)
+                span=max(0,y-545)
+                edge=seam+leg*(.76*sqrt(span)+.046*span-.48)
+                join=ease(-.2,1,inside)*(1-ease(553,586,y))
+                px+=(edge-(x-leg*(r+crease)))*join
+                hip=(px-329)/73
+                fall=1-ease(490,566,y)
+                front=fall*ease(-.1,.39,v)
+                surface=8+45*sqrt(max(0,1-hip**2))
+                pz+=(surface-pz)*front
+                light=.56+.46*sqrt(max(0,1-hip**2))-.12*hip
+                lum+=(light-lum)*front
+                lum*=1-.27*join*ease(495,546,y)
+                # Short opposing tension folds run away from the centre seam.
+                line=y-530+.39*abs(px-seam)
+                lum*=1+(.085*exp(-((line-4)/3)**2)-.14*exp(-(line/3)**2))*max(0,v)*ease(0,.75,inside)
+            vertex(px,y+neckline+rake*u,pz,color,lum)
             if j:
                 k=start+j*steps+i
                 n=start+j*steps+(i+1)%steps
@@ -291,6 +317,54 @@ def collar(style):
                 polygons.append((k-steps,n-steps,n,k))
 
 
+def uniform_light(u):
+    return .52+.49*sqrt(max(0,1-u*u))-.14*u
+
+
+def uniform_fronts():
+    """Two curved fronts with a rolled return, piping and a short walking vent."""
+    for side in (-1,1):
+        def section(u,v):
+            # The near hip projects further than the standing side.
+            outer=330+side*(60+ease(0,1.2,v)*(22 if side<0 else 17))
+            opening=341+side*(13*ease(.69,1,v)-.38)
+            end=520+3*sin(pi*u)-6*u**4-5*(1-u)**6
+            y=420+(end-420)*v
+            x=opening+(outer-opening)*u
+            a=(x-330)/(abs(outer-330)+.1)
+            ridge=exp(-((u-.68-.08*v)/.063)**2)*v
+            trough=exp(-((u-.75-.08*v)/.063)**2)*v
+            depth=11+51*sqrt(max(0,1-a*a))+ridge*2.1-trough*2.3
+            light=uniform_light(a)+.064*ridge-.15*trough
+            return x,y,depth,light
+        start=len(vertices)
+        n=64
+        # Return underneath the outer wool along the last three sections.
+        folds=[(i/32,0,0,1) for i in range(33)]+[(1,1,-.7,.79),(1,1.75,-2,.49),(1,1.4,-4,.36)]
+        for j,(v,dy,dz,light) in enumerate(folds):
+            for i in range(n+1):
+                x,y,z,value=section(i/n,v)
+                vertex(x,y+dy,z+dz,fabric,light*value)
+                if i and j:
+                    k=start+j*(n+1)+i
+                    polygons.append((k-n-2,k-n-1,k,k-1))
+        # The inner braid follows the opening and turns into the hem binding.
+        curve=[section(.016,i/48)[:2] for i in range(34,47)]
+        curve+=[section(i/64,.964)[:2] for i in range(2,65)]
+        stitch(curve,75,1.32,ink)
+        stitch(curve,76,.72,gold)
+        stitch([section(i/64,.938)[:2] for i in range(3,64)],75,.48,shade)
+        stitch([section(.56+.055*v,v)[:2] for v in (i/32 for i in range(6,30))],73,.52,shade)
+        # A folded welt with short turned ends instead of a flat pocket line.
+        x=336+side*39
+        flap=[(x-14,432),(x+12,431),(x+11,441),(x-11,443)]
+        panel(flap,78,shade)
+        panel([(x-13,433),(x+11,432),(x+10,439),(x-10,441)],79,fabric,.86)
+        stitch(flap[:2],81,1.45,ink)
+        stitch(flap[:2],82,.78,gold)
+        stud(x,437,1.24,83)
+
+
 def jacket(style):
     global sleeve_side
     long=style==4
@@ -335,6 +409,9 @@ def jacket(style):
     rows=[(249,330,25,3,29),(255,330,44,4,39),(265,330,69,5,47),(281,330,80,5,50),
           (308,330,77,6,54),(343,331,69,9,53),(383,331,63,9,48),(420,330,62,9,46),
           (447,330,67,8,51),(hem-10,330,70 if cuff else 74,7,52),(hem,330,66 if cuff else 74,7,52)]
+    if long:
+        rows=rows[:8]+[(426,330,62,9,46)]
+        uniform_fronts()
     fullness=[0,7,0,11,-2][style]
     tube([(y,x,r+fullness*ease(284,377,y)*(1-ease(442,hem,y)),z,d) for y,x,r,z,d in rows],
          fabric,.65 if not long else .42,bodice=True)
@@ -358,12 +435,12 @@ def jacket(style):
         for dy,c in [(0,shade),(2,fabric),(9,satin if sport else shade),(12,shade)]:
             tube([(hem-11+dy,330,67,16,56),(hem-7+dy,330,67,16,56)],c)
     # Panels sit on the front face. Keep the gathered waist clear of the hand sockets.
-    for s in [-1,1]:
-        x=336+s*39
-        path=[(x-10*s,417),(x+8*s,441)]
-        if long:path=[(x-13,434),(x+9,433)]
-        stitch(path,73,3,shade)
-        stitch(path,74,1.1,gold if style==4 else fabric)
+    if not long:
+        for s in [-1,1]:
+            x=336+s*39
+            path=[(x-10*s,417),(x+8*s,441)]
+            stitch(path,73,3,shade)
+            stitch(path,74,1.1,fabric)
     if style==4:
         for y in (302,327,352,377,402):
             x=347-max(0,y-362)*.05
@@ -372,7 +449,7 @@ def jacket(style):
             stud(x+22,y-2,3.1)
     collar(style)
     if style!=3:
-        placket=[(343,262 if style==1 else 253),(346,282),(346,321),(346,362),(341,hem)]
+        placket=[(343,262 if style==1 else 253),(346,282),(346,321),(346,362),(341,492 if long else hem)]
         stitch(placket,86,2.1,ink)
         stitch(placket,87,.72,gold if long else satin)
         if style==1:
@@ -409,11 +486,15 @@ def trousers(style):
             thigh=1.6 if style in (0,3) else 0
             wide=[0,4.2,2.9,-1][style]*ease(493,627,y)*(1-ease(773,956,y))
             rows.append((y,x,r+wide+thigh*ease(463,531,y)*(1-ease(694,890,y))))
+        # Refine the fork without changing the knee line or relaxing the cuffs.
+        x1,r1=rows[3][1:]
+        x2,r2=rows[4][1:]
+        rows[4:4]=[(521+40*t,x1+(x2-x1)*t,r1+(r2-r1)*t) for t in (.35,.6,.7)]
         tube([(y,x,r,6 if near else -4,r) for y,x,r in rows],fabric,.41 if style!=3 else .26,leg=side)
         # Press and seam travel with the new knee instead of the original vertical leg.
         stitch([(x+side*4,y) for y,x,r in rows[3:]],49,.7,shade if style==3 else (.65,.03,.02))
         if style in (1,2):
-            stitch([(x+side*(r-8),y) for y,x,r in rows[4:]],52,2.1,satin if style==1 else shade)
+            stitch([(x+side*(r-8),y) for y,x,r in rows if y>=561],52,2.1,satin if style==1 else shade)
         if style==2:
             x=centres[4]+side*15
             panel([(x-15,553),(x+14,552),(x+11,608),(x-4,614),(x-20,609)],58,shade)
@@ -428,8 +509,6 @@ def trousers(style):
         tube([(913,x,cuff,13,27),(926,x,cuff+.6,13,28),(940,x,20,13,25)],shade)
         tube([(907,x,cuff,32,24),(911,x,cuff+1,32,25),(924,x,cuff,32,25)],fabric)
         stitch([(x-cuff+1,921),(x,923),(x+cuff-1,921)],70,.65,shade)
-    tube([(433,337,58,12,43),(455,338,63,12,45),(485,338,64,9,44),(508,337,60,3,39),
-          (528,334,44,1,31),(538,333,25,1,25),(546,332,1,-3,12)],fabric,.49,-4)
     if style!=0:
         stitch([(350,465),(348,500),(336,518)],70,.95,shade)
         for s in (-1,1):

@@ -35,7 +35,10 @@ def prepare(patterns, native, target):
 
 def publish(photos, materials, target):
     clothes = json.loads((materials/"catalog.json").read_text())
-    registry = {}
+    # A women-only refresh must not drop the co-fitted menswear exposures.
+    index = target/'outfits-v1.json'
+    registry = ({key:value for key,value in json.loads(index.read_text()).items()
+                 if key.startswith('wear-')} if index.exists() else {})
     for top in [c["id"] for c in clothes if c["slot"]=="top"]:
         for bottom in [c["id"] for c in clothes if c["slot"]=="bottom"]:
             key = top+"_"+bottom

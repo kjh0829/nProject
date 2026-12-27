@@ -13,7 +13,7 @@ def install(sources):
     for source in sources:
         records=json.loads((source/'cuts.json').read_text())
         for key,entry in records.items():
-            if key.startswith('top-') and '_bottom-' in key:
+            if key.startswith('wear-') or (key.startswith('top-') and '_bottom-' in key):
                 book=books[2]
             elif (key.startswith(('mens-','cape-','mantle-','look-')) or key.endswith('-jewel')
                   or '-face-' in key or key.split('_')[0].split('@')[0].removesuffix('-dye') in short):

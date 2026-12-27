@@ -3,9 +3,9 @@ import {collectionCut} from './collection-cuts.mjs';
 import {materialPass} from './wardrobe-materials.mjs?v=6';
 import {paintMenswear} from './menswear-paint.mjs?v=4';
 import {forBody,garmentSlots,isFor} from './menswear.mjs';
-import {finishHair} from './atelier-paint.mjs?v=4';
+import {finishHair} from './atelier-paint.mjs?v=5';
 import {palette as ink,roseGold} from './atelier-color.mjs';
-import {studioSkin} from './studio-palette.mjs?v=6';
+import {studioSkin} from './studio-palette.mjs?v=7';
 import {drawFabric} from './wardrobe-fabric.mjs?v=6';
 import {editionById} from './editions.mjs';
 import {msg} from './locale.mjs';
@@ -31,7 +31,7 @@ async function catalog(long, male) {
     if (!response.ok) throw Error(msg('옷장 이미지 목록을 열 수 없어요.'));
     return response.json();
   };
-  manifest ??= Promise.all([load('manifest.json?v=28'), load('outfits-v1.json?v=10')])
+  manifest ??= Promise.all([load('manifest.json?v=29'), load('outfits-v1.json?v=11')])
     .then(([parts, outfits]) => ({...parts,...outfits}))
     .catch(error => { manifest = undefined; throw error; });
   if (!long) return manifest;
@@ -252,6 +252,30 @@ function dressCollection(order,cuts,outfit,male,topCard){
   }
   if(!male)after(lower,cuts.bottom?.part);
   after(outfit.shoes,cuts.shoes?.part);
+}
+
+// The Blender exposure uses the same posed meshes as the dyeable colour
+// passes. Project both channels after cloth finishing, before the shoes.
+// Red holds out the covered trousers, green carries the near-contact shade.
+function dressTrouser(sheet,plate,finish){
+  const [,x,y,u,v,w,h]=plate;
+  return (ctx,left,top,density)=>{
+    finish?.(ctx,left,top,density);
+    const dx=(x-left)*density,dy=(y-top)*density;
+    const cloth=ctx.getImageData(dx,dy,w,h);
+    ctx.drawImage(sheet,u,v,w,h,dx,dy,w,h);
+    const mask=ctx.getImageData(dx,dy,w,h).data;
+    const pixels=cloth.data;
+    for(let i=0;i<mask.length;i+=4){
+      if(!pixels[i+3])continue;
+      pixels[i+3]*=1-mask[i]/255;
+      const shade=mask[i+1]/255;
+      pixels[i]*=1-shade;
+      pixels[i+1]*=1-shade;
+      pixels[i+2]*=1-.86*shade;
+    }
+    ctx.putImageData(cloth,dx,dy);
+  };
 }
 
 // Tuck wide trousers into the photographed boot shaft. The slot preview
@@ -480,6 +504,18 @@ async function paint(value, options) {
       bitmap??=await texture(sheet);
       current();
       if(high && (dressed || key===outfit.top))shoulderHD=hd;
+      if(male && key===outfit.bottom && order.includes(outfit.top)){
+        // Resolve after special uniforms, lining replacements and HD fallback.
+        const pair=layers['wear-'+outfit.top+'_'+key+(high?'@2':'')];
+        if(pair && y<pair[2]+pair[6]/(high?2:1) && y+h>pair[2]){
+          // A pre-update offline pack can have both pieces but no joint atlas.
+          let exposure;
+          try{exposure=await texture(pair[0]);}
+          catch(error){if(error.name==='AbortError')throw error;}
+          current();
+          if(exposure)finish=dressTrouser(exposure,pair,finish);
+        }
+      }
       const propStyle=key===outfit.accessory && itemById(key).style;
       if(tailored[key]){
         const item=tailored[key];
@@ -533,7 +569,7 @@ async function paint(value, options) {
       }
     }
     if(crop)return canvas;
-    Object.assign(canvas.dataset, {avatarRenderer:'studio-canvas-v1', avatarStyle:'studio-v30',body:value.body||'female',
+    Object.assign(canvas.dataset, {avatarRenderer:'studio-canvas-v1', avatarStyle:'studio-v31',body:value.body||'female',
       avatarFrame:(options.frame || (!['portrait','slot'].includes(options.framing) ? fullFrame :
         [528+(x-340)/.6183, 1508+(y-1015)/.6183, w/.6183, h/.6183])).join(' '), pose:'idle', framing:options.framing || 'full', skin, face});
     for (const [slot,id] of Object.entries(equipped)) {
@@ -564,7 +600,7 @@ export function renderAvatarCanvas(value = {}, options = {}) {
 // Only live stages request these crops. Direct renders, including exports,
 // always return the original resting frame.
 export async function prepareAvatarMotion(canvas,value,options){
-  const {prepareMotion,lowerLids}=await import('./avatar-motion.mjs');
+  const {prepareMotion,lowerLids}=await import('./avatar-motion.mjs?v=2');
   const outfit=fittedOutfit(options.outfit||value.equipped,value.body);
   const layers=await catalog(longCuts.has(outfit.hair),value.body==='male');
   if(options.isCurrent && !options.isCurrent())throw new DOMException('Stage hidden','AbortError');

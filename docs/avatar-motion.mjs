@@ -13,14 +13,17 @@ export function lowerLids(ctx,drawClosed,male,half){
   const left=near?(male?309:305):(male?356:358);
   const right=near?(male?342:344):379;
   const u=clamp((x-left)/(right-left));
-  const top=near?(male?161+3*u:155+5*u*u):(male?166:161)+4*(1-u)**2;
-  const bottom=near?182:187;
+  // Follow the raised inner corner of the shorter far lid in portrait-ink.svg.
+  // End the transition below the brow and above the cheek on both sides.
+  const top=near?(male?161+3*u:155+5*u*u)
+   :male?163.5+2.5*(1-u)**2:161+4*(1-u)**2;
+  const bottom=near?182:male?184:187;
   const feather=clamp(Math.min(x-left,right-x,y-top,bottom-y)/1.7);
   const k=(j*w+i)*4;
   if(!half){
    for(let c=0;c<4;c++)result.data[k+c]=open[k+c]+(result.data[k+c]-open[k+c])*feather;
   }else if(feather){
-   const hinge=near?176:181;
+   const hinge=near?176:male?177.5:181;
    const travel=Math.min((y-top)*.47,(hinge-y)*.76);
    const shift=feather*Math.max(-1,travel)*Math.min(1,(bottom-y)/3);
    const line=Math.min(h-1,Math.max(0,j-d*shift));

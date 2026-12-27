@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {existsSync,readFileSync} from 'node:fs';
 import {wearables} from '../docs/wardrobe-core.mjs';
 import {itemById} from '../docs/avatar-data.mjs';
 import {collectionCut} from '../docs/collection-cuts.mjs';
@@ -39,6 +39,23 @@ for(const item of wearables.filter(i=>i.body==='male'&&i.slot==='bottom')){
 assert.deepEqual(new Set(fits.values()),new Set(['slim','tapered','regular','wide']));
 assert.deepEqual(new Set(fits.keys()),new Set(Object.keys(plates).filter(k=>/^(mens-pants|look-trouser-)/.test(k)&&!k.includes('@'))));
 
+// Every worn lining (including the conductor's replacement front) needs
+// the matched exposure. A dye, hat or theme ID must not select another one.
+const linings=Object.keys(plates).filter(k=>/^(mens-jacket|look-jacket-)\d+$/.test(k)||k==='mantle-starlight-station');
+const available=new Set();
+for(const top of linings)for(const bottom of fits.keys()){
+  const id='wear-'+top+'_'+bottom;
+  available.add(id);
+  const a=pairs[id], b=pairs[id+'@2'];
+  assert.ok(a&&b,'Missing assembled menswear '+id);
+  assert.deepEqual(b.slice(1,3),a.slice(1,3));
+  assert.deepEqual(b.slice(3),a.slice(3).map(v=>v*2));
+  for(const plate of [a,b]){
+    assert.ok(existsSync(new URL('../docs/assets/studio-wardrobe/'+plate[0],import.meta.url)),id);
+  }
+}
+assert.ok(linings.length>=11 && fits.size>=16);
+assert.deepEqual(new Set(Object.keys(pairs).filter(k=>k.startsWith('wear-')&&!k.includes('@'))),available);
 let combinations=0;
 const types=new Set();
 for(const body of ['female','male']){
@@ -65,6 +82,10 @@ for(const body of ['female','male']){
     const fit=outfitFit({top,bottom},{top:cut(top),bottom:cut(bottom)});
     const pair=block(top)+'_'+block(bottom);
     if(body==='female')assert.ok(pairs[pair],pair);
+    else {
+      const lining=top.trim && plates['mantle-'+top.box+'-back']?'mantle-'+top.box:cut(top)?.lining||block(top);
+      assert.ok(available.has('wear-'+lining+'_'+(cut(bottom)?.part||block(bottom))),pair);
+    }
     assert.equal(fit.restoreHem,!!(fit.upper.opening&&fit.lower.skirt),pair);
     assert.equal(fit.replaceSkirt,!!cut(bottom)?.part?.startsWith('look-skirt-'),pair);
     if(fit.restoreHem)assert.ok(fit.lower.release>fit.upper.hem,pair);

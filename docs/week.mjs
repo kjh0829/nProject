@@ -3,7 +3,7 @@ import {language} from './locale.mjs';
 import {period,currentWeek,trialOutfit,dailyPoints,seventhBonus,goals,goalPoints} from './week-core.mjs';
 import {readAvatar,claimWeek,AVATAR_KEY} from './avatar-store.mjs';
 import {itemById} from './avatar-data.mjs';
-import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v11';
+import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v12';
 
 const text=(ko,en)=>language==='en'?en:ko;
 const labels=[

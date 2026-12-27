@@ -1,4 +1,4 @@
-import {finishFace} from './atelier-paint.mjs?v=4';
+import {finishFace} from './atelier-paint.mjs?v=5';
 const tints={ivory:[10,24,26],porcelain:[18,37,50],rosy:[18,25,40]};
 export function studioSkin(ctx,bitmap,rect,skin,face,eyes,density=1,male=false){
  const [,x,y,sx,sy,w,h]=rect;
