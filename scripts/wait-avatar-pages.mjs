@@ -22,18 +22,22 @@ const weekFiles=['week.mjs','week-core.mjs','week.css','updates.json'];
 // Include current runtime dependencies (including the dye studio) and the
 // standalone reference files that are intentionally absent from offline play.
 const {files:runtime}=JSON.parse(await readFile('docs/offline-assets.json','utf8'));
-const paths=[...new Set([...runtime,'phone.mjs','phone.css','phone.gestures.mjs','about/index.html','app.webmanifest','offline-assets.json',...weekFiles,...stageFiles,'access.css','earn.mjs','studio-palette.mjs','fitting-tools.mjs','puzzle-objectives.mjs','avatar-wardrobe-renderer.mjs',...wardrobeImages,'index.html','avatar-runtime.mjs','avatar-canvas.mjs','avatar-shoe-fit.mjs','avatar-head-fit.mjs','avatar-layers.mjs','avatar-dressing.mjs','avatar-mesh.mjs','avatar-neckline.mjs','avatar-waist.mjs','avatar-art.mjs','avatar-qa-render.mjs','avatar-3d.html','avatar-3d.mjs',...studioImages,...languageFiles,...questFiles])];
+const paths=[...new Set([...runtime,'phone.mjs','phone.css','phone.gestures.mjs','about/index.html','app.webmanifest','offline-assets.json',...weekFiles,...stageFiles,'access.css','earn.mjs','studio-palette.mjs','fitting-tools.mjs','puzzle-objectives.mjs','avatar-wardrobe-renderer.mjs',...wardrobeImages,'index.html','avatar-runtime.mjs','avatar-canvas.mjs','avatar-shoe-fit.mjs','avatar-head-fit.mjs','avatar-layers.mjs','avatar-dressing.mjs','avatar-mesh.mjs','avatar-neckline.mjs','avatar-waist.mjs','avatar-art.mjs','avatar-qa.mjs','avatar-qa-render.mjs','avatar-3d.html','avatar-3d.mjs',...studioImages,...languageFiles,...questFiles])];
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 const expected=await Promise.all(paths.map(async path=>digest(await readFile('docs/'+path))));
 const revision=process.env.GITHUB_SHA||digest(expected.join(''));
 const deadline=Date.now()+180_000;const matches=paths.map(()=>false);
+// A Pages check can start while the previous build is still public. Only
+// re-request outstanding assets, with a fresh URL for stale edge responses.
+let attempt=0;
 while(Date.now()<deadline){
+ attempt++;
  const pending=paths.map((_,i)=>i).filter(i=>!matches[i]);
  // Check the selected commit's many small outfit photos in bounded batches.
  for(let start=0;start<pending.length;start+=8){
   await Promise.all(pending.slice(start,start+8).map(async i=>{
    try{
-    const url=new URL(paths[i]+'?deployment='+revision,base);
+    const url=new URL(paths[i]+'?deployment='+revision+'&attempt='+attempt,base);
     const response=await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(10_000)});
     matches[i]=response.ok&&digest(Buffer.from(await response.arrayBuffer()))===expected[i];
    }catch{matches[i]=false;}

@@ -69,6 +69,8 @@ jobs:
       fail-fast: false
       matrix:
         engine: [webkit, chromium]
+        # Each target keeps its own time budget as the fitting catalog grows.
+        target: ${{ fromJSON(github.ref == 'refs/heads/master' && '["local","pages"]' || '["local"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -76,36 +78,24 @@ jobs:
           node-version: '22'
       - name: Install Playwright client for the bundled browsers
         run: npm install --prefix "$RUNNER_TEMP/avatar-native" --no-package-lock playwright@1.56.1
-      - name: Exercise real Canvas previews and route lifetimes
-        env:
-          AVATAR_BROWSER: ${{ matrix.engine }}
+      - name: Check local wardrobe rules
+        if: matrix.target == 'local'
         run: |
           node tests/outfit-choices.test.mjs
           node tests/theme-boxes.test.mjs
-          python3 -m http.server 8000 --directory docs > "$RUNNER_TEMP/avatar-native-http.log" 2>&1 &
-          NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/language-browser.cjs
-          NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/phone-browser.cjs
-          NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/profile-browser.cjs
-          NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/backup-browser.cjs
-          NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/quests-browser.cjs
-          NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/stage-flow-browser.cjs
-          NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/expansion-browser.cjs
-          NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/outfit-choices-browser.cjs
-          NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/theme-boxes-browser.cjs
-          NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/board-designs-browser.cjs
-          NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/avatar-runtime-browser.cjs
-          NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/avatar-wardrobe-browser.cjs
-          NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/avatar-footwear-browser.cjs
-          NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/avatar-studio-browser.cjs
       - name: Wait for the exact public deployment
-        if: github.ref == 'refs/heads/master'
+        if: matrix.target == 'pages'
         run: node scripts/wait-avatar-pages.mjs https://kjh0829.github.io/nProject/
-      - name: Verify the public site in the native engine
-        if: github.ref == 'refs/heads/master'
+      - name: Exercise real Canvas previews and route lifetimes
         env:
           AVATAR_BROWSER: ${{ matrix.engine }}
-          AVATAR_BASE_URL: 'https://kjh0829.github.io/nProject/?v=${{ github.sha }}'
+          AVATAR_TARGET: ${{ matrix.target }}
         run: |
+          if [ "$AVATAR_TARGET" = pages ]; then
+            export AVATAR_BASE_URL="https://kjh0829.github.io/nProject/?v=$GITHUB_SHA"
+          else
+            python3 -m http.server 8000 --directory docs > "$RUNNER_TEMP/avatar-native-http.log" 2>&1 &
+          fi
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/language-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/phone-browser.cjs
           NODE_PATH="$RUNNER_TEMP/avatar-native/node_modules" node tests/profile-browser.cjs
@@ -123,7 +113,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: avatar-native-${{ matrix.engine }}
+          name: avatar-native-${{ matrix.engine }}-${{ matrix.target }}
           path: |
             test-results/profile-*.png
             test-results/avatar-canvas-*.png
