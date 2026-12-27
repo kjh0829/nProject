@@ -88,6 +88,21 @@ for(const hair of ['hair-lilac','hair-part','hair-chocolate','hair-peach','hair-
   assert(existsSync(new URL(file,root)));
  }
 }
+// A theme brooch must have its own cell at both densities. Cape ties
+// replace the hoodie strings and need a separate clean exposure too.
+const trims=Object.keys(book).filter(key=>/^(?:.*-jewel|(?:mantle|cape)-\d)$/.test(key));
+assert.equal(trims.filter(key=>key.endsWith('-jewel')).length,20);
+assert.equal(trims.length,30);
+assert.equal(new Set(trims.map(key=>book[key].join(','))).size,trims.length);
+for(const key of [...trims,'mens-jacket3-yoke']){
+ const [normal,x,y,u,v,w,h]=book[key];
+ const [hd,...placement]=book[key+'@2'];
+ assert.deepEqual(placement,[x,y,u*2,v*2,w*2,h*2],key);
+ assert.notEqual(normal,hd);
+ for(const file of [normal,hd])assert(existsSync(new URL(file,root)),file);
+}
+for(const suffix of ['', '@2'])assert.notDeepEqual(book['mens-jacket3'+suffix],book['mens-jacket3-yoke'+suffix]);
+console.log('Enamel brooches, cape fittings and hood underlayer at both densities PASS');
 const [,rx,ry,,,rw,rh]=book['hair-silver'];
 const [ribbon]=book['hair-silver@2'];
 assert(book['hair-silver-dye']);

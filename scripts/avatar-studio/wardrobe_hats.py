@@ -58,9 +58,11 @@ def lining_fraction(hat,u,v):
     """Only the returning cloth passes behind the hair. Preserve the trim."""
     if hat=="hat-forest":
         edge=np.interp(u,[0,.16,.35,.58,.77,.87,.96,1],[.85,.76,.65,.50,.425,.425,.47,.55])
-        # Map the hanging brass compass onto the front panel.
-        ornament=((u-.24)/.09)**2+((v-.794)/.118)**2<1
-        ornament |= (u<.265)&(v<.74)
+        # The compass is round on the 457 × 376 pattern. A larger oval
+        # brought the underside of the brim forward beside the temple.
+        dial=np.hypot(u*457-104,v*376-299)
+        ornament = (u<.245)&(v<.73)
+        return np.clip((v-edge)*180,0,1)*(~ornament)*np.clip(dial-29.5,0,1)
     elif hat=="hat-wizard":
         edge=np.interp(u,[0,.08,.20,.32,.49,.60,.76,.86,.98,1],
                         [.70,.615,.585,.60,.684,.738,.768,.65,.655,.675])
@@ -90,6 +92,13 @@ def fitted_fabric(art,hat,cut,density=1):
     seat=np.interp(u,anchors,design.heights)+cut.drop
     flat=np.interp(u,anchors,seam)
     v=flat+(y-seat)/design.height
+    if hat=="hat-starlit":
+        # Pin the book and both hanging charms at the temple. Move the
+        # panel together, easing the gather out above the clasp; the star
+        # used to hang directly across the near eye. Keep the crown width.
+        fold=np.clip((v-.13)/.21,0,1)
+        tuck=np.interp(u,[.01,.12,.24,.42,.73],[0,.04,.114,.114,0])
+        u += tuck*fold*fold*(3-2*fold)
     if hat=="hat-sprout":
         # Below the temple flowers both ties converge on the same knot just
         # under the jaw. Straightening the cap must not bend the bow with it.

@@ -11,10 +11,11 @@ const assert = require('node:assert/strict');
     const report = await page.evaluate(async () => {
       const {buildAvatarQaPlan} = await import('./avatar-qa.mjs');
       const {avatarItems, runwayHair, skins, studioSkins, longHair, faces, starterOutfit} = await import('./avatar-data.mjs');
-      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=32');
+      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=33');
+      const {finishHat}=await import('./hat-details.mjs');
       const assets=new URL('./assets/studio-wardrobe/',location.href);
-      const atlas=await (await fetch(new URL('manifest.json?v=32',assets))).json();
-      const lengths=await (await fetch(new URL('long-hair-v2.json?v=8',assets))).json();
+      const atlas=await (await fetch(new URL('manifest.json?v=33',assets))).json();
+      const lengths=await (await fetch(new URL('long-hair-v2.json?v=9',assets))).json();
       Object.assign(atlas,lengths);
       const plan = buildAvatarQaPlan();
       const slots = new Map(), headshots = new Set(), capped = new Set();
@@ -98,7 +99,19 @@ const assert = require('node:assert/strict');
             await image.decode();
             sheets.set(file,image);
           }
-          ctx.drawImage(sheets.get(file),sx,sy,w,h,x-box[0],y-box[1],w,h);
+          if(id.includes('_hat-')&&!id.endsWith('-dye')){
+            // Compare against the *fitted* exposure with the same lining.
+            // The dye stencil can be packed on a different sheet and origin.
+            const [hair,hat]=id.replace(/^male-/,'').split('_');
+            const mask=await layerPatch([x,y,w,h],[id+'-dye']);
+            const tile=document.createElement('canvas');
+            tile.width=w;tile.height=h;
+            const art=tile.getContext('2d',{willReadFrequently:true});
+            art.drawImage(sheets.get(file),sx,sy,w,h,0,0,w,h);
+            finishHat(art,hat,hair,atlas[id],1,mask,id.startsWith('male-'));
+            ctx.drawImage(tile,x-box[0],y-box[1]);
+            tile.width=tile.height=0;
+          }else ctx.drawImage(sheets.get(file),sx,sy,w,h,x-box[0],y-box[1],w,h);
         }
         return ctx.getImageData(0,0,c.width,c.height).data;
       }
@@ -306,7 +319,19 @@ const assert = require('node:assert/strict');
             ctx.drawImage(img,u,v,w,h,0,0,w,h);
             return ctx.getImageData(0,0,w,h).data;
           };
-          const colour=read(sx,sy),mask=read(...atlas[key+'-dye@2'].slice(3,5));
+          const mask=read(...atlas[key+'-dye@2'].slice(3,5)),original=read(sx,sy);
+          finishHat(ctx,hat,hair,atlas[key+'@2'],2,mask,body==='male');
+          const colour=ctx.getImageData(0,0,w,h).data;
+          let altered=0;
+          for(let i=0;i<colour.length;i+=4){
+           if(colour[i+3]!==original[i+3])throw Error('Alpha mismatch: '+key);
+           const delta=Math.abs(colour[i]-original[i])+Math.abs(colour[i+1]-original[i+1])+Math.abs(colour[i+2]-original[i+2]);
+           if(delta>8){
+             if(mask[i+3]>12)throw Error('Exposed hair mismatch: '+key);
+             altered++;
+           }
+          }
+          if(altered<1000)throw Error('Insufficient details: '+key);
           let cloth=0,changed=0,visibleHair=0;
           for(let i=0;i<plain.length;i+=4){
             if((body==='male'||hat==='hat-sprout'||hat==='hat-wizard') && y+Math.floor(i/4/w)/2<124 && mask[i+3]>12)
@@ -403,6 +428,23 @@ const assert = require('node:assert/strict');
             // and a loose hat drawn over a generic capped cut has different pixels.
             const reference=await layerPatch(band,male?['peach-face-smile-male','male-'+hair+'_'+hat]:[hair+'_'+hat]);
             if(distance(reference,await patch(outfit,band))>3) throw Error(hair+'/'+hat+' lost its fitted band');
+            if(hat==='hat-starlit'){
+              const pupil=[323,169,8,5];
+              const eye=await layerPatch(pupil,['peach-face-smile'+(male?'-male':'')]);
+              if(distance(eye,await patch(outfit,pupil))>3)throw Error('Star over eye '+hair);
+            }
+            if(hat==='hat-sprout'){
+              const crown=[314,100,44,9];
+              const cloth=await layerPatch(crown,[(male?'male-':'')+hair+'_'+hat]);
+              const worn=await patch(outfit,crown);
+              if(worn.some((v,i)=>i%4===3 && v>cloth[i]+12))throw Error('Scalp above bonnet '+hair);
+            }
+            if(hair==='hair-ribbon'||hair==='hair-moon'){
+              const knot=[231,106,53,32];
+              const cover=await layerPatch(knot,[hair+'_'+hat]);
+              const actual=await patch(outfit,knot);
+              if(actual.some((v,i)=>i%4===3 && v>=120 && cover[i]<=16))throw Error('Exposed knot '+hair+'/'+hat);
+            }
             if(hair==='hair-silver' && ['hat-sprout','hat-coast','hat-wizard','hat-cafe'].includes(hat)) {
               const air=await patch(outfit,[256,106,14,12]);
               if(air.some((v,i)=>i%4===3 && v>12)) throw Error('Ponytail protrudes above '+hat);
@@ -661,7 +703,7 @@ const assert = require('node:assert/strict');
       // Changing pigment should leave gold in shadow and in direct light intact.
       {
         const {paintMenswear}=await import('./menswear-paint.mjs?v=4');
-        const {materialPass}=await import('./wardrobe-materials.mjs?v=7');
+        const {materialPass}=await import('./wardrobe-materials.mjs?v=8');
         const swatch=document.createElement('canvas');
         swatch.width=3;swatch.height=1;
         const c=swatch.getContext('2d',{willReadFrequently:true});
@@ -1069,7 +1111,7 @@ const assert = require('node:assert/strict');
     // Compare contours with the same pose, hair and dye. Ignore RGB entirely.
     const silhouettes=await page.evaluate(async()=>{
       const {setsFor,designPatch}=await import('./wardrobe-core.mjs');
-      const {renderAvatarCanvas,avatarCanvasStats}=await import('./avatar-wardrobe-renderer.mjs?v=32');
+      const {renderAvatarCanvas,avatarCanvasStats}=await import('./avatar-wardrobe-renderer.mjs?v=33');
       const result={};
       for(const body of ['female','male']){
         const seen=new Map();

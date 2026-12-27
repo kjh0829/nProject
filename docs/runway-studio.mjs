@@ -3,7 +3,7 @@ import {readAvatar,earnStamp} from './avatar-store.mjs';
 import {modelOf,dressCode,runwayLooks} from './runway-core.mjs';
 import {openMix} from './mix-room.mjs';
 import {palette} from './atelier-color.mjs';
-import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v15';
+import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v16';
 const t=(ko,en)=>language==='en'?en:ko;
 const $=id=>document.getElementById(id);
 function el(tag,text='',cls=''){

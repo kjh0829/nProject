@@ -5,7 +5,12 @@ from PIL import Image,ImageFilter
 from wardrobe_pack import SIZE,pack
 out=Path(sys.argv[1])
 parade='--parade' in sys.argv
-src=Image.open(out/('parade.png' if parade else 'menswear.png')).convert('RGBA')
+if parade:
+    # The fitted yokes and small enamel settings are exposed at 3x.
+    from pack_collection import pack as pack_collection
+    pack_collection(out)
+    raise SystemExit
+src=Image.open(out/'menswear.png').convert('RGBA')
 sprites={}
 for name,(x,y,u,v,w,h) in json.loads((out/'layout.json').read_text()).items():
     part=src.crop((2*u,2*v,2*(u+w),2*(v+h)))
@@ -15,5 +20,5 @@ for name,(x,y,u,v,w,h) in json.loads((out/'layout.json').read_text()).items():
     image.alpha_composite(part)
     sprite=Image.new('RGBA',SIZE)
     sprite.paste(image.resize((w,h),Image.Resampling.LANCZOS),(x,y))
-    sprites[name if parade else 'mens-'+name]=sprite
-pack(out/'pack',{('parade' if parade else 'tailor'):sprites},'cuts.json',3)
+    sprites['mens-'+name]=sprite
+pack(out/'pack',{'tailor':sprites},'cuts.json',3)

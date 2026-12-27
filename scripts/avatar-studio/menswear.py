@@ -132,7 +132,7 @@ def stance(x,y,z):
         else:
             u+=(u-337)*(.08*t+.042*ease(330,390,y)*(1-ease(418,488,y)))
             w+=2*t
-            if block in ('jacket0','jacket1','jacket3','look-jacket-0','look-jacket-1','look-jacket-3'):
+            if block in ('jacket0','jacket1','jacket3','jacket3-yoke','look-jacket-0','look-jacket-1','look-jacket-3'):
                 v+=8*ease(374,460,y)
         return u,v,w
     if block.startswith('kicks') and x>320:
@@ -268,6 +268,9 @@ def chest_light(x,y,u,v):
     key=.11*exp(-((u+.43)/.33)**2)
     far=.21*ease(.38,.59,u)
     shade=.32*exp(-((x-335)/34)**2-((y-269)/13)**2)
+    if block in ('jacket3','jacket3-yoke','look-jacket-3'):
+        arc=281-16*((x-330)/52)**2
+        shade+=.27*exp(-((y-arc)/5)**2)*(1-ease(42,59,abs(x-330)))
     return 1+(key-far-shade)*max(0,v)*(1-ease(350,443,y))
 
 
@@ -365,6 +368,80 @@ def uniform_fronts():
         stud(x,437,1.24,83)
 
 
+def folded_hood():
+    """A dropped hood with two bias folds rolling from the nape onto the clavicle."""
+    # Each section runs from the inside of the hood to the hem resting on
+    # the sweatshirt. Bring the front lip around the neck, never across it.
+    for side in (-1,1):
+        near=side<0
+        def pt(m,y,z):
+            return (330+side*m,y,z)
+        # Inner, outer anchor in the camera. The near fold is longer and
+        # rolls further onto the chest than the one on the far shoulder.
+        rows=[
+            (23,236,-21,23,239,-24),
+            (24,235,  9,31,238, -7),
+            (26,239, 25,41,244 if near else 245, 8),
+            (27,245, 46,51 if near else 44,250,28),
+            (26,251, 56,54 if near else 46,256,43),
+            (21,258, 68,52 if near else 43,263,57),
+            (14,264, 77,41 if near else 35,271,65),
+            ( 7,267, 83,22,280 if near else 274,78),
+            (-1,270, 86, 4,282 if near else 278,82),
+            (-8 if near else -3,273, 86,-7 if near else -1,277,85)
+        ]
+        start=len(vertices)
+        stations=list(samples(rows))
+        n=30
+        for j,(m,y,z,a,b,c) in enumerate(stations):
+            t=j/(len(stations)-1)
+            # Soft crest with a small turned-in hem. Separate the dark
+            # inside return from the lit lip even on pale fabric.
+            amp=sin(t*pi)
+            crease=.28+.24*t+.095*sin(3*pi*t)
+            for i in range(n+1):
+                u=i/n
+                edge=exp(-((u-crease)/.145)**2)
+                tuck=exp(-((u-.78+.12*t)/.088)**2)
+                depth=amp*(3.5*edge+4*sin(pi*u)-1.35*tuck)
+                x=m+(a-m)*u
+                height=y+(b-y)*u-amp*2.6*sin(pi*u)
+                light=(.46+.4*ease(.08,.38,u)+.145*edge-.17*tuck
+                       -.18*ease(.86,1,u)+.07*amp-.08*side)
+                # The key catches one broken ridge, not a bright ring.
+                light-=.11*exp(-((t-.54-.16*u)/.055)**2)
+                color=ink if i in (0,n) else (.67,.122,.017) if i==n-3 else fabric
+                vertex(*pt(x,height,z+(c-z)*u+depth),color,light)
+                if i and j:
+                    k=start+j*(n+1)+i
+                    polygons.append((k-n-2,k-n-1,k,k-1))
+
+
+def pouch():
+    """Curved patch pocket with two slanted entries and a rolled lower hem."""
+    start=len(vertices)
+    rows,steps=25,56
+    for j in range(rows+1):
+        v=j/rows
+        radius=39+15*ease(.08,.91,v)
+        for i in range(steps+1):
+            u=2*i/steps-1
+            x=330+radius*u
+            y=402+48*v-3*u*u
+            z=76-7*u*u+3*sin(v*pi)
+            opening=exp(-((abs(u)-.91)/.09)**2)*sin(pi*v)
+            value=.94-.14*u-.2*u*u+.05*sin(v*2*pi)-.38*opening
+            color=shade if i in (0,steps) or j in (0,rows) else fabric
+            vertex(x,y,z,color,value)
+            if i and j:
+                k=start+j*(steps+1)+i
+                polygons.append((k-steps-2,k-steps-1,k,k-1))
+    for s in (-1,1):
+        seam=[(330+s*(39+15*ease(.08,.91,j/16)),399+48*j/16) for j in range(17)]
+        stitch(seam,81,1.4,shade)
+        stitch([(x-s*1.6,y) for x,y in seam],82,.6,(.7,.15,.02))
+
+
 def jacket(style):
     global sleeve_side
     long=style==4
@@ -398,14 +475,6 @@ def jacket(style):
             for j in range(2):
                 stitch([(329+side*(101-j*4),329),(329+side*(109-j*4),361),(329+side*(117-j*4),389)],32,1.2,satin if not style else shade)
     sleeve_side=0
-    if style==3:
-        # Behind the collar, taper the hood down onto the shoulder. Leave
-        # the portrait's neck clear between the two inner edges.
-        for s in [-1,1]:
-            tube([(231,330+s*26,2,-64,3),(234,330+s*30,8,-57,9),
-                  (242,330+s*37,16,-54,14),(253,330+s*41,24,-50,20),
-                  (269,330+s*42,29,-50,21),(290,330+s*39,17,-55,18)],fabric,.32)
-            stitch([(330+s*25,235),(330+s*33,245),(330+s*48,257)],-20,1.45,shade)
     rows=[(249,330,25,3,29),(255,330,44,4,39),(265,330,69,5,47),(281,330,80,5,50),
           (308,330,77,6,54),(343,331,69,9,53),(383,331,63,9,48),(420,330,62,9,46),
           (447,330,67,8,51),(hem-10,330,70 if cuff else 74,7,52),(hem,330,66 if cuff else 74,7,52)]
@@ -435,7 +504,7 @@ def jacket(style):
         for dy,c in [(0,shade),(2,fabric),(9,satin if sport else shade),(12,shade)]:
             tube([(hem-11+dy,330,67,16,56),(hem-7+dy,330,67,16,56)],c)
     # Panels sit on the front face. Keep the gathered waist clear of the hand sockets.
-    if not long:
+    if not long and style!=3:
         for s in [-1,1]:
             x=336+s*39
             path=[(x-10*s,417),(x+8*s,441)]
@@ -456,13 +525,19 @@ def jacket(style):
             for x,y in [(346,288),(348,320),(347,352),(346,384),(344,416),(343,448)]:
                 stud(x,y,3.1)
     else:
-        pocket=[(290,403),(370,403),(384,450),(276,450),(290,403)]
-        panel(pocket[:-1],73,fabric,.84)
-        stitch(pocket,74,1,shade)
-        for x,y,tip in [(318,259,337),(354,261,321)]:
-            stud(x,y,3.2,90)
-            stitch([(x,y),(x-3,307),(x,tip)],92,1.65,satin)
-            stud(x,tip,2.4,93)
+        folded_hood()
+        pouch()
+        # Themed scarves and the short cape have their own fastening.
+        if block!='jacket3':
+            return
+        for x,y,tip in [(312,263,335),(351,265,320)]:
+            stud(x,y,3.5,90)
+            cord=list(samples([(x,y),(x-1,y+9),(x-4,298),(x-3,tip-5)]))
+            stitch(cord,91,2.34,shade)
+            stitch(cord,92,1.56,satin)
+            stitch([(x-3,tip-6),(x-3,tip+1)],94,2,ink)
+            stitch([(x-3,tip-6),(x-3,tip)],95,1.52,gold)
+            stitch([(x-3.5,tip-5),(x-3.5,tip-2)],96,.52,satin)
     if style==0:
         stitch([(344,262),(340,278)],95,1.65,gold)
         stud(344,262,2.8,96)
@@ -623,4 +698,7 @@ if __name__=='__main__':
         begin(name,182,893,304,146,1250,351+150*i)
         shoes(i)
         finish(name)
+    begin('jacket3-yoke',156,210,334,340,1558,351)
+    jacket(3)
+    finish('jacket3-yoke')
     photograph('menswear')

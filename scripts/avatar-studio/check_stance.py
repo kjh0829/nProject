@@ -71,6 +71,15 @@ def check_stance(folder, entries, sources=None):
             near, far = map(shoulder, (255, 405))
             if near is None or far is None or not 3 <= near-far <= 15:
                 raise ValueError(f'{key}: check shoulder turn {near, far}')
+            if name in ('mens-jacket3', 'mens-jacket3-yoke', 'look-jacket-3'):
+                # A folded hood tapers into the sleeve heads. Twin rolls
+                # used to peak at y=242/243 at these two outer points.
+                folds = tuple(map(shoulder, (275, 385)))
+                if any(row is None or not 251 <= row <= 266 for row in folds):
+                    raise ValueError(f'{key}: raised or missing hood ends {folds}')
+                seam = alpha.crop(((275-x)*scale, (271-y)*scale, (385-x)*scale, (276-y)*scale))
+                if seam.getextrema()[0] < 180:
+                    raise ValueError(f'{key}: open hood-to-shoulder seam')
             left, front, right = map(rim, (319, 335, 344))
             if (None in (left, front, right) or left < 234 or front-left < 5
                     or right-left < 3 or front <= right):

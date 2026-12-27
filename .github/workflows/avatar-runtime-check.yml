@@ -4,6 +4,9 @@ on:
     branches: [master, 'fix/ios-avatar-*']
     paths:
       - 'docs/avatar*'
+      - 'docs/atelier-paint.mjs'
+      - 'docs/accessory-details.mjs'
+      - 'docs/hat-details.mjs'
       - 'docs/menswear*'
       - 'docs/theme-*'
       - 'tests/theme-boxes*'
@@ -61,7 +64,7 @@ jobs:
     container:
       image: mcr.microsoft.com/playwright:v1.56.1-noble
       options: --ipc=host
-    timeout-minutes: 15
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:

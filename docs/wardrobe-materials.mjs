@@ -1,4 +1,4 @@
-import {finishMensJacket} from './menswear-details.mjs';
+import {finishMensJacket} from './menswear-details.mjs?v=2';
 import {trouserFinish} from './trouser-finish.mjs';
 import {shoeDetails} from './wardrobe-shoes.mjs';
 import {finishWomensTop,finishWomensBottom} from './womenswear-details.mjs';
@@ -301,7 +301,7 @@ export function materialPass(key,outfit,items,scale,fit){
   if(trousers)trouserFinish(tools,outfit.bottom,items.bottom);
   front?.(tools);
   if(blouse)finishWomensTop(tools,outfit.top,paired&&bib);
-  if(jacket)finishMensJacket(tools,key);
+  if(jacket)finishMensJacket(tools,key,items.top.trim);
   if(shoes)shoeDetails(tools,key,items.shoes);
   c.restore();
  };

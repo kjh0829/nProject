@@ -1,11 +1,12 @@
+import {accessoryDetails,drawSmallAccessory} from './accessory-details.mjs';
 import {outfitFit} from './avatar-garment-fit.mjs';
 import {collectionCut} from './collection-cuts.mjs';
-import {materialPass} from './wardrobe-materials.mjs?v=7';
+import {materialPass} from './wardrobe-materials.mjs?v=8';
 import {paintMenswear} from './menswear-paint.mjs?v=4';
 import {forBody,garmentSlots,isFor} from './menswear.mjs';
-import {finishHair} from './atelier-paint.mjs?v=6';
+import {finishHair} from './atelier-paint.mjs?v=7';
 import {palette as ink,roseGold} from './atelier-color.mjs';
-import {studioSkin} from './studio-palette.mjs?v=8';
+import {studioSkin} from './studio-palette.mjs?v=9';
 import {drawFabric} from './wardrobe-fabric.mjs?v=8';
 import {editionById} from './editions.mjs';
 import {msg} from './locale.mjs';
@@ -31,11 +32,11 @@ async function catalog(long, male) {
     if (!response.ok) throw Error(msg('옷장 이미지 목록을 열 수 없어요.'));
     return response.json();
   };
-  manifest ??= Promise.all([load('manifest.json?v=32'), load('outfits-v1.json?v=13')])
+  manifest ??= Promise.all([load('manifest.json?v=33'), load('outfits-v1.json?v=13')])
     .then(([parts, outfits]) => ({...parts,...outfits}))
     .catch(error => { manifest = undefined; throw error; });
   if (!long) return manifest;
-  longCatalog ??= Promise.all([manifest,load('long-hair-v2.json?v=8')])
+  longCatalog ??= Promise.all([manifest,load('long-hair-v2.json?v=9')])
     .then(([base,hair])=>{
       // Retain inventory keys, but never substitute the other head's plates.
       const shared={...base,...hair};
@@ -184,15 +185,17 @@ function costume(outfit, skin, expression, options, male, fit) {
   ].filter(Boolean);
 }
 
-async function drawShoulderAccessory(ctx, bitmap, sprite, surface, perched, density=1) {
+async function drawShoulderAccessory(ctx, bitmap, sprite, surface, perched, density=1, finish, scale=1) {
   const [,x,y,sx,sy,w,h] = sprite;
   const [sheet,px,py,tx,ty,pw,ph] = surface;
   const cut = document.createElement('canvas');
-  cut.width=w*density; cut.height=h*density;
+  const sample=perched?Math.min(3,Math.ceil(scale)):density;
+  cut.width=w*sample; cut.height=h*sample;
   try {
     const c=cut.getContext('2d');
-    c.scale(density,density);
+    c.scale(sample,sample);
     c.drawImage(bitmap,sx,sy,w,h,0,0,w,h);
+    finish?.(c,x,y,1);
     c.beginPath();
     if (perched) {
       // The near foot grips the front of the sleeve. A long curl can pass
@@ -492,10 +495,17 @@ async function paint(value, options) {
       const portrait=key.includes('-face-');
       // Old cached catalogs can still use the original wrist sockets.
       const hands=male && key===sourceSkin+'-hands' && !!layers['mens-hands-'+sourceSkin];
-      const id=hands?'mens-hands-'+sourceSkin:male && portrait?key+'-male':key;
+      // Capes have their own two ties. Keep the same lower exposure but
+      // use a hood with empty eyelets underneath the shoulder piece.
+      const coveredHood=key==='mens-jacket3' && items.top.trim==='mantle-4' && layers['mens-jacket3-yoke'];
+      const id=hands?'mens-hands-'+sourceSkin:male && portrait?key+'-male':coveredHood?'mens-jacket3-yoke':key;
       const plate=layers[id];
       const [sheet, left, top, sx, sy, width, height] = plate;
-      if (left+width <= x || left >= x+w || top+height <= y || top >= y+h) continue;
+      // Move the men's clasp with the turned chest, clear of its zipper.
+      // Product cards keep the origin of the isolated enamel plate.
+      const clasp=key===outfit.accessory && pin?.style==='pin';
+      const offset=clasp && male && options.framing!=='slot'?19:0;
+      if (left+offset+width <= x || left+offset >= x+w || top+height <= y || top >= y+h) continue;
       current();
       if(options.separate)ctx=options.separate(key,base);
       const capped=outfit.hat && key===wornHair(outfit);
@@ -548,25 +558,44 @@ async function paint(value, options) {
         }
       }
       const propStyle=key===outfit.accessory && itemById(key).style;
+      const propFinish=propStyle&&!clasp&&accessoryDetails(key,scale);
       if(tailored[key]){
         const item=tailored[key];
         // The underlayer's woven pattern must not cross the star embroidery.
         const dye=key.startsWith('look-')?null:fabric[item.slot];
         const plain=train && (key===cut || key===train) && dye;
+        if(clasp){
+          ctx.save();
+          ctx.translate(offset,0);
+          ctx.shadowOffsetY=1.65*scale;
+          ctx.shadowOffsetX=.7*scale;
+          ctx.shadowBlur=1.5*scale;
+          ctx.shadowColor='rgba(39,17,29,.42)';
+        }
         paintMenswear(ctx,bitmap,high?hd:plate,item,plain?{color:dye.color}:dye,high?2:1,finish);
+        if(clasp)ctx.restore();
+      }else if(propStyle==='glasses'||propStyle==='brooch'){
+        drawSmallAccessory(ctx,bitmap,plate,propFinish,scale);
       }else if(key===wornHair(outfit)||key===outfit.hair+'-back'){
         // Bare ponytails can have a separate ribbon stencil too.
         const stencil=layers[key+(high?'-dye@2':'-dye')];
         ctx.save();
-        if((capped&&!stencil)||value.dyes?.hair==null&&value.dyes?.tips==null){
+        if(capped&&!stencil){
           if(high)ctx.drawImage(bitmap,hd[3],hd[4],hd[5],hd[6],left,top,width,height);
           else ctx.drawImage(bitmap,sx,sy,width,height,left,top,width,height);
         }else{
-          await finishHair(ctx,bitmap,high?hd:layers[key],stencil,texture,value.dyes,key.endsWith('-back'),high?2:1);
+          await finishHair(ctx,bitmap,high?hd:layers[key],stencil,texture,value.dyes,key.endsWith('-back'),high?2:1,outfit.hair,outfit.hat,male);
           current();
         }
         ctx.restore();
       }else if(portrait||hands||sourceSkin!==skin&&key.startsWith(sourceSkin+'-')){
+        // The sprout bonnet has a lower crown than the bare scalp.
+        // End the face inside solid cloth, including the blinking exposure.
+        const bonnet=portrait && outfit.hat==='hat-sprout';
+        if(bonnet){
+          ctx.save();
+          ctx.beginPath();ctx.rect(left,112,width,top+height-112);ctx.clip();
+        }
         studioSkin(ctx,bitmap,high?hd:plate,skin,portrait?face:null,value.dyes?.eyes,high?(portrait?3:2):1,male);
         if(portrait && options.lids){
           const calm=layers[sourceSkin+'-face-calm'+(male?'-male':'')+(high?'@3':'')];
@@ -574,6 +603,7 @@ async function paint(value, options) {
           current();
           options.lowerLids(ctx,()=>studioSkin(ctx,closed,calm,skin,'calm',null,high?3:1,male),male,options.lids==='half');
         }
+        if(bonnet)ctx.restore();
       }else if(dressed&&(fit.restoreHem||fabric.top||fabric.bottom||finish)){
         await drawFabric(ctx,bitmap,high?hd:plate,fabric.top,finish,{
           fit,lower:fabric.bottom,bottomSprite:bottom,texture,bib,coat,slit,
@@ -595,7 +625,7 @@ async function paint(value, options) {
         const surface=perched ? wornHair(outfit) : male?outfit.top:outfit.top+'_'+outfit.bottom;
         // Clip the strap against the same shoulder that actually loaded.
         const hdSurface=!perched && shoulderHD;
-        await drawShoulderAccessory(ctx, bitmap, plate, hdSurface || layers[surface], perched, hdSurface?2:1);
+        await drawShoulderAccessory(ctx, bitmap, plate, hdSurface || layers[surface], perched, hdSurface?2:1, propFinish, scale);
         current();
       } else if(high) {
         ctx.drawImage(bitmap,hd[3],hd[4],hd[5],hd[6],left,top,width,height);
@@ -604,7 +634,7 @@ async function paint(value, options) {
       }
     }
     if(crop)return canvas;
-    Object.assign(canvas.dataset, {avatarRenderer:'studio-canvas-v1', avatarStyle:'studio-v34',body:value.body||'female',
+    Object.assign(canvas.dataset, {avatarRenderer:'studio-canvas-v1', avatarStyle:'studio-v35',body:value.body||'female',
       avatarFrame:(options.frame || (!['portrait','slot'].includes(options.framing) ? fullFrame :
         [528+(x-340)/.6183, 1508+(y-1015)/.6183, w/.6183, h/.6183])).join(' '), pose:'idle', framing:options.framing || 'full', skin, face});
     for (const [slot,id] of Object.entries(equipped)) {

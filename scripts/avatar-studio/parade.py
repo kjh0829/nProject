@@ -44,10 +44,11 @@ def drape(cut,male):
                     m.polygons.append((k-66,k-65,k,k-1))
         def row(u):return [point(i/64,u) for i in range(65)]
         for path in [row(0),row(1),[point(0,0),point(0,1)],[point(1,0),point(1,1)]]:
-            stitch(path,91,1.3,ink)
+            stitch(path,91,.96,ink)
         stitch(row(.93),92,2,gold)
         stitch(row(.865),92,1,satin if cut!=1 else fabric)
-        stitch(row(.12),92,2.8,gold if male else satin)
+        stitch(row(.12),92,1.72,gold if male else satin)
+        stitch(row(.16),92.6,.56,satin if male else gold)
         if male and cut!=4:
             for u in [.25,.41]:
                 stitch([point(i/64,u+.19*sin(pi*i/44)) for i in range(4,44)],93,1.6,gold)
@@ -66,7 +67,8 @@ def drape(cut,male):
             path=[(x,y),(x-4*side,y+24),(x+2*side,y+55+side*6)]
             stitch(path,97,2.8,ink)
             stitch(path,98,1.6,satin)
-            stud(*path[-1],7,100,satin)
+            stud(*path[-1],6,100,satin)
+            stud(path[-1][0],path[-1][1]-6,2.5,102,gold)
         if cut==3:
             # Asymmetric crossover, with an ivory double bow.
             x,y=cx+side*2,285 if male else 280
@@ -81,27 +83,7 @@ def drape(cut,male):
         stitch([(cx,285),(cx,317)],99,1.5,gold)
         badge(cx,317,8,102)
 
-def jewel(i):
-    x,y=365,308
-    n=[5,4,8,4,7,5,6,4,12,8,6,5,6,4,8,4,7,5,6,7][i]
-    phase=(i%3)*.16
-    for s in [-1,1]:
-        dx=s*(10+3*(i%4))
-        stitch([(x,y),(x+dx*.55,y+20),(x+dx,y+31)],41,2,ink)
-        stitch([(x,y),(x+dx*.55,y+20),(x+dx,y+31)],42,1.1,gold)
-        stud(x+dx,y+31,3.4,45,satin)
-    for j in range(n):
-        a=pi*2*j/n+phase
-        def pt(r,w):return x+sin(a)*r+cos(a)*w,y-cos(a)*r+sin(a)*w
-        length=(15+i%4)*(1 if j%2 or n<7 else .79)
-        w=22/n
-        petal=[pt(1,0),pt(length*.64,-w),pt(length,0),pt(length*.64,w)]
-        panel(petal,51,gold if i%2 else satin)
-        stitch(petal+[petal[0]],52,.68,ink)
-        panel([pt(4,0),pt(length*.65,-w*.7),pt(length*.85,0)],53,fabric)
-    stud(x,y,7,57,gold)
-    stud(x,y,5.2,59,fabric)
-    badge(x,y+26,10,60)
+from brooches import pin
 
 for male in [False,True]:
     for i in range(5):
@@ -112,6 +94,8 @@ for male in [False,True]:
 for i,region in enumerate(json.loads((m.out/'regions.json').read_text())):
     key=region+'-jewel'
     begin(key,330,276,72,86,i*83,480)
-    jewel(i)
+    pin(region)
     finish(key)
-m.photograph('parade')
+m.H=580
+m.eye.location.y=-m.H/2
+m.photograph('parade',density=3)

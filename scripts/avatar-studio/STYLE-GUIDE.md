@@ -1,5 +1,12 @@
 # 2D 애니메이션풍 옷장 제작 기준
 
+## 후드와 머리·소품 마감
+
+- 후드 기본형 `mens-jacket3`, 망토 아래 `mens-jacket3-yoke`, 스카프 아래 `look-jacket-3`를 함께 갱신한다. `menswear.py`와 `collection.py jacket`으로 촬영한 다음 `pack_gent.py`와 `pack_collection.py`로 내린다. `menswear_outfits.py`의 허리 가림도 다시 대조한다. 카메라 x=275, 385의 첫 천이 y=251~266에 들어오며 y=271~275에 구멍이 없어야 한다.
+- `parade.py`는 `brooches.py`의 장식과 양쪽 모델의 망토를 3배로 촬영한다. 출력 폴더명은 parade로 두고 기존 `pack_menswear.py --parade` 경로로 1배·2배를 같은 좌표에 등록한다. 새 테마는 고유 문양과 장식 이름을 함께 정한다.
+- 모자 원단을 고친 뒤에는 `python3 pack_hat_fittings.py PATTERNS ASSETS OUT SHOTS1 SHOTS2 ...`로 기존 스튜디오 ASSETS와 모발 원본 촬영 폴더들에서 착모판과 염색판을 복원한다. 이 부분 교체 경로는 별빛·숲속 모자만 대상으로 한다. 좌표를 바꾸지 않고 같은 시트의 다른 칸도 등록하는 `OUT/cuts.json`을 만든다. `python3 install_couture.py OUT`으로 설치한다. 다른 모자나 전신 좌표가 바뀌면 전체 착모판 제작 경로를 쓴다.
+- 원본을 염색한 뒤 장식 마감을 적용한다. 캡처한 천의 투명도와 노출된 머리카락은 유지하고, 안경과 가방은 원본 경계 안에서만 손본다. 일반·확대·투톤에서 양쪽 눈, 모자 끝, 묶음 뿌리와 장식, 가방끈의 어깨 접점을 확인한다. 마무리로 오프라인 목록과 모듈 버전을 갱신한다.
+
 ## 재단별 마감과 부분 촬영
 
 - `wardrobe_photograph.py`에 `--bottom bottom-denim`과 `--top`을 반복해 top-stripe, top-coral, top-blossom, top-coast, top-starlit, top-forest, top-cafe를 촬영한다. 최근 티셔츠 인쇄본을 사용한다. 이때만 허리 쪽을 안으로 넣은 청바지 복사본을 쓴다. 멜빵, 코트, 후디는 원래 원형을 유지한다.

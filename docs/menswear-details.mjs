@@ -59,14 +59,17 @@ function sport({c,line,fill,detail,gleam},varsity,theme){
  c.restore();
 }
 
-function hoodie({line,fill,detail},theme){
- // Reinforce the three edges of the patch pocket. The two slanted openings
- // in the original fleece stay clear of the return stitches.
- fill('M157 226L259 231L255 235L170 232Z M247 178L264 229L259 228Z',shadow,.32);
- line('M167 176L243 178M160 223L256 228',pearl,.22,1.4);
- if(detail)line(theme?'M163 221L171 178L240 180L242 187M253 220L254 224':'M160 221L166 178L242 180L244 187M254 220L255 224',pearl,.51*detail,1.1,[3,2.6]);
- line('M173 31L182 79L190 108M210 34L219 77L224 89',shadow,.22,2.3);
- line('M167 214L173 218M184 188L190 192',pearl,.47,1.7);
+function hoodie({c,line,detail},theme,cords){
+ // The opening and folds are on the mesh. Follow only the topstitching
+ // inside the patch. The shorter pattern is drawn in around its centre.
+ c.save();
+ if(theme){c.translate(206,0);c.scale(.934,1);c.translate(-206,0);}
+ if(detail){
+  line('M156 218Q207 224 255 220 M170 177Q204 181 242 179',pearl,.5*detail,1,[2.7,2.3]);
+  line('M167 181Q164 197 154 212M244 184Q246 199 257 213',shadow,.35*detail,1.2,[2.5,2.3]);
+ }
+ c.restore();
+ if(cords)line('M166 37Q170 80 179 103M206 39Q210 66 216 87',shadow,.15,2);
 }
 
 function blazer({fill,line,gleam,detail}){
@@ -101,11 +104,11 @@ function uniform({line,fill,detail}){
  fill('M163 202L169 211L194 210L189 215L169 214ZM247 215L262 214L259 219Z',shadow,.35);
 }
 
-export function finishMensJacket(tools,key){
+export function finishMensJacket(tools,key,trim){
  const cut=Number(key.at(-1)),theme=key.startsWith('look-jacket-');
  sleeve(tools,cut);
  if(cut<2)sport(tools,cut===1,theme);
  else if(cut===2)blazer(tools);
- else if(cut===3)hoodie(tools,theme);
+ else if(cut===3)hoodie(tools,theme,!theme&&!trim);
  else if(cut===4)uniform(tools);
 }
