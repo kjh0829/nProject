@@ -1,6 +1,15 @@
+import {ornament,runwayTrim,runwayMark} from './runway-motifs.mjs';
 import {msg} from './locale.mjs';
 import {guardianPortrait} from './guardian.mjs';
 import {specialBadge} from './tile-art.mjs';
+// Include the extremes of a cross or blast under a fixed per-frame budget.
+// Sampling the whole list also keeps a nova from lighting just its first rows.
+export function spreadTargets(indices,limit){
+ if(limit<=0)return [];
+ if(indices.length<=limit)return indices;
+ if(limit===1)return [indices[indices.length>>1]];
+ return Array.from({length:limit},(_,i)=>indices[Math.round(i*(indices.length-1)/(limit-1))]);
+}
 // Presentation only: no changes to puzzle rules, random sequence or saved state.
 export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
   const get=id=>document.getElementById(prefix+id);
@@ -19,40 +28,86 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
   const compact=document.documentElement.classList.contains('compact-fx');
   const budget=compact?22:72;
   let particles = 0, look=null;
-  function sparkle(point){
-    if(!look)return;
+  function sparkle(point,combo){
+    const family=look.full?runwayMark(look.edition).family:null;
     const n=look.full?6:2;
     for(let k=0;k<n&&particles<budget;k++){
-      const dot=document.createElement('i'),angle=Math.PI*2*k/n-.7;
+      const dot=document.createElement('i');
       dot.className='outfit-sparkle'+(look.full?' complete':'');
       dot.style.left=point.x+'px';dot.style.top=point.y+'px';
-      dot.style.color=look.color;dot.textContent=look.motif&&k%2===0?look.motif:look.symbol;
-      if(look.guardian===0)dot.textContent=k%2?'🍃':'🍊';
+      dot.style.color=look.color;
+      if(look.full&&k%2===0)dot.innerHTML=ornament(look.edition);
+      else dot.textContent=look.symbol;
       layer.append(dot);particles++;
-      const dx=Math.cos(angle)*point.w,dy=Math.sin(angle)*point.w;
+      const angle=family==='fan'?-Math.PI*(.92-.84*k/(n-1)):Math.PI*2*k/n-.7;
+      const radius=point.w*(combo>=5?1.65:combo>=3?1.25:1);
+      const curl=family==='peel'||family==='rose'||family==='bow';
+      const dx=Math.cos(angle)*radius,dy=Math.sin(angle)*radius;
+      const pos=(x,y)=>'translate(calc(-50% + '+x+'px),calc(-50% + '+y+'px))';
+      const lift=family==='leaf'||family==='sea'?radius*.42:0;
       animate(dot,[
         {transform:'translate(-50%,-50%) scale(.2)'},
-        {transform:'translate('+dx*.65+'px,'+dy*.65+'px) scale(1.1)',offset:.48},
-        {transform:'translate('+dx+'px,'+dy+'px) rotate(65deg) scale(.6)',opacity:0}
-      ],{duration:410});
-      later(()=>{dot.remove();particles--;},420);
+        {transform:pos(dx*.58+(curl?dy*.5:0),dy*.58-(curl?dx*.5:lift))+' scale(1.06)',offset:.39},
+        {transform:pos(dx,dy+(family==='rose'?radius*.48:0))+' rotate('+(curl?135:35)+'deg) scale(.5)',opacity:0}
+      ],{duration:360});
+      later(()=>{dot.remove();particles--;},370);
     }
   }
-  // Short cheering cameo, away from the centre of the board.
+  function constellation(indices,center){
+    const points=spreadTargets(indices,compact?6:10).map(center);
+    const trail=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    trail.classList.add('stellar-thread');
+    const line=document.createElementNS(trail.namespaceURI,'polyline');
+    line.setAttribute('points',points.map(p=>p.x+','+p.y).join(' '));
+    line.setAttribute('pathLength','1');
+    trail.append(line);
+    layer.append(trail);
+    animate(line,[{strokeDasharray:'0 1'},{strokeDasharray:'1 0',offset:.35},{opacity:0}],{duration:220,fill:'forwards'});
+    later(()=>trail.remove(),245);
+  }
+  // Never park a guardian over a tile. A short board gets a corner
+  // glint in the frame instead, leaving the target and feedback tappable.
   function cheer(point,width){
     const badge=document.createElement('span');
-    badge.className='guardian-cheer';
-    badge.style[point.x<width/2?'right':'left']='3%';
+    const frame=stage.closest('.board-frame');
+    const room=frame?stage.getBoundingClientRect().top-frame.getBoundingClientRect().top:0;
+    const side=point.x<width/2?'right':'left';
+    const feedback=!frame&&section.querySelector('.puzzle-feedback');
+    const alongside=feedback&&feedback.clientWidth>=200&&!feedback.querySelector('.puzzle-guide:not([hidden])');
+    badge.className=room>=54||alongside?'guardian-cheer':'guardian-rim';
+    badge.setAttribute('aria-hidden','true');
+    badge.style[side]='3%';
     badge.style.setProperty('--aura',look?.color||'#ffce65');
-    badge.innerHTML=guardianPortrait(look?.guardian??0);
-    layer.append(badge);
+    if(room>=54||alongside){
+      badge.style.width=alongside?'30px':Math.min(room-12,52,width*.15)+'px';
+      badge.innerHTML=guardianPortrait(look?.guardian??0);
+    }
+    (alongside?feedback:stage).append(badge);
     animate(badge,[
-      {transform:'translateY(35%) rotate(-16deg) scale(.3)',opacity:0},
-      {transform:'translateY(-9%) rotate(8deg) scale(1.1)',opacity:1,offset:.28},
-      {transform:'rotate(-6deg) scale(.96)',opacity:1,offset:.66},
-      {transform:'translateY(-35%) scale(.82)',opacity:0}
-    ],{duration:620,easing:'ease-out',fill:'forwards'});
-    later(()=>badge.remove(),640);
+      {transform:'translateY(0) rotate(-12deg) scale(.3)',opacity:0},
+      {transform:'translateY(-2px) rotate(5deg) scale(1)',opacity:1,offset:.28},
+      {transform:'rotate(-4deg) scale(.98)',opacity:1,offset:.66},
+      {transform:'scale(.82)',opacity:0}
+    ],{duration:570,easing:'ease-out',fill:'forwards'});
+    later(()=>badge.remove(),590);
+  }
+  function flourish(level){
+    const trim=runwayTrim(look?.full?look.edition:'starlit',look?.full?look.color:'#e39346');
+    trim.classList.add('chain-weave');
+    trim.dataset.tier=level>=5?'grand':'first';
+    // Use the runway below tall phone layouts. In a tight layout remove
+    // the smaller in-board accent as soon as the next tiles begin to fall.
+    const frame=stage.closest('.board-frame');
+    const rect=stage.getBoundingClientRect();
+    const room=frame?frame.getBoundingClientRect().bottom-rect.bottom:0;
+    if(room>=60){
+      trim.style.maxWidth=Math.floor((room-18)*3)+'px';
+      stage.append(trim);
+    }else{
+      trim.style.maxWidth='96px';
+      layer.append(trim);
+    }
+    later(()=>trim.remove(),520);
   }
   const soundKey = 'teum-puzzle-sound';
   const reduced = () => document.body.classList.contains('gentle')||matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -191,8 +246,10 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
       later(()=>strand.remove(),420);
     }
   }
-  function clear(){stopEncore?.();bannerEpoch++;for(const a of animations)a.cancel();animations.clear();for(const t of timers)clearTimeout(t);timers.clear();particles=0;layer.replaceChildren(banner);collection.replaceChildren();banner.textContent='';banner.className='puzzle-burst';stage.classList.remove('is-winning');}
-  function particle(x,y,color,k,level=1){if(particles>=budget)return;particles++;const dot=document.createElement('i');dot.className='puzzle-particle';dot.style.left=x+'px';dot.style.top=y+'px';dot.style.background=color;dot.style.borderRadius=k%2?'60% 10% 60% 30%':'50%';layer.append(dot);const angle=k*Math.PI/3,radius=30+Math.min(level,5)*7;animate(dot,[{transform:'translate(-50%,-50%) scale(1)',opacity:1},{transform:`translate(${Math.cos(angle)*radius-4}px,${Math.sin(angle)*radius+18}px) scale(.2)`,opacity:0}],{duration:430,easing:'ease-out',fill:'forwards'});later(()=>{dot.remove();particles--;},450);}
+  function clear(){stopEncore?.();bannerEpoch++;for(const a of animations)a.cancel();animations.clear();for(const t of timers)clearTimeout(t);timers.clear();particles=0;
+    section.querySelectorAll('.guardian-cheer,.guardian-rim,.chain-weave').forEach(el=>el.remove());
+    layer.replaceChildren(banner);collection.replaceChildren();banner.textContent='';banner.className='puzzle-burst';stage.classList.remove('is-winning');}
+  function particle(x,y,color,k,level=1,direction=k){if(particles>=budget)return;particles++;const dot=document.createElement('i');dot.className='puzzle-particle';dot.style.left=x+'px';dot.style.top=y+'px';dot.style.background=color;dot.style.borderRadius=k%2?'60% 10% 60% 30%':'50%';layer.append(dot);const angle=direction*Math.PI/3,radius=30+Math.min(level,5)*7;animate(dot,[{transform:'translate(-50%,-50%) scale(1)',opacity:1},{transform:`translate(${Math.cos(angle)*radius-4}px,${Math.sin(angle)*radius+18}px) scale(.2)`,opacity:0}],{duration:430,easing:'ease-out',fill:'forwards'});later(()=>{dot.remove();particles--;},450);}
   async function anticipate(frame){if(reduced()||!visible()||!frame.fired||frame.combo>1)return;const active=[];for(const effect of (frame.effects||[]).slice(0,8)){const tile=board.children[effect.at];if(tile){const a=animate(tile,[{transform:'scale(1)',filter:'brightness(1)'},{transform:'scale(1.13)',filter:'brightness(1.2)',offset:.65},{transform:'scale(1.13)',filter:'brightness(1.2)'}],{duration:mainBoard?72:90,easing:'ease-in-out'});if(a)active.push(a.finished.catch(()=>{}));}}await Promise.all(active);}
   function frame(frame,previous){if(!visible())return;const epoch=++bannerEpoch,effects=frame.effects||[],primary=effects[0]?.type||'';tone(frame.combo,false,frame.bossDown?'break':frame.bossHit===2?'critical':frame.bossHit?'guardian':primary,frame.clear.length);
     for(const animation of animations)if(animation.effect?.target===banner)animation.cancel();
@@ -239,6 +296,7 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
       for(const e of blasts.slice(0,compact?1:3))unwind(center(e.at),e.type==='mega');
       const anchor=frame.bossHit&&board.querySelector('.guardian-anchor');
       if([3,5,8,12].includes(frame.combo)||frame.bossDown){
+        if(!frame.bossDown&&(look?.full||frame.combo>=5))flourish(frame.combo);
         const shade=frame.bossDown?'#ff7892':frame.combo>=8?'#74f6ea':'#ffce67';
         const ribbon=document.createElement('i');
         ribbon.className='chain-stitch';
@@ -279,7 +337,8 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
       }
       if(look&&frame.clear.length){
         const point=center(frame.clear[Math.floor(frame.clear.length/2)]);
-        sparkle(point);
+        sparkle(point,frame.combo);
+        if(look.full&&runwayMark(look.edition).family==='stars')constellation(frame.clear,center);
         if(look.guardian!=null&&frame.combo===3)cheer(point,bounds.width);
       }
       for (const birth of (frame.births || []).slice(0, 4)) {
@@ -312,21 +371,29 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
     }
     const destination=get('puzzle-collected')?.getBoundingClientRect();if((frame.collect||frame.clear).length)later(()=>animate(get('puzzle-collected'),[{transform:'scale(1)'},{transform:'scale(1.12)',color:'#ffe1a5'},{transform:'scale(1)'}],{duration:155}),collectTime);
     if(destination){for(const i of (frame.collect||frame.clear.slice(0,3)).slice(0,4)){const p=center(i),dot=document.createElement('i');dot.className='puzzle-collection-spark';if(mainBoard)dot.classList.add('button-spark');dot.style.background=colors[frame.board[i].color];collection.append(dot);const dx=destination.x-bounds.x+destination.width/2,dy=destination.y-bounds.y+destination.height/2;animate(dot,[{transform:`translate(${p.x}px,${p.y}px) scale(1)`,opacity:1},{transform:`translate(${(p.x+dx)/2+25}px,${Math.min(p.y,dy)-25}px) scale(.8)`,opacity:1,offset:.55},{transform:`translate(${dx}px,${dy}px) scale(.2)`,opacity:0}],{duration:collectTime,easing:'ease-in-out',fill:'forwards'});later(()=>dot.remove(),collectTime+20);}}
-    const particleCount = mainBoard
-      ? Math.min(frame.combo >= 3 || frame.fired ? 5 : frame.combo + 1, Math.floor((compact?16:48) / Math.max(1, frame.clear.length)))
-      : Math.min(6, 3 + frame.combo);
-    for (const i of frame.clear) {
-      const p = center(i);
-      for (let k = 0; k < particleCount; k++) particle(p.x, p.y, colors[frame.board[i].color]||'#ffcb84', k, frame.combo);
+    const spots=mainBoard?spreadTargets(frame.clear,Math.min(compact?16:48,budget-particles)):frame.clear;
+    const particleCount=mainBoard
+      ? Math.min(frame.combo>=3||frame.fired?5:frame.combo+1,Math.floor(Math.min(compact?16:48,budget-particles)/Math.max(1,spots.length)))
+      : Math.min(6,3+frame.combo);
+    for(const [index,i] of spots.entries()){
+      const p=center(i);
+      // Rotate the fan at each impact so one shard per tile is still radial.
+      const direction=Math.atan2(p.y-bounds.height/2,p.x-bounds.width/2)*3/Math.PI;
+      for(let k=0;k<particleCount;k++)particle(p.x,p.y,colors[frame.board[i].color]||'#ffcb84',
+        k+index,frame.combo,mainBoard?direction+6*k/particleCount+(index%2)*.45:k);
     }
     let beams=0;
-    for(const effect of effects.slice(0,compact?7:16)){const p=center(effect.at),flash=document.createElement('i');flash.className='puzzle-energy '+effect.type;flash.dataset.effect=effect.type;flash.style.left=p.x+'px';flash.style.top=p.y+'px';layer.append(flash);const size=effect.type==='nova'?bounds.width*2:effect.type==='mega'?p.w*5:effect.type==='bomb'?p.w*3: p.w*1.8;flash.style.width=size+'px';flash.style.height=size+'px';animate(flash,[{opacity:.8,transform:'translate(-50%,-50%) scale(.1)'},{opacity:0,transform:'translate(-50%,-50%) scale(1)'}],{duration:480,easing:'ease-out',fill:'forwards'});later(()=>flash.remove(),500);
+    for(const effect of effects.slice(0,compact?7:16)){const p=center(effect.at),flash=document.createElement('i');flash.className='puzzle-energy '+effect.type;flash.dataset.effect=effect.type;flash.style.left=p.x+'px';flash.style.top=p.y+'px';layer.append(flash);const size=effect.type==='nova'?bounds.width*2:effect.type==='mega'?p.w*5:effect.type==='bomb'?p.w*3: p.w*1.8;flash.style.width=size+'px';flash.style.height=size+'px';animate(flash,[
+        {opacity:.72,transform:'translate(-50%,-50%) scale(.08)'},
+        {opacity:1,transform:'translate(-50%,-50%) scale(.42)',offset:.17},
+        {opacity:0,transform:'translate(-50%,-50%) scale(1)'}
+      ],{duration:260,fill:'forwards'});later(()=>flash.remove(),500);
       if(['rocket','link','portal'].includes(effect.type)){for(const target of (effect.targets||[]).slice(0,effect.type==='link'?1:3)){const q=center(effect.type==='link'?(effect.targets||[]).at(-1):target),object=document.createElement('i');object.className='puzzle-traveler '+effect.type;object.textContent=effect.type==='rocket'?'➤':effect.type==='portal'?'◎':'⌁';layer.append(object);animate(object,[{transform:`translate(${p.x}px,${p.y}px) rotate(-30deg) scale(.8)`,opacity:1},{transform:`translate(${(p.x+q.x)/2+20}px,${Math.min(p.y,q.y)-35}px) rotate(20deg) scale(1.3)`,opacity:1,offset:.5},{transform:`translate(${q.x}px,${q.y}px) rotate(75deg) scale(.3)`,opacity:0}],{duration:520,easing:'ease-in-out',fill:'forwards'});later(()=>object.remove(),540);}}
       if(effect.type==='belt'){const points=effect.targets||[];for(let n=0;n<points.length;n++){const at=points[n],next=points[n+1],source=center(at),target=next===undefined?{x:source.x+15,y:source.y}:center(next);animate(board.children[at],[{transform:'translate(0,0)',opacity:1},{transform:`translate(${target.x-source.x}px,${target.y-source.y}px)`,opacity:next===undefined?0:1}],{duration:270,fill:'forwards'});}}
       if(effect.type==='vortex'){const points=effect.targets||[];for(let n=0;n<points.length;n++){const at=points[n];if(frame.clear.includes(at))continue;const source=center(at),target=center(points[(n+1)%points.length]);animate(board.children[at],[{transform:'translate(0,0)'},{transform:`translate(${target.x-source.x}px,${target.y-source.y}px)`}],{duration:300,easing:'ease-in-out',fill:'forwards'});}flash.classList.add('spiral');animate(flash,[{transform:'translate(-50%,-50%) rotate(0) scale(.2)',opacity:.8},{transform:'translate(-50%,-50%) rotate(270deg) scale(1.7)',opacity:0}],{duration:500,fill:'forwards'});}
       const targets=effect.targets||[];
-      if(['row','col','cross','wide-cross'].includes(effect.type)){const vertical=effect.type==='col';const axes=effect.type==='row'||effect.type==='col'?[vertical]:[false,true];for(const v of axes){const beam=document.createElement('i');beam.className='puzzle-laser '+(v?'vertical':'horizontal')+(effect.type==='wide-cross'?' wide':'');beam.dataset.effect=effect.type;beam.style.left=(v?p.x:0)+'px';beam.style.top=(v?0:p.y)+'px';layer.append(beam);animate(beam,[{opacity:0,filter:'blur(4px)'},{opacity:.95,filter:'blur(0)',offset:.25},{opacity:0,filter:'blur(2px)'}],{duration:440,fill:'forwards'});later(()=>beam.remove(),470);}}
-      if(['color','nova','link'].includes(effect.type)){for(const target of (effect.type==='link'?targets.slice(-1):targets)){if(beams++>=(compact?12:40))break;const q=center(target),from=mainBoard&&effect.type==='color'?q:p,to=from===q?p:q,dx=to.x-from.x,dy=to.y-from.y,angle=Math.atan2(dy,dx),beam=document.createElement('i');beam.className='puzzle-color-beam';beam.style.left=from.x+'px';beam.style.top=from.y+'px';beam.style.width=Math.hypot(dx,dy)+'px';layer.append(beam);animate(beam,[{transform:`rotate(${angle}rad) scaleX(0)`,opacity:.9},{transform:`rotate(${angle}rad) scaleX(1)`,opacity:.8,offset:.45},{transform:`rotate(${angle}rad) scaleX(1)`,opacity:0}],{duration:480,fill:'forwards'});later(()=>beam.remove(),500);}}
+      if(['row','col','cross','wide-cross'].includes(effect.type)){const vertical=effect.type==='col';const axes=effect.type==='row'||effect.type==='col'?[vertical]:[false,true];for(const v of axes){const beam=document.createElement('i');beam.className='puzzle-laser '+(v?'vertical':'horizontal')+(effect.type==='wide-cross'?' wide':'');beam.dataset.effect=effect.type;beam.style.left=(v?p.x:0)+'px';beam.style.top=(v?0:p.y)+'px';layer.append(beam);animate(beam,[{opacity:0,filter:'blur(4px)'},{opacity:1,filter:'blur(0)',offset:.18},{opacity:0,filter:'blur(2px)'}],{duration:250,fill:'forwards'});later(()=>beam.remove(),260);}}
+      if(['color','nova','link'].includes(effect.type)){for(const target of (effect.type==='link'?targets.slice(-1):spreadTargets(targets,compact?12:40))){if(beams++>=(compact?12:40))break;const q=center(target),from=mainBoard&&effect.type==='color'?q:p,to=from===q?p:q,dx=to.x-from.x,dy=to.y-from.y,angle=Math.atan2(dy,dx),beam=document.createElement('i');beam.className='puzzle-color-beam';beam.style.left=from.x+'px';beam.style.top=from.y+'px';beam.style.width=Math.hypot(dx,dy)+'px';layer.append(beam);animate(beam,[{transform:`rotate(${angle}rad) scaleX(0)`,opacity:.9},{transform:`rotate(${angle}rad) scaleX(1)`,opacity:.92,offset:.34},{transform:`rotate(${angle}rad) scaleX(1)`,opacity:0}],{duration:260,fill:'forwards'});later(()=>beam.remove(),270);}}
     }
     if(frame.combination||frame.combo>=(mainBoard?3:2)||frame.clear.length>=6){const kick=Math.min(3,1+frame.combo*.4);animate(mainBoard?layer:board,[{transform:'translate(0,0)'},{transform:`translate(${-kick}px,1px)`,offset:.2},{transform:`translate(${kick}px,-1px)`,offset:.5},{transform:'translate(0,0)'}],{duration:130});}
     if(frame.clear.length&&(frame.clear.length>=6||frame.combo>=(mainBoard?3:2))){const pts=frame.clear.map(center),ring=document.createElement('i');ring.className='puzzle-hit-ring';ring.style.left=(pts.reduce((n,p)=>n+p.x,0)/pts.length)+'px';ring.style.top=(pts.reduce((n,p)=>n+p.y,0)/pts.length)+'px';const diameter=Math.min(260,90+frame.clear.length*4);ring.style.width=diameter+'px';ring.style.height=diameter+'px';layer.append(ring);animate(ring,[{transform:'translate(-50%,-50%) scale(.15)',opacity:.65},{transform:'translate(-50%,-50%) scale(1)',opacity:0}],{duration:260,easing:'ease-out',fill:'forwards'});later(()=>ring.remove(),280);}
@@ -341,6 +408,8 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
     later(()=>{if(epoch===bannerEpoch)banner.classList.remove('show');},650);
   }
   async function drop(previous){if(!previous||reduced()||!visible())return;const cols=Number(board.dataset.cols)||6;const step=board.children[cols]?.getBoundingClientRect().y-board.children[0]?.getBoundingClientRect().y;if(!step)return;const cleared=new Set(previous.clear),active=[];
+    // A rapid cascade may enter the drop earlier than the longest glow.
+    if(mainBoard)layer.querySelectorAll('.puzzle-color-beam,.puzzle-laser,.puzzle-energy,.stellar-thread,.chain-weave').forEach(el=>el.remove());
     const fallTime=Math.max(64,150-12*((previous.combo||1)-1));
     if(previous.from){
       previous.from.forEach((from,i)=>{

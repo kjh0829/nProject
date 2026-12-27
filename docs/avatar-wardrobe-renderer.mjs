@@ -32,11 +32,11 @@ async function catalog(long, male) {
     if (!response.ok) throw Error(msg('옷장 이미지 목록을 열 수 없어요.'));
     return response.json();
   };
-  manifest ??= Promise.all([load('manifest.json?v=37'), load('outfits-v1.json?v=15')])
+  manifest ??= Promise.all([load('manifest.json?v=38'), load('outfits-v1.json?v=15')])
     .then(([parts, outfits]) => ({...parts,...outfits}))
     .catch(error => { manifest = undefined; throw error; });
   if (!long) return manifest;
-  longCatalog ??= Promise.all([manifest,load('long-hair-v2.json?v=9')])
+  longCatalog ??= Promise.all([manifest,load('long-hair-v2.json?v=10')])
     .then(([base,hair])=>{
       // Retain inventory keys, but never substitute the other head's plates.
       const shared={...base,...hair};
@@ -117,6 +117,23 @@ function wornHair({hair,hat}) {
   return hat ? hair+'_'+hat : hair;
 }
 
+// In camera space, so the near and far heels stay on the floor even when
+// the mirror changes aspect ratio. Keep the export and fitting masks clear.
+function groundShoes(ctx,male){
+  const soles=male?[[224,1018,41],[405,1008,54]]:[[224,1018,38],[405,1007,54]];
+  for(const [x,y,span] of soles){
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.scale(span*1.32,10);
+    const ink=ctx.createRadialGradient(0,0,0,0,0,1);
+    ink.addColorStop(0,'rgba(64,26,59,.40)');
+    ink.addColorStop(.58,'rgba(88,39,62,.17)');
+    ink.addColorStop(1,'rgba(109,49,78,0)');
+    ctx.fillStyle=ink;
+    ctx.fillRect(-1,-1,2,2);
+    ctx.restore();
+  }
+}
 const fullFrame = [160, -100, 700, 1640];
 function framing(options, outfit, layers, train, cuts, fit) {
   if (options.frame || !['portrait','slot'].includes(options.framing)) {
@@ -443,6 +460,7 @@ async function paint(value, options) {
     let ctx = canvas.getContext('2d');
     if (!ctx) throw Error(msg('캐릭터를 그릴 수 없어요.'));
     ctx.setTransform(canvas.width/w,0,0,canvas.height/h,-x*canvas.width/w,-y*canvas.height/h);
+    if(options.floor)groundShoes(ctx,male);
     const topCard=(train || cuts.top || fit.upper.opening && layers['top-night-wool']) &&
       options.framing==='slot' && options.focusSlot==='top';
     const shoeCard=cuts.shoes && options.framing==='slot' && options.focusSlot==='shoes';
@@ -527,7 +545,7 @@ async function paint(value, options) {
       const large=!options.thumbnail && options.framing!=='slot' && scale>1.2;
       // The fitted fringe needs a corresponding hat stencil. The lengths
       // behind the shoulders are independent of the hat and can stay sharp.
-      const useHD=portrait || hands || garment ? detail || large :
+      const useHD=portrait || hands || key===sourceSkin+'-hands' || key===sourceSkin+'-arms' || garment ? detail || large :
         (!outfit.hat || key===outfit.hair+'-back' || (capped && layers[key+'-dye@2'])) && (detail || options.frame && scale>1.22);
       const hd=useHD && layers[id+(portrait?'@3':'@2')];
       let bitmap,high=false;

@@ -131,6 +131,8 @@ function layout(){
   place(context,menu);
   place(byId('puzzle-subtitle'),menu,actions);
   const shop=byId('avatar').querySelector('.avatar-shopping');
+  // Keep part tabs next to the cards when the purchase drawer needs space.
+  place(byId('avatar-slots'),shop,byId('avatar-items'));
   for(const node of [shop.querySelector('.edition-row'),byId('set-progress')]){
    place(node,shop,byId('avatar-status'));
   }

@@ -10,6 +10,7 @@ import {trouserFitLabel} from './avatar-garment-fit.mjs?v=2';
 import {openEarnings,rememberPreview,recalledPreview} from './earn.mjs';
 import {openPanel,availableGifts} from './fitting-tools.mjs';
 import {guardianPortrait} from './guardian.mjs';
+import {runwayTrim} from './runway-motifs.mjs';
 import {outfitEffect} from './editions.mjs';
 import {catalog,designPatch,wardrobeSets,setsFor,activeItem,setSlots,collectionCount,rewardStatus,visibleItems} from './wardrobe-core.mjs';
 import {language,msg, formatLocale} from './locale.mjs';
@@ -19,7 +20,7 @@ import {owns,regularId,designId,avatarSlots,itemById,studioSkins as skins,faces}
 import {avatarBalance} from './avatar-core.mjs';
 import {readAvatar,ensureAvatar,purchaseAndWearAvatar,claimWardrobeRewards,toggleFavorite,setAvatarLook,setAvatarWish,saveLook,loadLook,setAvatarBackground} from './avatar-store.mjs';
 import {renderAvatar,hasAvatarPreview,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v20';
-import {refreshAvatarBadges} from './avatar-rewards.mjs?canvas=studio-wrap-v20';
+import {refreshAvatarBadges} from './avatar-rewards.mjs?canvas=studio-wrap-v21';
 
 const $=id=>document.getElementById(id);
 const picker=$('edition-picker'), grid=$('avatar-items');
@@ -99,7 +100,14 @@ function previewOutfit(outfit){
 }
 mountStudio(async body=>{
  const result=await mutate(()=>switchModel(body),msg('캐릭터를 바꿨어요.'),true);
- if(result?.ok){slot='top';render();}
+ if(result?.ok){
+  slot='top';render();
+  const tabButton=document.querySelector('[data-avatar-tab="wardrobe"]');
+  if(tabButton){
+   tabButton.classList.add('model-ready');
+   setTimeout(()=>tabButton.classList.remove('model-ready'),1800);
+  }
+ }
 });
 $('mix-dye').onclick=()=>openMix('dye',{...readAvatar().value.equipped,...draft},slot);
 $('mix-random').onclick=()=>openMix('shuffle',{...readAvatar().value.equipped,...draft},slot,previewOutfit);
@@ -219,19 +227,35 @@ function renderSets(v,outfit){
   info.prepend(guardian);
  }
 }
-function revealRack(){
+function revealRack({showSet=false}={}){
  if($('avatar-item-detail').hidden)return;
  if(document.body.classList.contains('phone')){
   const shop=grid.closest('.avatar-shopping');
-  const item=grid.querySelector('.avatar-item.selected');
+  const info=$('set-progress');
+  if(showSet&&!info.hidden){
+   // The set includes several slots. Keep its effect and collection status together.
+   const panel=info.getBoundingClientRect(), viewport=shop.getBoundingClientRect();
+   const end=Math.min(viewport.bottom,$('avatar-item-detail').getBoundingClientRect().top);
+   if(panel.bottom>end-4){
+    const dy=panel.bottom-end+4;
+    const tabs=$('avatar-slots').getBoundingClientRect();
+    const line=viewport.top+dy;
+    shop.scrollTop+=dy+(line>tabs.top&&line<tabs.bottom?tabs.bottom-line:0);
+   }
+   else if(panel.top<viewport.top)shop.scrollTop+=panel.top-viewport.top-4;
+   return;
+  }
+  const item=grid.querySelector('.avatar-item.selected')||grid.querySelector('.avatar-item');
   if(!item)return;
   const bounds=item.getBoundingClientRect(), top=shop.getBoundingClientRect().top;
   const end=$('avatar-item-detail').getBoundingClientRect().top;
-  if(bounds.bottom>end||bounds.top<top){
-   // Keep the category controls intact when they fit above the selected card.
-   const group=[$('avatar-slots'),designs,grid].find(row=>
-    !row.hidden&&bounds.bottom-row.getBoundingClientRect().top<=end-top-8);
-   shop.scrollTop+=(group?.getBoundingClientRect().top??bounds.top)-top-4;
+  const tabs=$('avatar-slots');
+  const firstRow=bounds.top-grid.getBoundingClientRect().top<15;
+  const start=firstRow&&!tabs.hidden?tabs.getBoundingClientRect().top:bounds.top;
+  // Move only this scroller. Keep the parts visible when possible, then
+  // favor the card's label and price over controls above the first row.
+  if(bounds.bottom>end||bounds.top<top||(firstRow&&start<top)){
+   shop.scrollTop+=Math.max(bounds.bottom-end+2,start-top-2);
   }
   return;
  }
@@ -492,6 +516,16 @@ function renderCheckout(v,outfit,progress,enabled){
  }
  $('avatar-item-description').textContent=note.replace(/^ · /,'').trim();
 }
+// Only replay a complete set when it changes or is explicitly requested.
+let previewEdition=null;
+function showWeave(stage,look){
+ const room=stage.parentElement;
+ room.querySelector('.runway-trim')?.remove();
+ const trim=runwayTrim(look.edition,look.color);
+ trim.classList.add('mirror-weave');
+ room.append(trim);
+ setTimeout(()=>trim.remove(),1250);
+}
 function render(){
  if(document.body.dataset.view!=='avatar'){clearPreview();return;}
  const {value:v,writable,exists}=readAvatar();
@@ -509,7 +543,20 @@ function render(){
  const frame=detail?detailFrame(slot,displayed):undefined;
  const stage=$('avatar-stage');
  stage.classList.toggle('detail',!!frame);
- renderAvatar(stage,v,{outfit:displayed,pose,frame});
+ stage.dataset.framing=frame?slot:'full';
+ const look=outfitEffect(displayed);
+ const edition=!comparing&&look?.full?look.edition:null;
+ if(!edition)delete stage.dataset.playWeave;
+ else if(edition!==previewEdition&&preview)stage.dataset.playWeave=edition;
+ if(edition!==previewEdition)stage.parentElement.querySelector('.runway-trim')?.remove();
+ previewEdition=edition;
+ renderAvatar(stage,v,{outfit:displayed,pose,frame,floor:!frame||slot==='shoes',
+  onReady:()=>{
+   if(edition&&!frame&&stage.dataset.playWeave===edition){
+    delete stage.dataset.playWeave;
+    showWeave(stage,look);
+   }
+  }});
  $('avatar-undo').hidden=!undo.length;
  $('avatar-before').hidden=!preview;
  $('avatar-undo').disabled=$('avatar-before').disabled=$('avatar-resume').disabled=busy;
@@ -529,7 +576,7 @@ function render(){
  if($('avatar-zoom-dialog').open){
   $('zoom-part').textContent=part;
   for(const b of zoomModes.children)b.setAttribute('aria-pressed',String(b.dataset.zoom===zoomView));
-  renderAvatar($('avatar-zoom-stage'),v,{outfit:displayed,pose,zoom:true,
+  renderAvatar($('avatar-zoom-stage'),v,{outfit:displayed,pose,zoom:true,floor:zoomView==='full'||zoomView==='part'&&slot==='shoes',
    frame:zoomView==='full'?undefined:detailFrame(zoomView==='hair'?'closeup':slot,displayed)});
  }
  const enabled=writable&&exists&&ready&&!busy&&hasAvatarPreview($('avatar-stage'));
@@ -603,7 +650,7 @@ for(const {id,name}of avatarSlots){
  b.type='button';b.textContent=name;b.dataset.avatarSlot=id;
  b.onclick=()=>{
   if(slot!==id){detail=false;manualCamera=null;}
-  comparing=false;slot=id;browse();
+  comparing=false;slot=id;browse();revealRack();
  };
  $('avatar-slots').append(b);
 }
@@ -712,9 +759,10 @@ function previewSet(useTheme){
  resetFilters();picker.value=set.id;
  detail=false;
  draft={...draft,...designPatch(set.patch,themed)};selected=draft.top;slot='top';
+ $('avatar-stage').dataset.playWeave=set.id;
  if(Object.values(draft).some(id=>id&&!owns(owned,id)))tab='shop';
  browse();
- revealRack();
+ revealRack({showSet:true});
 }
 function loadLinkedItem(){
  resetTools();

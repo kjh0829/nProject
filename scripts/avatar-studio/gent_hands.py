@@ -6,10 +6,9 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 from wardrobe_native import setup_photographs
 
 
-def hands(out):
-    scene=bpy.context.scene
+def pose(scene, objects):
     scale=scene.camera.data.ortho_scale/1060
-    for obj in setup_photographs():
+    for obj in objects:
         obj.hide_render=not obj.name.startswith('Hand from cuff |')
         if obj.hide_render:
             continue
@@ -24,6 +23,11 @@ def hands(out):
             v.x+=scale*((12 if near else -17)*t**1.65+(x-axis)*(.04-.17*t))
             v.y-=scale*((4 if near else 1)*t+(x-axis)*(.16 if near else -.18)*t)
             v.z+=scale*3*t
+
+
+def hands(out):
+    scene=bpy.context.scene
+    pose(scene, setup_photographs())
     r=scene.render
     r.resolution_x,r.resolution_y=1360,2120
     r.resolution_percentage=100

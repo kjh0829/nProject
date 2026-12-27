@@ -1,5 +1,17 @@
 # 2D 애니메이션풍 옷장 제작 기준
 
+## 롱헤어 뒷면과 손목 재촬영
+
+원래 옷장 모델과 정사영 카메라를 사용한다. 큰 웨이브의 외곽선을 따라가는 가는 가닥과 가늘어지는 끝을 확대해서 확인한다. 앞머리와 모자용 촬영본을 보존한다. 남녀 손은 같은 광원과 각 모델의 손목 자세로 3배 촬영한다. 소매가 닿는 부분에만 접촉 그림자를 주고 반팔용 맨팔은 별도로 확인한다.
+
+```sh
+blender -b "$MODEL" -t 2 --python-exit-code 1 -P scripts/avatar-studio/couture.py -- "$SHOTS" milktea aurora moon twins ebony mist princess low plait ribbon
+blender -b "$MODEL" -t 2 --python-exit-code 1 -P scripts/avatar-studio/detail_shoot.py -- "$SHOTS"
+python3 scripts/avatar-studio/pack_details.py "$SHOTS" "$PACK"
+```
+
+MODEL은 원본 .blend 파일, SHOTS와 PACK은 서로 다른 임시 디렉터리다. PACK의 WebP, manifest.json, long-hair-v2.json을 함께 검토하고 적용한다. 1배·2배 피부별 손과 팔은 무손실로 유지한다. 상의와 모자를 바꿔 본 뒤 렌더러와 목록 버전, 오프라인 목록을 함께 갱신한다.
+
 ## 여성복의 재질과 겹침
 
 - `collection.py`로 `woman1`, `woman2`, `woman3`, `skirt`, `hip`을 동명 폴더에 각각 촬영하고 `pack_collection.py`로 묶는다. 주름의 골마다 같은 광택을 주지 않는다. 플리츠는 접힌 가장자리, 울은 넓은 그늘, 새틴은 비스듬한 반사 띠를 확인한다. 옷의 굴곡을 바꾸지 않을 때는 `install_couture.py --lighting-only`에 각 pack 폴더를 넘겨 위치와 모든 알파를 대조한다.

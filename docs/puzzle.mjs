@@ -4,6 +4,7 @@ import {arenaLabel,arenaTip,arenaKind} from './arena.mjs';
 import {trackResult,offerHelp,helping} from './star-assist.mjs';
 import {installMusic} from './puzzle-music.mjs';
 import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v20';
+import {runwayTrim} from './runway-motifs.mjs';
 import {outfitEffect} from './editions.mjs';
 import {readAvatar} from './avatar-store.mjs';
 import {movable,terrainLabels,weakPoints} from './puzzle-terrain.mjs';
@@ -12,18 +13,18 @@ import {questIds,questConfig} from './quest-data.mjs';
 import {readQuest,saveQuest,newQuestBoard} from './quest-saves.mjs';
 import {setupQuests,questResult} from './quest-ui.mjs';
 import {navigateTo} from './navigation.mjs';
-import {msg, formatLocale} from './locale.mjs';
-import {createObjectiveFeedback,objectiveHint} from './puzzle-objectives.mjs';
+import {msg, formatLocale, language} from './locale.mjs';
+import {createObjectiveFeedback,objectiveHint,puzzleObjectives} from './puzzle-objectives.mjs';
 import {updateScoreChase} from './score-journal.mjs';
 import {createPuzzleDrag} from './puzzle-drag.mjs?v=4';
 import {createPuzzleGuide} from './puzzle-guide.mjs?v=2';
-import {syncAvatarReward,refreshAvatarBadges} from './avatar-rewards.mjs?canvas=studio-wrap-v20';
+import {syncAvatarReward,refreshAvatarBadges} from './avatar-rewards.mjs?canvas=studio-wrap-v21';
 import {stageNumber,journeyLevels,chapters,nextJourneyLevel,isJourneyChapterEnd} from './campaign.mjs';
 import {readJourney,saveJourney,unlockedLevel} from './journey-saves.mjs';
 import {specialNames} from './puzzle-specials.mjs';
 import {readScore,saveScore} from './score-saves.mjs';
 import {pieceArt} from './soft-graphics.mjs';
-import {createPuzzleFX} from './puzzle-fx.mjs?v=2';
+import {createPuzzleFX} from './puzzle-fx.mjs?v=4';
 import {createPuzzleFinale} from './puzzle-finale.mjs';
 import {grid} from './puzzle-grid.mjs';
 import {decorateTile} from './tile-art.mjs';
@@ -121,6 +122,28 @@ function paintBoard(board=state.board,ice=state.ice,damage=state.missionCount){
  }));
  if(active!==undefined&&!busy&&state.status==='playing')root.children[focusIndex]?.focus({preventScroll:true});
 }
+function updateGuardianGoal(meter,snapshot,animate){
+ const boss=config.mission?.kind==='boss';
+ const down=boss&&snapshot.missionCount>=config.mission.target;
+ const remaining=down?puzzleObjectives(snapshot,config).find(g=>!g.complete):null;
+ const last=remaining?.remaining===1;
+ const pulse=last&&!meter.classList.contains('last-target')&&animate;
+ meter.classList.toggle('last-target',last);
+ meter.classList.toggle('defeated',down);
+ meter.classList.toggle('last-guardian',boss&&!down&&snapshot.collected>=config.target&&snapshot.cleared>=config.ice.length);
+ if(!down)return;
+ meter.classList.remove('enraged','imminent');
+ const seal=document.createElement('span');
+ seal.textContent=language==='en'?'✓ Guardian':'✓ 수호자';
+ meter.replaceChildren(seal);
+ if(!remaining)return;
+ const target=document.createElement('strong');
+ const name=remaining.id==='ice'?(language==='en'?'Ice':'얼음'):pieces[config.color].name;
+ target.textContent=language==='en'?name+' × '+remaining.remaining+' left':name+' '+msg('{0}개 더',remaining.remaining);
+ meter.append(target);
+ if(pulse&&!document.body.classList.contains('gentle')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+  target.animate([{transform:'scale(1)'},{transform:'scale(1.12)'},{transform:'scale(1)'}],{duration:320});
+}
 function paintStats(snapshot=state,animate=false){$('puzzle-score').hidden=mode==='score';objectives.update(snapshot,config,{animate,mode,status:state.status,moves:state.moves});updateScoreChase(snapshot.score,scoreBaseline,mode==='score');const mission=$('puzzle-mission');mission.hidden=!config.mission;mission.classList.toggle('guardian-meter',!!config.layout?.boss);
  if(config.mission)mission.textContent=config.mission.kind==='boss'?msg('수호자 체력 {0} / {1}',config.mission.target-snapshot.missionCount,config.mission.target):config.mission.kind==='vine'?msg('남은 덩굴 {0}개',(snapshot.board||state.board).filter(t=>t.terrain==='vine').length):config.mission.label+' '+Math.min(snapshot.missionCount??state.missionCount,config.mission.target)+' / '+config.mission.target;
  if(config.phaseAt){
@@ -137,6 +160,7 @@ function paintStats(snapshot=state,animate=false){$('puzzle-score').hidden=mode=
   mission.classList.remove('enraged','imminent');
   if(config.delivery)mission.textContent=snapshot.cleared<config.ice.length?msg('1단계 · 얼음을 모두 깨세요'):msg('2단계 · 선물 배달 {0}/{1}',snapshot.missionCount,config.mission.target);
  }
+ updateGuardianGoal(mission,snapshot,animate);
  if(mode==='score'){$('puzzle-target-icon').textContent=msg('이번 점수 · 시작 전 최고 ')+scoreBaseline.toLocaleString(formatLocale);$('puzzle-collected').textContent=snapshot.score.toLocaleString(formatLocale)+msg('점');$('puzzle-ice-wrap').hidden=true;$('puzzle-goals').style.gridTemplateColumns='1fr auto';$('puzzle-moves').textContent=state.moves;$('puzzle-score').textContent=snapshot.score+msg('점');$('puzzle-goal-fill').style.width=(20-state.moves)*5+'%';return;}$('puzzle-collected').textContent=`${Math.min(snapshot.collected,config.target)} / ${config.target}`;$('puzzle-target-icon').innerHTML=pieceArt(config.color)+pieces[config.color].name;$('puzzle-ice').textContent=`${snapshot.cleared} / ${config.ice.length}`;$('puzzle-ice-wrap').hidden=!config.ice.length;$('puzzle-goals').style.gridTemplateColumns=config.ice.length?'1fr 1fr auto':'1fr auto';$('puzzle-moves').textContent=state.moves;$('puzzle-score').textContent=snapshot.score+msg('점');$('puzzle-goal-fill').style.width=Math.min(100,snapshot.collected/config.target*100)+'%';}
 // The portrait stays above the board. Do not wait for optional art in the turn loop.
 let cheer;
@@ -175,8 +199,20 @@ function resultPlayer(){
  const show=mode==='journey'&&['won','lost'].includes(state?.status)&&document.body.dataset.view==='challenge'&&!document.body.classList.contains('game-focused');
  el.hidden=!show;
  el.classList.toggle('victory',show&&state.status==='won');
- if(show)renderAvatar(el,{...readAvatar().value,face:state.status==='won'?'sparkle':'calm'},{decorative:true,mini:true});
- else releaseAvatar(el);
+ const stage=el.parentElement;
+ stage.querySelector('.runway-trim')?.remove();
+ stage.style.removeProperty('--look-dye');
+ if(!show){releaseAvatar(el);return;}
+ const value=readAvatar().value;
+ if(state.status==='won'){
+  const look=outfitEffect(value.equipped);
+  const region=chapters[journeyLevels[state.level-1].chapter];
+  const trim=runwayTrim(look?.full?look.edition:region.id,look?.full?look.color:region.color);
+  trim.classList.add('final-weave');
+  stage.style.setProperty('--look-dye',trim.style.color||'var(--region-tone,#a35564)');
+  stage.append(trim);
+ }
+ renderAvatar(el,{...value,face:state.status==='won'?'sparkle':'calm'},{decorative:true,mini:true});
 }
 window.addEventListener('hashchange',()=>{if(document.body.dataset.view!=='challenge')resultPlayer();});
 window.addEventListener('teum-avatar-art-ready',e=>{if(!e.detail?.target)resultPlayer();});

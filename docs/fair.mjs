@@ -2,7 +2,7 @@ import {language} from './locale.mjs';
 import {readAvatar,claimVisit} from './avatar-store.mjs';
 import {currentFair,targets} from './fair-core.mjs';
 import {period,currentWeek,goals} from './week-core.mjs';
-import {itemById} from './avatar-data.mjs';
+import {itemById,starterOutfit,maleStarter} from './avatar-data.mjs';
 export const t=(ko,en)=>language==='en'?en:ko;
 const $=id=>document.getElementById(id);
 const dialog=$('star-fair');
@@ -27,9 +27,14 @@ for(const [id,ko,en]of [['symbols','조각 구분 기호','Tile symbols'],['gent
  };
  label.append(input,t(ko,en));options.append(label);
 }
+const included=new Set([...Object.values(starterOutfit),...Object.values(maleStarter)]);
 let pending,old=new Set(readAvatar().value.owned),timer;
 function flash(text){
  const el=$('star-banner');
+ if(document.body.dataset.view==='avatar'){
+  // Keep the alert below the mirror as the rails and safe area resize.
+  $('avatar-stage').parentElement.append(el);
+ }else if(el.parentElement!==document.body)document.body.append(el);
  el.textContent=text;el.hidden=false;
  clearTimeout(timer);timer=setTimeout(()=>el.hidden=true,2050);
 }
@@ -41,7 +46,7 @@ function update(announce=false){
  $('star-note').textContent=ready?t('보상 받기','Claim rewards')+' · '+ready:
   !f.daily?t('오늘의 퍼즐 +20 P','Daily puzzle +20 P'):f.damage<100?t('주간 보스 ','Weekly boss ')+f.damage+'/100':t('시즌 진행 ','Season ')+f.stages+'/4';
  if(announce){
-  const fresh=wallet.owned.filter(i=>!old.has(i)).map(itemById);
+  const fresh=wallet.owned.filter(i=>!old.has(i)&&!included.has(i)).map(itemById);
   if(fresh.length&&!document.querySelector('dialog[open]')){
    flash('✦ '+fresh[0].name+(fresh.length>1?' +'+(fresh.length-1):'')+t(' 획득',' unlocked'));
   }

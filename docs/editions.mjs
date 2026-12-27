@@ -69,5 +69,5 @@ export function outfitEffect(outfit){
  const full=parts.every(p=>p?.edition===first.edition);
  const chapter=full&&first.reward?editions.findIndex(set=>set.id===first.edition):-1;
  const motif=chapter<0?null:['🍊','🌱','✦','◆'][chapter]||editions[chapter].icon;
- return {symbol:marks[first.effect],color:first.color,full,guardian:chapter<0?null:chapter,motif};
+ return {edition:first.edition,symbol:marks[first.effect],color:first.color,full,guardian:chapter<0?null:chapter,motif};
 }

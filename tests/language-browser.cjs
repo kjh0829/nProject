@@ -85,10 +85,13 @@ const engines = require('playwright');
     }
     const offers = page.locator('#puzzle-avatar-reward [data-reward-item]');
     await offers.first().locator('canvas').waitFor();
-    assert.match(await page.locator('#puzzle-avatar-reward').innerText(),/80 P/);
+    assert.equal(await page.getAttribute('#puzzle-stars','data-points'),'+80 P');
+    assert.doesNotMatch(await page.locator('#puzzle-avatar-reward').innerText(),/\+80 P/);
     assert.equal(await offers.count(),3);
     const walletBefore = await page.evaluate(() => localStorage.getItem('teum-avatar-v1'));
     const savedWallet = JSON.parse(walletBefore);
+    assert.equal(await page.innerText('#puzzle-avatar-reward [data-avatar-balance]'),
+      (savedWallet.welcome + savedWallet.earned - savedWallet.spent).toLocaleString('en-US')+' P');
     const ids = await offers.evaluateAll(links => links.map(link => link.dataset.rewardItem));
     for (const id of ids) assert.ok(!savedWallet.owned.includes(id));
     const price = Number.parseInt(await offers.first().locator('small').innerText(),10);

@@ -74,7 +74,8 @@ def make_cut(scene, style, material, design=None, base=True):
         label=style+' | '+name
         bends = ((3.82,.48),(3.07,.29)) if group==back else ()
         hair_lock(label,rows,material,(PAINT[0],PAINT[pigment],PAINT[-1]),phase,
-                  lower_bends=bends,facets=16 if design else 48,steps=3 if design else 4)
+                  lower_bends=bends,facets=16 if design else 48,
+                  steps=10 if group==back and design else 4)
         obj=bpy.data.objects[label]
         obj.matrix_world=transform
         for owner in list(obj.users_collection):
@@ -119,10 +120,15 @@ def make_cut(scene, style, material, design=None, base=True):
             strand=[]
             for j,(x,y) in enumerate(base):
                 u=j/8
-                offset=(39+(-6,2,7,-13)[i]+8*cos(9*u+2*i))*spread*min(1,j/2)
-                offset+=(-12 if i==3 else 6)*sin(pi*u)
-                strand.append((fit(x,y)+sign*offset, y-(14+i*5)*u+10*sin(i+5*u)*u))
-            lock(back,f'accent {side}.{i}',strand,[2,2,2,1.2,1.65,1.2,1,.75,.12],
+                # Follow the last full ribbon around the ear and shoulder.
+                # Separate only the tapered tip, below the widest bend.
+                phase=10*2.36+side*.93
+                rim=29*spread*(.18+min(1,u*3))
+                rim+=(3 if straight else 12)*sin(u*6.9+phase)*u*(.62 if twin else .94)
+                offset=rim+(-9,1,5,-15)[i]*spread+3*sin(8*u+i)
+                lift=(8 if straight else 16)*sin(phase)*sin(pi*u)+u**3*(25*cos(phase)-29*spread*.68)
+                strand.append((fit(x,y)+sign*(offset+u**3*(i*6-3)),y+lift-(7+i*3)*u*u))
+            lock(back,f'accent {side}.{i}',strand,[1,3,4,4.6,3.4,2.5,1.25,.65,.07],
                  -21.81,2+i%2,side+.43+i)
         # A loose pair of locks crosses the outer wave towards the tip.
         for i in range(2):

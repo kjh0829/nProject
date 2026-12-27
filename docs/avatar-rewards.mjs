@@ -125,6 +125,11 @@ export async function syncAvatarReward(game, containerId, beforeWin=null) {
     return;
   }
   const {value,writable} = readAvatar();
+  if(stars?.dataset.points&&writable){
+    const balance=document.createElement('span');balance.dataset.avatarBalance='';
+    balance.textContent=avatarBalance(value).toLocaleString(formatLocale)+' P';
+    title.replaceChildren(language==='en'?'Balance ':'보유 포인트 ',balance);
+  }
   const preview=recalledPreview(value);
   if(preview){
     const back=document.createElement('a');
