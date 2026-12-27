@@ -86,6 +86,8 @@ function paintOffers(container, value) {
 export async function syncAvatarReward(game, containerId, beforeWin=null) {
   const container = document.getElementById(containerId);
   if (!container) return;
+  const stars=container.closest('#puzzle-result')?.querySelector('#puzzle-stars');
+  if(stars)delete stars.dataset.points;
   const epoch = (epochs.get(containerId) || 0) + 1;
   epochs.set(containerId, epoch);
   if (game.state?.status !== 'won') {
@@ -97,6 +99,10 @@ export async function syncAvatarReward(game, containerId, beforeWin=null) {
   container.hidden = result.reason === 'ineligible';
   if (container.hidden) return;
 
+  // A replay may show the original receipt. Announce points on a fresh grant only.
+  if(stars&&game.kind==='journey'&&result.ok&&!result.duplicate){
+    stars.dataset.points='+'+result.receipt.amount.toLocaleString(formatLocale)+' P';
+  }
   const title = document.createElement('strong');
   title.textContent = result.ok
     ? result.duplicate ? msg('이미 받은 꾸미기 보상') : msg('꾸미기 포인트 +{0} P', result.receipt.amount)
@@ -109,6 +115,9 @@ export async function syncAvatarReward(game, containerId, beforeWin=null) {
   header.className = 'avatar-reward-header';
   header.append(title, shop);
   container.replaceChildren(header);
+  // Keep the immediately playable next stage above optional purchases.
+  const prize=document.getElementById('result-prize');
+  if(game.kind==='journey'&&prize)container.before(prize);
   if (!result.ok) {
     const notice = document.createElement('p');
     notice.textContent = msg('결과를 다시 열면 보상 저장을 다시 시도해요.');
@@ -130,6 +139,7 @@ export async function syncAvatarReward(game, containerId, beforeWin=null) {
 
   const caption = document.createElement('p');
   if(prizes.length){
+    if(prize)container.after(prize);
     caption.className='stage-prize-count';
     caption.textContent=language==='en'?'Choose a women’s or men’s piece · '+prizes.length:'여성복·남성복 중 선택 · '+prizes.length+'개';
   }else caption.textContent=msg('지금 입어볼 수 있는 의상');

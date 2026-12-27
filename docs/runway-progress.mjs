@@ -47,6 +47,13 @@ export function outfitLink(el,progress,id){
  const name=document.createElement('strong'),label=document.createElement('small'),amount=document.createElement('b');
  name.textContent=item.name+' ›';
  label.textContent=t('다음 의상 · 입어보기','Next look · Try on');
+ if(el.id==='result-prize'){
+  const left=target-done;
+  el.dataset.progress=unit==='★'?'stars':'stages';
+  label.textContent=(unit==='★'
+   ?t('별 '+left+'개 더',left+' more '+(left===1?'star':'stars'))
+   :t(left+'판 더 클리어',left+' more '+(left===1?'stage':'stages')))+t(' · 입어보기',' · Try on');
+ }
  amount.textContent=unit+' '+done+'/'+target;
  const track=document.createElement('span');
  track.className='outfit-track';

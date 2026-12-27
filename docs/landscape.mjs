@@ -14,7 +14,7 @@ export function scenery(id, prefix) {
  // Keep landmarks upright on a taller map while stretching the distant terrain.
  const place=(x,y,s,shape)=>group(x,y,s,map?`<g class="map-prop" transform="scale(1 .55)">${shape}</g>`:shape);
  const region=regions.find(r=>r.id===id);
- const [sky,mist,,weather]=fabric(id);
+ const [sky,mist,accent,weather]=fabric(id);
  const [,,far,hill,grass,light,dark,fruit]=palettes[id]||(region?
   [region.color,'#ffedcf',region.color+'84',region.color+'ca','#f6d99f',region.color,'#443655',region.color]:palettes['citrus-lane']);
  const night=weather==='star', glass=id==='glass-garden', prism=id==='prism-workshop';
@@ -49,6 +49,24 @@ export function scenery(id, prefix) {
   'apple-pier':market,'snow-lake':crystals,'coral-reef':crystals,meteor:station
  };
  const landmark=custom[id]||(region?sites[region.kind]:prism?crystals:night?station:glass?greenhouse:house);
+ // A suspended ornament carries a chapter's colour from the map to the set.
+ const token=skyCharm(id,accent);
+ if(prefix==='curtain'){
+  // Draw only the surroundings of the board. No terrain, fog or map markers.
+  return `<svg class="backstage" viewBox="0 0 520 340" preserveAspectRatio="none" aria-hidden="true">
+   <defs><linearGradient id="curtain-light" x2="0" y2="1"><stop stop-color="#fffad9" stop-opacity=".6"/><stop offset="1" stop-color="${mist}" stop-opacity="0"/></linearGradient></defs>
+   <path fill="url(#curtain-light)" d="M27 0H68L375 282H83ZM459 0H492L441 282H133Z"/>
+   <path fill="${dark}" d="M0 259Q63 203 211 252T520 237V340H0Z"/>
+   <path fill="${light}" d="M0 258Q55 234 118 259L421 263Q482 238 520 256V340H0Z"/>
+   <g transform="translate(0 263) scale(1 .52)">
+    ${group(11,0,.88,landmark)}${group(430,0,.73,landmark)}
+    ${group(96,10,.88,tree)}${group(422,10,.84,tree)}
+   </g>
+   <path d="M189 244H331L518 321H2Z" fill="url(#curtain-light)"/>
+   <path d="M200 244L37 317M320 244L483 317" stroke="#fff3cf" stroke-width="2" stroke-dasharray="6 5"/>
+   <g transform="translate(0 46) scale(1 .5)">${group(54,0,.91,token)}${group(466,0,.91,token)}</g>
+  </svg>`;
+ }
  const spark='<path fill="#fff9bb" d="M0-7Q0 0 5 0Q0 0 0 7Q0 0-5 0Q0 0 0-7"/>';
  return `<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" viewBox="0 0 520 340" preserveAspectRatio="${map?'none':'xMidYMid slice'}">
  <defs>
@@ -71,6 +89,8 @@ export function scenery(id, prefix) {
  <path d="M0 144Q43 99 92 118L117 100Q143 84 209 140Q267 88 332 142L423 110Q478 66 520 127V225H0" fill="${far}"/>
  <path d="M0 161Q79 123 177 167Q219 150 322 175Q451 112 520 149V236H0" fill="${hill}"/>
  ${skyline(id,prefix)}
+ ${place(map?80:169,map?66:91,map?1.12:.85,token)}
+ <path d="M0 165Q85 148 168 161T360 158T520 158V172H0Z" fill="${mist}" opacity=".18"/>
  <path fill="url(#${prefix}-lake)" d="M0 176H520V250H0Z"/>
  <ellipse cx="265" cy="155" rx="228" ry="107" fill="url(#${prefix}-haze)"/>
  <path d="M44 185h125m-35 15h65m81-11h21m13 16h98m-252 8h97" stroke="#fff5dc" opacity=".65" stroke-width="3" stroke-linecap="round"/>
@@ -86,4 +106,27 @@ export function scenery(id, prefix) {
  ${map?'':runway(id,prefix)}
  <path d="M0 0H520V340H0Z" fill="url(#${prefix}-depth)"/>
  </svg>`;
+}
+
+// Static vector shapes, no stored content in the drawing commands.
+function skyCharm(id,colour){
+ const star='<path d="M0-26L6-8L25-8L10 4L16 23L0 12L-16 23L-10 4L-25-8L-6-8Z" fill="#ffe892"/><path d="M0-20V2L-16-5H-4Z" fill="white" stroke="none"/>';
+ const shape={
+  'citrus-lane':'balloon','glass-garden':'butterfly','starlight-station':'comet','prism-workshop':'kite',
+  'shell-bay':'gull','apple-pier':'balloon','snow-lake':'snow','ribbon-post':'bow',
+  'brass-tower':'clock','moon-bridge':'comet','melon-market':'balloon','ivy-maze':'butterfly',
+  'coral-reef':'gull','cocoa-hill':'bow',aurora:'snow','kite-field':'kite',
+  'rose-gate':'butterfly',meteor:'comet','lemon-fair':'balloon',evergreen:'snow'
+ }[id];
+ const emblems={
+  balloon:'<path d="M-8 12L-6 25H6L8 12" fill="none"/><path d="M-8 22H8L6 31H-6Z" fill="#bc6643"/><path d="M0-31C-30-31-26 0-8 15H8C26 0 30-31 0-31Z"/><path d="M0-30Q-15-26-5 14H4Q15-26 0-30" stroke="none" fill="#fff2b0"/><path d="M-16-15Q-17-20-10-24" stroke="white" fill="none" stroke-width="3"/>',
+  butterfly:'<path d="M0 0Q-38-42-25-6Q-23 2-11 4Q-27 20-9 20Q-3 19 0 5Q3 19 9 20Q27 20 11 4Q23 2 25-6Q38-42 0 0Z"/><path d="M-23-12L-6 1L-18-2M23-12L6 1L18-2" fill="#fff" stroke="none"/><path d="M-7-11L0-3L7-11M0-3V11" fill="none"/>',
+  comet:'<path d="M-49-25L-4-7L-8 1ZM-38-10L-8 5L-18 6Z" fill="#ffe09a" stroke="none"/>'+star,
+  kite:'<path d="M-7 14Q-3 27-16 30T-27 41" fill="none"/><path d="M4-26L23-8L-6 19L-21-17Z"/><path d="M4-26L0-11L-21-17M0-11L23-8L-6 19" fill="#fff8cd" stroke="none"/>',
+  gull:'<path d="M-32-12Q-10-16 0-3Q7-19 34-13Q11-9 1 10Q-14-6-32-12Z" fill="#fff9e7"/>',
+  snow:repeat(6,i=>`<path transform="rotate(${i*60})" d="M0 0V-26M-7-20L0-12L7-20" stroke="#fff" stroke-width="4" fill="none"/>`),
+  bow:'<path d="M0 1L-18 24L-17 11L-28 12L-4-4M0 1L18 24L17 11L28 12L4-4"/><path d="M0-3Q-31-35-25 5Q-23 16 0 3Q23 16 25 5Q31-35 0-3Z"/><circle r="7" fill="#ffde89"/>',
+  clock:'<circle r="23" fill="#ffce6b"/><circle r="18" fill="#fff7cf"/><path d="M0-12V0L10 5" stroke-width="3" fill="none"/>'
+ };
+ return `<g class="sky-charm" fill="${colour}" stroke="#6b354f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${emblems[shape]||star}</g>`;
 }

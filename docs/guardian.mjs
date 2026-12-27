@@ -2,7 +2,7 @@
 const colors=['#ff9852','#51bd93','#8b7ce4','#e575ab','#2cb6d5','#e96169','#68a2e9','#ef8baf','#ecae4d','#617ece'];
 export function guardianArt(level,damage){
  const left=level.mission.target-damage;
- return `<span class="guardian${damage>=level.phaseAt?' enraged':''}" aria-hidden="true">${guardianPortrait(level.chapter,left<=1,damage>=level.phaseAt)}<b>♥ ${left}</b></span>`;
+ return `<span data-chapter="${level.chapter}" class="guardian${damage>=level.phaseAt?' enraged':''}" aria-hidden="true">${guardianPortrait(level.chapter,left<=1,damage>=level.phaseAt)}<b>♥ ${left}</b></span>`;
 }
 export function guardianPortrait(chapter,hurt=false,angry=false){
  const shade=colors[chapter%colors.length];
@@ -17,11 +17,15 @@ export function guardianPortrait(chapter,hurt=false,angry=false){
  return `<svg viewBox="0 0 96 96"><ellipse cx="48" cy="84" rx="44" ry="8" fill="#120c2a" opacity=".45"/>
  <g stroke="#392144" stroke-width="3" fill="#392144" stroke-linejoin="round">
  <path fill="${shade}" d="M10 58Q14 13 48 17Q82 13 86 58Q101 88 48 83Q-5 88 10 58"/>
+ <path d="M11 60Q33 91 84 58Q89 82 48 83Q9 84 11 60" fill="#361644" opacity=".21" stroke="none"/>
  <ellipse cx="48" cy="51" rx="31" ry="23" fill="#ffefcf" stroke="none"/>
  <path d="M17 42Q21 30 33 27" stroke="#fff" stroke-width="5" opacity=".7" stroke-linecap="round"/>
- ${crest}${eyes}
+ <path d="M14 41Q47 -3 82 41" fill="none" stroke="#fff8ca" stroke-width="1.7" stroke-dasharray="3 3"/>
+ ${crest}<g class="guardian-eyes">${eyes}</g>
  ${angry&&!hurt?'<path d="M25 36l13 5m20 0 13-5" fill="none" stroke-linecap="round"/>':''}
- <path d="M42 54Q48 61 54 54" stroke-linecap="round" fill="none"/>
+ <path d="${hurt||angry?'M42 58Q48 51 54 58':'M42 54Q48 61 54 54'}" stroke-linecap="round" fill="none"/>
+ <path d="M48 75Q23 59 31 82L48 77Q73 59 65 82L48 77Z" fill="${angry?'#ff6854':'#f198be'}" stroke-width="2"/>
+ <circle cx="48" cy="76" r="5" fill="#ffdd82" stroke-width="2"/>
  <path d="M23 56h5m40 0h5" stroke="#ff938a" stroke-linecap="round" stroke-width="4"/>
  <ellipse cx="16" cy="72" rx="10" ry="9" fill="${shade}"/><ellipse cx="80" cy="72" rx="10" ry="9" fill="${shade}"/>
  </g></svg>`;

@@ -23,7 +23,34 @@ export function createPuzzleFinale(section) {
   close.textContent = msg('닫기');
   tools.append(skip, close);
 
+  // Only animate the increase in the saved record. Reopens, retries with
+  // the same score, and progress based on stages have no stars to transfer.
+  function flyStars(gain){
+    if(!gain||!dialog.classList.contains('is-celebrating'))return;
+    const target=card.querySelector('.just-unlocked .avatar-reward-art, #result-prize:not([hidden])[data-progress=stars] .sewn-sample');
+    if(!target||!target.offsetWidth)return;
+    const box=target.getBoundingClientRect();
+    if(box.top>=dialog.getBoundingClientRect().bottom)return;
+    const dest=card.getBoundingClientRect();
+    const earned=[...stars.querySelectorAll('.earned-star')].slice(-gain);
+    earned.forEach((star,index)=>{
+      const from=star.getBoundingClientRect();
+      const dot=document.createElement('span');
+      dot.className='star-flight';
+      dot.textContent='★';
+      dot.setAttribute('aria-hidden','true');
+      const x=from.left+from.width/2,y=from.top+from.height/2;
+      dot.style.left=(x-dest.left)+'px';
+      dot.style.top=(y-dest.top)+'px';
+      dot.style.setProperty('--dx',(box.left+box.width/2-x)+'px');
+      dot.style.setProperty('--dy',(box.top+box.height/2-y)+'px');
+      dot.style.animationDelay=(.42+.11*index)+'s';
+      dot.onanimationend=()=>dot.remove();
+      card.append(dot);
+    });
+  }
   function skipAnimation() {
+    for(const dot of card.querySelectorAll('.star-flight'))dot.remove();
     dialog.classList.remove('is-celebrating');
     skip.hidden = true;
   }
@@ -52,7 +79,7 @@ export function createPuzzleFinale(section) {
     // Use the actual link so keyboard order matches the visible stage flow.
     // Losses keep their unmet objectives and undo action first.
     if (card.hasAttribute('data-cleared')) card.querySelector('#stage-unlock').after(next);
-    const animate = celebrate && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const animate = celebrate && !document.body.classList.contains('gentle') && !matchMedia('(prefers-reduced-motion: reduce)').matches;
     skip.hidden = !animate;
     dialog.classList.toggle('is-celebrating', animate);
     dialog.showModal();
@@ -97,5 +124,5 @@ export function createPuzzleFinale(section) {
   });
   reopen.addEventListener('click', () => open());
   window.addEventListener('hashchange', () => dismiss());
-  return {open, dismiss, setStars};
+  return {open, dismiss, setStars, flyStars};
 }

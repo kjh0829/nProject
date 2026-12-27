@@ -166,6 +166,10 @@ function react(frame){
 window.addEventListener('hashchange',clearCheer);
 window.addEventListener('pagehide',clearCheer);
 let newClear=false;
+function recordedStarGain(before,after,id){
+ if(!before)return 0;
+ return Math.max(0,(after.records[id]?.stars||0)-(before.records[id]?.stars||0));
+}
 function resultPlayer(){
  const el=$('result-player');
  const show=mode==='journey'&&['won','lost'].includes(state?.status)&&document.body.dataset.view==='challenge'&&!document.body.classList.contains('game-focused');
@@ -196,6 +200,7 @@ function result(){
   $('puzzle-result-copy').textContent=won&&state.assisted?msg('힌트 도움 · 이번 판은 별 2개까지'):'';
   if(won&&record){
    const chapter=chapters[config.chapter],end=isJourneyChapterEnd(config.id);
+   $('puzzle-result').style.setProperty('--region-tone',chapter.color);
    outfitLink(prize,progress,end&&id?id:config.id);
    const wallet=readAvatar().value;
    if(!prize.hidden)dressSample(prize,wallet);
@@ -412,7 +417,11 @@ async function choose(i) {
  if (won) fx.win(mode === 'score' ? msg('20번 교환 완료') : msg('클리어!'));
  $('puzzle-live').textContent = mode === 'score' ? msg('자유 플레이를 마쳤어요.') : won ? msg('목표 달성!') : msg('이동을 모두 썼어요.');
  finale.open(won);
- if(won&&mode==='journey')fx.chime(starsFor(state),newClear);
+ if(won&&mode==='journey'){
+  const gained=recordedStarGain(beforeWin,readJourney().value,config.id);
+  finale.flyStars(gained);
+  fx.chime(starsFor(state),newClear);
+ }
  window.dispatchEvent(new CustomEvent('teum-game-finished', {detail: {score: state.score,mode,level:config.id,quest:state.quest,won}}));
 }
 drag=createPuzzleDrag($('puzzle-board'),{canPlay:()=>document.body.dataset.view==='challenge'&&!document.hidden&&!busy&&state?.status==='playing',onTap:choose,onSwap:(first,second)=>{if(!movable(state.board[first])||!movable(state.board[second]))return;selected=first;void choose(second);}});

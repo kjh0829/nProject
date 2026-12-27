@@ -1,6 +1,7 @@
 import {itemById} from './avatar-data.mjs';
 import {renderAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v20';
-import {fabric,horizon} from './atelier-art.mjs';
+import {scenery} from './landscape.mjs';
+import {fabric} from './atelier-art.mjs';
 
 const quiet=()=>document.hidden||document.body.classList.contains('gentle')||matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const compact=(navigator.deviceMemory||8)<=2||(navigator.hardwareConcurrency||8)<=4;
@@ -54,7 +55,7 @@ export function stageDrape(section,id,boss){
   leaf:'<path d="M5 39Q4 8 41 6Q40 37 10 40L30 19Z"/>',
   petal:'<path d="M26 43Q-4 21 14 6L23 12L30 5Q48 20 26 43"/>'
  };
- layer.innerHTML=horizon(weather)+Array.from({length:compact?5:12},(_,i)=>
+ layer.innerHTML=scenery(id,'curtain')+Array.from({length:compact?5:12},(_,i)=>
   `<svg viewBox="0 0 48 48" style="left:${(i*41+4)%94}%;top:${i%2?19+i%5*2:71+i%6*2}%;animation-delay:-${i*1.7}s;width:${14+i%4*7}px">${motifs[weather]}</svg>`).join('');
 }
 

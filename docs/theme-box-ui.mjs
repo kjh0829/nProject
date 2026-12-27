@@ -108,6 +108,7 @@ function display(result=null,message=''){
  stage.append(model,label);
  if(result)stage.append(box);
  dialog.classList.toggle('revealed',!!result);
+ stage.classList.toggle('new-piece',!!result&&!result.duplicate);
  const meter=el('div','bx-meter');
  const dots=el('span','bx-dots');
  for(let n=0;n<ribbonPrice;n++)dots.append(el('i',n<ribbons?'lit':''));

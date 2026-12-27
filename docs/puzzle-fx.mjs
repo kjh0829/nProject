@@ -7,7 +7,7 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
   const stage=document.createElement('div');stage.className='puzzle-stage';board.before(stage);stage.append(board);
   const layer=document.createElement('div');layer.className='puzzle-fx';layer.setAttribute('aria-hidden','true');stage.append(layer);
   const collection=document.createElement('div');collection.className='puzzle-collect-fx';collection.setAttribute('aria-hidden','true');stage.append(collection);
-  const banner=document.createElement('div');banner.className='puzzle-burst';layer.append(banner);
+  const banner=document.createElement('div');banner.className='puzzle-burst';banner.setAttribute('aria-hidden','true');layer.append(banner);
   const section = board.closest('section');
   const controls = section.querySelector('.puzzle-setting-actions') || section.querySelector('.puzzle-controls');
   const sound = document.createElement('button');
@@ -166,6 +166,31 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
     });
     await Promise.all(animations.map(animation => animation?.finished.catch(() => {})));
   }
+  // A label must never cover a playable cell. Reserve the swatch's place
+  // only when there is enough space above the rendered grid.
+  function placeBanner(){
+    if(!mainBoard)return;
+    const frame=stage.closest('.board-frame');
+    const above=frame&&stage.getBoundingClientRect().top-frame.getBoundingClientRect().top>=62;
+    const host=above?stage:section.querySelector('.puzzle-feedback');
+    if(host&&host!==banner.parentElement)host.append(banner);
+  }
+  // Two strands of the bow unwind at the actual blast origin.
+  function unwind(point,large){
+    for(const side of [-1,1]){
+      const strand=document.createElement('i');
+      strand.className='silk-strand';
+      strand.style.left=point.x+'px';strand.style.top=point.y+'px';
+      strand.style.width=point.w*(large?2.55:1.45)+'px';
+      layer.append(strand);
+      animate(strand,[
+        {transform:'scale('+side*.06+',.4)',opacity:0},
+        {transform:'rotate('+side*15+'deg) scaleX('+side+')',opacity:1,offset:.34},
+        {transform:'translateY(-22px) rotate('+side*-16+'deg) scale('+side*1.12+',.3)',opacity:0}
+      ],{duration:400,fill:'forwards'});
+      later(()=>strand.remove(),420);
+    }
+  }
   function clear(){stopEncore?.();bannerEpoch++;for(const a of animations)a.cancel();animations.clear();for(const t of timers)clearTimeout(t);timers.clear();particles=0;layer.replaceChildren(banner);collection.replaceChildren();banner.textContent='';banner.className='puzzle-burst';stage.classList.remove('is-winning');}
   function particle(x,y,color,k,level=1){if(particles>=budget)return;particles++;const dot=document.createElement('i');dot.className='puzzle-particle';dot.style.left=x+'px';dot.style.top=y+'px';dot.style.background=color;dot.style.borderRadius=k%2?'60% 10% 60% 30%':'50%';layer.append(dot);const angle=k*Math.PI/3,radius=30+Math.min(level,5)*7;animate(dot,[{transform:'translate(-50%,-50%) scale(1)',opacity:1},{transform:`translate(${Math.cos(angle)*radius-4}px,${Math.sin(angle)*radius+18}px) scale(.2)`,opacity:0}],{duration:430,easing:'ease-out',fill:'forwards'});later(()=>{dot.remove();particles--;},450);}
   async function anticipate(frame){if(reduced()||!visible()||!frame.fired||frame.combo>1)return;const active=[];for(const effect of (frame.effects||[]).slice(0,8)){const tile=board.children[effect.at];if(tile){const a=animate(tile,[{transform:'scale(1)',filter:'brightness(1)'},{transform:'scale(1.13)',filter:'brightness(1.2)',offset:.65},{transform:'scale(1.13)',filter:'brightness(1.2)'}],{duration:mainBoard?72:90,easing:'ease-in-out'});if(a)active.push(a.finished.catch(()=>{}));}}await Promise.all(active);}
@@ -177,6 +202,7 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
       ? frame.bossDown?'★ K.O. ★':frame.combo>=12?'RUNWAY POP! '+comboText:frame.combination || (frame.combo >= 3 ? comboText : '')
       : frame.bonus ? `BONUS! +${points}` : frame.combination ||
         (comboText ? `${comboText} +${points}` : frame.fired ? 'SPECIAL!' : frame.created ? 'SPECIAL READY!' : `+${points}`);
+    if(bannerText)placeBanner();
     banner.textContent = bannerText;
     banner.className = bannerText ? 'puzzle-burst show' : 'puzzle-burst';
     banner.dataset.chain = String(Math.min(5, frame.combo));
@@ -191,6 +217,9 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
     if(frame.bossHit){
       const guardian=board.querySelector('.guardian');
       if(guardian){
+        if(!reduced()&&guardian.dataset.chapter!=null){
+          guardian.querySelector('svg').outerHTML=guardianPortrait(Number(guardian.dataset.chapter),true,true);
+        }
         const hp=guardian.querySelector('b');
         hp.textContent='−'+frame.bossHit;
         animate(guardian,[
@@ -206,6 +235,8 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
     if (mainBoard) {
       // A single accent at the impact site. Animate only the overlay, never
       // the board or its input coordinates.
+      const blasts=effects.filter(e=>e.type==='bomb'||e.type==='mega');
+      for(const e of blasts.slice(0,compact?1:3))unwind(center(e.at),e.type==='mega');
       const anchor=frame.bossHit&&board.querySelector('.guardian-anchor');
       if([3,5,8,12].includes(frame.combo)||frame.bossDown){
         const shade=frame.bossDown?'#ff7892':frame.combo>=8?'#74f6ea':'#ffce67';
@@ -387,7 +418,7 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
       }
     },220+stars*165);
   }
-  function win(label='STAGE CLEAR!'){if(!visible())return;if(mainBoard)animate(get('puzzle-collected'),[{transform:'scale(1)'},{transform:'scale(1.16)',color:'#ffdb8c'},{transform:'scale(1)'}],{duration:290});for(const a of animations)if(a.effect?.target===banner)a.cancel();const epoch=++bannerEpoch;tone(1,true);stage.classList.add('is-winning');banner.textContent=label;banner.className='puzzle-burst show';if(!reduced()){const rect=stage.getBoundingClientRect();for(let i=0;i<24;i++)particle(rect.width*(.15+Math.random()*.7),rect.height*.35,['#ffb36e','#d4eaa8','#d4c7f7'][i%3],i);}later(()=>{if(epoch===bannerEpoch){banner.classList.remove('show');stage.classList.remove('is-winning');}},1400);}
+  function win(label='STAGE CLEAR!'){if(!visible())return;if(mainBoard)animate(get('puzzle-collected'),[{transform:'scale(1)'},{transform:'scale(1.16)',color:'#ffdb8c'},{transform:'scale(1)'}],{duration:290});for(const a of animations)if(a.effect?.target===banner)a.cancel();const epoch=++bannerEpoch;tone(1,true);stage.classList.add('is-winning');placeBanner();banner.textContent=label;banner.className='puzzle-burst show';if(!reduced()){const rect=stage.getBoundingClientRect();for(let i=0;i<24;i++)particle(rect.width*(.15+Math.random()*.7),rect.height*.35,['#ffb36e','#d4eaa8','#d4c7f7'][i%3],i);}later(()=>{if(epoch===bannerEpoch){banner.classList.remove('show');stage.classList.remove('is-winning');}},1400);}
   window.addEventListener('hashchange',()=>{clear();if(!visible()&&context)void context.suspend().catch(()=>{});});document.addEventListener('visibilitychange',()=>{if(document.hidden){clear();if(context)void context.suspend().catch(()=>{});}});
   function impact(left,finish){
     if(!visible()||reduced())return;

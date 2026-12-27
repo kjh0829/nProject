@@ -1,6 +1,8 @@
 import {language} from './locale.mjs';
 import {currentModel,otherModel} from './runway-core.mjs';
 import {activeItem} from './wardrobe-core.mjs';
+import {garmentSlots,isFor} from './menswear.mjs';
+import {itemById} from './avatar-data.mjs';
 import {choiceKey} from './outfit-choices.mjs';
 import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v20';
 
@@ -19,6 +21,50 @@ dialog.setAttribute('aria-labelledby','choice-heading');
 document.body.append(dialog);
 for(const event of ['hashchange','teum-game-restored'])window.addEventListener(event,()=>dialog.close());
 dialog.onclose=()=>releaseAvatar(dialog);
+
+// Only successful receipts reach this transient stage. Render separate looks
+// for mixed claims without changing the selected model or saved outfit.
+let dismissLook;
+export function showPrizeLook(value,pieces){
+ dismissLook?.();
+ if(document.body.dataset.view!=='avatar'||!pieces.length)return;
+ const show=el('div','','reward-runway');
+ show.setAttribute('aria-hidden','true');
+ const stage=el('div','','reward-lineup');
+ show.append(stage,el('b',t('✦ 옷장에 담았어요','✦ In your closet')));
+ document.querySelector('#avatar .avatar-room').append(show);
+ const events=new AbortController();
+ function dismiss(){
+  clearTimeout(timer);
+  events.abort();
+  releaseAvatar(show);
+  show.remove();
+  dismissLook=null;
+ }
+ dismissLook=dismiss;
+ let timer=setTimeout(dismiss,4500);
+ for(const type of ['pointerdown','keydown','hashchange','pagehide','teum-game-restored']){
+  window.addEventListener(type,dismiss,{capture:true,signal:events.signal});
+ }
+ const current=currentModel(value);
+ const looks=[current,otherModel(value)].map(model=>{
+  // Shared accessories and hair purchased in the shop follow the active model.
+  const items=pieces.filter(p=>garmentSlots.includes(p.slot)?isFor(p,model.body):model===current);
+  return {model,items};
+ }).filter(look=>look.items.length);
+ let waiting=looks.length;
+ for(const {model,items} of looks){
+  const image=el('div');
+  stage.append(image);
+  const outfit={...model.equipped,...Object.fromEntries(items.map(p=>[p.slot,p.id]))};
+  renderAvatar(image,model,{outfit,decorative:true,mini:true,onReady(){
+   if(--waiting)return;
+   clearTimeout(timer);
+   show.classList.add('ready');
+   timer=setTimeout(dismiss,2400);
+  }});
+ }
+}
 
 // Stage claims never switch the active model or equip a preview. Every row
 // starts unselected, including when a player tries on a complete set.
@@ -71,9 +117,10 @@ export function chooseRewards(v,items,region,save){
  confirm.onclick=async()=>{
   confirm.disabled=true;
   for(const {button} of rows)button.disabled=true;
-  const result=await save([...selected.values()]);
+  const ids=[...selected.values()];
+  const result=await save(ids);
   if(!dialog.open)return;
-  if(result?.ok){dialog.close();return;}
+  if(result?.ok){dialog.close();showPrizeLook(result.value,ids.map(itemById));return;}
   status.textContent=result?.reason==='chosen'?t('다른 창에서 이미 받았어요.','Already claimed in another tab.'):
     t('저장하지 못했어요. 보상 목록을 다시 확인해 주세요.','Could not save. Check your rewards and retry.');
  };
