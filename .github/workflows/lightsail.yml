@@ -18,6 +18,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      # The inventory test reads atlas pixels. Keep this dependency on the
+      # verification runner, outside the Node service and production host.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow==11.3.0
       - run: |
           for f in ops/*.sh; do bash -n "$f"; done
           node --test tests/*.test.mjs
