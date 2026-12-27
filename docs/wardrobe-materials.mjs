@@ -1,6 +1,6 @@
 import {finishMensJacket} from './menswear-details.mjs?v=2';
-import {trouserFinish} from './trouser-finish.mjs';
-import {shoeDetails} from './wardrobe-shoes.mjs';
+import {trouserFinish} from './trouser-finish.mjs?v=2';
+import {shoeDetails} from './wardrobe-shoes.mjs?v=2';
 import {finishWomensTop,finishWomensBottom} from './womenswear-details.mjs';
 
 // Reflected light and seams on the fixed Blender camera. Paths are local to
@@ -216,13 +216,16 @@ function satin({gleam,fill},male,lower,bib=false){
 
 function leather({gleam,fill,line},male,loafers){
  if(male){
-  const y=loafers?757:754;
-  gleam('M55 766Q84 743 114 765L104 773Q83 769 64 775Z',76,y-8,76,y+20,.78);
-  gleam('M266 741Q297 740 322 759L300 756Z',300,740,295,758,.56);
-  fill('M69 762Q84 754 100 760L92 760L87 762ZM289 748L301 749L309 754Z',light,.62);
+  // A soft reflected arc over the curved leather and a short specular
+  // edge. Move the second highlight towards the toe on the turned foot.
+  gleam('M55 763Q78 732 108 760Q111 771 86 768Q62 769 55 763Z',71,742,91,774,loafers?.42:.74);
+  gleam('M229 753Q264 731 301 750L294 757Q260 747 239 758Z',253,729,268,764,loafers?.28:.42);
+  gleam('M62 765Q77 750 99 761C84 758 75 763 68 766Q62 768 62 765Z',80,754,80,771,loafers?.38:.27);
+  gleam('M271 749Q284 745 297 754Q286 751 279 751Q273 751 271 749Z',287,744,284,756,loafers?.40:.30);
+  line('M69 761Q76 757 83 758M278 749Q283 748 286 750',light,loafers?.41:.27,1.12);
   fill('M54 731Q64 751 72 749L57 755ZM221 739L229 734L242 749L230 744Z',ink,.24);
   gleam('M57 721L65 712L64 741L57 750ZM218 701L230 710L226 733L218 715Z',0,707,0,746,.34);
-  line('M55 756Q59 749 65 747M280 745Q294 743 303 751',light,.36,1.6);
+  line('M58 754Q61 750 66 747',light,.25,1.28);
   if(!loafers)gleam('M58 692L71 696L64 725L58 717Z M225 692L239 698L232 720L225 710Z',69,694,61,721,.34);
  }else{
   gleam('M58 760Q73 738 101 757Q82 752 79 766Q76 762 58 760Z',77,745,71,779,.42);

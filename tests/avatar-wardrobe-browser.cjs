@@ -11,10 +11,10 @@ const assert = require('node:assert/strict');
     const report = await page.evaluate(async () => {
       const {buildAvatarQaPlan} = await import('./avatar-qa.mjs');
       const {avatarItems, runwayHair, skins, studioSkins, longHair, faces, starterOutfit} = await import('./avatar-data.mjs');
-      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=33');
+      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=34');
       const {finishHat}=await import('./hat-details.mjs');
       const assets=new URL('./assets/studio-wardrobe/',location.href);
-      const atlas=await (await fetch(new URL('manifest.json?v=33',assets))).json();
+      const atlas=await (await fetch(new URL('manifest.json?v=34',assets))).json();
       const lengths=await (await fetch(new URL('long-hair-v2.json?v=9',assets))).json();
       Object.assign(atlas,lengths);
       const plan = buildAvatarQaPlan();
@@ -204,6 +204,17 @@ const assert = require('node:assert/strict');
           }
         }
         if(drop<3||drop>15)throw Error('Incorrect shoulder turn '+id);
+        // The far sleeve used to make one continuous silhouette with the
+        // hoodie and varsity body, even when the shoulder turn was correct.
+        const arm=await layerPatch([380,411,70,21],[id]);
+        for(const [row,min] of [[0,3],[20,5]]){
+          const opaque=x=>arm[4*(70*row+x)+3]>=128;
+          let end=0;
+          while(end<70&&opaque(end))end++;
+          let start=end;
+          while(start<70&&!opaque(start))start++;
+          if(!end||start===70||start-end<min)throw Error('Missing sleeve clearance '+id+' at '+(411+row));
+        }
       }
       // Compare the two dyes in the final composite, including a fitted hat.
       // Eye colour must stay within the two irises and off closed eyelids.
@@ -703,7 +714,7 @@ const assert = require('node:assert/strict');
       // Changing pigment should leave gold in shadow and in direct light intact.
       {
         const {paintMenswear}=await import('./menswear-paint.mjs?v=4');
-        const {materialPass}=await import('./wardrobe-materials.mjs?v=8');
+        const {materialPass}=await import('./wardrobe-materials.mjs?v=9');
         const swatch=document.createElement('canvas');
         swatch.width=3;swatch.height=1;
         const c=swatch.getContext('2d',{willReadFrequently:true});
@@ -1111,7 +1122,7 @@ const assert = require('node:assert/strict');
     // Compare contours with the same pose, hair and dye. Ignore RGB entirely.
     const silhouettes=await page.evaluate(async()=>{
       const {setsFor,designPatch}=await import('./wardrobe-core.mjs');
-      const {renderAvatarCanvas,avatarCanvasStats}=await import('./avatar-wardrobe-renderer.mjs?v=33');
+      const {renderAvatarCanvas,avatarCanvasStats}=await import('./avatar-wardrobe-renderer.mjs?v=34');
       const result={};
       for(const body of ['female','male']){
         const seen=new Map();

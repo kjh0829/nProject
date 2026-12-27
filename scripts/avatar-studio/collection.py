@@ -27,7 +27,7 @@ def edge(path,z,tone=gold,r=.94):
     stitch(path,z+.3,r,tone)
 
 
-def surface(point,z,tone,folds=3,n=48,rows=18,relief=4,drape=False):
+def surface(point,z,tone,folds=3,n=48,rows=18,relief=4,drape=False,tailored=0):
     """Continuous folds. The thread on both hems uses the same section."""
     start=len(m.vertices)
     for j in range(rows+1):
@@ -43,6 +43,14 @@ def surface(point,z,tone,folds=3,n=48,rows=18,relief=4,drape=False):
                 value-=.17*exp(-((v-.04)*11)**2)+.075*v**3
                 value+=.095*exp(-((v-.37-.09*u)*9)**2)*max(0,wave)
             height=wave+.66*sin(v*pi)
+            if tailored:
+                intake=.73+.042*sin(v*pi)
+                shadow=exp(-((u-intake)*14)**2)*sin(pi*v)
+                roll=exp(-((u-.39-.08*v)*3)**2)
+                key=.91-.12*tailored+.12*roll
+                value=key*(.96-.39*u**2-.135*shadow+.07*gleam+.03*wave)
+                value-=.11*exp(-((v-.16-u*.15)*9)**2)
+                height=1.12-1.36*u*u+.38*roll-.19*shadow
             if drape:
                 # Compress the gathers below the waistband, with a soft
                 # return at the hem. Break up straight, full-length glints.
@@ -274,55 +282,47 @@ def hip(kind):
         if kind=='lace':stitch(row(f,.86),36,1.61,white)
 
 
+# Base cut and additional half-widths at thigh, knee, calf and lower hem.
 TROUSERS={
-    'race':(1,-2,-3,0),'safari':(2,1,0,0),'dress':(3,-1,-2,0),
-    'skate':(0,5,4,6),'deck':(0,3,1,7),'rider':(3,2,0,0),
-    'frost':(1,1,1,0),'messenger':(0,1,0,0),'watch':(3,1,1,2),
-    'hakama':(3,8,8,5),'dive':(0,-2,-2,0),'field':(2,0,-1,1)
+    'race':(1,0,-.45,-.4,0), 'safari':(2,.7,1,.7,.25), 'dress':(3,-.6,-.55,-.6,-.3),
+    'skate':(0,2.5,3.3,4.1,5.1), 'deck':(0,1.7,2.3,3.4,5), 'rider':(3,1.6,2.1,2,0),
+    'frost':(1,1.5,1.7,2.4,1), 'messenger':(0,1,.8,.3,.4), 'watch':(3,1.2,2.2,1.3,1),
+    'hakama':(3,3.5,5.8,6.8,7), 'dive':(0,-1.2,-1.8,-1.7,-1), 'field':(2,0,.3,.25,.5)
 }
 
 
 def trousers(kind):
-    style,thigh,calf,flare=TROUSERS[kind]
-    m.trousers(style)
-    # Fit trouser volume, seams and pockets together about the knee axis.
-    # Never move the ankle seat or the pressed front of the waistband.
-    for i,(x,y,z) in enumerate(m.vertices):
-        px=x-m.offset[0]
-        py=-y-m.offset[1]
-        if py<505 or py>=920:continue
-        s=-1 if px<330 else 1
-        cx=288-(py-520)*.174 if s<0 else 368+(py-520)*.05
-        amount=(thigh+(calf-thigh)*m.ease(620,744,py)+flare*m.ease(755,894,py))
-        # Widen the outside of a wide cut first. Its inner edges still
-        # meet at the same rise as the fitted trousers under a short coat.
-        amount*=m.ease(505,612,py)*(1-m.ease(890,920,py))
-        amount*=1-(1-m.ease(546,604,py))*m.ease(6,27,-s*(px-cx))
-        m.vertices[i]=(x+amount*max(-1,min(1,(px-cx)/31)),y,z)
+    style,thigh,knee,calf,hem=TROUSERS[kind]
+    m.trousers(style,ease_at=(thigh,knee,calf,hem),patch=kind!='safari')
     for s,x in [(-1,270),(1,379)]:
         if kind in ('race','dive','skate','frost','deck','hakama'):
             # Inset the racing tape into the body of the moving leg.
             if kind in ('race','frost','dive'):
                 for h in [602,619] if kind=='race' else [641]:
                     mid=(288-.174*(h-520)) if s<0 else 368+.05*(h-520)
-                    band(mid,h,27+min(2,thigh*.32),s*-8,silk if kind=='race' else shade,4,80)
+                    band(mid,h,24.8 if kind=='dive' else 27+min(2,thigh*.32),s*-8,silk if kind=='race' else shade,4,80)
             if kind in ('skate','hakama','deck'):
                 near=s<0
                 low=888 if kind!='skate' else 878
-                w=23+.55*(calf+flare)
+                w=(21.9 if kind=='hakama' else 22.6)+hem
                 tube([(low,229 if near else 386,w,42,22),(low+7,228 if near else 386,w+1,42,23),
                       (905,226 if near else 386,w,42,23),(911,225 if near else 386,w-4,42,23)],shade if kind!='deck' else silk)
                 band(226 if near else 386,899,w,2,light if kind=='deck' else cloth,6,89)
         if kind in ('rider','watch'):
             h=755 if kind=='rider' else 849
-            k=252-(h-735)*.167 if s<0 else 382
+            # Follow the calf with a shallow leather welt. Short gaiters
+            # previously used the tall rider cuff and doubled back at y=888.
+            tall=kind=='rider'
+            k=(247 if tall else 233) if s<0 else (382 if tall else 385)
             foot=225 if s<0 else 386
-            tube([(h,k,34,44,25),(h+14,k,35,44,26),(h+46,k-5 if s<0 else k,30,44,21),
-                  (888,228 if s<0 else 386,24,44,20),(920,foot,24,44,20)],shade,.4)
-            band(k,h,34,3,cloth,13,90)
-            stud(k+s*16,h+11,3,100)
+            r=29.2 if tall else 26.1
+            tube([(h,k,r,44,25),(h+13,k-1 if s<0 else k,r+.4,44,26),
+                  (h+31,k-4 if s<0 else k,r-1.7,44,23),
+                  (892,227 if s<0 else 386,23.4,44,20),(920,foot,23,44,20)],shade,.26)
+            band(k,h,r,2,cloth,11,90)
+            stud(k+s*15,h+9,2.6,100)
         if kind in ('safari','messenger','skate') and (s<0 or kind=='safari'):
-            a=x+s*10
+            a=x+s*10+(4 if s<0 else -1)
             panel([(a-19,551),(a+16,547),(a+17,611),(a,617),(a-19,610)],80,shade)
             line([(a-16,562),(a-15,606),(a,613),(a+14,608),(a+16,562)],81,.84,silk)
             panel([(a-17,551),(a+16,547),(a+15,566),(a,572),(a-17,569)],82,light if kind=='messenger' else silk)
@@ -365,10 +365,12 @@ def flounce(x,y,span,depth,slope,z,tone,folds,scallop=0):
         t=u*2-1
         # Round the shoulder and drop one corner along the arm. A straight
         # horizontal frill makes the upper body read as a wide triangle.
-        return (x+t*(48+(span-48)*sin(1.36*v))-.06*depth*v,
-                y+6*(1-t*t)+t*slope*v+v*(depth-17*t*t+scallop*cos(folds*u*2*pi)))
+        reach=span*(.94 if m.block.startswith('look-man') else .85)
+        return (x+t*(40+(reach-40)*sin(1.38*v))-.042*depth*v,
+                y+6*(1-t*t)+t*slope*v*.66+v*(.93*depth-6*t*t+scallop*cos(folds*u*2*pi)))
     surface(cut,z,tone,folds,folds*9)
     edge(row(cut,.966),z+9,white if tone!=white else gold,1.08)
+    stitch(row(cut,.896),z+9,.61,brass if tone==white else silk)
     for u in (0,1):stitch(side(cut,u),z+9,.98,shade)
     return cut
 
@@ -376,10 +378,16 @@ def flounce(x,y,span,depth,slope,z,tone,folds,scallop=0):
 def stole(x,y,r,slope,z,tone):
     def f(u,v):
         t=2*u-1
-        return x+r*t*(.87+.13*sin(pi*v)),y+13+15*t*t+.56*slope*t+v*(13+9*(1-t*t))
+        # Cross over on the near clavicle and continue over the shoulder.
+        # The old top edge was convex, like a stripe across the chest.
+        roll=1-t*t
+        return (x+r*t*(1+.055*sin(pi*v)-.09*v)-5*v,
+                y+7+8*roll+6*t**4+.63*slope*t+v*(15+10*roll+4*t))
     surface(f,z,tone,2.4,48)
     for v in [.04,.94]:edge(row(f,v),z+9,gold,.78)
     stitch(row(f,.72),z+9,.86,light)
+    # Pressed turn at the tucked corner, inside the embroidered edging.
+    stitch([f(i/40,.26+.28*(1-i/40)) for i in range(8,39)],z+9,.82,shade)
 
 
 def placket(male,kind):
@@ -390,22 +398,36 @@ def placket(male,kind):
     y0=263 if male else 268
     def centre(v):return 338+5*v if male else 340+14*sin(v*pi*.81)
     for s in (-1,1):
-        width=(68 if s<0 else 51) if male else (56 if s<0 else 44)
+        width=(62 if s<0 else 49) if male else (54 if s<0 else 42)
         def front(u,v):
-            inside=1+(25 if opening else 3)*v**4
+            inside=1+(19 if opening else 2)*v**4
             taper=(1-v)**5*(24 if s<0 else 15)
-            flare=(12 if long else 3)*v**4
-            w=width+flare+5*cos(v*2*pi)-taper+6*sin(2*pi*v)-6*exp(-((v-.62)/.18)**2)
+            # Ease the armhole into the dart. Keep the fitted front
+            # continuous below the waist without a second flared hip.
+            flare=(9 if long else 2)*v**4
+            w=width+flare+3*cos(v*2*pi)-taper+4*sin(2*pi*v)-3*exp(-((v-.62)/.2)**2)
             ys=y0+u*9+(1-u)**2*(63 if opening else 31)
             end=(474 if male else 468)+(18 if long else 0)+u*(41 if long else -14)-9*sin(u*pi)
             if kind in ('corset','bolero','sport','chef'):end-=39
+            if not male and not long:
+                # The cropped vest ends at the narrowest torso level.
+                # Roll its side edges in before they reach the high hip.
+                dart=12 if kind in ('chef','sport','corset','bolero') else 6
+                w-=dart*m.ease(.49,1,v)
+                end+=5*u**3
+            if male and long:end-=11*u
+            if male and kind=='harness':end-=7
             return centre(v)+s*(inside+u*(w-inside)),ys*(1-v)+end*v
         tone=shade if kind in ('pilot','corset','utility','ranger','harness') else cloth
-        surface(front,12,tone,1.36,32)
+        # Light from the near shoulder graduates into the intake of
+        # the side seam. A satin return on the lapel carries a thin edge.
+        surface(front,12,tone,1.36,40,24,5,tailored=s)
         for u in [0,1]:stitch(side(front,u),22,1,dark)
         edge(row(front,.99),22,light if utility else gold)
         # Waist dart and a short satin welt on the fitted jacket.
-        stitch(side(front,.77),23,.75,silk)
+        seam=[front(.73+.042*sin(j/24*pi),j/24) for j in range(7,25)]
+        stitch(seam,23,.87,shade)
+        stitch([(x-s*1.55,y) for x,y in seam],23.6,.42,silk)
         if kind in ('duke','pilot','watch','rose','tails'):
             a,b=front(.44,.73)
             line([(a,b),(a+12*s,b-4),(a+23*s,b-10)],28,2.5,dark)
@@ -413,9 +435,15 @@ def placket(male,kind):
         if utility:
             x,y=front(.54,.44)
             w=14 if s<0 or male else 11
-            panel([(x-w,y),(x+w,y-3),(x+w,y+26),(x,y+31),(x-w,y+26)],29,shade)
-            panel([(x-w,y),(x+w,y-3),(x+w,y+11),(x,y+18),(x-w,y+13)],31,silk)
-            stud(x,y+12,2.5,32)
+            tilt=-2*s
+            welt=[(x-w,y-tilt),(x+w,y+tilt),(x+w-1,y+24+tilt),(x,y+28),(x-w+1,y+24-tilt)]
+            panel(welt,29,shade)
+            stitch(welt[1:]+[welt[0]],30,.83,dark)
+            flap=[welt[0],welt[1],(x+w,y+9+tilt),(x,y+14),(x-w,y+9-tilt)]
+            panel(flap,31,silk)
+            stitch(flap[2:],31.3,.86,brass)
+            stitch([(x-w+2,y-tilt+1),(x+w-2,y+tilt+1)],31.5,.61,white)
+            stud(x,y+9,2.3,32)
         elif kind in ('duke','watch','tails','chef','rose'):
             for f in [.34,.48,.62]:
                 x,y=front(.28,f)
@@ -429,7 +457,10 @@ def placket(male,kind):
             edge(side(facing,1),45)
             stitch(side(facing,0),45,1.2,dark)
     if kind in ('corset','ivy','garden','ranger','harness','watch','chef'):
-        band(332 if male else 346,397,55 if male else 44,-3,shade,11,53)
+        mid=332 if male else 346
+        span=54 if male else 42
+        band(mid,397,span,-3,shade,11,53)
+        belt_loops(mid,397,span,-3,60)
         badge(centre(.6),406,7,62)
     if kind in ('utility','apron','sport','bolero','chef'):
         for py in (354,375,396):
@@ -442,11 +473,32 @@ def placket(male,kind):
 
 
 def shoulder(s,male,kind):
-    x=327+s*77 if male else 333+s*(62 if s<0 else 57)
-    y=(277+5*s) if male else (283+3*s)
+    x=333+s*(62 if s<0 else 57)
+    y=283+3*s
     if kind in ('puff','bloom','rose','sugar','garden','rider','frost'):
-        r=24 if male else 25
-        length=46 if kind in ('puff','rose','rider','sugar') else 63
+        if male:
+            # A folded wool sleeve head, pitched to each arm. It ends
+            # on the sleeve instead of adding a second puff around it.
+            x=250 if s<0 else 405
+            y=277 if s<0 else 275
+            length=39 if kind in ('rider','rose') else 48
+            def cap(u,v):
+                b=2*u-1
+                return x+s*(b*(14+4*v)+v*7-3),y+v*length+5*b+4*(1-b*b)*v
+            colour=light if kind=='frost' else silk if kind!='rider' else shade
+            surface(cap,28,colour,1.48,24,16,3)
+            edge(row(cap,.96),35,gold,1.1)
+            stitch(row(cap,.85),36,.76,shade)
+            stitch(side(cap,.11),36,.85,dark)
+            stitch(side(cap,.17),36,.48,white)
+            edge(row(cap,.04),35,shade,.94)
+            if kind=='garden':medallion(*cap(.55,.42),7,40,'leaf')
+            elif kind=='frost':medallion(*cap(.52,.42),6,40,'star')
+            else:badge(*cap(.55,.43),6.8,40)
+            return
+        # Gather the sleeve at the shoulder and let the cuff turn with it.
+        r=21.5
+        length=44 if kind in ('puff','rose','rider','sugar') else 52
         tone=light if kind in ('rose','frost','sugar') else silk
         tube([(y-9,x-s*13,3,0,5),(y-1,x-s*7,r*.76,0,18),
               (y+16,x,r,0,24),(y+length*.65,x+s*5,r-1,0,26),
@@ -456,12 +508,17 @@ def shoulder(s,male,kind):
             line([(x-s*8+k*10,y),(x+k*15,y+17),(x+s*5+k*16,y+length*.69),
                   (x+s*8+k*11,y+length-6)],36,.95,white if k<=0 else cloth)
         return
-    x-=s*2
+    if male:
+        x=254 if s<0 else 404
+        y=280 if s<0 else 278
+    else:
+        x-=s*2
     fringe=kind in ('duke','officer','watch','royal','gala','sun')
     plates=kind in ('pilot','armour','blade','guard','comet','gear')
     for j in reversed(range(2 if plates else 1)):
         def f(u,v):
-            return x+s*(-42+u*59+v*6+j*3), y-14+u*16+v*(12+u*9)+j*13-6*sin(u*pi)
+            return (x+s*(-39+u*54+v*4+j*2),
+                    y-17+u*14+v*(11+u*7)+j*10-4*sin(u*pi))
         z=51-j*14
         surface(f,z,silk if j%2 else cloth,1.6,22,6,2)
         edge(row(f,1),z+5,white if plates else gold,1.48)
@@ -474,13 +531,46 @@ def shoulder(s,male,kind):
 
 
 def sash(male,s,z,tone):
+    # Follow a diagonal around the rib cage. Tangent and cross-grain must
+    # both turn when swapping shoulders, or one direction collapses to a
+    # strip. Seat the ends inside the two different side seams.
+    start=334 if male else 341
+    reach=(47 if s<0 else 43) if male else (46 if s<0 else 38)
+    landing=(42 if s>0 else 37) if male else (39 if s>0 else 36)
     def f(u,v):
-        return (337 if male else 344)+s*(50-100*v+(u-.5)*23),274+126*v+(u-.5)*16*s-abs(u-.5)*26*v**6
-    surface(f,z,tone,1.44)
-    for u in [.04,.96]:edge(side(f,u),z+8,gold,.93)
-    stitch(side(f,.82),z+8,.6,white)
-    edge(row(f,1),z+9,gold,.9)
-    return f(.5,.94)
+        t=(u-.5)*(1-.27*v**3)
+        middle=start+s*(reach*(1-v)-landing*v)
+        return (middle+16*t+5*sin(pi*v),268+133*v+11*t*s+3*sin(pi*v))
+    surface(f,z,tone,1.24,24,28,2)
+    for u in [0,1]:
+        edge(side(f,u),z+5,gold,.82)
+    stitch(side(f,.15),z+6,.54,white)
+    stitch(side(f,.82),z+6,.63,shade)
+    for v in [.02,.97]:
+        edge(row(f,v),z+6,gold,1.36)
+        stud(*f(.5,v),2.4,z+8)
+    return f(.5,.91),f(.5,.51)
+
+
+def dispatch_bag(male,anchor):
+    # The strap disappears into the brass loop. Its lower end sits on
+    # the hip, clear of the sleeve, even on the narrow far side.
+    x,y=anchor
+    x-=14 if male else 8
+    y-=7
+    def point(u,v):
+        return x+(u-.5)*(47-4*v)-5*v,y+9*u+38*v
+    surface(point,91,shade,1.8,22,12,2)
+    for u in (0,1):edge(side(point,u),96,brass,.82)
+    edge(row(point,1),96,brass,.9)
+    def flap(u,v):
+        a,b=point(u,0)
+        return a-2*v,b+v*(10+10*sin(u*pi))
+    surface(flap,97,silk,1.2,28,10,2)
+    edge(row(flap,1),102,gold,.84)
+    stitch(row(flap,.79),103,.53,white)
+    stud(*flap(.5,.97),3.45,105)
+    for u in (.07,.93):stud(*flap(u,.26),1.6,105)
 
 
 def front(kind,male):
@@ -497,26 +587,25 @@ def front(kind,male):
     if kind in ('sail','navy','school','bloom','puff','sugar','apron','ivy','sport','deck'):
         for s in [-1,1]:
             def collar(u,v):
-                r=66 if male or s<0 else 53
+                r=(64 if s<0 else 54) if male else (56 if s<0 else 45)
                 return (x+s*(19+u*(r-19))*(1-v)+v*(0 if male else 8),
                         y-8+24*u*u+v*(59 if kind in ('sail','navy','sport') else 44)+12*sin(pi*v)*u)
             surface(collar,57,white if kind not in ('navy','sport','ivy') else silk,1)
-            edge(side(collar,1),67,shade,1.85)
+            edge(side(collar,1),67,shade,1.38)
+            stitch(side(collar,.92),68,.65,gold)
             stitch(side(collar,.83),68,1,cloth)
         if kind in ('navy','sport','deck'):
             badge(x,y+48,11,80)
         else:bow(x+6,y+42,23 if kind=='school' else 18,80,cloth if kind!='ivy' else white)
     if kind in ('royal','sun','comet','gala','star','blade','harness','gear','rider','courier'):
-        clasp=sash(male,-1 if kind in ('star','harness','courier','sun') else 1,71,
+        clasp,centre=sash(male,-1 if kind in ('star','harness','courier','sun') else 1,71,
              white if kind in ('sun','star','gala') else shade if kind in ('harness','blade','courier') else silk)
         if kind!='courier':
             medallion(*clasp,7,87,'gem')
         if kind=='courier':
-            panel([(353,373),(410,387),(402,429),(344,414)],92,shade)
-            panel([(353,373),(410,387),(376,404)],94,white)
-            stud(376,402,5,95)
+            dispatch_bag(male,clasp)
         if kind not in ('courier','harness','rider'):
-            medallion(x+3,y+73,13,89,'star' if kind in ('comet','star','gala') else 'gem')
+            medallion(*centre,11,89,'star' if kind in ('comet','star','gala') else 'gem')
     if kind in ('duke','tails','watch','royal','officer','guard','pilot','bolero','gear'):
         for i in ([0,1] if kind in ('officer','watch') else [0]):
             line([(x-67,y+25),(x-66,y+49+i*9),(x-41,y+56+i*10),(x-21,y+44)],87,1.14,gold)
@@ -601,6 +690,50 @@ def train(kind):
                 medallion(*p,5,20,{'leaf':'leaf','petal':'bloom','crystal':'gem'}.get(kind,'star'))
 
 
+def mens_shaft(kind,s,x,top,calf,wide):
+    # End the taper *above* the underlying lace-up collar. The rim and
+    # tuckTrouser holdout still use the original calf sockets.
+    tone=light if kind=='dance' else cloth if kind=='winter' else shade
+    narrow=wide-1
+    rows=[(top,calf,narrow,0,25),(top+12,calf-.05*(calf-x),narrow-.3,0,25)]
+    if top<900:
+        rows.extend([((top+906)/2,x+(calf-x)*.48,25.5,0,24),(905,x,24.8,0,22)])
+    tube(rows+[(918,x,24.4,0,23),(925,x,24.85,0,23),(930,x,24.3,0,23),
+               (938,x,24.85,0,24),(950,x,23,0,22)],tone,.18,2*s)
+    band(calf,top,narrow,3*s,white if kind=='winter' else silk,11,44)
+    def axis(y):
+        return x+(calf-x)*max(0,1-(y-top)/(906-top))
+    if kind in ('winter','guard'):
+        seam=[(axis(y)+s*(14+4*max(0,(906-y)/(906-top))),y)
+              for y in (top+14,(top+906)/2,906,938)]
+        line(seam,37,1.04,shade)
+        line([(a-s*.55,b) for a,b in seam],38,.61,silk if kind=='guard' else light)
+        if kind=='winter':
+            for i in range(9):
+                t=i/4-1
+                stud(calf+26*t,top+4+3*(1-t*t)+s*3*t,4.25+.45*(i%2),53,light if i%2 else white)
+        else:
+            for i in range(3):
+                h=top+27+i*13
+                stud(axis(h)+s*16,h,2.7,45)
+    else:
+        # Both rows of eyelets follow the shin into the instep. Keep the
+        # lowest pair clear of the ankle strap, even on short hiking boots.
+        count=4 if kind=='hike' else 6
+        spacing=6.5 if kind=='hike' else 9
+        for i in range(count):
+            h=top+18+i*spacing
+            for d in (-1,1):
+                pin=axis(h)+d*11,h
+                stud(*pin,1.85,47)
+                if i:
+                    prior=axis(h-spacing)-d*11,h-spacing
+                    stitch([prior,pin],51+d*.25,1.06,white if kind=='hike' else silk)
+    if kind in ('guard','winter'):
+        line([(x-s*21,925),(x-s*14,928),(x+s*3,926)],41,.76,(.51,.04,.01))
+        line([(x-s*20,926),(x-s*13,929),(x-s*4,928)],42,.53,silk)
+
+
 def shoes(kind,male):
     for s in [-1,1]:
         x=(225 if s<0 else 386) if male else (221 if s<0 else 384)
@@ -614,39 +747,53 @@ def shoes(kind,male):
             else:
                 calf=x+((920-top)*.155 if s<0 else -5)
             wide={'winter':32,'guard':31,'dance':28,'hike':26}[kind]
-            tone=light if kind=='dance' else cloth if kind=='winter' else shade
-            # Ease in towards the ankle, then roll the leather over the vamp.
-            tube([(top,calf,wide,0,26),(top+12,calf,wide-.5,0,26),
-                  (923,x,24,0,23),(939,x,25,0,24),(950,x,23,0,23)],tone,.48,3*s)
-            band(calf,top,wide,3*s,white if kind=='winter' else silk,11,44)
-            if kind!='hike':
-                line([(calf+wide*.57*s,top+14),(x+(calf-x)*.53+15*s,(top+930)/2),
-                      (x+13*s,934)],38,.88,silk if kind!='dance' else white)
-            if kind=='winter':
-                for i in range(9):
-                    stud(calf-27+6.8*i,top+4+3*sin(pi*i/8),4.7,53,light if i%2 else white)
-            elif kind=='guard':
-                for k in range(3):stud(calf+s*18,top+27+k*13,2.92,45)
+            if male:
+                mens_shaft(kind,s,x,top,calf,wide)
             else:
-                for k in range(3):
-                    h=top+21+k*9
-                    for d in [-1,1]:
-                        stitch([(x+d*13,h),(x-d*13,h+8)],46,1.36,white)
-        cx=x+((13 if s>0 else 1) if male else (10 if s>0 else -1))
+                tone=light if kind=='dance' else cloth if kind=='winter' else shade
+                # Ease in towards the ankle, then roll the leather over the vamp.
+                tube([(top,calf,wide,0,26),(top+12,calf,wide-.5,0,26),
+                      (923,x,24,0,23),(939,x,25,0,24),(950,x,23,0,23)],tone,.48,3*s)
+                band(calf,top,wide,3*s,white if kind=='winter' else silk,11,44)
+                if kind!='hike':
+                    line([(calf+wide*.57*s,top+14),(x+(calf-x)*.53+15*s,(top+930)/2),
+                          (x+13*s,934)],38,.88,silk if kind!='dance' else white)
+                if kind=='winter':
+                    for i in range(9):
+                        stud(calf-27+6.8*i,top+4+3*sin(pi*i/8),4.7,53,light if i%2 else white)
+                elif kind=='guard':
+                    for k in range(3):stud(calf+s*18,top+27+k*13,2.92,45)
+                else:
+                    for k in range(3):
+                        h=top+21+k*9
+                        for d in [-1,1]:
+                            stitch([(x+d*13,h),(x-d*13,h+8)],46,1.36,white)
+        cx=x+((6 if s>0 else 1) if male else (10 if s>0 else -1))
         if kind in ('lace','dance','petal'):
-            bow(cx,956,13,82,white if kind!='petal' else silk,.54)
+            bow(cx,956,11 if male else 13,82,white if kind!='petal' else silk,.54)
             if kind=='petal':medallion(cx,953,10,107,'bloom')
         elif kind in ('wing','flash'):
             for i in range(3):
                 a=x+16*s
                 h=954+7*i
                 points=[(a,h),(a+s*(17-i*4),h-15+i*3),(a+s*14,h+1),(a,h+5)]
+                if male:
+                    points=[(a,h),(a+s*(14-i*3),h-12+i*2),(a+s*(11-i*2),h),(a,h+4)]
                 panel(points,63+i,white if i%2==0 else gold)
                 stitch(points,63.1+i,.81,shade)
             badge(x+s*13,959,7,70)
         else:
-            band(x,942,24,s*3,silk if kind in ('guard','strap') else shade,10)
-            if kind=='buckle':
+            band(x,942,23 if male else 24,s*3,silk if kind in ('guard','strap') else shade,10)
+            if male and kind=='buckle':
+                # The buckle follows the turn of the apron, not the calf.
+                def frame(u,v):
+                    return cx+u+(.58 if s>0 else .08)*v,960+v-.09*u
+                outline=[frame(u,v) for u,v in [(-10,0),(9,0),(9,10),(-10,10),(-10,0)]]
+                panel(outline[:-1],87,shade)
+                edge(outline,88,gold,1.4)
+                stitch([frame(-2,5),frame(10,5)],89,.95,gold)
+                stud(*frame(-2,5),1.6,90)
+            elif kind=='buckle':
                 panel([(cx-12,959),(cx+10,959),(cx+10,974),(cx-12,974)],87,gold)
                 panel([(cx-9,962),(cx+7,962),(cx+7,971),(cx-9,971)],88,shade)
             else:medallion(x+s*11,949,7,91,'star' if kind=='star' else 'gem')

@@ -71,6 +71,18 @@ def check_stance(folder, entries, sources=None):
             near, far = map(shoulder, (255, 405))
             if near is None or far is None or not 3 <= near-far <= 15:
                 raise ValueError(f'{key}: check shoulder turn {near, far}')
+            # The turned torso leaves less space on the far side. Test the
+            # base cloth here, before adding a cape, sash or shoulder bag.
+            for row, gap in ((411, 3), (431, 5)):
+                top = (row-y)*scale
+                mask = alpha.crop((0, top, w, top+1)).point(lambda a: int(a >= 128)).tobytes()
+                edges = [i for i, (a,b) in enumerate(zip(b'\0'+mask, mask+b'\0')) if a != b]
+                if len(edges) != 6:
+                    raise ValueError(f'{key}: sleeves joined to body or broken at {row}')
+                arm, space, body, far_space, far_arm = [(b-a)/scale for a,b in zip(edges, edges[1:])]
+                if not (34 <= arm <= 50 and 32 <= far_arm <= 48 and 115 <= body <= 138
+                        and space >= 32 and far_space >= gap):
+                    raise ValueError(f'{key}: check sleeve and waist fit at {row} {edges}')
             if name in ('mens-jacket3', 'mens-jacket3-yoke', 'look-jacket-3'):
                 # A folded hood tapers into the sleeve heads. Twin rolls
                 # used to peak at y=242/243 at these two outer points.
@@ -135,6 +147,11 @@ def check_legs(key, alpha, x, y, scale):
                             for i in range(323,361))), None)
         if rise is None or not 536 <= rise <= 543:
             raise ValueError(f'{key}: review trouser rise {rise}')
+        # Ease for a wide or tucked hem starts below the seat.
+        top = (530-y)*scale
+        seat = alpha.crop((0, top, alpha.width, top+1)).point(lambda a: int(a >= 128)).getbbox()
+        if not seat or not 133 <= (seat[2]-seat[0])/scale <= 142:
+            raise ValueError(f'{key}: review hip width')
     for side, start, end, target in [('left', 0, split, 225), ('right', split, alpha.width, 386)]:
         def centre(row):
             cols = [i for i in range(start, end) if alpha.getpixel((i, (row-y)*scale)) >= 128]
@@ -147,6 +164,12 @@ def check_legs(key, alpha, x, y, scale):
             span=row.point(lambda a:255 if a>=128 else 0).getbbox()
             if not span or not 45 <= (span[2]-span[0])/scale <= 82:
                 raise ValueError(f'{key}: review {side} knee width')
+            cuff = {'look-trouser-rider': (759,60), 'look-trouser-watch': (852,55)}.get(key.removesuffix('@2'))
+            if cuff:
+                top = (cuff[0]-y)*scale
+                lip = alpha.crop((start,top,end,top+1)).point(lambda a: int(a >= 128)).getbbox()
+                if not lip or abs((lip[2]-lip[0])/scale-cuff[1]) > 2:
+                    raise ValueError(f'{key}: check {side} gaiter opening')
         ankle = centre(909 if pants else 938)
         if abs(ankle-target) > 3:
             raise ValueError(f'{key}: {side} ankle centre {ankle} expected near {target}')
@@ -169,10 +192,16 @@ def check_legs(key, alpha, x, y, scale):
             # Only these three lasts share the approved toe projection.
             # Other sole shapes need their own review in the full outfit.
             offset = centre(1004)-ankle
-            if key.removesuffix('@2') in ('mens-kicks0', 'mens-kicks1', 'mens-kicks2'):
+            lasts = {'mens-kicks0': (56,75), 'mens-kicks1': (58,77), 'mens-kicks2': (54,73)}
+            last = lasts.get(key.removesuffix('@2'))
+            if last:
                 expected = 2 if side == 'left' else 25
                 if abs(offset-expected) > 2:
                     raise ValueError(f'{key}: {side} sole offset {offset} expected near {expected}')
+                top = (1004-y)*scale
+                sole = alpha.crop((start,top,end,top+1)).point(lambda a: int(a >= 128)).getbbox()
+                if not sole or abs((sole[2]-sole[0])/scale-last[0 if side == 'left' else 1]) > 1:
+                    raise ValueError(f'{key}: review {side} forefoot width')
             print(f'{key} {side}: review sole offset {offset:+g} px')
 
 

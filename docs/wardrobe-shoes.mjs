@@ -66,20 +66,21 @@ function mensShoes({fill,line,gleam,detail},key){
  const low=key==='mens-kicks0', loafer=key==='mens-kicks2';
  // Model the turn from the toe into the welt. A rubber foxing band on
  // the low tops, a fine recessed stitch on leather.
- fill('M195 980Q206 998 223 998L199 1001Q200 1011 206 1016H193Z M246 979Q252 994 258 995L257 1015L241 1015Q259 1000 246 979Z M367 969Q381 986 396 989L380 990Q378 996 388 1006H366Z M423 988Q447 987 457 984V1011H434Q452 1004 448 993Z',ink,.24);
- const welt='M197 997Q224 1001 257 997 M369 989Q404 993 453 989';
- line(welt,ink,.67,2.6);
- line('M199 999Q224 1004 254 999 M371 991Q404 996 450 991',light,low?.8:.52,1.35,low?[]:[2.1,2.4]);
- gleam('M200 1005L251 1008L240 1013H209Z M374 996L445 998L420 1004H378Z',215,987,223,1022,low?.35:.16);
+ fill('M198 978Q205 994 221 998L200 996Q201 1009 209 1015H197Z M244 979Q249 992 255 995L255 1015L243 1015Q253 1001 244 979Z M368 968Q377 984 396 991L376 988Q377 998 389 1006H365Z M424 990Q445 990 451 985V1011H434Q448 1003 445 992Z',ink,.19);
+ const welt='M200 997Q227 1002.6 254 997 M373 988Q410 994 449 990';
+ line(welt,ink,.66,2.15);
+ line('M201 999Q227 1005 252 999 M375 990Q411 996 448 992',light,low?.74:.41,1.2,low?[]:[1.9,2.6]);
+ gleam('M202 1003L250 1007L240 1010H209Z M377 994L445 997L420 1001H380Z',215,991,223,1022,low?.26:.13);
  if(loafer){
-  // Rolled apron and the shadow cast by the metal bit.
-  line('M210 974Q226 979 241 972 M373 970Q393 975 414 968',ink,.66,2.5);
-  line('M210 962Q217 951 235 958L238 967 M375 956Q386 948 398 957L410 964',light,.37,1.5);
-  line('M219 971L222 972M229 971L232 970 M392 968L396 968M404 968L408 967',light,.85,1.6);
+  // Return the raised apron around the bit. Keep its foreshortened
+  // side on the same slant as the turned quarter in the studio plate.
+  line('M210 973Q226 978 240 972 M373 970Q395 975 412 968',ink,.49,1.9);
+  line('M212 961Q221 950 233 958L238 968 M373 956Q382 949 395 956L409 966',light,.28,1.35);
+  line('M217 971L219 972M232 971L234 970 M390 968L393 968M404 968L407 967',light,.74,1.35);
  }else{
   // Sink the lace facings into the quarters, then follow the seam into
   // the heel. Avoid adding another row of laces over the rendered ones.
-  const quarters='M211 946Q205 965 211 981L200 988 M239 946Q239 970 246 981L253 987 M371 946Q375 960 386 975L377 978 M402 946Q406 965 421 973L443 982';
+  const quarters='M211 946Q205 965 211 980L202 987 M239 946Q239 969 245 981L251 987 M371 946Q375 960 386 975L377 978 M402 946Q406 965 421 973L441 982';
   line(quarters,ink,.52,2.3);
   if(detail)line(quarters,light,.68*detail,1,[2.5,2.6]);
   gleam('M202 949L207 952L205 975L200 983Z M421 967L446 981L423 976Z',201,948,206,985,.38);

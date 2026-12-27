@@ -1,7 +1,7 @@
 import {accessoryDetails,drawSmallAccessory} from './accessory-details.mjs';
 import {outfitFit} from './avatar-garment-fit.mjs';
 import {collectionCut} from './collection-cuts.mjs';
-import {materialPass} from './wardrobe-materials.mjs?v=8';
+import {materialPass} from './wardrobe-materials.mjs?v=9';
 import {paintMenswear} from './menswear-paint.mjs?v=4';
 import {forBody,garmentSlots,isFor} from './menswear.mjs';
 import {finishHair} from './atelier-paint.mjs?v=7';
@@ -32,7 +32,7 @@ async function catalog(long, male) {
     if (!response.ok) throw Error(msg('옷장 이미지 목록을 열 수 없어요.'));
     return response.json();
   };
-  manifest ??= Promise.all([load('manifest.json?v=33'), load('outfits-v1.json?v=13')])
+  manifest ??= Promise.all([load('manifest.json?v=34'), load('outfits-v1.json?v=14')])
     .then(([parts, outfits]) => ({...parts,...outfits}))
     .catch(error => { manifest = undefined; throw error; });
   if (!long) return manifest;
@@ -634,7 +634,7 @@ async function paint(value, options) {
       }
     }
     if(crop)return canvas;
-    Object.assign(canvas.dataset, {avatarRenderer:'studio-canvas-v1', avatarStyle:'studio-v35',body:value.body||'female',
+    Object.assign(canvas.dataset, {avatarRenderer:'studio-canvas-v1', avatarStyle:'studio-v36',body:value.body||'female',
       avatarFrame:(options.frame || (!['portrait','slot'].includes(options.framing) ? fullFrame :
         [528+(x-340)/.6183, 1508+(y-1015)/.6183, w/.6183, h/.6183])).join(' '), pose:'idle', framing:options.framing || 'full', skin, face});
     for (const [slot,id] of Object.entries(equipped)) {

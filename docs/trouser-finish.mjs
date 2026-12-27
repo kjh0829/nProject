@@ -102,34 +102,41 @@ function twill({line,fill,detail},denim){
  if(detail)line('M47 325L62 319M51 329L60 326M31 432L43 435M189 358L200 354M187 363L194 360M201 447L209 445',cool,.34*detail,1.1);
 }
 
-function pockets({fill,line,detail},patch,both){
- if(patch){
-  // Flap and gusset of the additional messenger pocket. Safari has two.
-  fill('M82 127L96 131L115 124L114 133L102 131L98 141L84 136ZM98 144L92 167L103 171L98 168Z',light,.16);
-  line('M85 112L112 109M86 123L97 126L111 121',light,.33,1.6);
-  if(!both)return;
-  fill('M203 133L217 136L230 131L229 139L220 138L215 147L205 142ZM216 148L209 172L220 175Z',light,.16);
-  line('M206 116L228 114M206 129L217 132L228 127',light,.33,1.6);
- }else{
-  fill('M84 138L117 132L112 142L104 136L98 167L95 139ZM201 144L229 139L222 147L216 144L211 171L209 146Z',light,.16);
-  line('M91 114L116 114M89 135L115 130M206 120L226 120M204 141L226 136',light,.28,1.7);
-  line('M84 166L98 170L111 165L114 137M198 174L212 178L224 171L225 143',light,.2,1.4);
+function pockets({c,fill,line,detail},patch,both){
+ // Project the flap centres after menswear.stride(), relative to (185,430).
+ // The far pocket is foreshortened. The inset flap also turns with the thigh.
+ for(const near of [true,false]){
+  if(!near&&!both&&patch)continue;
+  c.save();
+  if(patch){
+   if(near)c.transform(1,.035,-.17,1.03,107,107);
+   else c.transform(.72,.035,-.03,1.02,216,113);
+   fill('M-16 19L0 23L14 17L3 25L-1 24L-6 32L-15 27Z',light,.16);
+   line('M-14 2L13 -1M-14 16L0 19L12 15',light,.33,1.6);
+   if(detail)line('M-13 5L12 2',light,.37*detail,1,[2,3]);
+  }else{
+   if(near)c.transform(1,.035,-.26,1.04,111,110);
+   else c.transform(.74,.035,0,1.05,213,115);
+   fill('M-13 22L0 26L11 21L5 29L0 28L-4 51L-6 27Z',light,.16);
+   line('M-12 2L11 1M-12 18L0 22L11 17M-11 54L0 57L10 53L11 25',light,.25,1.4);
+   if(detail)line('M-10 5L10 4',light,.37*detail,1,[2,3]);
+  }
+  c.restore();
  }
- if(detail)line('M90 116L111 115M206 122L225 122',light,.37*detail,1,[2,3]);
 }
 
 function gaiters({gleam,line,fill},short){
- // The watch and rider cuts have their own leather shafts above the shoes.
+ // The near gaiter follows the calf. Keep the shine inside its tapered welt.
  if(short){
-  gleam('M20 433L53 438L25 461L19 463Z',12,441,45,450,.31);
-  line('M21 428L52 434M178 434L199 435',light,.25,2);
+  gleam('M32 432L51 432L34 459L26 462Z',20,441,45,450,.31);
+  line('M31 426L63 427M185 426L211 427',light,.25,1.7);
  }else{
-  gleam('M55 337L75 342Q58 413 30 450L26 431Z',29,388,66,401,.29);
-  gleam('M180 344L195 343L194 447L182 415Z',172,390,206,388,.24);
-  line('M87 341L60 432M221 348L218 423',light,.14,2.3);
+  gleam('M47 336L66 337Q54 411 34 449L28 431Z',29,388,66,401,.29);
+  gleam('M183 336L199 337L196 447L186 415Z',172,390,206,388,.24);
+  line('M80 339Q67 395 60 432M215 339L218 423',light,.14,2.3);
  }
- fill('M17 460L53 450L34 458L44 458L20 462ZM182 456L218 459L205 462Z',light,.14);
- line('M14 463Q42 461 75 463M167 464Q196 462 234 464',light,.25,1.5);
+ fill('M23 460L53 450L34 458L44 458L24 462ZM182 456L218 459L205 462Z',light,.14);
+ line('M22 463Q42 461 61 463M181 464Q196 462 220 464',light,.25,1.5);
 }
 
 export function trouserFinish(b,key,item){

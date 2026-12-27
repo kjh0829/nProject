@@ -95,14 +95,16 @@ def stride(x,y,z):
     # Ease the high hip into the band below a cropped blouson.
     dx+=9*(1-ease(464,535,y))*(1-ease(269,312,x))
     dx-=12*(1-ease(443,498,y))*ease(360,398,x)
-    # The forward hip rounds out below the jacket, not through its side.
-    dx+=6*ease(456,508,y)*(1-ease(518,580,y))*(1-ease(267,299,x))
+    # Shape the seat below the fixed waistband. Leave the fly and the two
+    # inseams in place. The supporting (far) thigh falls almost vertically.
+    dx+=8.5*ease(459,520,y)*(1-ease(527,603,y))*(1-ease(267,306,x))
+    dx-=3.6*ease(461,509,y)*(1-ease(542,644,y))*ease(365,400,x)
     knee=ease(525,670,y)*(1-ease(695,899,y))
-    dx+=(9 if near else 0)*knee
+    dx+=(7.5 if near else -1.4)*knee
     dy=hip*(x-337)*.055+(-8 if near else 2)*knee
     dz=(12 if near else -10)*knee
     # Keep waistband coverage and shorten the low seat while leaving the knee fixed.
-    return x+dx,y+dy-8*ease(465,542,y)*(1-ease(555,665,y)),z+dz
+    return x+dx,y+dy-10*ease(469,542,y)*(1-ease(555,665,y)),z+dz
 
 
 def stance(x,y,z):
@@ -114,10 +116,10 @@ def stance(x,y,z):
             if sleeve_side:
                 ease_in=ease(272,315,y)*(1-ease(416,466,y))
                 axis=329+sleeve_side*(76+.34*(y-300))
-                x-=(x-axis)*ease_in*(.16 if cut in (1,3) else .07)
+                x-=(x-axis)*ease_in*(.09 if cut in (1,3) else .045)
             else:
                 dart=ease(283,389,y)*(1-ease(394,495,y))
-                x-=(x-330)*dart*[.06,.085,.045,.09,.055][cut]
+                x-=(x-330)*dart*[.045,.055,.033,.065,.045][cut]
 
         centre=0 if sleeve_side else 1
         lift=ease(234,284,y)*(1-ease(395,478,y))
@@ -129,6 +131,11 @@ def stance(x,y,z):
         t=ease(240,282,y)*(1-ease(322,428,y))
         if sleeve_side:
             u+=sleeve_side*(5.5*t+2*ease(315,372,y)*(1-ease(375,448,y)))
+            # The rear arm used to merge with the waist all the way to the
+            # wrist on the hoodie. Rotate only its elbow away from the ribs.
+            if sleeve_side>0:
+                drop=405 if block in ('jacket3','jacket3-yoke','look-jacket-3') else 382
+                u+=4.5*ease(295,356,y)*(1-ease(drop,463,y))
         else:
             u+=(u-337)*(.08*t+.042*ease(330,390,y)*(1-ease(418,488,y)))
             w+=2*t
@@ -146,8 +153,7 @@ def vertex(x,y,z,tone,lum=1):
     vertices.append((x+offset[0],-y-offset[1],z))
     colors.append(tuple(min(1,c*lum) for c in tone)+(1.,))
 def finish(name):
-    # Theme cuts resize the trouser tubes around their original leg axes.
-    # Pose after that fitting, so pockets, braids and cuffs travel together.
+    # Pose the fitted tubes, pockets and braids in the same camera pass.
     if block.startswith(('pants','look-trouser-')):
         a,b=offset
         for i,(x,y,z) in enumerate(vertices):
@@ -176,6 +182,10 @@ def trouser_light(y, u, v, side, tailored):
     outside=u*side
     high=exp(-((knee+8*outside)/8)**2)*ease(-.6,.74,outside)
     low=exp(-((knee-22-9*outside)/7)**2)*(1-ease(-.6,.66,outside))
+    if side>0:
+        # The supporting knee is straighter: less compression on the cloth.
+        high*=.7
+        low*=.45
     press=exp(-((u+.21)/(.1 if tailored else .25))**2)
     drape=ease(525,601,y)*(1-ease(819,914,y))
     return (1+max(0,v)*(.12*press*drape-.21*high-.14*low
@@ -217,7 +227,9 @@ def tube(rows,color=fabric,fold=0,bend=0,*,bodice=False,leg=0):
                 # above the fork, then follow a shallow arc onto each thigh.
                 inside=-leg*u
                 seam=326-2*ease(459,545,y)
-                span=max(0,y-545)
+                # Keep the two front panels joined through the dyed fly.
+                # The ink border needs two pixels of cloth above the split.
+                span=max(0,y-547)
                 edge=seam+leg*(.76*sqrt(span)+.046*span-.48)
                 join=ease(-.2,1,inside)*(1-ease(553,586,y))
                 px+=(edge-(x-leg*(r+crease)))*join
@@ -230,8 +242,8 @@ def tube(rows,color=fabric,fold=0,bend=0,*,bodice=False,leg=0):
                 lum+=(light-lum)*front
                 lum*=1-.27*join*ease(495,546,y)
                 # Short opposing tension folds run away from the centre seam.
-                line=y-530+.39*abs(px-seam)
-                lum*=1+(.085*exp(-((line-4)/3)**2)-.14*exp(-(line/3)**2))*max(0,v)*ease(0,.75,inside)
+                line=y-(530 if leg<0 else 533)+.32*abs(px-seam)
+                lum*=1+(.07*exp(-((line-4)/3)**2)-.11*exp(-(line/3)**2))*max(0,v)*ease(.09,.79,inside)
             vertex(px,y+neckline+rake*u,pz,color,lum)
             if j:
                 k=start+j*steps+i
@@ -454,14 +466,16 @@ def jacket(style):
         def arm(rows,color=style):
             tone=satin if color==1 else fabric
             tube([(y,329+side*x,w,-7 if side<0 else -28,w*.85) for y,x,w in rows],tone,.32,side*-6)
-        extra=[0,4,0,6,-1][style]
-        # Ease the upper arm into the elbow, then turn gradually toward
-        # the fixed wrist. Keep the forearm full just below the fold.
-        arm([(263,55,3),(266,62,10),(272,68,15+extra*.45),(283,73,20+extra*.8),
-             (301,78,23+extra),(332,86,22+extra),(362,94,20.5+extra),
-             (379,99,19.4+extra),(387,102,19+extra),(399,106,19.8+extra),
-             (416,113-wrist*.32,19.6+extra),(444,124-wrist*.8,18+extra*.8),
-             (459,128-wrist,17.5+extra*.65),(469,131-wrist,16.5),(476,133-wrist,15)])
+        # The shoulder cap carries the width. Keep the set-in armhole round,
+        # trim the inside of the elbow and release just below it, with the
+        # extra ease of fleece and leather gathered above the same cuff.
+        extra=[0,1.9,0,3,-.5][style]
+        arm([(263,55,3),(266,62,10),(272,69,15+extra*.35),(284,75,19.5+extra*.78),
+             (301,80,21.2+extra),(324,85,20.1+extra*.95),(350,91,18.5+extra*.85),
+             (373,98,17.3+extra*.73),(385,101,16.8+extra*.65),
+             (400,106,17.8+extra*.84),(417,113-wrist*.32,17.7+extra*.8),
+             (443,124-wrist*.8,16.3+extra*.5),(458,128-wrist,16.5+extra*.55),
+             (469,131-wrist,16.5),(476,133-wrist,15)])
         for y,x,a in [(377,99,14),(389,102,10)]:
             x=329+side*x
             panel([(x-side*a,y-5),(x+side*6,y+3),(x-side*6,y+1)],31,shade,1.35)
@@ -473,16 +487,20 @@ def jacket(style):
                   for h in (lo,hi)],tone,0,side*-6)
         if sport:
             for j in range(2):
-                stitch([(329+side*(101-j*4),329),(329+side*(109-j*4),361),(329+side*(117-j*4),389)],32,1.2,satin if not style else shade)
+                stitch([(329+side*(100-j*4),329),(329+side*(107-j*4),361),(329+side*(115-j*4),389)],32,1.2,satin if not style else shade)
     sleeve_side=0
-    rows=[(249,330,25,3,29),(255,330,44,4,39),(265,330,69,5,47),(281,330,80,5,50),
-          (308,330,77,6,54),(343,331,69,9,53),(383,331,63,9,48),(420,330,62,9,46),
-          (447,330,67,8,51),(hem-10,330,70 if cuff else 74,7,52),(hem,330,66 if cuff else 74,7,52)]
+    # Carry the clavicle into the sleeve head, then turn the side seam
+    # under the chest. The three short cuts gather into the same waistband.
+    rows=[(249,330,25,3,29),(255,330,44,4,39),(265,330,68,5,47),(277,330,76,5,50),
+          (295,330,77.5,6,54),(316,330,74,7,54),(345,331,66,9,52),
+          (381,331,62,9,48),(420,330,62,9,46)]
     if long:
-        rows=rows[:8]+[(426,330,62,9,46)]
+        rows.append((426,330,62,9,46))
         uniform_fronts()
-    fullness=[0,7,0,11,-2][style]
-    tube([(y,x,r+fullness*ease(284,377,y)*(1-ease(442,hem,y)),z,d) for y,x,r,z,d in rows],
+    else:
+        rows.extend([(440,330,64,8,48),(hem-11,330,67,7,51),(hem,330,65,7,52)])
+    fullness=[-1,2.5,0,3.5,-2][style]
+    tube([(y,x,r+fullness*ease(294,370,y)*(1-ease(418,hem,y)),z,d) for y,x,r,z,d in rows],
          fabric,.65 if not long else .42,bodice=True)
     for side in (-1,1):
         def crease(y,width,rise):
@@ -546,39 +564,59 @@ def jacket(style):
         stitch([(291,326),(321,328)],77,1.65,shade)
         badge(307,312,11 if style==1 else 8)
 
-def trousers(style):
-    # Keep a relaxed knee close to the projected thigh-to-ankle axis.
+def trousers(style, *, ease_at=(0,0,0,0), patch=True):
+    # Half widths for denim, track, cargo and tailored trousers. Set the
+    # volume before sewing, so tape, seam and folds share the fitted curve.
+    heights=(437,464,492,521,561,600,633,664,689,709,737,774,820,866,884,905,919,943)
+    cuts=(
+        (28,36,36,35.5,35,33,31,29.3,28.1,27.2,26.4,25,23.5,22.6,22.3,21.7,21,20),
+        (28,36,36,35.5,35.5,34,32,30.4,29.2,28.3,27.4,25.9,23.8,23,22.6,21.9,21,20),
+        (28,36,36,35.5,35.5,34,32,30.2,28.9,28.1,27.6,26.5,24.8,23.4,22.9,22,21,20),
+        (28,36,35.7,35,34.4,32.2,30,28.3,26.8,25.8,25,23.7,22.4,21.9,21.7,21.2,21,20),
+    )
+    thigh,knee,calf,hem=ease_at
+    def allowance(y):
+        # Wide cuts keep the extra sweep between knee and hem, not at the
+        # fork. All sixteen cuts reach the same waistband and shoe sockets.
+        return (thigh*ease(512,619,y)+(knee-thigh)*ease(619,689,y)
+                +(calf-knee)*ease(709,820,y)+(hem-calf)*ease(820,882,y)
+                -hem*ease(888,919,y))
+
     for side in (-1,1):
         near=side<0
-        centres=([303,298,294,288,280,266,261,257,254,251,238,228,226,225,225] if near
-                 else [354,362,365,368,372,377,379,379,380,381,384,386,386,386,386])
-        heights=[437,464,492,521,561,633,664,689,709,737,820,884,905,919,943]
-        sizes=[28,36,37,37,36,30.5,28.3,27,26.1,26,23,22.25,21.7,21,20]
-        rows=[]
-        # Leave room at the thigh on jeans and slacks. Ease sportswear back
-        # into the cuff over the entire calf, not just the last few rows.
-        for y,x,r in zip(heights,centres,sizes):
-            thigh=1.6 if style in (0,3) else 0
-            wide=[0,4.2,2.9,-1][style]*ease(493,627,y)*(1-ease(773,956,y))
-            rows.append((y,x,r+wide+thigh*ease(463,531,y)*(1-ease(694,890,y))))
-        # Refine the fork without changing the knee line or relaxing the cuffs.
+        centres=([303,298,294,288,280,272,266,261,257,254,250,244,237,231,228,226,225,225] if near
+                 else [354,362,365,368,372,375,377,379,379,380,381,383,384,385,386,386,386,386])
+        rows=[(y,x,r+allowance(y)) for y,x,r in zip(heights,centres,cuts[style])]
+        # Keep extra stations at the fork for a joined, round rise.
         x1,r1=rows[3][1:]
         x2,r2=rows[4][1:]
         rows[4:4]=[(521+40*t,x1+(x2-x1)*t,r1+(r2-r1)*t) for t in (.35,.6,.7)]
-        tube([(y,x,r,6 if near else -4,r) for y,x,r in rows],fabric,.41 if style!=3 else .26,leg=side)
-        # Press and seam travel with the new knee instead of the original vertical leg.
-        stitch([(x+side*4,y) for y,x,r in rows[3:]],49,.7,shade if style==3 else (.65,.03,.02))
+        tube([(y,x,r,6 if near else -4,r) for y,x,r in rows],fabric,(.32,.29,.36,.23)[style],leg=side)
+        # A press is visible on slacks. Jeans and utility cuts have a flat
+        # felled outer seam instead of a long line through the kneecap.
+        if style==3:
+            for start,end in ((552,669),(726,902)):
+                stitch([(x-.19*r,y) for y,x,r in samples(rows) if start<=y<=end],49,.54,(.55,.042,.017))
         if style in (1,2):
-            stitch([(x+side*(r-8),y) for y,x,r in rows if y>=561],52,2.1,satin if style==1 else shade)
-        if style==2:
-            x=centres[4]+side*15
-            panel([(x-15,553),(x+14,552),(x+11,608),(x-4,614),(x-20,609)],58,shade)
-            panel([(x-14,555),(x+13,554),(x+13,573),(x-16,579)],60,fabric)
-            stud(x,571,2)
-        for y,x,sign in [(684 if near else 699,centres[7],side),(703 if near else 721,centres[8],-side),(893,centres[-1],side)]:
-            a=17 if y>800 else (12 if sign!=side else 19)
-            panel([(x+sign*a,y-4),(x-sign*(a-7),y+4),(x+sign*(a-5),y+1)],50,shade,1.68)
-            stitch([(x+sign*(a-4),y+3),(x-sign*(a-9),y+9)],51,.68,(.67,.085,.035))
+            tape=[(x+side*(r-7),y) for y,x,r in samples(rows) if 461<=y<=910]
+            stitch(tape,54,2.1 if style==1 else 1.25,satin if style==1 else shade)
+            stitch([(x-side*2.9,y) for x,y in tape],55,.51,(.45,.087,.025))
+        if style==2 and patch:
+            # Seat the pleated pocket on the side panel. The forward pocket
+            # follows the angle of the near thigh instead of hanging square.
+            x=centres[4]+side*12
+            def pocket(*points):
+                return [(x+u+(-.125 if near else .05)*(y-553),y) for u,y in points]
+            panel(pocket((-15,553),(14,552),(14,608),(0,613),(-15,609)),58,shade)
+            panel(pocket((-12,564),(10,564),(10,606),(-1,610),(-12,607)),59,(.52,.03,.015))
+            stitch(pocket((-2,572),(-2,607)),59.5,.72,shade)
+            panel(pocket((-15,553),(14,552),(14,572),(0,577),(-15,573)),60,fabric)
+            stitch(pocket((-15,573),(-15,553),(14,552),(14,572),(0,577),(-15,573)),61,.7,shade)
+            stud(x-(2 if near else -1),570,2)
+        for y,x,sign in [(684 if near else 699,centres[8],side),(703 if near else 721,centres[9],-side),(893,centres[-2],side)]:
+            a=15 if y>800 else (11 if sign!=side else 17)
+            panel([(x+sign*a,y-4),(x-sign*(a-7),y+4),(x+sign*(a-5),y+1)],50,shade,1.69 if near else 1.81)
+            stitch([(x+sign*(a-4),y+3),(x-sign*(a-9),y+9)],51,.6,(.67,.085,.035))
         x=centres[-1]
         cuff=[20.5,20.8,21,19.8][style]
         tube([(913,x,cuff,13,27),(926,x,cuff+.6,13,28),(940,x,20,13,25)],shade)
@@ -591,39 +629,80 @@ def trousers(style):
 
 
 def shoes(style):
-    high=style==1
-    for side,x in enumerate([225,386]):
-        d=25 if side else 2
-        def form(rows,c,z):
-            tube([(y,x+u*d,r,z,r*.81) for y,u,r in rows],c)
-        boot=909 if high else 934
-        width=30+side*12
-        form([(boot,0,24),(boot+6,0,25),(953,0,23),(964,.14,25),(974,.40,28+side*5),
-              (985,.76,30+side*10),(995,1,width),(1006,1,width)],fabric,0)
-        form([(boot,0,25),(boot+4,0,25),(boot+8,0,23)],shade,25)
-        form([(997,1,width),(1005,1,width+1),(1014,1,width),(1018,1,width-4)],ink,26)
-        form([(997,1,width),(1004,1,width+1),(1010,1,width),(1013,1,width-1)],shade if style else satin,36)
+    # A rolled canvas toe, a broader welted boot and a narrower leather
+    # apron. Keep both ankle sockets and the turn of the planted foot fixed.
+    high,loafer=style==1,style==2
+    collar=909 if high else 934
+    for far,x in enumerate([225,386]):
+        d=25 if far else 2
         toe=x+d
-        stitch([(toe-width+1,1003),(toe-6,1006),(toe+width-1,1003)],82,.86,shade)
-        for i in range(-3,4):
-            stitch([(toe+i*7,1014),(toe+i*7-1,1016)],82,.75,shade)
-        # Toe box, vamp and the opening share an oblique perspective.
-        line=[(toe-width+4,992),(toe-width*.52,985),(toe+width*.5,985),(toe+width-3,994)]
-        stitch(line,78,1.3,shade)
-        stitch([(px,py+2) for px,py in line],79,.64,(.65,.25,.03))
-        if style==2:
-            panel([(x-18,961),(x-8,954),(x+10,957),(x+d*.68+13,978),(x+d*.68-14,981)],65,shade)
-            stitch([(x-16,971),(x+d*.5,973),(x+15+d*.5,969)],72,2,gold)
-            for u in (-8,8):stud(x+d*.5+u,971,2,74)
+        width=([37.5,38.5,36.5] if far else [26.5,27.5,25.5])[style]
+        def last(rows,tone,z,roll,leather=False):
+            # Rise at the sides and roll the full quarter into the forefoot.
+            # Give the sole a shallow arch on the turned side.
+            start=len(vertices)
+            for j,(y,t,r) in enumerate(samples(rows)):
+                for i in range(48):
+                    a=i*pi/24
+                    u,v=sin(a),cos(a)
+                    # The rear lip is behind the trouser cuff. Project its
+                    # boundary onto the front lip to leave the opening clear.
+                    fall=roll*abs(v)+far*1.25*u
+                    if y>1008 and far:
+                        fall-=ease(1008,1015,y)*3.4*exp(-((u+.27)/.24)**2)
+                    glow=.58+.41*max(0,v-.3*u)+.1*exp(-((u+.56)/.18)**2)
+                    if leather:
+                        glow-=.13*ease(.39,.8,u)+.27*exp(-((y-collar-8)/4)**2)
+                        glow+=.11*exp(-((u+.73)/.09)**2)
+                        glow-=.09*exp(-((y-984+3*u)/2)**2)
+                    vertex(x+t*d+u*r,y+fall,z+.8*r*v,tone,glow)
+                    if j:
+                        k=start+j*48+i
+                        n=start+j*48+(i+1)%48
+                        polygons.append((k-48,n-48,n,k))
+        # The heel stays under the leg as the far toe travels right.
+        last([(collar,0,23),(collar+7,0,23),(950,0,21.5),
+              (959,.085,21.7+far*2),(971,.37,23+far*5.8),
+              (982,.76,width-2.4),(992,.98,width-.4),(1002,1,width-.6)],fabric,0,2.8,True)
+        last([(collar,0,23.5),(collar+2,0,24),(collar+6,0,23)],shade,24,3.3)
+        # A narrow welt at the toe and a separate dark contact sole.
+        last([(997,1,width-.3),(1001,1,width+.5),(1007,1,width+.25),
+              (1011,1,width-.6),(1014,1,width-3),(1015,1,width-6)],ink,29,2.8)
+        last([(997,1,width),(1001,1,width+.6),(1006,1,width+.4),
+              (1009 if not style else 1007,1,width-1)],shade if style else satin,39,2.8)
+        def arc(y,rise,span):
+            return [(toe+span*u,y+rise*(1-u*u)+far*1.25*u) for u in (i/12 for i in range(-12,13))]
+        stitch(arc(1004,2.6,width),82,.58,shade if style==0 else ink)
+        if not loafer:
+            for i in range(-3,4):
+                stitch([(toe+i*6.2,1011),(toe+i*6.2-1,1013)],82,.65,shade)
+        cap=arc(992 if not loafer else 994,-6.5 if not loafer else -10,width-2.5)
+        stitch(cap,78,1.06,shade)
+        stitch([(px,py+1.55) for px,py in cap],79,.55,(.71,.19,.02))
+        if loafer:
+            apron=[(x-16,972),(x-13,960),(x-6,955),(x+8,957),
+                   (x+13+d*.64,972),(x+11+d*.68,980),(x-12+d*.61,981)]
+            panel(apron,65,shade)
+            stitch(list(samples(apron[:5])),66,.72,ink)
+            for dz,tone,r in [(0,ink,2.5),(.6,gold,1.4)]:
+                stitch([(x-14,970),(x+d*.5,973),(x+15+d*.5,969)],72+dz,r,tone)
+            for u in (-8,8):stud(x+d*.5+u,971,2.25,74)
         else:
+            # The same eyelets anchor both sets of crossing laces.
+            eyelets=[]
             for i in range(5):
-                u=x+d*(.07+.15*i)
-                y=949+i*6.5
-                for k in [-1,1]:stud(u+k*11,y+2,1.85,82)
-                stitch([(u-10,y),(u+11,y+4)],85,1.5,satin)
-                stitch([(u-10,y+5),(u+11,y-1)],86,1.08,satin)
-            if side:stitch([(x-17,967),(x-12,984),(x+3,979)],86,2.2,satin)
-        if high:badge(x-9,926,7)
+                u=x+d*(.07+.145*i)
+                y=950+i*6.5
+                eyelets.append(((u-10.6,y+.9),(u+10.6,y-.9)))
+            panel([eyelets[0][0],eyelets[0][1],eyelets[-1][1],eyelets[-1][0]],65,shade)
+            for i,(l,r) in enumerate(eyelets):
+                for p in (l,r):stud(*p,2.1,81)
+                if i:
+                    for j,(a,b) in enumerate([(eyelets[i-1][0],r),(eyelets[i-1][1],l)]):
+                        stitch([a,b],85+j,.97 if high else 1.24,satin)
+            stitch(eyelets[-1],87,1.1,satin)
+            if far and not high:stitch([(x-17,967),(x-11,983),(x+3,979)],86,1.7,satin)
+        if high:badge(x-9,926,6.2)
 
 
 def fit_necks():
