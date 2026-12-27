@@ -6,7 +6,7 @@ import {palette,channels,roseGold} from './atelier-color.mjs';
 import {outfitPrice} from './collection-core.mjs';
 import {wearables,setsFor} from './wardrobe-core.mjs';
 import {readAvatar,setDyes} from './avatar-store.mjs';
-import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v17';
+import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v18';
 import {language} from './locale.mjs';
 const t=(ko,en)=>language==='en'?en:ko;
 const make=(tag,txt='',cls='')=>{

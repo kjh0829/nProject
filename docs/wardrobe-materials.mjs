@@ -1,6 +1,6 @@
-import {finishMensJacket} from './menswear-details.mjs?v=2';
-import {trouserFinish} from './trouser-finish.mjs?v=2';
-import {shoeDetails} from './wardrobe-shoes.mjs?v=2';
+import {finishMensJacket} from './menswear-details.mjs?v=3';
+import {trouserFinish} from './trouser-finish.mjs?v=3';
+import {shoeDetails} from './wardrobe-shoes.mjs?v=3';
 import {finishWomensTop,finishWomensBottom} from './womenswear-details.mjs';
 
 // Reflected light and seams on the fixed Blender camera. Paths are local to
@@ -285,7 +285,7 @@ export function materialPass(key,outfit,items,scale,fit){
  const jacket=upper&&(key.startsWith('mens-jacket')||key.startsWith('look-jacket-'));
  const blouse=upper&&outfit.top.startsWith('top-')&&outfit.top!=='top-night';
  const trousers=lower&&items.bottom.plate;
- const shoes=key===outfit.shoes;
+ const shoes=key===outfit.shoes || key.startsWith('look-boot-');
  if(shoes){
   if(key==='shoes-red'||key==='shoes-star')front=b=>leather(b,false,false);
   if(key==='mens-kicks1'||key==='mens-kicks2')front=b=>leather(b,true,key==='mens-kicks2');

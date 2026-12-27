@@ -11,10 +11,10 @@ const assert = require('node:assert/strict');
     const report = await page.evaluate(async () => {
       const {buildAvatarQaPlan} = await import('./avatar-qa.mjs');
       const {avatarItems, runwayHair, skins, studioSkins, longHair, faces, starterOutfit} = await import('./avatar-data.mjs');
-      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=34');
+      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=35');
       const {finishHat}=await import('./hat-details.mjs');
       const assets=new URL('./assets/studio-wardrobe/',location.href);
-      const atlas=await (await fetch(new URL('manifest.json?v=34',assets))).json();
+      const atlas=await (await fetch(new URL('manifest.json?v=35',assets))).json();
       const lengths=await (await fetch(new URL('long-hair-v2.json?v=9',assets))).json();
       Object.assign(atlas,lengths);
       const plan = buildAvatarQaPlan();
@@ -713,8 +713,8 @@ const assert = require('node:assert/strict');
       // Exercise the same three light channels used by both theme collections.
       // Changing pigment should leave gold in shadow and in direct light intact.
       {
-        const {paintMenswear}=await import('./menswear-paint.mjs?v=4');
-        const {materialPass}=await import('./wardrobe-materials.mjs?v=9');
+        const {paintMenswear}=await import('./menswear-paint.mjs?v=5');
+        const {materialPass}=await import('./wardrobe-materials.mjs?v=10');
         const swatch=document.createElement('canvas');
         swatch.width=3;swatch.height=1;
         const c=swatch.getContext('2d',{willReadFrequently:true});
@@ -727,6 +727,25 @@ const assert = require('node:assert/strict');
         const warm=hardware('#d06030'),cool=hardware('#3060d0');
         if(warm[0]-cool[0]<80 || warm.slice(4).some((v,i)=>v!==cool[i+4]) || warm[4]>=125 || warm[10]<170)
           throw Error('Metal in shadow or direct light lost its separation from dye');
+        // Moving a tile inside an atlas must not restart the print. The
+        // orientation comes from the sleeve, front or trouser leg in camera space.
+        for(const density of [1,2])for(const [slot,left,top] of [['top',300,331],['bottom',252,614]]){
+          function textile(pattern,x,y,w,h){
+            swatch.width=w*density;swatch.height=h*density;
+            c.fillStyle='#b50000';c.fillRect(0,0,swatch.width,swatch.height);
+            const item={body:'male',slot,color:'#304a81',pattern};
+            c.setTransform(density,0,0,density,-x*density,-y*density);
+            paintMenswear(c,swatch,[null,x,y,0,0,swatch.width,swatch.height],item,null,density);
+            return c.getImageData((left-x)*density,(top-y)*density,52*density,49*density).data;
+          }
+          for(const pattern of [0,1,2,3,4]){
+            const cloth=textile(pattern,left-24,top-31,100,96);
+            const crop=textile(pattern,left,top,52,49);
+            if(cloth.some((n,i)=>n!==crop[i]))throw Error('Print shifted on crop '+[slot,pattern,density]);
+            const red=cloth.filter((_,i)=>i%4===0);
+            if(Math.max(...red)-Math.min(...red)<12)throw Error('Missing print '+[slot,pattern,density]);
+          }
+        }
         // Body folds stop behind a bib. The raglan sleeve still receives the
         // same broad light on a paired photo with either lower garment.
         for(const density of [1,2]){
@@ -1122,7 +1141,7 @@ const assert = require('node:assert/strict');
     // Compare contours with the same pose, hair and dye. Ignore RGB entirely.
     const silhouettes=await page.evaluate(async()=>{
       const {setsFor,designPatch}=await import('./wardrobe-core.mjs');
-      const {renderAvatarCanvas,avatarCanvasStats}=await import('./avatar-wardrobe-renderer.mjs?v=34');
+      const {renderAvatarCanvas,avatarCanvasStats}=await import('./avatar-wardrobe-renderer.mjs?v=35');
       const result={};
       for(const body of ['female','male']){
         const seen=new Map();

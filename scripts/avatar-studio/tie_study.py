@@ -38,11 +38,12 @@ def shell(rows, tone, side=0):
                 shade = .49+.49*max(0,v-.30*u) + .05*fold + .09*turn
                 shade -= .22*exp(-((u-.68*side)/.13)**2)*turn
                 shade += .085*exp(-((u+.39)/.22)**2)
+                shade *= m.cloth_light.sleeve(2,y,u,v,side)
                 drop = 1.6*v
             else:
                 fold = 1.8*sin(u*13+y*.052)*exp(-((y-431)/38)**2)
                 shade = .49+.54*max(0,v-.23*u)+.03*fold
-                shade *= m.chest_light(x+r*u,y,u,v)
+                shade *= m.chest_light(x+r*u,y,u,v)*m.cloth_light.jacket(2,y,u,v)
                 shade -= .14*exp(-((abs(u)-.67)/.08)**2)*exp(-((y-397)/80)**2)
                 drop = 4*v - 5*exp(-((u-.13)/.13)**2)*max(0,(y-486)/20)
             m.vertex(x+u*(r+fold), y+rake*u+drop,z+(d+fold)*v,tone,shade)

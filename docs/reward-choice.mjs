@@ -2,7 +2,7 @@ import {language} from './locale.mjs';
 import {currentModel,otherModel} from './runway-core.mjs';
 import {activeItem} from './wardrobe-core.mjs';
 import {choiceKey} from './outfit-choices.mjs';
-import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v17';
+import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v18';
 
 const t=(ko,en)=>language==='en'?en:ko;
 const captions={female:t('여성복','Women'),male:t('남성복','Men')};

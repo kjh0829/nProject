@@ -5,6 +5,9 @@ in wardrobe camera units. Keep the head, wrist and accessory sockets stationary.
 import bpy, sys, json
 from pathlib import Path
 from math import sin,cos,pi,sqrt,exp
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+import cloth_light
+
 out=Path(sys.argv[-1]).resolve()
 out.mkdir(exist_ok=True,parents=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -192,7 +195,7 @@ def trouser_light(y, u, v, side, tailored):
             -.075*exp(-((y-556)/50)**2)*(1-ease(-.64,.15,outside))))
 
 
-def tube(rows,color=fabric,fold=0,bend=0,*,bodice=False,leg=0):
+def tube(rows,color=fabric,fold=0,bend=0,*,bodice=False,leg=0,style=None):
     # Cross-sections (height, centre, half-width, depth, radius in depth).
     start=len(vertices)
     steps=64
@@ -209,8 +212,11 @@ def tube(rows,color=fabric,fold=0,bend=0,*,bodice=False,leg=0):
                 lum-=.019*crease
             if leg:
                 lum*=trouser_light(y,u,v,leg,fold<.3)
+                lum*=cloth_light.trouser(style,y,u,v,leg)
+            elif style is not None and sleeve_side:
+                lum*=cloth_light.sleeve(style,y,u,v,sleeve_side)
             if bodice:
-                lum*=chest_light(x+r*u,y,u,v)
+                lum*=chest_light(x+r*u,y,u,v)*cloth_light.jacket(style,y,u,v)
                 if block in ('jacket4','look-jacket-4'):
                     # Settle into the same light field as the flared panels.
                     lum+=(uniform_light(u)-lum)*ease(381,420,y)
@@ -350,7 +356,7 @@ def uniform_fronts():
             ridge=exp(-((u-.68-.08*v)/.063)**2)*v
             trough=exp(-((u-.75-.08*v)/.063)**2)*v
             depth=11+51*sqrt(max(0,1-a*a))+ridge*2.1-trough*2.3
-            light=uniform_light(a)+.064*ridge-.15*trough
+            light=uniform_light(a)+.097*ridge-.195*trough
             return x,y,depth,light
         start=len(vertices)
         n=64
@@ -465,7 +471,7 @@ def jacket(style):
         wrist=10 if side>0 else 0
         def arm(rows,color=style):
             tone=satin if color==1 else fabric
-            tube([(y,329+side*x,w,-7 if side<0 else -28,w*.85) for y,x,w in rows],tone,.32,side*-6)
+            tube([(y,329+side*x,w,-7 if side<0 else -28,w*.85) for y,x,w in rows],tone,.32,side*-6,style=style)
         # The shoulder cap carries the width. Keep the set-in armhole round,
         # trim the inside of the elbow and release just below it, with the
         # extra ease of fleece and leather gathered above the same cuff.
@@ -501,7 +507,7 @@ def jacket(style):
         rows.extend([(440,330,64,8,48),(hem-11,330,67,7,51),(hem,330,65,7,52)])
     fullness=[-1,2.5,0,3.5,-2][style]
     tube([(y,x,r+fullness*ease(294,370,y)*(1-ease(418,hem,y)),z,d) for y,x,r,z,d in rows],
-         fabric,.65 if not long else .42,bodice=True)
+         fabric,.65 if not long else .42,bodice=True,style=style)
     for side in (-1,1):
         def crease(y,width,rise):
             edge=330+side*(61+fullness)
@@ -591,7 +597,7 @@ def trousers(style, *, ease_at=(0,0,0,0), patch=True):
         x1,r1=rows[3][1:]
         x2,r2=rows[4][1:]
         rows[4:4]=[(521+40*t,x1+(x2-x1)*t,r1+(r2-r1)*t) for t in (.35,.6,.7)]
-        tube([(y,x,r,6 if near else -4,r) for y,x,r in rows],fabric,(.32,.29,.36,.23)[style],leg=side)
+        tube([(y,x,r,6 if near else -4,r) for y,x,r in rows],fabric,(.32,.29,.36,.23)[style],leg=side,style=style)
         # A press is visible on slacks. Jeans and utility cuts have a flat
         # felled outer seam instead of a long line through the kneecap.
         if style==3:
