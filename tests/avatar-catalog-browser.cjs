@@ -66,20 +66,32 @@ async function sheet(page,cases,path){
 }
 
 (async()=>{
- const {buildAvatarQaPlan,avatarQaShards}=await import('../docs/avatar-qa.mjs');
- const plan=buildAvatarQaPlan(),shards=avatarQaShards(plan);
- const index=Number(process.env.AVATAR_QA_SHARD??-1);
- if(!Number.isInteger(index)||index< -1||index>=shards.length)throw Error('Invalid QA shard');
- const range=shards[index]||{start:0,end:plan.cases.length};
- const cases=plan.cases.slice(range.start,range.end);
- const dir='test-results/avatar-qa/shard-'+(index<0?'all':index);
+ const {buildAvatarQaPlan,avatarQaRanges}=await import('../docs/avatar-qa.mjs');
+ const job=Number(process.env.AVATAR_QA_SHARD??-1);
+ let full,cases,total,planHash,index=job,suite='atlas';
+ if(process.env.AVATAR_QA_PLAN){
+  const {workerPlan}=await import('../scripts/avatar-qa-plan.mjs');
+  const manifest=JSON.parse(fs.readFileSync(process.env.AVATAR_QA_PLAN));
+  const assignment=workerPlan(manifest,job,process.env.GITHUB_SHA);
+  ({full,cases,total,planHash}=assignment);
+  ({index,suite}=assignment.shard);
+ }else{
+  full=buildAvatarQaPlan();
+  const ranges=avatarQaRanges(full);
+  if(!Number.isInteger(job)||job< -1||job>=ranges.length)throw Error('Invalid QA shard');
+  const range=ranges[job]||{start:0,end:full.cases.length};
+  cases=full.cases.slice(range.start,range.end);
+  total=full.cases.length;
+ }
+ const dir='test-results/avatar-qa/shard-'+(job<0?'all':job);
  fs.mkdirSync(dir,{recursive:true});
- const started=performance.now(),results=[];
+ const started=performance.now();let results=[];
  // CI uploads this directory even on cancellation. An incomplete checkpoint
  // is diagnostic only, including when every pixel check ran but a sheet failed.
- function checkpoint(phase,current=null){
-  const report={version:plan.version,commit:process.env.GITHUB_SHA||null,shard:index,
-   totalPlanned:plan.cases.length,checked:results.length,passed:results.filter(r=>r.passed).length,
+ function checkpoint(phase,current=null,rows=results){
+  results=rows;
+  const report={job,suite,planHash,version:full.version,commit:process.env.GITHUB_SHA||null,shard:index,
+   totalPlanned:total,checked:results.length,passed:results.filter(r=>r.passed).length,
    complete:phase==='done',phase,current,elapsedMs:Math.round(performance.now()-started),results};
   fs.writeFileSync(dir+'/results.tmp',JSON.stringify(report));
   fs.renameSync(dir+'/results.tmp',dir+'/results.json');
@@ -93,21 +105,25 @@ async function sheet(page,cases,path){
   const page=await b.newPage({viewport:{width:1080,height:900}});
   await page.goto(new URL('/avatar-review/',process.env.AVATAR_BASE_URL||'http://127.0.0.1:8000/').href);
   const before=await page.evaluate(()=>JSON.stringify(localStorage));
-  if(index<=0){
-   const sample=plan.cases.find(c=>c.groups.includes('top-bottom'));
-   checkpoint('reference',sample.id);
-   await compareReference(page,sample);
-  }
-  for(const test of cases){
-   if(index>=0||results.length%8===0)checkpoint('render',test.id);
-   const result=await inspect(page,test);
-   results.push(result);
-   if(!result.passed)console.error(result.id,JSON.stringify(result.failures));
-  }
-  for(let offset=0;offset<cases.length;offset+=12){
-   const name='sheet-'+(offset/12+1)+'.png';
-   checkpoint('sheet',name);
-   await sheet(page,cases.slice(offset,offset+12),dir+'/'+name);
+  if(suite==='studio'){
+   results=await require('./avatar-studio-catalog.cjs')(page,cases,checkpoint);
+  }else{
+   if(index<=0){
+    const sample=full.cases.find(c=>c.groups.includes('top-bottom'));
+    checkpoint('reference',sample.id);
+    await compareReference(page,sample);
+   }
+   for(const test of cases){
+    if(index>=0||results.length%8===0)checkpoint('render',test.id);
+    const result=await inspect(page,test);
+    results.push(result);
+    if(!result.passed)console.error(result.id,JSON.stringify(result.failures));
+   }
+   for(let offset=0;offset<cases.length;offset+=12){
+    const name='sheet-'+(offset/12+1)+'.png';
+    checkpoint('sheet',name);
+    await sheet(page,cases.slice(offset,offset+12),dir+'/'+name);
+   }
   }
   checkpoint('storage');
   assert.equal(await page.evaluate(()=>JSON.stringify(localStorage)),before,'Review tooling wrote personal storage');
@@ -115,5 +131,5 @@ async function sheet(page,cases,path){
  checkpoint('done');
  assert.equal(results.length,cases.length);
  assert(results.every(r=>r.passed),'Wardrobe fitting cases failed; inspect results.json and the matching review case');
- console.log(`Catalog artwork shard ${index}: ${results.length}/${plan.cases.length} planned cases PASS`);
+ console.log(`${suite} job ${job}: ${results.length}/${total} planned cases PASS`);
 })().catch(e=>{console.error(e);process.exitCode=1});

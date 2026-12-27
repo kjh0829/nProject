@@ -410,7 +410,12 @@ async function paint(value, options) {
   const equipped = fittedOutfit(options.outfit || value.equipped,value.body);
   const male=value.body==='male';
   for(const slot of garmentSlots)equipped[slot]=forBody(itemById(equipped[slot]),value.body);
-  const layers=await catalog(longCuts.has(equipped.hair),male);
+  const plates=await catalog(longCuts.has(equipped.hair),male);
+  // QA tracks reads (including absent optional plates) on the actual draw path.
+  const layers=options.observePlate ? new Proxy(plates,{get(target,key){
+    options.observePlate(key);
+    return target[key];
+  }}) : plates;
   current();
   const outfit = {...equipped},fabric={},tailored={},items={};
   for(const slot of ['top','bottom','shoes']){

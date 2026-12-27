@@ -102,6 +102,16 @@ function renderWork(test){
 export const avatarQaBudget={cases:48,passes:72,jobs:256};
 export function avatarQaShards(plan,size=avatarQaBudget.cases,maxShards=avatarQaBudget.jobs){
  if(!Number.isInteger(size)||size<1||!Number.isInteger(maxShards)||maxShards<1)throw Error('Invalid shard size or count');
+ const shards=avatarQaRanges(plan,size);
+ const limit=Math.min(maxShards,avatarQaBudget.jobs);
+ if(shards.length>limit)throw Error(`QA needs ${shards.length} jobs, limit ${limit}. Split into workflow batches; cases are never silently skipped.`);
+ return shards;
+}
+
+// A renderer budget bounds each shard. Actions limits apply to each matrix,
+// never to the size of the catalog or the total number of ranges.
+export function avatarQaRanges(plan,size=avatarQaBudget.cases){
+ if(!Number.isInteger(size)||size<1)throw Error('Invalid shard size');
  const shards=[];
  for(let start=0;start<plan.cases.length;){
   let end=start,passes=0;
@@ -115,14 +125,12 @@ export function avatarQaShards(plan,size=avatarQaBudget.cases,maxShards=avatarQa
   shards.push({index:shards.length,start,end,passes});
   start=end;
  }
- const limit=Math.min(maxShards,avatarQaBudget.jobs);
- if(shards.length>limit)throw Error(`QA needs ${shards.length} jobs, limit ${limit}. Split into workflow batches; cases are never silently skipped.`);
  return shards;
 }
 
 export function summarizeAvatarQa(plan,reports,commit=null){
  const expected=new Set(plan.cases.map(c=>c.id)),seen=new Set(),duplicate=[],extra=[],failed=[],errors=[];
- const shards=avatarQaShards(plan),shardIds=new Set();
+ const shards=avatarQaRanges(plan),shardIds=new Set();
  for(const report of reports){
   const n=report.shard,shard=shards[n];
   const problem=message=>errors.push('Shard '+n+': '+message);

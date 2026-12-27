@@ -1,8 +1,30 @@
-import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
-import {createHash} from 'node:crypto';
-import {avatarAtlases,avatarAssetsRoot} from '../docs/avatar-layers.mjs';
-import {buildAvatarQaPlan,avatarQaShards} from '../docs/avatar-qa.mjs';
-const plan=buildAvatarQaPlan(),assets={};
-for(const [name,expected]of Object.entries(avatarAtlases)){const path=new URL('../docs/'+avatarAssetsRoot.replace('./','')+name+'.png',import.meta.url),data=readFileSync(path);if(data.subarray(0,8).toString('hex')!=='89504e470d0a1a0a'||data.toString('ascii',12,16)!=='IHDR'||data.readUInt32BE(16)!==expected.width||data.readUInt32BE(20)!==expected.height||data[25]!==6)throw Error(`${name}: expected RGBA PNG ${expected.width}×${expected.height}`);assets[name]={...expected,sha256:createHash('sha256').update(data).digest('hex'),bytes:data.length};}
-const shards=avatarQaShards(plan);mkdirSync('test-results/avatar-qa',{recursive:true});writeFileSync('test-results/avatar-qa/manifest.json',JSON.stringify({version:plan.version,commit:process.env.GITHUB_SHA||null,itemCount:plan.itemCount,caseCount:plan.cases.length,coverage:plan.pairCounts,assets,shards},null,2));
-if(process.argv.includes('--matrix'))console.log(JSON.stringify({include:shards}));else console.log(`Wardrobe registry PASS: ${plan.itemCount} items, ${Object.keys(assets).length} RGBA atlases, ${plan.cases.length} cases, ${shards.length} shards`);
+import {readFileSync,writeFileSync,mkdirSync,existsSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
+import {batches,planRun,snapshot} from './avatar-qa-plan.mjs';
+
+export const dir='test-results/avatar-qa';
+export const revision=()=>process.env.GITHUB_SHA||execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
+export function prepare(now){
+ const path=process.env.AVATAR_QA_BASELINE;
+ let base=null;
+ if(path&&existsSync(path)){
+  try{base=JSON.parse(readFileSync(path));}
+  catch{console.warn('Unreadable baseline, requiring all renders');}
+ }
+ return planRun(snapshot(),{commit:revision(),source:process.env.AVATAR_QA_SOURCE,base,
+  force:process.env.AVATAR_QA_FULL==='true',now});
+}
+
+if(import.meta.main || process.argv[1]===new URL(import.meta.url).pathname){
+ const {manifest}=prepare();
+ mkdirSync(dir,{recursive:true});
+ const matrix=batches(manifest.shards);
+ writeFileSync(dir+'/manifest.json',JSON.stringify(manifest));
+ if(process.argv.includes('--matrix'))console.log(JSON.stringify(matrix));
+ else for(const suite of ['atlas','studio']){
+  const {itemCount,total,selected,reused,reason}=manifest[suite];
+  console.log(`${suite}: ${itemCount} items, ${selected.length}/${total} renders, ${reused} reused (${reason})`);
+ }
+ const output=process.env.GITHUB_OUTPUT;
+ if(output)writeFileSync(output,`matrix=${JSON.stringify(matrix)}\njobs=${manifest.shards.length}\n`,{flag:'a'});
+}

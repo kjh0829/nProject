@@ -1,0 +1,50 @@
+name: Wardrobe render batch
+on:
+  workflow_call:
+    inputs:
+      indices:
+        type: string
+        required: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        index: ${{ fromJSON(inputs.indices) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: wardrobe-registry
+          path: ${{ runner.temp }}/plan
+      - name: Prepare Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/wardrobe-qa" --no-package-lock playwright@1.56.1
+          "$RUNNER_TEMP/wardrobe-qa/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Inspect assigned combinations
+        env:
+          AVATAR_QA_SHARD: ${{ matrix.index }}
+          AVATAR_QA_PLAN: ${{ runner.temp }}/plan/manifest.json
+        run: |
+          python3 -m http.server 8000 --directory docs > "$RUNNER_TEMP/wardrobe-http.log" 2>&1 &
+          NODE_PATH="$RUNNER_TEMP/wardrobe-qa/node_modules" node tests/avatar-catalog-browser.cjs
+      - name: Check mobile review tooling
+        if: matrix.index == 0
+        run: NODE_PATH="$RUNNER_TEMP/wardrobe-qa/node_modules" node tests/avatar-review-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wardrobe-render-${{ matrix.index }}
+          overwrite: true
+          retention-days: 7
+          if-no-files-found: error
+          path: test-results/avatar-qa/
