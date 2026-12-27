@@ -83,6 +83,10 @@ const engines = require('playwright');
     await Promise.all([page.waitForNavigation(), page.locator('[data-language]').evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('change'));},'en')]);
     await page.waitForSelector('#home [data-quest="1"][data-status=paid]');
     assert.match(await page.locator('#home .quest-heading').innerText(),/Hourly quests/);
+    // Changing from ?lang=en to the bare URL loads a new document. Check
+    // the actual translated Home (including its avatar) before doing so.
+    // Otherwise WebKit can cancel both wardrobe catalogs during navigation.
+    await page.waitForSelector('#home [data-home-avatar] canvas[data-avatar-render-state=ready]');
     await page.goto(base+'#challenge?quest=1');
     await page.waitForSelector('#puzzle-avatar-reward .avatar-reward-header strong');
     assert.equal((await read('teum-avatar-v1')).earned,60);
