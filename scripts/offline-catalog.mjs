@@ -8,7 +8,7 @@ const add=path=>files.add(path.replace(/^\.\//,'').split('?')[0]);
 for(const match of source('index.html').matchAll(/<(?:link|script) [^>]*?(?:href|src)="(\.\/[^"]+)"/g))add(match[1]);
 for(const icon of JSON.parse(source('app.webmanifest')).icons)add(icon.src);
 for(const path of files){
- if(!path.endsWith('.mjs'))continue;
+ if(!path.endsWith('.mjs')&&path!=='language-start.js')continue;
  for(const [,dep] of source(path).matchAll(/['"](\.\.?\/[^'"\s]+\.mjs(?:\?[^'"\s]*)?)['"]/g)){
   if(path==='navigation.mjs'&&!['./locale.mjs','./navigation-core.mjs'].includes(dep))continue;
   add(new URL(dep,url(path)).pathname.slice(url('').pathname.length));

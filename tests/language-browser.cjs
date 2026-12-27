@@ -45,13 +45,17 @@ const engines = require('playwright');
     assert.deepEqual((await progress()).state,before.state);
     await page.goto(base+'?lang=en#avatar?item=bottom-overall');
     await page.waitForFunction(() => document.querySelector('#avatar-title').textContent === 'My wardrobe');
+    // The translated shell can precede the closet chunk on a cold connection.
+    const waitForOveralls = () => page.waitForSelector('#avatar-stage canvas [data-item="bottom-overall"]', {state:'attached'});
+    await waitForOveralls();
     assert.ok((await page.locator('#avatar').innerText()).includes('Cream Overalls'));
     const wallet = await page.evaluate(() => localStorage.getItem('teum-avatar-v1'));
     await selectLanguage('ko');
+    await waitForOveralls();
     assert.ok((await page.locator('#avatar').innerText()).includes('우유빛 멜빵'));
     assert.equal(await page.evaluate(() => localStorage.getItem('teum-avatar-v1')),wallet);
     await selectLanguage('en');
-    await page.waitForSelector('#avatar-stage canvas [data-item="bottom-overall"]', {state:'attached'});
+    await waitForOveralls();
     await page.goto(base+'#journey');
     await page.waitForSelector('#journey-region-select');
     assert.equal(await page.locator('html').getAttribute('lang'),'en');

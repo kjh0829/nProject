@@ -14,8 +14,8 @@ module.exports=async function guardianFlow(browser,url,out){
   await p.waitForSelector('[data-home-avatar] canvas');
   const wallet=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('teum-avatar-v1')));
   const before=await wallet();
-  const resources=await p.evaluate(()=>performance.getEntriesByType('resource').filter(r=>r.name.includes('.mjs')).map(r=>r.encodedBodySize));
-  console.log('KO home',resources.length,'modules',resources.reduce((a,b)=>a+b,0),'bytes');
+  const resources=await p.evaluate(()=>performance.getEntriesByType('resource').filter(r=>/\.m?js$/.test(new URL(r.name).pathname)).map(r=>r.encodedBodySize));
+  console.log('KO home',resources.length,'scripts',resources.reduce((a,b)=>a+b,0),'bytes');
   const load=async state=>{
    const records=Object.fromEntries(order.slice(0,order.indexOf(state.level)).map(id=>[id,{stars:3,score:500,moves:4}]));
    await p.evaluate(({state,records})=>localStorage.setItem('teum-journey-v1',JSON.stringify({
