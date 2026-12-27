@@ -6,6 +6,7 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import cloth_light
 import menswear as m
 from menswear import stitch, panel, stud, gold, samples, badge, tube
 
@@ -30,6 +31,7 @@ def edge(path,z,tone=gold,r=.94):
 def surface(point,z,tone,folds=3,n=48,rows=18,relief=4,drape=False,tailored=0):
     """Continuous folds. The thread on both hems uses the same section."""
     start=len(m.vertices)
+    kind=m.block.rsplit("-",1)[-1]
     for j in range(rows+1):
         v=j/rows
         for i in range(n+1):
@@ -60,6 +62,10 @@ def surface(point,z,tone,folds=3,n=48,rows=18,relief=4,drape=False,tailored=0):
                 value+=.125*max(0,wave)*exp(-((v-.72+.14*u)/.16)**2)
                 value-=.115*exp(-((v-.93)/.045)**2)+.060*cos(phase)**4
                 height+=.28*ridge*tension-.24*exp(-((v-.93)/.047)**2)
+            if drape:
+                value*=cloth_light.skirt(kind,u,v,phase)
+            elif m.block.startswith(('look-woman','look-hip-')):
+                value*=cloth_light.facing(kind,u,v,tailored,folds)
             m.vertex(x,y,z+relief*height,tone,value)
             if i and j:
                 k=start+j*(n+1)+i

@@ -1,15 +1,5 @@
-// Seam positions are measured in the 680 x 1060 wardrobe camera. All marks
-// are painted on the garment before the hands, accessories and theme cuts.
-const ink='#271530',pearl='#fffae8',brass='#edb569';
+import {ink,pearl,brass,snap} from './womenswear-trim.mjs';
 
-function snap({c},x,y,r,face=brass){
- c.save();c.translate(x,y);
- for(const [dy,size,color,opacity] of [[1.1,r+.8,ink,.63],[0,r,face,1],[0,r*.69,'#74442f',.62],[-.2,r*.43,face,1]]){
-  c.globalAlpha=opacity;c.fillStyle=color;c.beginPath();c.arc(0,dy,size,0,Math.PI*2);c.fill();
- }
- c.globalAlpha=.97;c.fillStyle=pearl;c.beginPath();c.arc(-.29*r,-.42*r,.24*r,0,Math.PI*2);c.fill();
- c.restore();
-}
 function rib({c,line,detail},edge,step=3){
  line(edge,ink,.37,1.45);
  c.save();c.translate(0,1.55);
@@ -23,6 +13,12 @@ function rib({c,line,detail},edge,step=3){
 
 function hoodie(b,bib){
  const {line,fill,detail}=b;
+ // Thick fleece bunches above each rib. The near arm bends out into the
+ // light. The far forearm hangs almost vertically behind the body.
+ fill('M283 285Q290 323 258 382L273 366L267 383Q289 357 283 285ZM224 415Q244 415 259 401Q237 428 220 432L231 420ZM193 467Q211 466 233 447L216 469L222 468L211 487Q210 473 193 467Z',ink,.18);
+ fill('M245 373Q254 381 268 371Q259 381 242 384ZM208 438Q215 424 241 416L226 429L232 428Q208 444 198 465ZM192 463Q209 459 215 455L202 465Z',pearl,.14);
+ fill('M428 408Q439 417 452 420L443 422L458 432Q435 426 428 408ZM432 462Q443 477 461 467Q452 478 442 479L448 484L434 491Z',ink,.20);
+ fill('M432 426Q450 434 456 458L446 448L447 456ZM437 462L461 463L446 469Z',pearl,.12);
  // The hood turns towards the far shoulder. Both drawcords start at the
  // actual eyelets and end at the ferrules rather than at equal heights.
  line('M280 262Q293 271 286 310Q277 338 275 359M380 261Q399 275 406 302',ink,.28,1.5);
@@ -30,6 +26,12 @@ function hoodie(b,bib){
  rib(b,'M183 476Q193 489 211 495M434 498Q454 495 465 482');
  fill('M229 389Q242 400 263 385Q249 402 232 397L246 401ZM421 387Q434 405 446 412L438 410Q428 408 421 387',ink,.22);
  if(bib)return;
+ // The side seam disappears behind the pocket and returns at the band.
+ // Keep the front broad and matte, turning the shadow under the arm.
+ fill('M292 309Q291 348 319 372L298 365L301 375L286 346ZM418 350Q402 382 434 475L432 435L421 408L427 413Q411 386 418 350Z',ink,.19);
+ fill('M299 274Q312 286 329 280Q309 290 302 315ZM300 407Q315 393 338 394L317 401L323 402ZM417 377Q420 363 420 359L436 396Z',pearl,.115);
+ fill('M292 269Q310 274 331 269Q306 283 292 269ZM296 409Q313 409 334 399Q319 412 311 418L314 414ZM288 443Q310 457 333 456L321 460L298 456Z',ink,.165);
+ line('M419 365Q409 389 427 440L432 474',ink,.28,1.65);
  fill('M290 256Q291 242 300 239L300 248Q317 244 333 250Q348 254 365 243Q350 261 335 259Q313 250 290 256',ink,.145);
  line('M286 259Q276 232 295 234L313 233M347 234Q374 232 353 248',pearl,.43,2.2);
  line('M303 248Q320 246 331 251T357 247L365 242',ink,.23,1.6);
@@ -46,44 +48,109 @@ function hoodie(b,bib){
   line(tip,ink,.79,3.9);line(tip,brass,1,2.95);line(tip,pearl,.7,1);
  }
  const pocket='M345 386Q358 388 386 386L407 459Q371 463 334 457Q339 448 345 386';
- fill(pocket,ink,.057);
+ fill('M344 390Q337 441 329 458Q361 468 409 462L393 403L400 454L335 454Z',ink,.24);
+ fill(pocket,ink,.046);
+ fill('M346 388Q364 392 385 387L390 405L384 396L358 398L366 395L345 399ZM342 426L355 415L343 435Z',pearl,.14);
+ fill('M345 409L361 397L349 409L354 408L342 416ZM385 427L395 432L394 420L403 454Q389 449 364 449L395 444Z',ink,.13);
  line('M345 386Q341 393 340 426Q339 446 333 457M388 385L406 458Q373 463 333 457',ink,.43,2.35);
  line('M347 387Q343 395 342 426Q341 446 336 455M386 386L403 456M336 455Q356 459 400 456',pearl,.44,1.5);
  if(detail)line(pocket,pearl,.5*detail,.9,[2.5,3.1]);
  line('M345 386Q355 389 388 385',ink,.29,1.5);
+ line('M343 389L349 390M383 389L390 388M333 454L339 455M400 455L406 454',ink,.58,1.9);
  // Keep the upper face of the ribbing just below the curved seam.
  line('M284 455Q357 474 426 478',ink,.25,1.5);
  if(detail)line('M283 464Q339 482 426 487',ink,.22*detail,12,[.9,3.5]);
- fill('M307 432L319 420L312 431L322 429ZM397 425L417 439L403 436L419 448L399 440Z',ink,.16);
+ line('M285 457Q356 476 425 480M185 475Q196 487 211 492M434 496Q454 492 464 480',pearl,.34,1.5);
+ fill('M308 438L319 424L316 434L326 431ZM399 423L419 439L406 436L420 448L402 441Z',ink,.16);
  fill('M379 296Q381 301 385 301Q382 303 382 309Q379 304 375 304Q379 301 379 296',pearl,.95);
 }
 
-function pullover(b,key,bib){
- const {fill,line,detail}=b;
- if(key==='top-stripe'){
-  rib(b,'M300 256Q320 280 357 255',2.6);
-  line('M242 329Q260 342 286 346',pearl,.55,1.55);
-  line('M281 269Q312 293 286 344',ink,.23,1.3);
-  if(!bib)line('M292 468Q355 487 424 481',ink,.4,1.1,[3,2]);
-  return;
+function tee(b,bib){
+ const {line,fill,detail}=b;
+ // The stripe already bends with the jersey. Pull the short creases in
+ // from the side and finish on the top of the double-turned hem.
+ fill('M291 289Q293 313 272 335L283 333L286 342Q299 308 291 289ZM247 320Q267 331 281 330L277 334Z',ink,.17);
+ line('M242 329Q260 342 286 346',pearl,.55,1.55);
+ line('M281 269Q312 293 286 344',ink,.32,1.3);
+ if(bib)return;
+ rib(b,'M300 256Q320 280 357 255',2.6);
+ fill('M301 274Q332 281 361 256Q347 277 322 278L314 294ZM303 389Q329 391 355 378L336 391L347 389Q325 395 304 395ZM302 406Q320 410 370 430L326 418L334 424L299 414Z',ink,.155);
+ fill('M301 384Q319 380 343 375L321 385ZM305 398Q328 395 343 399L322 400L333 406ZM299 415Q323 424 361 433Q323 428 295 424Z',pearl,.21);
+ fill('M403 368Q394 399 410 432L392 422L401 421L395 408ZM288 459Q305 455 336 466L302 462L310 465Z',ink,.15);
+ line('M292 468Q355 487 424 481',ink,.4,1.1,[3,2]);
+ if(detail)line('M293 465Q354 484 423 478M283 267Q314 293 289 342',pearl,.66*detail,1.15,[2.6,2.2]);
+}
+
+function longSleeves(b,key){
+ const {fill,line,gleam,detail}=b;
+ // The six long cuts share a wrist and elbow, but the embroidery, leather
+ // patches and cable ridges break up the reflected light differently.
+ if(key==='top-forest'){
+  fill('M281 291Q289 328 256 376L270 366L253 384Q288 363 291 326ZM233 394Q252 389 260 381L250 397L237 394L246 401ZM421 382L438 392L435 394L453 411Q425 406 421 382Z',ink,.24);
+  fill('M249 367L273 351L263 366L241 378ZM217 419Q235 397 251 406L234 409ZM429 406L447 414L455 427Z',pearl,.14);
+  // The utility pocket lid and its return follow the slope of the arm.
+  fill('M247 347L254 351L268 348L266 352L253 356L245 352Z',ink,.35);
+  line('M249 321L279 323L269 348L254 352L244 347M247 327L277 329',ink,.42,1.55);
+  line('M252 323L276 325M247 346L254 349L266 346',pearl,.51,1.2);
+  if(detail)line('M246 342L254 346L265 343L269 332',pearl,.67*detail,1,[2.4,2.4]);
+ }else if(key==='top-starlit'||key==='top-cafe'){
+  const stars=key==='top-starlit';
+  // Keep the linked gold stars and the cable sweater's leather strap
+  // outside the folds. The shadow hugs the inside of the cable knit.
+  fill('M294 316Q286 347 267 385L279 365L271 389Q288 365 298 338ZM265 391Q242 416 227 449Q247 426 265 391ZM435 417Q448 436 446 466L435 449Z',ink,stars?.24:.15);
+  fill('M258 396Q269 386 272 367L266 373L277 342Q262 369 258 396ZM227 439L258 401L242 430L244 423ZM431 426Q453 444 454 472L445 454L446 461Z',pearl,stars?.095:.19);
+  if(!stars){
+   line('M236 367L260 368L256 384L234 383M424 379L431 395L437 397',ink,.44,1.45);
+   if(detail)line('M238 388Q224 433 188 473M252 389Q235 434 203 479',pearl,.6*detail,1.2,[2.4,2.5]);
+  }
+ }else{
+  const coral=key==='top-coral',sailor=key==='top-coast';
+  if(coral)fill('M243 322Q253 276 281 269L267 296L268 290L256 319Z',pearl,.16);
+  else if(sailor)gleam('M253 310Q264 274 294 271L278 291L279 283L267 307Z',250,283,288,302,.16);
+  fill('M291 338Q275 363 240 381L265 375L249 394Q277 377 291 338ZM231 396L258 390L252 406Q245 396 231 396ZM415 382Q416 400 449 411L431 411L445 422L415 407Z',ink,coral?.19:.23);
+  fill('M233 379Q255 370 275 355Q258 378 233 379ZM214 429Q237 398 255 407L240 411L243 413ZM423 388Q437 393 445 404L433 400Z',pearl,sailor?.085:.135);
+  fill('M196 466Q221 461 242 441L224 465L206 468L221 473L216 484ZM426 438Q437 462 464 463L444 469L460 471L439 477Z',ink,.20);
+  fill('M200 461L231 443L215 459ZM191 474L210 469L216 477ZM438 448L460 455L444 456Z',pearl,sailor?.085:.15);
  }
  // The sleeves turn in opposite directions at the two wrists.
  const cuffs='M186 478Q205 481 218 492M436 486Q447 482 465 480';
  if(key!=='top-coast'&&key!=='top-starlit')rib(b,cuffs);
  else line(cuffs,pearl,.41,1.35);
- line('M255 389Q233 404 223 398M451 413Q433 411 420 401',ink,.26,1.45);
+ if(key!=='top-starlit'&&key!=='top-cafe')line('M255 389Q233 404 223 398M451 413Q433 411 420 401',ink,.26,1.45);
+}
+
+function pullover(b,key,bib){
+ const {fill,line,detail}=b;
+ longSleeves(b,key);
  if(bib)return;
+ // The far arm is almost flush with the waist. Roll it into shadow
+ // without tracing a hard outline all the way down the side seam.
+ fill('M418 355Q396 401 424 450L418 414L428 430Q407 385 418 355Z',ink,.235);
+ line('M417 365Q403 389 410 406',ink,.33,1.5);
  if(key!=='top-coral'){
   line('M289 458Q344 471 424 474',ink,.28,1.6);
   if(detail)line('M292 462Q355 478 423 478',pearl,.41*detail,1,[2.2,2.6]);
  }
  if(key==='top-coral'){
+  // Gather the ribs into the shorter waistband. A broad fold releases
+  // towards the middle while the ribbed band itself remains straight.
+  fill('M290 345Q300 365 325 373L305 373L311 389ZM304 393Q327 380 356 376L324 390L338 388L303 403ZM304 405Q332 421 389 423Q348 428 309 415L325 424L300 416Z',ink,.165);
+  fill('M308 394L340 387L320 395L365 399Q340 403 311 400ZM300 422Q336 428 359 442L324 431L331 436L297 428Z',pearl,.145);
+  fill('M293 442Q335 449 363 449L347 446L403 451L385 451L411 458Q344 451 291 446ZM394 442Q408 424 408 415L413 433Z',ink,.21);
+  line('M294 448Q350 454 419 461',pearl,.33,1.1);
   rib(b,'M301 258Q329 281 356 260',2.4);
   line('M299 266Q325 291 360 267',ink,.25,1.4);
   line('M281 274Q313 289 297 341',ink,.31,1.7);
   line('M283 278Q309 294 294 344',pearl,.31,1.5);
  }else if(key==='top-blossom'){
   // The facing turns off-centre as the cardigan wraps the bust.
+  fill('M292 348Q296 358 322 378L305 374L310 387ZM302 392Q327 387 351 358L338 378L349 374Q330 389 302 396ZM303 405L338 389Q318 404 300 411Z',ink,.165);
+  fill('M304 397Q337 388 355 370Q334 394 304 402ZM343 408L378 409L363 412Z',pearl,.16);
+  fill('M312 261Q332 304 370 332L382 362L371 343Q324 292 312 261ZM389 356Q378 404 390 458L396 465L390 379L398 358Z',ink,.19);
+  // The bows stand proud of the knitted welt. The short buttonholes
+  // and cast shadows sit behind the pearl shanks.
+  fill('M316 439L329 441L321 451L329 455L335 443L344 455L353 451L346 441L356 440L354 444L316 442ZM405 449L426 444L422 450L414 448L424 458L415 459Z',ink,.23);
+  if(detail)line('M373 362h9M371 389h9M371 414h9M374 438h9M374 464h9M372 480h9',ink,.47*detail,1.7);
   line('M312 261C331 298 370 307 384 357Q379 388 382 423L383 489M354 257Q399 304 393 353',ink,.42,1.6);
   line('M314 261C337 299 373 309 386 357M356 256Q401 299 395 349M385 362Q381 396 385 426L386 487',pearl,.48,1.25);
   line('M348 289Q352 284 360 290Q369 278 376 292L361 291L379 306M358 291Q355 298 351 296',ink,.47,1.45);
@@ -92,12 +159,19 @@ function pullover(b,key,bib){
   line('M314 436L356 438M401 446L426 443',ink,.41,1.8);
   snap(b,335,437,3.4);snap(b,415,443,3.1);
  }else if(key==='top-coast'){
+  // The sailor collar and folded tie lift off the dark jersey.
+  fill('M278 271L310 265L361 301L365 313Q350 307 337 294L309 271ZM370 305L363 338L386 366L390 349L396 365L407 344L396 353L389 337L385 352L367 334Z',ink,.40);
+  fill('M302 381Q331 371 350 354Q324 381 305 389ZM359 410Q389 402 406 381Q389 403 359 410ZM369 452Q391 447 406 423L400 444L383 452Z',pearl,.096);
+  fill('M291 344Q306 329 314 295Q317 332 297 347ZM302 390L323 382L309 396ZM367 460Q406 455 412 437L410 453L418 447L421 468Z',ink,.32);
   line('M280 271L310 265Q337 293 369 298Q389 292 396 280',ink,.51,1.5);
   line('M282 268L310 262Q339 290 370 295Q383 290 394 279',pearl,.56,1.5);
   line('M367 310Q367 329 380 348M375 311Q400 332 401 350',pearl,.49,1.55);
   snap(b,371,301,6.3);
   line('M273 309L269 325M264 313L279 316M261 318Q266 334 280 322',brass,.92,1.5);
+  if(detail)line('M282 266L310 261Q339 288 370 292Q382 287 392 277M366 326L380 343M394 346L402 335',ink,.61*detail,1.15,[2.5,2.3]);
  }else if(key==='top-starlit'){
+  fill('M285 283Q304 316 294 356L305 376L315 332L308 341ZM302 399Q333 378 342 377L323 397L308 401L334 405L304 407ZM293 451Q346 463 412 466L421 472L292 460Z',ink,.36);
+  fill('M308 391L336 373L320 388ZM304 401L330 389L317 399ZM306 424Q328 412 341 415L325 419L331 420L301 432ZM370 439L404 414L395 430Z',pearl,.083);
   line('M302 256Q331 278 356 276L365 286',brass,.78,1.25);
   snap(b,361,291,7.7,'#dda951');
   fill('M360 284L366 291L362 297L356 291Z','#5b368b',1);
@@ -107,6 +181,12 @@ function pullover(b,key,bib){
    line('M'+(x-3)+' '+y+'h6m-3 -4v8',pearl,.85,1.1);
   }
  }else if(key==='top-forest'){
+  // The heavier shell holds an angular crease at the belted side. The
+  // raised zip tape and pocket flaps cast short, downward shadows.
+  fill('M296 348L309 377L307 366L322 386L303 381L315 399L305 396ZM347 413L372 414L359 417L375 424L361 424ZM290 450Q296 430 316 415L298 441Z',ink,.245);
+  fill('M305 394L314 388L329 397ZM300 424L315 415L307 427ZM359 431L370 439L359 438Z',pearl,.17);
+  fill('M313 433L334 438L358 433L356 438L334 442L313 437ZM311 458L357 460L363 447L361 465L317 463ZM403 440L423 445L422 449L405 444Z',ink,.30);
+  line('M315 424L359 426M404 431L420 433M312 418L344 420M375 316C406 347 372 392 379 480',pearl,.39,1.35);
   line('M343 252Q338 283 379 316C410 347 376 392 383 480',ink,.68,3.8);
   line('M343 252Q338 283 379 316C410 347 376 392 383 480',brass,.84,1.4,[1.3,1.7]);
   line('M318 401L332 401L332 412L317 412Z',brass,.95,1.8);
@@ -114,6 +194,11 @@ function pullover(b,key,bib){
   if(detail)line('M315 441L314 454L354 457L356 442M406 448L409 458L422 457',pearl,.62*detail,1,[2,2.6]);
   snap(b,334,431,3);snap(b,416,437,2.85);
  }else if(key==='top-cafe'){
+  // Rounded, widely spaced folds in the cable knit. Leave the cream
+  // pompons and the lattice running down the front unobstructed.
+  fill('M291 350L307 377L319 369L304 390ZM302 402Q326 399 348 371L340 389L349 386Q320 406 302 408ZM300 418Q325 416 344 402Q327 421 295 429Z',ink,.155);
+  fill('M300 391Q319 385 336 372Q326 390 307 396ZM299 411L333 401Q321 412 301 417ZM300 431L342 414L315 433Z',pearl,.21);
+  fill('M302 279Q314 280 322 296L309 324L318 335L303 329L312 306L298 308ZM339 287L356 316L351 327L363 319L350 300L351 302ZM315 451L334 451L331 476L339 455L338 447L316 444Z',ink,.245);
   rib(b,'M299 251Q322 272 357 264',2.2);
   line('M310 280Q317 280 325 289Q317 287 309 297M335 290Q342 287 345 294Q343 282 337 280',ink,.48,1.4);
   snap(b,331,287,5.6);
@@ -128,87 +213,7 @@ export function finishWomensTop(b,key,bib){
   b.c.beginPath();b.c.rect(158,220,119,295);b.c.rect(435,220,42,295);b.c.clip();
  }
  if(key==='top-mint')hoodie(b,bib);
+ else if(key==='top-stripe')tee(b,bib);
  else pullover(b,key,bib);
- b.c.restore();
-}
-
-// Separate bib and leg plates are also used on the single-item card.
-function overalls(b,part){
- const {line,fill,detail}=b;
- if(part!=='legs'){
-  line('M290 295L313 289L316 304L299 310ZM385 289L401 289L407 299L391 300Z',ink,.51,2);
-  line('M293 295L312 290L315 303L300 308M387 289L400 290L405 298L392 299',brass,.9,1.6);
-  snap(b,306,318,5.7);snap(b,400,307,4.8);
-  const pocket='M335 333Q366 328 391 324L395 373L373 390L341 380Z';
-  fill(pocket,ink,.046);line(pocket,ink,.42,1.5);
-  line('M337 340L391 331M345 378L372 387L391 371',pearl,.85,1.6);
-  if(detail)line('M339 336L344 377L372 386L391 371L388 328M339 343L388 334',ink,.5*detail,.95,[2.2,2.8]);
-  line('M335 333L343 332M385 325L391 324',ink,.66,2.2);
-  line('M309 415Q352 424 399 419M300 431Q352 448 402 440',ink,.34,1.6);
-  line('M339 419L333 442L343 444L349 420M399 421L402 441',ink,.42,1.55);
-  line('M341 420L336 440M345 438L348 423',pearl,.77,1.8);
-  for(const [x,y,r] of [[306,424,5.8],[299,445,5],[292,461,4.2]])snap(b,x,y,r);
- }
- if(part==='bib')return;
- line('M372 445Q375 491 361 516M323 440Q308 461 285 471',ink,.32,1.55);
- if(detail)line('M369 446Q371 491 358 514M326 443Q309 465 286 475',ink,.49*detail,1.1,[3,2.8]);
- fill('M283 486Q302 475 347 509L321 498L335 505Q302 486 283 486M411 495L374 516L386 504Z',ink,.105);
-}
-
-function skirt(b,key){
- const {line,fill,detail}=b;
- if(key==='bottom-starlit'){
-  for(const [x,y] of [[346,490],[344,513],[342,537],[395,494],[396,516],[397,538]])snap(b,x,y,5.2);
-  line('M335 482Q328 542 319 602M403 496Q409 545 408 599',brass,.82,1.3);
-  line('M287 512L304 516L296 546L281 543ZM288 516L299 518L294 542L283 541Z',brass,.68,1.2);
-  for(const [x,y] of [[314,588],[367,596],[384,587],[423,581]])line('M'+(x-3)+' '+y+'h6m-3 -4v8',pearl,.85,1.1);
- }else if(key==='bottom-check'){
-  // Match the deep returns of the pleats. A straight line would cut
-  // across the plaid when the cloth opens towards the waved hem.
-  const folds='M306 486Q296 546 277 596M326 488Q321 540 307 599M352 489L347 599M380 490L389 597M410 492L431 594';
-  line(folds,ink,.32,2);
-  b.c.save();b.c.translate(2.3,0);line(folds,pearl,.31,1.7);b.c.restore();
-  if(detail)line('M247 585Q264 575 279 589T305 592Q319 586 334 594T364 593Q371 590 384 594T410 593Q419 587 433 591T450 586',pearl,.76*detail,1.2,[2,2.5]);
- }else if(key==='bottom-coast'){
-  snap(b,348,493,4.4);snap(b,386,495,4.6);
-  line('M285 519Q289 524 294 521M293 511L291 524M286 514L296 516M302 485Q297 497 283 503',brass,.87,1.9);
-  line('M331 490L315 579M350 502L355 580M401 496L418 579',ink,.44,1.7);
-  if(detail)line('M332 494L318 575M403 501L420 574',pearl,.57*detail,1.1,[2.3,3]);
- }else if(key==='bottom-forest'){
-  line('M282 512L321 516L309 539L287 535L272 541M400 519L423 519M400 521L404 541L418 544L430 542',ink,.54,1.8);
-  line('M279 511L317 516M401 519L425 520',pearl,.42,1.6);
-  if(detail)line('M274 543L267 569L303 580L314 543M402 546L405 578L434 580',pearl,.53*detail,1.2,[2.6,2.5]);
-  snap(b,291,530,3.15);snap(b,420,538,2.85);
-  line('M284 542L293 545L291 554L282 551ZM420 550L428 547L428 556L420 558Z',brass,.85,1.55);
- }else if(key==='bottom-blossom'){
-  line('M369 491L359 513L381 524L393 498M412 495L416 516',ink,.36,1.6);
-  line('M400 506L401 532',brass,.93,1.65);
-  for(const y of [508,520,531])snap(b,401,y,2.6,'#ffe2ae');
-  if(detail)line('M248 598Q260 586 273 594T300 594T327 595T354 596T381 596T408 594T434 591T452 587',pearl,.83*detail,1.55,[1,2.9]);
- }else if(key==='bottom-cafe'){
-  line('M377 491Q360 527 401 550M389 493Q375 528 404 545M407 493Q419 513 406 524',ink,.39,1.5);
-  line('M380 495Q363 524 396 545M404 519Q409 514 403 497',pearl,.74,1.55);
-  line('M405 534Q407 527 413 528M415 522Q416 517 420 517',pearl,.78,2.1);
- }else if(key==='bottom-nocturne'){
-  line('M275 511Q274 538 255 583M417 519L432 584',pearl,.18,1.5);
-  fill('M295 497L312 499Q289 526 265 615Q289 510 295 497M381 504L393 500Q399 545 398 568Z',ink,.2);
- }
-}
-
-export function finishWomensBottom(b,key,part){
- b.c.save();b.c.translate(-145,-230);
- if(key==='bottom-overall')overalls(b,part);
- else if(key==='bottom-lilac'){
-  b.line('M301 485Q297 516 274 534M330 492L323 543M354 487Q359 529 353 548M402 491Q398 529 402 544',ink,.36,1.5);
-  b.line('M304 488Q301 517 278 535M332 496L325 537M403 496L405 544',pearl,.48,1.55);
-  const cuff='M269 585Q305 595 347 588M350 583Q389 594 424 582';
-  b.line(cuff,ink,.47,1.9);
-  b.c.translate(0,2);b.line(cuff,pearl,.55,1.25);
-  if(b.detail){b.c.translate(0,3);b.line(cuff,ink,.4*b.detail,1,[3,2.4]);}
- }else if(key==='bottom-denim'){
-  b.fill('M294 507Q311 513 331 517L306 515L319 520ZM359 530Q373 521 404 517L381 524Z',ink,.19);
-  b.line('M313 500Q326 505 336 501L334 510L314 510Z',ink,.37,1.25);
-  if(b.detail)b.line('M315 505L333 505',brass,.78*b.detail,1,[2.5,2]);
- }else skirt(b,key);
  b.c.restore();
 }

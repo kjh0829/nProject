@@ -1,4 +1,4 @@
-"""Light on the men's cloth in the fixed studio camera, before projection.
+"""Light on cloth in the fixed studio camera, before projection.
 
 u and v are the lateral and forward components of the surface normal.
 Work on light alone so the paired waist, lapel and wrist sockets stay put.
@@ -102,3 +102,70 @@ def trouser(style, y, u, v, side):
     light += (.19,.21,.16,.08)[style]*ridge(cuff/6)*bell((u+.28)/.62)
     light -= .14*bell((cuff-16)/7)
     return 1+v*light
+
+
+def skirt(kind, u, v, phase):
+    """Shape the light along the existing flutes, from belt to turned hem."""
+    from math import cos, sin
+    # The sewn edge remains fixed. Light falls off across the receding hip
+    # and returns just inside the hem as the skirt opens towards the camera.
+    base = .075*bell((u-.26)/.24)-.14*bell((u-.93)/.21)
+    seat = bell((v-.22-.11*u)/.17)
+    base -= .08*seat*bell((u-.73)/.20)
+    fold = cos(phase-.56)
+    if kind in ('tennis','prism','panel','clock','parcel'):
+        # Pressed folds have a narrow, dark return opposite a broad face.
+        crease = bell((fold+.98)/.31)
+        return 1+base+(.115*fold-.21*crease)*(.72+.28*v)+.06*seat
+    if kind in ('apron','pine','frost'):
+        # Heavy twill gathers below the belt and loses the satin sheen.
+        return 1+base+.14*fold*(1.2-v)-.16*seat*bell((fold+.6)/.4)
+    # Satin reflects in short arcs. Offset the second reflection so it
+    # travels across the bias rather than repeating a vertical stripe.
+    crown = bell((fold-.93)/.54)
+    arc = v+.11*sin(5*u+.4)-.11*u
+    silk = .31*bell((arc-.41)/.074)+.19*bell((arc-.76)/.1)
+    return 1+base+silk*crown-.14*bell((arc-.52)/.11)-.12*bell((fold+.88)/.42)
+
+
+def facing(kind, u, v, side, folds):
+    """Turn an inset, a wool dart or a ribbon around its own local seam."""
+    from math import sin, pi
+    if side:
+        # Gather only at the side seam, away from the central placket.
+        pull = v-.57+.24*u+.025*side
+        side_light = .18*ridge(pull/.066)+.15*ridge((pull-.31+.18*u)/.07)
+        intake = u-.73-.042*sin(v*pi)
+        return 1+side_light*bell((u-.83)/.25)-.11*bell(intake/.14)*v-.10*bell((v-.94)/.05)
+    if kind in ('snow','polar','frost','leaf','ranger','scarf','wind'):
+        # Broad, quiet wool and piled fleece with a contact shadow at the turn.
+        return 1-.19*bell((v-.12)/.13)+.11*bell((u-.28)/.24)-.16*bell((u-.86)/.17)
+    # Short turned collar, scarf and bow ends. The moving highlights
+    # alternate with shadow, leaving the separate pearl and brass trim alone.
+    glint = v-.31-.18*u-.11*sin(pi*u*folds)
+    return 1+.25*bell(glint/.13)-.15*bell((glint-.17)/.12)-.12*bell((v-.07)/.13)
+
+
+def coat(x, y, arm):
+    """Occlusion on the mulberry wool shader, in the posed camera."""
+    near = x < 340
+    if arm:
+        # One elbow is lower. Let the reflected edge of the twill roll
+        # round the crook into shadow rather than span the whole sleeve.
+        axis = 248-.46*(y-391) if near else 420+.32*(y-389)
+        t = (x-axis)/(21 if near else 18)
+        flex = (y-396-9*t if near else y-383+8*t)
+        turn = .62*bell((t-.63)/.42)*bell((y-336)/62)
+        roll = -.55*ridge(flex/9)-.33*ridge((flex-26+8*t)/10)
+        cuff = .27*bell((y-472+(5 if not near else 0))/10)
+        return turn+roll*bell((t-.24)/.85)+cuff
+    # The underarm and the curved seam under the pocket carry most of
+    # the depth. Leave the centre knit, collar and hardware untouched.
+    dart = x-(309-.11*(y-419) if near else 407+.15*(y-419))
+    hip = (y-507)/112
+    drape = x-(302-23*hip if near else 417-11*hip)
+    shade = .52*bell((x-(285 if near else 410))/14)*bell((y-347)/39)
+    shade += .54*bell(dart/8)*bell((y-440)/53)
+    shade += .38*bell((y-526-.14*dart)/8)*bell(dart/18)
+    shade += (.58*bell((drape-5)/12)+.27*bell((drape+34)/11))*bell((hip-.68)/.55)
+    return shade

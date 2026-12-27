@@ -29,7 +29,24 @@ def contact_light(fabric):
     knit = (1-wool)*(1-gold)*np.clip((y-254)/12,0,1)
     shade = knit*(.20*cast(wool,(5,3),6)+.15*cast(wool,(1,0),2))
     shade += .64*wool*cast(gold,(5,2),2.6)
-    rgba[:,:,:3] = np.rint(rgba[:,:,:3]*(1-shade[:,:,None]))
+    # A soft return across the sleeve, interrupted at the elbow. Dark twill
+    # otherwise loses the turning light when downsampled to the item card.
+    # Follow the same two darts as the rig and exclude the knit and metal.
+    x = np.arange(r.shape[1])[None,:]/3 + 175
+    def wash(cx, cy, w, h):
+        return np.exp(-((x-cx)/w)**2-((y-cy)/h)**2)
+    flex = y-.47*(x-242)
+    arm = 248-.44*(y-389)
+    roll = (.18*wash(arm-7,347,12,50) + .16*wash(arm-6,436,11,28)
+            -.21*wash(arm+14,354,10,61) -.15*wash(arm+12,427,10,33))
+    roll += wash(247,396,23,26)*(.22*np.exp(-((flex-386)/7)**2)
+                                 -.15*np.exp(-((flex-395)/5)**2))
+    roll += .13*wash(425+.31*(y-413),414,8,34) - .18*wash(439+.29*(y-409),407,10,28)
+    dart = 307-.42*(y-500)
+    fall = .17*wash(dart-12,568,13,58) - .19*wash(dart+4,568,11,59)
+    fall += .12*wash(297,456,11,40)-.18*wash(315,461,9,47)
+    gain = (1-shade)*(1+wool*(roll+fall))
+    rgba[:,:,:3] = np.clip(np.rint(rgba[:,:,:3]*gain[:,:,None]),0,255)
     return Image.fromarray(rgba)
 
 

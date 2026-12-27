@@ -6,6 +6,18 @@
 const ramp=t=>Math.min(1,Math.max(0,t));
 function trimMask(block){
  switch(block){
+  // Leather, gold and the pale laces share a single photographic plate.
+  // Keep the enamel and buckles distinct even under a deep dye.
+  case 'shoes-red':
+   return (r,g,b,x,y)=>y>919&&y<954?ramp((g-75)/65)*ramp((r-b-29)/34):0;
+  case 'shoes-star':
+   return (r,g,b,x,y)=>y>922&&y<968?Math.max(ramp((g-b-36)/16),ramp((b-g-6)/22)):0;
+  case 'shoes-starlit':case 'shoes-coast':
+   return (r,g,b)=>Math.max(ramp((r-b-11)/34),ramp((g-119)/72));
+  case 'shoes-lilac':
+   return (r,g,b,x,y)=>y>941&&y<989?ramp((g-185)/36):0;
+  case 'shoes-canvas':
+   return (r,g,b,x,y)=>y>945&&y<987?ramp((g-208)/24)*ramp((26-r+g)/17):0;
   case 'top-blossom': // cream inset, petals, pearl buttons and ribbon
    return (r,g,b,x,y)=>{
     const threads=ramp((g-139)/48)*ramp((59-r+g)/25);
@@ -26,6 +38,9 @@ function trimMask(block){
    return (r,g,b)=>Math.max(ramp((r-g-7)/22),ramp((r-171)/52));
   case 'top-cafe':
    return (r,g,b,x,y)=>Math.max(ramp((r-g-33)/27),
+    // The highlights inside the leather elbow patch are almost as pale
+    // as the wool. Keep its centre intact and taper at the stitch line.
+    ramp((y-383)/5)*ramp((473-y)/7)*ramp((9-Math.abs(x-242+.44*(y-391)))/4),
     ramp((g-115)/54)*ramp((105-Math.min((x-331)**2+(y-338)**2,(x-343)**2+(y-332)**2))/39));
   case 'bottom-cafe':
    return (r,g,b,x,y)=>ramp((g-138)/49)*ramp((188-Math.min((x-412)**2+(y-539)**2,(x-421)**2+(y-525)**2))/68);
@@ -35,28 +50,73 @@ function trimMask(block){
    return (r,g,b)=>ramp((g-145)/54)*ramp((51-r+g)/27);
  }
 }
+// Use the fixed camera origin even when the item card and the outfit are
+// cropped differently. The sleeve grain follows each sloping forearm.
+// Pleats fan out from the belt. Keep the print continuous around the hem.
+function clothPrint(block,pattern,gold){
+ if(!gold&&(!Number.isInteger(pattern)||pattern<0||pattern>5))return;
+ const top=block?.startsWith('top-'),short=block==='top-stripe';
+ const long=block==='bottom-nocturne';
+ const legs=block==='bottom-denim'||block==='bottom-overall'||block==='bottom-lilac';
+ const shoe=block?.startsWith('shoes-');
+ return (x,y,light)=>{
+  if(pattern===5&&!gold&&(shoe?y>=943:y>=301&&y<=425))return 0;
+  let u=x,v=y;
+  if(top){
+   const near=x<340;
+   const axis=near?265-.38*(y-302):401+.238*(y-300);
+   const sleeve=y>258&&y<(short?332:501)&&(near?x<Math.min(283,axis+23):x>Math.max(406,axis-16));
+   if(sleeve){
+    const dx=x-axis;
+    u=dx+224+.00042*dx**3;
+    v+=dx*(near?-.39:.23)+.006*dx*dx;
+   }else{
+    const dx=x-347-7*ramp((y-273)/110);
+    const taper=1+.085*ramp(1-Math.abs(y-418)/89);
+    u=350+dx*taper+.000025*dx**3;
+    v+=.07*dx-.0009*dx*dx;
+   }
+  }else if(!shoe){
+   if(legs){
+    const step=ramp((y-498)/85);
+    const near=x<348;
+    const tilt=near?-.19:.038;
+    u-=tilt*Math.max(0,y-522);
+    v+=step*tilt*(x-(near?309:382));
+   }else{
+    const fall=ramp((y-472)/(long?260:128));
+    const offset=x-354+10*fall;
+    const width=1+(long?.49:.34)*fall;
+    u=354+offset/width;
+    v+=.052*offset-.00095*offset*offset+fall*2.1*Math.sin((u-342)*.225);
+   }
+  }
+  const shift=3.3*(light-.5);
+  u+=shift;v-=shift*.74;
+  if(!gold){
+   if(pattern===0)return ramp(1.85-Math.abs((u+v+13.5)%27-13.5));
+   if(pattern===3)return ramp(1.52-Math.min(Math.abs((u+15)%30-15),Math.abs((v+15)%30-15)));
+  }
+  const dx=Math.abs((u+Math.floor(v/32)%2*16)%32-16),dy=Math.abs(v%32-16);
+  if(gold)return Math.max(ramp(1.08-Math.abs((v+14)%28-14)),ramp((10-dx*dy)/4)*ramp(10-dx-dy));
+  if(pattern===1)return ramp((16-dx*dx-dy*dy)/6);
+  if(pattern===2)return ramp(1.45-Math.abs(dx+dy-6.5));
+  return ramp((8-dx*dy)/4)*ramp(8-dx-dy);
+ };
+}
+
 function weave(item,wool,block){
  const rgb=[1,3,5].map(i=>parseInt(item.color.slice(i,i+2),16));
  const gold=item.reward==='gold';
- const mask=trimMask(block);
+ const mask=trimMask(block),print=clothPrint(block,item.pattern,gold);
  return (data,k,x,y)=>{
   const reserve=mask?.(data[k],data[k+1],data[k+2],x,y)||0;
   if(reserve===1)return;
   const light=(data[k]*.3+data[k+1]*.57+data[k+2]*.13)/255;
-  // Let the pattern bend with the folds. Use smaller accents on the
-  // bodice so the collar and buttons remain the main details.
-  const warp=Math.round((light-.5)*5);
-  const u=(x+warp+Math.floor(y/32)%2*16)%32-16,v=(y+warp)%32-16;
-  const edge=Math.abs(u)+Math.abs(v);
-  const glint=gold?(Math.abs(u*v)<8&&edge<10||y%28===0):[
-   (x+y)%27<3, u*u+v*v<13, edge===6||edge===7,
-   y%30<2||x%30<2,Math.abs(u*v)<6&&edge<8,
-   (item.slot==='shoes'?y<943:y<301||y>425)&&Math.abs(u*v)<7&&edge<8
-  ][item.pattern];
+  const thread=print?print(x,y,light)*(gold?.72:item.pattern===5?.68:.32):0;
   const satin=item.custom?Math.max(0,1-Math.abs(light-.78)*6):0;
   const shade=item.custom?1:item.slot==='bottom'?.76:1;
   for(let i=0;i<3;i++){
-   const thread=glint?(gold?.72:item.pattern===5?.68:.32):0;
    const base=rgb[i]*shade*(1-thread)+[255,223,144][i]*thread;
    if(wool){
     // Wool is darker than the shirt used by the other colourways. Preserve
@@ -71,7 +131,7 @@ function weave(item,wool,block){
  };
 }
 export async function drawFabric(ctx,bitmap,sprite,upper,finish,pair={}){
- const {fit,lower,bottomSprite,texture,bib,coat,waist,density=1}=pair;
+ const {fit,lower,bottomSprite,texture,bib,bibFit,coat,waist,density=1}=pair;
  const hem=fit?.upper.hem;
  const [,x,y,sx,sy,w,h]=sprite;
  const visible=waist&&!bib;
@@ -126,6 +186,22 @@ export async function drawFabric(ctx,bitmap,sprite,upper,finish,pair={}){
     // Long skirts, jeans and shorts keep their own silhouette. Clear lower
     // dye only where the coat is opaque, so fabric below the hem still dyes.
     if(coat&&visible&&!fit.cropSides)await coatPanels(false);
+    if(bibFit){
+     const [name,bx,by,u,v,bw,bh]=bibFit;
+     // Restrict the card outline to the bib visible in the posed photo.
+     // The rest of the trousers continue below this cropped stencil.
+     const dx=(bx-x)*density,dy=(by-y)*density;
+     const visibleBib=await texture(name).catch(error=>{
+      if(error.name==='AbortError')throw error;
+     });
+     if(visibleBib){
+      c.save();
+      c.beginPath();c.rect(dx,dy,bw*density,bh*density);c.clip();
+      c.globalCompositeOperation='destination-in';
+      c.drawImage(visibleBib,u,v,bw,bh,dx,dy,bw*density,bh*density);
+      c.restore();
+     }
+    }
     mask=c.getImageData(0,0,w,h).data;
    }
    const a=upper&&weave(upper,wool,pair.upperBlock),b=lower&&weave(lower,null,fit?.replaceSkirt?null:pair.lowerBlock);
@@ -145,14 +221,20 @@ export async function drawFabric(ctx,bitmap,sprite,upper,finish,pair={}){
     // from the card. Keep the colour test near sleeves and coat lapels.
     const insideBib=bib&&!coat&&i>=inset&&i<w-inset&&mask[k+3]>=128&&
       mask[k+3-inset*4]>=128&&mask[k+3+inset*4]>=128;
-    const isBottom=visible ? py>=660||mask[k+3]>=128 : insideBib ||
+    const isBottom=visible ? py>=660||mask[k+3]>=128 :
+     bibFit&&py<bibFit[2]+bibFit[6] ? mask[k+3]>=128 : insideBib ||
      !covered&&mask&&mask[k+3]>0&&(py>hem||
      Math.abs(d[k]-mask[k])+Math.abs(d[k+1]-mask[k+1])+Math.abs(d[k+2]-mask[k+2])<58);
     // The fitted theme skirt overlaps the waistband from row 487.
     // Retire the wider underskirt below the overlap, preserving coat fronts.
-    if(fit?.replaceSkirt&&isBottom&&py>=fit.join){d[k+3]=0;continue;}
+    if(fit?.replaceSkirt&&isBottom&&py>=fit.join){
+     // Keep the opaque backing behind antialiased wool edges. Clearing
+     // both the foreground and the lining exposes a thin line of skin.
+     if(!coat||(fit.lower.type==='short-skirt'&&py>=600&&mask[k+3]===255))d[k+3]=0;
+     continue;
+    }
     if(!isBottom&&wool&&!wool[k])continue;
-    (isBottom?b:a)?.(d,k,x+Math.floor(i/density),py);
+    (isBottom?b:a)?.(d,k,x+(i+.5)/density,y+(j+.5)/density);
    }
    c.putImageData(picture,0,0);
   }

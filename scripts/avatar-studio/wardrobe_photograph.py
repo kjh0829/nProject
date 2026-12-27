@@ -20,13 +20,49 @@ def print_sample(mat, path, coords, mask=False):
     return texture.outputs["Color"]
 
 
-def projected_material(folder, name):
+def tucked_cuff(nodes, links, coords):
+    """Sample clean sleeve knit under the hidden right pocket bow.
+
+    The print was photographed with the pocket in front of the far arm.
+    Tucking it behind the bib must also remove its projection on that arm.
+    Ease the grain towards the adjacent fold on the sleeve mesh only.
+    """
+    def vector(op, a, b):
+        node = nodes.new("ShaderNodeVectorMath")
+        node.operation = op
+        links.new(a, node.inputs[0])
+        node.inputs[1].default_value = b
+        return node.outputs["Vector"]
+
+    offset = vector("SUBTRACT", coords, (416/680, 1-446/1060, 0))
+    distance = nodes.new("ShaderNodeVectorMath")
+    distance.operation = "LENGTH"
+    links.new(vector("MULTIPLY",offset,(680/14,1060/23,0)),distance.inputs[0])
+    falloff = nodes.new("ShaderNodeMapRange")
+    falloff.interpolation_type = "SMOOTHSTEP"
+    links.new(distance.outputs["Value"],falloff.inputs["Value"])
+    falloff.inputs["From Min"].default_value = .64
+    falloff.inputs["From Max"].default_value = 1.98
+    falloff.inputs["To Min"].default_value = 16/680
+    falloff.inputs["To Max"].default_value = 0
+    shift = nodes.new("ShaderNodeCombineXYZ")
+    links.new(falloff.outputs["Result"],shift.inputs["X"])
+    sample = nodes.new("ShaderNodeVectorMath")
+    sample.operation = "ADD"
+    links.new(coords,sample.inputs[0])
+    links.new(shift.outputs[0],sample.inputs[1])
+    return sample.outputs["Vector"]
+
+
+def projected_material(folder, name, *, tucked=False):
     """Fixed-camera pattern coordinates on the actual sleeve, bodice, or leg mesh."""
     mat = bpy.data.materials.new(name+" studio print")
     mat.use_nodes = True
     nodes, links = mat.node_tree.nodes, mat.node_tree.links
     nodes.clear()
     coords = nodes.new("ShaderNodeTexCoord").outputs["Window"]
+    if tucked:
+        coords = tucked_cuff(nodes, links, coords)
     fabric = nodes.new("ShaderNodeEmission")
     links.new(print_sample(mat,folder/(name+".png"),coords),fabric.inputs["Color"])
     links.new(fabric.outputs[0],nodes.new("ShaderNodeOutputMaterial").inputs["Surface"])
@@ -219,6 +255,7 @@ def photograph(library, prints, destination, only_top, only_bottom):
         if not include_bib:
             continue
         tucked[key] = set()
+        sleeve = projected_material(prints,key,tucked=True) if key=="top-blossom" else None
         for obj in objects:
             # Keep coat fronts and lapels in front of the bib at every angle.
             if style=="coat" and obj!=panel:
@@ -239,7 +276,7 @@ def photograph(library, prints, destination, only_top, only_bottom):
             elif style=="hoodie" and obj!=panel:
                 role = "under"
             for slot in piece.material_slots:
-                base = mats.get(key) or slot.material
+                base = sleeve if sleeve and role=="sleeve" else mats.get(key) or slot.material
                 cache_key = (base,role)
                 if cache_key not in bib_materials:
                     bib_materials[cache_key] = with_bib(base,prints,role)

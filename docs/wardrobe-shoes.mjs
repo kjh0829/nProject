@@ -2,6 +2,157 @@
 // and a foreshortened row of eyelets; the front foot shows the tongue.
 const ink='#241931', light='#fff7e8', brass='#ffdc94';
 
+// The women's short shoes are painted plates in the 680 × 1060 camera.
+// Put a fold into the cloth either side of the tongue, leaving the ankle,
+// lace holes and the existing bow clear. The right heel takes the weight.
+function canvasPanels({c,fill,line,gleam,detail}){
+ const panels='M198 945L213 948Q204 964 209 987L194 997Z M232 948L247 945L251 997L239 988Q240 961 232 948Z M361 941L394 942Q397 961 429 980L398 991Q381 964 364 975Z';
+ fill('M197 944Q222 951 246 944L245 955L233 950L221 952L203 949L199 954Z M360 940Q382 945 409 940L412 947L382 947L365 944Z',ink,.24);
+ fill('M199 958L210 967L207 982L201 978L195 992Z M240 958L247 951L250 984L243 974L240 982Z M362 946Q375 954 382 969L390 968L381 974L364 974Z',ink,.20);
+ gleam('M202 950L209 951L205 963L200 960Z M366 945L388 948L395 964Q370 958 366 945Z',0,944,0,965,.49);
+ if(detail){
+  c.save();c.clip(new Path2D(panels));
+  for(let i=0;i<18;i++){
+   line('M193 953L250 942 M360 950L437 936',ink,.14*detail,.8,[.9,1.5]);
+   line('M193 954L250 943 M360 951L437 937',light,.21*detail,.85,[1.2,1.2]);
+   c.translate(i%2?.8:-.8,2.5);
+  }
+  c.restore();
+ }
+ const seams='M211 951Q205 962 209 986L201 991 M233 950Q240 964 239 987L244 990 M393 945Q397 963 430 980 M381 966L390 975L409 980';
+ line(seams,ink,.44,2);
+ if(detail)line(seams,light,.78*detail,1,[1.9,2.4]);
+ line('M199 942Q221 946 242 942 M363 939Q381 942 405 938',ink,.34,1);
+ line('M201 938Q217 936 232 938 M365 934Q375 932 391 933',light,.63,1.5);
+}
+
+// The illustrated high tops already contain printed ribbons, enamel, and
+// tiny knots. Pick out the seams of their individual quarters and soles.
+function printedQuarters({line,fill,gleam,detail},key){
+ fill('M192 985Q198 995 204 995L202 1002L193 1000Z M241 995L250 978L252 1006L239 1008Z M358 979Q369 979 376 994L357 993Z M442 996L456 986L458 1000L438 998Z',ink,.25);
+ line('M198 1002Q216 1010 243 1003 M361 994Q389 998 413 997',light,.45,1.28);
+ if(key==='shoes-lilac'){
+  // Perforated knit and a raised flex panel over the heel wedge.
+  gleam('M203 988Q221 976 239 989Q215 986 206 999Z M426 978L447 983L434 987Z',0,973,0,1001,.37);
+  line('M206 992Q221 987 236 990 M209 995Q220 991 232 994 M427 984L441 987',ink,.45*detail,1.3,[.35,2.7]);
+  line('M361 970Q378 966 395 984L407 994 M200 947L212 950 M364 939L381 941',light,.60,1.6);
+  line('M363 973Q375 968 393 986L402 994',ink,.33,1.65);
+ }else if(key==='shoes-blossom'||key==='shoes-coast'){
+  const ribbon=key==='shoes-blossom';
+  const facing=ribbon?'M197 988L209 973 M238 969L248 987 M365 968Q378 970 409 989':'M198 998Q217 981 245 997 M366 969L400 988 M420 991Q431 973 449 981';
+  line(facing,ink,.45,2.1);
+  line(facing,light,.88*detail,.97,[1.55,2.1]);
+  if(ribbon){
+   gleam('M199 958Q204 949 213 956L206 957Z M228 954Q235 949 241 952L234 954Z M398 952L407 946L404 951Z',0,942,0,962,.57);
+   line('M204 939L208 943 M230 940L235 942 M373 935L384 938',light,.73,1.4);
+  }else{
+   line('M200 943Q205 948 210 948 M363 940Q374 953 389 952',light,.65,1.32);
+   gleam('M206 997Q219 988 237 993L216 995Z M429 985Q439 980 448 985L436 986Z',0,978,0,1004,.41);
+  }
+ }else if(key==='shoes-starlit'){
+  // Velvet counter. Keep the light off the book spines and centre star.
+  line('M197 998Q213 980 247 995 M364 968Q382 973 401 988 M422 990Q426 977 439 977',brass,.57,1.1);
+  gleam('M204 987L210 979L209 985Z M364 974L376 978L385 991L365 988Z',0,968,0,995,.42);
+  line('M204 946L208 943 M231 945L236 943 M368 943L380 949',light,.49,1.2);
+ }else{
+  const hiking=key==='shoes-forest';
+  const seam=hiking?'M200 996Q221 1005 242 995 M365 970Q382 971 402 989L428 994':'M199 993Q221 1009 243 992 M366 971Q382 975 401 988L419 994';
+  line(seam,ink,.53,2.35);
+  line(seam,light,.81*detail,1.18,[1.7,2.25]);
+  if(hiking){
+   line('M196 1009Q215 1018 245 1009 M363 996Q377 1001 391 1000 M409 1002L451 1000',ink,.56,3,[3.1,4]);
+   gleam('M204 988Q215 977 233 983L210 992Z M418 985L431 975L446 981Z',0,974,0,993,.28);
+  }else{
+   // Plush lining around the rolled cuff, short loops below the leather rim.
+   line('M198 946L205 946 M232 946L243 942 M365 947Q373 952 390 951',ink,.36,2.3);
+   line('M199 945L205 945 M232 945L242 941 M366 946Q374 950 389 950',light,.84*detail,2.4,[.45,2.6]);
+  }
+ }
+}
+
+// Compression at the ankle travels diagonally into the raised heel. The
+// lighter star boot has soft pearl leather; the red one has a firmer shaft.
+function ankleLeather({line,fill,gleam,detail},cherry){
+ const hard=cherry?.33:.21;
+ fill('M197 935Q204 949 222 953L207 953L198 949Z M244 941Q238 952 227 958L240 955L247 969Z M364 927Q380 938 395 938L382 944L399 948Q375 947 365 940Z',ink,hard);
+ fill('M198 963Q207 962 216 956L210 963L222 963L198 971Z M364 960Q380 961 393 950L390 960L399 964Q378 963 365 969Z',ink,hard*.80);
+ fill('M234 961Q246 981 238 1004L252 996L250 972Z M372 969L391 982L401 991L382 983Z',ink,.24);
+ gleam('M202 935Q207 947 218 950L205 948Z M368 923Q373 932 387 934Q373 934 368 932Z',0,920,0,956,cherry?.49:.3);
+ line('M200 957Q211 955 216 951 M369 956Q377 958 386 952',light,cherry?.37:.54,1.35);
+ line('M201 998Q215 1010 237 1006 M361 969Q372 973 380 981 M391 989Q416 1004 447 995',ink,.52,1.44);
+ if(detail)line('M201 1000Q215 1012 237 1008 M364 973L376 981 M396 994Q418 1004 447 997',light,.56*detail,1,[1.5,2.3]);
+ if(cherry){
+  line('M201 888L203 898 M364 884Q375 890 384 890 M399 885L405 883',light,.43,1.4);
+  gleam('M208 904L212 899L214 908L208 910Z M360 897L366 895L367 905L361 902Z',0,891,0,915,.43);
+  line('M205 923Q216 929 233 935 M382 928Q384 937 394 944',ink,.42,1.4);
+  if(detail)line('M205 924Q216 930 232 936 M381 929Q383 938 392 944',light,.47*detail,.95,[1.9,2.35]);
+ }else{
+  gleam('M198 891L211 894L209 912L201 908Z M363 887L370 889L373 904L365 900Z',0,884,0,913,.5);
+  fill('M236 888L244 883L245 903L236 911L239 899Z M399 883L407 885L404 905L399 900Z',ink,.20);
+  line('M201 889Q220 890 232 885 M363 884Q379 886 395 883 M210 946L216 943',light,.73,1.44);
+  gleam('M213 975Q225 966 236 972L218 979Z M394 954Q419 977 438 976L428 979L403 969Z',0,958,0,986,.32);
+ }
+}
+
+// The women's overlays have their own camera positions and a shallower
+// line from calf to ankle. Keep the tall shaft behind its braid and studs.
+function fittedGaiters({line,fill,gleam,detail},kind){
+ const winter=kind==='winter',guard=kind==='guard';
+ if(winter||guard){
+  if(winter){
+   fill('M202 853Q228 860 264 849L259 861L245 859L234 864L204 858Z M346 851Q380 862 411 852L411 861L389 860L374 863L349 858Z',ink,.26);
+   gleam('M214 860L235 858Q222 874 221 907L209 917Z M361 858L376 862L373 908L365 915Z',0,844,0,914,.32);
+   fill('M254 861L261 856L246 910L234 915L242 904L235 907Z M397 865L411 859L408 918L396 909L402 903L396 905Z',ink,.19);
+   line('M204 875Q228 882 255 872 M354 872Q380 883 406 876',ink,.36,1.5);
+   if(detail)line('M205 877Q228 884 254 874 M355 874Q380 885 405 878',light,.75*detail,1.2,[2.4,2.35]);
+  }else{
+   fill('M212 810Q238 816 273 805L272 817L249 817L232 820L212 817Z M347 805Q379 817 411 810L410 818L386 817L378 820L349 815Z',ink,.56);
+   gleam('M236 816L250 815Q229 865 217 911Q220 860 236 816Z M356 814L377 816Q370 832 370 889L364 908Q364 852 356 814Z',0,790,0,914,.28);
+   line('M237 823Q230 845 226 868 M362 818Q366 841 365 867',light,.25,1.36);
+   line('M261 824L253 866 M404 819L404 861','#c9dafe',.20,1.15);
+   if(detail)line('M217 806Q236 811 258 804 M357 804Q379 811 402 807',light,.61*detail,1,[2,2.5]);
+  }
+  fill('M198 900Q217 913 245 900L239 906L215 911L198 906Z M360 908L379 911L408 898Q402 906 379 915L364 913Z',ink,winter?.21:.50);
+  gleam('M202 897Q215 907 239 900Q223 908 208 905Z M365 905Q383 911 405 897Q395 910 369 909Z',0,891,0,917,.30);
+  line('M213 925Q231 930 243 921 M361 920Q371 927 389 925',ink,.41,1.75);
+  line('M216 927Q231 931 242 924 M364 923Q377 928 387 927',light,.32,1.35);
+ }else{
+  const hike=kind==='hike';
+  const quarters=hike?'M204 918L204 940 M239 917L239 941 M366 918L366 939 M402 918L402 940':'M204 882L202 928 M241 883L239 930 M364 883L365 931 M400 883L403 927';
+  line(quarters,ink,.47,2.12);
+  if(detail)line(quarters,light,.72*detail,1,[2,2.6]);
+  if(hike){
+   gleam('M200 916L202 917L203 937L199 941Z M360 916L364 917L364 937L360 940Z',0,914,0,939,.40);
+  }else{
+   gleam('M208 882L215 885Q210 889 206 927Z M367 884L371 886L372 922L368 930Z',0,876,0,933,.55);
+   fill('M195 927L219 933L239 927L224 936L198 934Z M361 925Q381 937 410 927L406 934L378 936Z',ink,.19);
+   line('M201 941L214 942M231 942L240 939 M365 940L383 942M400 941L406 938',light,.68,1.53);
+  }
+ }
+}
+
+function womensTrim(tools,key){
+ const kind=key.slice('look-shoe-'.length);
+ const {line,fill,gleam,detail}=tools;
+ if(['guard','winter','dance','hike'].includes(kind))fittedGaiters(tools,kind);
+ if(['lace','petal','dance'].includes(kind)){
+  line('M208 957L213 959 M228 959L233 957 M381 957L386 959 M402 959L407 957',ink,.36,1.15);
+  line('M207 952L211 953 M229 953L233 952 M381 952L385 953 M403 953L407 952',light,.87,1.2);
+  gleam('M213 966L217 963L215 968L211 969Z M402 963L406 966L405 969Z',0,961,0,971,.45);
+ }else if(kind==='wing'){
+  line('M190 945L201 954 M415 944L405 953 M195 965L202 970 M408 965L404 969',light,.86,1.1);
+  line('M191 947L197 951 M413 947L407 951',ink,.28,1.2);
+ }else{
+  gleam('M217 948Q229 949 242 944L240 949L218 954Z M362 944Q375 949 388 949L387 955L364 950Z',0,941,0,956,.40);
+  if(detail)line('M218 954Q231 953 241 949 M364 950Q375 954 386 954',light,.52*detail,1,[2,2.25]);
+  if(kind==='buckle'){
+   // Recess the leather behind the plated rectangular frame.
+   fill('M212 963L226 963L226 965L212 967Z M386 963H400V965L386 967Z',ink,.39);
+   line('M213 968L221 968 M387 968L395 968',light,.36,1.3);
+  }
+ }
+}
+
 function canvas({fill,line,detail},trimmed){
  // The canvas and its laces share a dye. Recess the tongue and pick out the
  // actual crossing cords so both the undyed ivory and dark colours read.
@@ -27,8 +178,11 @@ function canvas({fill,line,detail},trimmed){
 
 function runners(tools,key,trimmed){
  const {fill,line,gleam,detail}=tools;
- if(key==='shoes-canvas')canvas(tools,trimmed);
+ if(key==='shoes-canvas'){
+  canvasPanels(tools);canvas(tools,trimmed);
+ }
  else{
+  printedQuarters(tools,key);
   // The painted high-tops have a thick rubber wedge at the heel.
   fill('M357 992Q359 978 363 975Q376 978 384 997Z M193 977Q195 998 214 1009L199 1006Z',ink,.17);
   gleam('M360 994L364 976L376 979L370 996Z',356,984,375,986,.4);
@@ -43,7 +197,9 @@ function runners(tools,key,trimmed){
  gleam('M199 992Q216 982 241 993L226 998Z M415 986Q428 980 448 989L435 989Z',214,980,217,1001,.36);
 }
 
-function heeledBoots({fill,line,gleam,detail},cherry){
+function heeledBoots(tools,cherry){
+ const {fill,line,gleam,detail}=tools;
+ ankleLeather(tools,cherry);
  // Turn the block heel under the arch, leaving the cut-out transparent.
  fill('M367 978Q372 981 383 987L383 1006L372 1005Z M191 985Q195 1001 224 1012L202 1017Z',ink,.28);
  gleam('M359 976L368 980L366 1001H361Z',357,983,369,983,.44);
@@ -197,6 +353,7 @@ export function shoeDetails(tools,key,item){
  c.save();c.translate(-145,-230);
  if(key.startsWith('mens-kicks'))mensShoes(tools,key);
  else if(key.startsWith('look-boot-'))themedShoes(tools,key);
+ else if(key.startsWith('look-shoe-'))womensTrim(tools,key);
  else if(key==='shoes-red'||key==='shoes-star')heeledBoots(tools,key==='shoes-red');
  else if(key.startsWith('shoes-'))runners(tools,key,item.regular);
  c.restore();

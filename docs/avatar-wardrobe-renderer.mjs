@@ -1,13 +1,13 @@
 import {accessoryDetails,drawSmallAccessory} from './accessory-details.mjs';
-import {outfitFit} from './avatar-garment-fit.mjs';
+import {outfitFit,upperFit} from './avatar-garment-fit.mjs';
 import {collectionCut} from './collection-cuts.mjs';
-import {materialPass} from './wardrobe-materials.mjs?v=10';
+import {materialPass} from './wardrobe-materials.mjs?v=11';
 import {paintMenswear} from './menswear-paint.mjs?v=5';
 import {forBody,garmentSlots,isFor} from './menswear.mjs';
 import {finishHair} from './atelier-paint.mjs?v=7';
 import {palette as ink,roseGold} from './atelier-color.mjs';
 import {studioSkin} from './studio-palette.mjs?v=9';
-import {drawFabric} from './wardrobe-fabric.mjs?v=8';
+import {drawFabric} from './wardrobe-fabric.mjs?v=9';
 import {editionById} from './editions.mjs';
 import {msg} from './locale.mjs';
 // Assembled garment photographs and interchangeable studio details on one Canvas 2D surface.
@@ -32,7 +32,7 @@ async function catalog(long, male) {
     if (!response.ok) throw Error(msg('옷장 이미지 목록을 열 수 없어요.'));
     return response.json();
   };
-  manifest ??= Promise.all([load('manifest.json?v=35'), load('outfits-v1.json?v=14')])
+  manifest ??= Promise.all([load('manifest.json?v=36'), load('outfits-v1.json?v=15')])
     .then(([parts, outfits]) => ({...parts,...outfits}))
     .catch(error => { manifest = undefined; throw error; });
   if (!long) return manifest;
@@ -356,7 +356,17 @@ function fitSkirtSides(ctx,left,top,density,fit){
         const w=span*factor;
         ctx.drawImage(side,start,row,span,rows,near?pivot-w:start,row,w,rows);
       }
-      fold(0,end,scale);
+      // At the waist the opening is still wide. Seat the far fold
+      // behind that edge before drawing it in towards the narrower hem.
+      if(near)fold(0,end,scale);
+      else{
+        const waist=Math.min(end,(fit.join-top)*density);
+        fold(0,waist,.68);
+        for(let row=waist;row<end;row++){
+          const t=Math.min(1,(row-waist)/(52*density));
+          fold(row,1,.68+(scale-.68)*t*t*(3-2*t));
+        }
+      }
       for(let row=end;row<side.height;row++){
         const t=(row/density-hem)/(release-hem);
         fold(row,1,scale+(1-scale)*t*t*(3-2*t));
@@ -367,11 +377,13 @@ function fitSkirtSides(ctx,left,top,density,fit){
 
 // The overlaid skirt passes behind the two open coat fronts. A tucked
 // overall bib passes in front of the shirt, including its new yoke.
-async function conceal(layer,opening,fit){
+async function conceal(layer,opening,fit,finish){
   const [sheet,x,y,sx,sy,w,h]=layer;
   const bitmap=await texture(sheet);
   const aperture=opening && await texture(opening[0]);
   return (ctx,left,top,density)=>{
+    // Finish the whole panel before folding it into the coat opening.
+    finish?.(ctx,left,top,density);
     if(aperture && fit.replaceSkirt)fitSkirtSides(ctx,left,top,density,fit);
     ctx.save();
     ctx.globalCompositeOperation='destination-out';
@@ -386,13 +398,30 @@ async function conceal(layer,opening,fit){
       const mask=document.createElement('canvas');
       mask.width=w;mask.height=h;
       try{
-        const m=mask.getContext('2d');
+        const m=mask.getContext('2d',{willReadFrequently:true});
         const [,a,b,u,v,r,s]=opening;
         // Hip trims are short enough to be entirely inside the coat.
         if(fit.replaceSkirt)m.drawImage(bitmap,sx,sy,w,h,0,0,w,h);
         else m.fillRect(0,0,w,h);
         m.globalCompositeOperation='destination-out';
         m.drawImage(aperture,u,v,r,s,a-x,b-y,r,s);
+        if(fit.replaceSkirt){
+          // The visibility photo mixes several original skirt prints.
+          // Pale embroidery can give a partial value inside the slit.
+          // A replacement skirt is opaque between the two coat fronts.
+          // Match the same half-coverage edge used to clear the old skirt.
+          const first=fit.join-b;
+          const end=Math.min(s,fit.upper.folds[1][2]-b);
+          const slit=m.getImageData(a-x,b-y+first,r,end-first);
+          for(let row=0;row<slit.height;row++){
+            const start=row*r*4;
+            let l=0,h=r-1;
+            while(l<=h&&slit.data[start+4*l+3]>=128)l++;
+            while(h>=l&&slit.data[start+4*h+3]>=128)h--;
+            if(h>l+1)slit.data.fill(0,start+4*(l+1),start+4*h);
+          }
+          m.putImageData(slit,a-x,b-y+first);
+        }
         ctx.drawImage(mask,(x-left)*density,(y-top)*density,w*density,h*density);
       }finally{mask.width=mask.height=0;}
     }
@@ -526,8 +555,8 @@ async function paint(value, options) {
       }
       if(paired){
         // Use the shirt's actual asymmetric hem and cuffs over theme belts.
-        if(key===cuts.bottom?.part)finish=await conceal(layers[outfit.top],slit,fit);
-        if(key===cuts.top?.part && bib)finish=await conceal(bib,null,fit);
+        if(key===cuts.bottom?.part)finish=await conceal(layers[outfit.top],slit,fit,finish);
+        if(key===cuts.top?.part && bib)finish=await conceal(bib,null,fit,finish);
       }
       const garment=dressed || !!tailored[key];
       const detail=options.zoom || options.highResolution;
@@ -607,6 +636,8 @@ async function paint(value, options) {
       }else if(dressed&&(fit.restoreHem||fabric.top||fabric.bottom||finish)){
         await drawFabric(ctx,bitmap,high?hd:plate,fabric.top,finish,{
           fit,lower:fabric.bottom,bottomSprite:bottom,texture,bib,coat,slit,
+          // Split jackets keep the same pullover sleeve beneath the facing.
+          bibFit:bib && upperFit(items.top,null)?.type==='knit' && layers['knit-bib-visibility'],
           upperBlock:outfit.top,lowerBlock:outfit.bottom,
           wool:coat && layers['top-night-wool'+(high?'@2':'')],
           waist:slit && fit.cropSides?slit:waist,density:high?2:1
@@ -634,7 +665,7 @@ async function paint(value, options) {
       }
     }
     if(crop)return canvas;
-    Object.assign(canvas.dataset, {avatarRenderer:'studio-canvas-v1', avatarStyle:'studio-v37',body:value.body||'female',
+    Object.assign(canvas.dataset, {avatarRenderer:'studio-canvas-v1', avatarStyle:'studio-v38',body:value.body||'female',
       avatarFrame:(options.frame || (!['portrait','slot'].includes(options.framing) ? fullFrame :
         [528+(x-340)/.6183, 1508+(y-1015)/.6183, w/.6183, h/.6183])).join(' '), pose:'idle', framing:options.framing || 'full', skin, face});
     for (const [slot,id] of Object.entries(equipped)) {

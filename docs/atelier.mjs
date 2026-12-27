@@ -1,5 +1,5 @@
 import {itemById} from './avatar-data.mjs';
-import {renderAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v18';
+import {renderAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v19';
 import {fabric,horizon} from './atelier-art.mjs';
 
 const quiet=()=>document.hidden||document.body.classList.contains('gentle')||matchMedia('(prefers-reduced-motion: reduce)').matches;

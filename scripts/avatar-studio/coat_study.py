@@ -7,6 +7,7 @@ import bpy
 from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import cloth_light
 from wardrobe_native import setup_photographs
 from wardrobe_collar import seat_neck, mask_neck_ink
 
@@ -232,10 +233,27 @@ def set_fasteners(coat, camera):
         mount(i,x,y,flaps[i],[('Pocket flap fastening',3.35,1.5,1.4)])
 
 
+def light_wool(piece, camera):
+    # The master twill shader reads the per-vertex Drape shadow attribute.
+    # Work after tailoring to include both the elbow and pocket offsets.
+    arm = piece.name.startswith('Fitted sleeve with diagonal elbow folds')
+    if not arm and not piece.name.startswith('Tailored night coat'):
+        return
+    mesh = piece.data
+    shade = mesh.attributes.get('Drape shadow') or mesh.attributes.new('Drape shadow','FLOAT','POINT')
+    transform = camera.matrix_world.inverted() @ piece.matrix_world
+    unit = camera.data.ortho_scale / 1060
+    for vertex, sample in zip(mesh.vertices, shade.data):
+        p = transform @ vertex.co
+        x, y = 340+p.x/unit, 530-p.y/unit
+        sample.value = max(0, min(1, sample.value + cloth_light.coat(x, y, arm)))
+
+
 def tailor_coat(coat, camera):
     bpy.context.view_layer.update()
     for piece in coat:
         fit(piece, camera)
+        light_wool(piece, camera)
     fold_lapels(coat, camera)
     set_fasteners(coat, camera)
 

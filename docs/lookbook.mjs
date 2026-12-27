@@ -1,6 +1,6 @@
 import {signature} from './showcase-core.mjs';
 import {boxState,boxLedger} from './theme-boxes.mjs';
-import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v18';
+import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v19';
 import {albumFor} from './lookbook-core.mjs';
 import {readAvatar} from './avatar-store.mjs';
 import {readJourney} from './journey-saves.mjs';

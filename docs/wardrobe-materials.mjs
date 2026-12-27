@@ -1,7 +1,8 @@
 import {finishMensJacket} from './menswear-details.mjs?v=3';
 import {trouserFinish} from './trouser-finish.mjs?v=3';
-import {shoeDetails} from './wardrobe-shoes.mjs?v=3';
-import {finishWomensTop,finishWomensBottom} from './womenswear-details.mjs';
+import {shoeDetails} from './wardrobe-shoes.mjs?v=4';
+import {finishWomensTop} from './womenswear-details.mjs?v=2';
+import {finishWomensBottom} from './womenswear-bottom.mjs';
 
 // Reflected light and seams on the fixed Blender camera. Paths are local to
 // the 350 × 800 tailoring window (145,230), independent of crop and zoom.
@@ -285,7 +286,8 @@ export function materialPass(key,outfit,items,scale,fit){
  const jacket=upper&&(key.startsWith('mens-jacket')||key.startsWith('look-jacket-'));
  const blouse=upper&&outfit.top.startsWith('top-')&&outfit.top!=='top-night';
  const trousers=lower&&items.bottom.plate;
- const shoes=key===outfit.shoes || key.startsWith('look-boot-');
+ if(key.startsWith('look-skirt-')||key.startsWith('look-hip-'))back=b=>finishWomensBottom(b,key,'legs');
+ const shoes=key===outfit.shoes||key.startsWith('look-boot-')||key.startsWith('look-shoe-');
  if(shoes){
   if(key==='shoes-red'||key==='shoes-star')front=b=>leather(b,false,false);
   if(key==='mens-kicks1'||key==='mens-kicks2')front=b=>leather(b,true,key==='mens-kicks2');

@@ -9,6 +9,35 @@ from wardrobe_pack import pack, SIZE
 BAND = (160,420,500,660)
 
 
+def bib_visibility(folder, target):
+    """Find where the actual sleeve passes in front of the raised bib.
+
+    All six pullovers use one sleeve mesh. Keeping the bib fixed while
+    changing the knit isolates the sleeve even on near-identical cream yarn.
+    The original bib card supplies its outline and the hardware cutouts.
+    """
+    from wardrobe_pack import save_webp
+    import json
+
+    box = (278, 255, 434, 463)
+    samples = []
+    for cut in ('coral','blossom','coast','cafe','starlit','forest'):
+        with Image.open(folder/f'top-{cut}_bottom-overall.png') as image:
+            assert image.size == SIZE
+            samples.append(np.asarray(image.crop(box).convert('RGBa')))
+    spread = np.ptp(np.stack(samples),axis=0).max(2).astype(float)
+    # The shared print changes only at the antialiased sleeve edge.
+    coverage = np.uint8(np.clip((116-spread)*2.75,0,255))
+    if coverage[345-255,405-278]<230 or coverage[375-255,412-278]>25:
+        raise ValueError('Check bib and far sleeve placement')
+    target.mkdir(parents=True,exist_ok=True)
+    plate = Image.new('RGBA', (coverage.shape[1], coverage.shape[0]), 'white')
+    plate.putalpha(Image.fromarray(coverage))
+    key = 'knit-bib-visibility'
+    name = save_webp(target,key,plate)
+    (target/'cuts.json').write_text(json.dumps({key:[name,*box[:2],0,0,*plate.size]}))
+
+
 def build(folder,target):
     masks = {}
     for top in sorted({p.name.split("_")[0] for p in folder.glob("top-*_bottom-*.png")}):
@@ -57,4 +86,7 @@ def build(folder,target):
 
 
 if __name__=="__main__":
-    build(*map(Path,sys.argv[1:]))
+    if sys.argv[1:2] == ['--bib-only']:
+        bib_visibility(*map(Path,sys.argv[2:]))
+    else:
+        build(*map(Path,sys.argv[1:]))

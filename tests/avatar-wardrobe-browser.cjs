@@ -11,10 +11,10 @@ const assert = require('node:assert/strict');
     const report = await page.evaluate(async () => {
       const {buildAvatarQaPlan} = await import('./avatar-qa.mjs');
       const {avatarItems, runwayHair, skins, studioSkins, longHair, faces, starterOutfit} = await import('./avatar-data.mjs');
-      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=35');
+      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=36');
       const {finishHat}=await import('./hat-details.mjs');
       const assets=new URL('./assets/studio-wardrobe/',location.href);
-      const atlas=await (await fetch(new URL('manifest.json?v=35',assets))).json();
+      const atlas=await (await fetch(new URL('manifest.json?v=36',assets))).json();
       const lengths=await (await fetch(new URL('long-hair-v2.json?v=9',assets))).json();
       Object.assign(atlas,lengths);
       const plan = buildAvatarQaPlan();
@@ -714,7 +714,7 @@ const assert = require('node:assert/strict');
       // Changing pigment should leave gold in shadow and in direct light intact.
       {
         const {paintMenswear}=await import('./menswear-paint.mjs?v=5');
-        const {materialPass}=await import('./wardrobe-materials.mjs?v=10');
+        const {materialPass}=await import('./wardrobe-materials.mjs?v=11');
         const swatch=document.createElement('canvas');
         swatch.width=3;swatch.height=1;
         const c=swatch.getContext('2d',{willReadFrequently:true});
@@ -744,6 +744,30 @@ const assert = require('node:assert/strict');
             if(cloth.some((n,i)=>n!==crop[i]))throw Error('Print shifted on crop '+[slot,pattern,density]);
             const red=cloth.filter((_,i)=>i%4===0);
             if(Math.max(...red)-Math.min(...red)<12)throw Error('Missing print '+[slot,pattern,density]);
+          }
+        }
+        // A printed pullover and a pleated skirt share a 680 x 1060
+        // camera. Moving an atlas crop must not restart the print.
+        const {drawFabric}=await import('./wardrobe-fabric.mjs?v=9');
+        for(const density of [1,2])for(const [slot,block,left,top] of [
+          ['top','top-coral',231,350],['bottom','bottom-check',313,531]
+        ]){
+          async function sampleCloth(pattern,pad){
+            const w=(48+pad)*density;
+            const h=(42+pad)*density;
+            swatch.width=w;swatch.height=h;
+            const x=left-pad,y=top-pad;
+            c.fillStyle='#878797';c.fillRect(0,0,w,h);
+            c.setTransform(density,0,0,density,-x*density,-y*density);
+            const item={slot,pattern,color:'#354574'};
+            await drawFabric(c,swatch,['',x,y,0,0,w,h],item,null,{upperBlock:block,density});
+            return c.getImageData(pad*density,pad*density,48*density,42*density).data;
+          }
+          for(const pattern of [0,1,2,3,4,5]){
+            const a=await sampleCloth(pattern,0),b=await sampleCloth(pattern,13);
+            const red=a.filter((_,i)=>i%4===0);
+            if(a.some((n,i)=>n!==b[i])||Math.max(...red)-Math.min(...red)<12)
+              throw Error('Missing or shifted print on '+[block,pattern,density]);
           }
         }
         // Body folds stop behind a bib. The raglan sleeve still receives the
@@ -1008,6 +1032,15 @@ const assert = require('node:assert/strict');
         }
         bibFits++;
       }
+      // The original bib extends behind a knitted sleeve. Changing its
+      // dye should affect the pocket but never the cream or pink sleeve.
+      for(const top of ['top-cafe','top-blossom','top-coral','top-forest','top-coast','top-starlit']){
+        const sampleDye=(bottom,box)=>patch({...overalls,top},box,false,'peach','smile',false,{top:6,bottom});
+        const arm=[411,372,7,7],pocket=[377,342,8,14];
+        if(distance(await sampleDye(5,arm),await sampleDye(8,arm))>1||
+           distance(await sampleDye(5,pocket),await sampleDye(8,pocket))<20)
+          throw Error('Bib coverage crossed the far sleeve or lost the pocket on '+top);
+      }
       // Follow the outer seam from the bib over the hip. A cut-off bib on top
       // of the seat produced a four-pixel inward ledge at the waistband.
       const bib=await patch({...starterOutfit,top:'top-stripe',bottom:'bottom-overall'},[402,451,29,18]);
@@ -1078,6 +1111,17 @@ const assert = require('node:assert/strict');
           const side=sample([436,570,20,36]);
           if(side.some((a,i)=>i%4===3&&a>32))throw Error('Skirt outside coat '+[bottom,hd]);
         }
+        // The far fold must reach under the opening. Skin once showed
+        // between the belt and the right button in this narrow band.
+        for(const bottom of ['prism-workshop-skirt-theme','starlight-station-skirt-theme']){
+          const edge=skin=>patch({...coat,bottom},[402,510,7,10],false,skin,'smile',hd);
+          if(distance(await edge('peach'),await edge('cocoa'))>1)
+            throw Error('Skin visible between skirt and coat '+[bottom,hd]);
+          const within=[342,607,13,5];
+          if(distance(await patch({...coat,bottom},within,false,'peach','smile',hd),
+                      await patch({...coat,bottom},within,true,'peach','smile',hd))>5)
+            throw Error('Lining shows through the replacement skirt '+[bottom,hd]);
+        }
         // The original long skirt already drapes around the far panel.
         // Adding the belt must leave its outer silhouette unchanged.
         const outer=async bottom=>patch({...coat,bottom},[425,540,30,75],false,'peach','smile',hd);
@@ -1141,7 +1185,7 @@ const assert = require('node:assert/strict');
     // Compare contours with the same pose, hair and dye. Ignore RGB entirely.
     const silhouettes=await page.evaluate(async()=>{
       const {setsFor,designPatch}=await import('./wardrobe-core.mjs');
-      const {renderAvatarCanvas,avatarCanvasStats}=await import('./avatar-wardrobe-renderer.mjs?v=35');
+      const {renderAvatarCanvas,avatarCanvasStats}=await import('./avatar-wardrobe-renderer.mjs?v=36');
       const result={};
       for(const body of ['female','male']){
         const seen=new Map();

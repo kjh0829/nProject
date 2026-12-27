@@ -4,7 +4,7 @@ import {readJourney} from './journey-saves.mjs';
 import {currentFair,rewards} from './fair-core.mjs';
 import {stageNumber} from './campaign.mjs';
 import {styleCode,decodeStyle} from './style-code.mjs';
-import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v18';
+import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v19';
 import {language} from './locale.mjs';
 const t=(ko,en)=>language==='en'?en:ko;
 function make(tag,txt='',cls=''){
