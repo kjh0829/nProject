@@ -13,7 +13,7 @@ const assert = require('node:assert/strict');
       const {avatarItems, runwayHair, skins, studioSkins, longHair, faces, starterOutfit} = await import('./avatar-data.mjs');
       const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=27');
       const assets=new URL('./assets/studio-wardrobe/',location.href);
-      const atlas=await (await fetch(new URL('manifest.json?v=26',assets))).json();
+      const atlas=await (await fetch(new URL('manifest.json?v=27',assets))).json();
       const lengths=await (await fetch(new URL('long-hair-v2.json?v=8',assets))).json();
       Object.assign(atlas,lengths);
       const plan = buildAvatarQaPlan();
@@ -109,28 +109,34 @@ const assert = require('node:assert/strict');
         if(await pixels({body},bad,opt)!==await pixels({body},good,opt))throw Error('Wrong model hair '+body);
       }
       // Measure the cloth before hands, hair or coat tails cover its outline.
-      // The relaxed leg should follow the thigh-to-ankle line through the knee.
-      for(let i=0;i<4;i++){
-        const id='mens-pants'+i;
-        const data=await layerPatch([170,585,150,325],[id]);
-        function centre(y){
-          const row=(y-585)*150;
-          let l=0,r=149;
-          while(l<150 && data[4*(row+l)+3]<128)l++;
-          while(r>=0 && data[4*(row+r)+3]<128)r--;
-          if(l>=r)throw Error('Missing leg '+id+' at '+y);
-          return (l+r)/2;
-        }
-        const thigh=centre(585),ankle=centre(909);
-        for(const y of [689,709,737]){
-          const axis=thigh+(ankle-thigh)*(y-585)/(909-585);
-          if(Math.abs(centre(y)-axis)>8)throw Error('Knee out of line '+id+' at '+y);
+      // The gap at the thigh is now centred at 344. The leg on the right
+      // carries the weight while the near knee relaxes towards the viewer.
+      const trousers=Object.keys(atlas).filter(k=>/^(mens-pants|look-trouser-)/.test(k)&&!k.includes('@'));
+      for(const id of trousers){
+        const width=300,split=344-170;
+        const data=await layerPatch([170,585,width,325],[id]);
+        for(const [from,to] of [[0,split],[split,width]]){
+          function centre(y){
+            const row=(y-585)*width;
+            let l=from,r=to-1;
+            while(l<to && data[4*(row+l)+3]<128)l++;
+            while(r>=from && data[4*(row+r)+3]<128)r--;
+            if(l>=r)throw Error('Missing leg '+id+' at '+y);
+            return 170+(l+r)/2;
+          }
+          const thigh=centre(585),ankle=centre(909);
+          if(from===0 ? Math.abs(centre(689)-ankle-50)>6 : Math.abs(thigh-386)>6)
+            throw Error('Reversed or frontal stance '+id);
+          for(const y of [689,709,737]){
+            const axis=thigh+(ankle-thigh)*(y-585)/(909-585);
+            if(Math.abs(centre(y)-axis)>8)throw Error('Knee out of line '+id+' at '+y);
+          }
         }
       }
       // A raised sleeve cap creates a step as the shoulder slopes outwards.
-      for(let i=0;i<5;i++){
-        const id='mens-jacket'+i;
+      for(const id of Object.keys(atlas).filter(k=>/^(mens-jacket|look-jacket-)\d+$/.test(k))){
         const data=await layerPatch([240,220,180,100],[id]);
+        let drop=0;
         for(const side of [-1,1]){
           let last=0;
           for(let offset=45;offset<=85;offset++){
@@ -138,9 +144,11 @@ const assert = require('node:assert/strict');
             let y=0;
             while(y<100 && data[4*(180*y+x)+3]<128)y++;
             if(y===100 || last-y>1)throw Error('Broken shoulder slope '+id+' at '+(240+x));
+            if(offset===75)drop-=side*y;
             last=y;
           }
         }
+        if(drop<3||drop>15)throw Error('Incorrect shoulder turn '+id);
       }
       // Compare the two dyes in the final composite, including a fitted hat.
       // Eye colour must stay within the two irises and off closed eyelids.
@@ -165,8 +173,8 @@ const assert = require('node:assert/strict');
             if(face==='calm')throw Error('Dyed closed eyes '+body);
             // The shorter male lids leave less room for dye near the skin.
             if(body==='male'){
-              if(x>=322.5&&x<=333&&y>=167&&y<=177)near++;
-              else if(x>=362&&x<=370&&y>=172&&y<=181.5)far++;
+              if(x>=324.5&&x<=335&&y>=167&&y<=177)near++;
+              else if(x>=363.5&&x<=371.5&&y>=172&&y<=181.5)far++;
               else throw Error('Male iris dye outside the eyes '+[face,scale,x,y]);
             }else if(x>=320&&x<=334&&y>=163&&y<=179)near++;
             else if(x>=360&&x<=371&&y>=169&&y<=184)far++;
@@ -413,10 +421,11 @@ const assert = require('node:assert/strict');
         }
         const ordinary=await look(prefix+'top',5);
         const warm=await look(outfit.top,5),cool=await look(outfit.top,8);
-        const tail=male?[238,535]:[203,604],front=male?[292,384]:[278,302];
+        // Sample the open part of the train, clear of the turned gold welt.
+        const tail=male?[249,535]:[203,604],front=male?[307,384]:[278,302];
         if(ordinary(...tail)[3]>5 || distance(warm(...tail),cool(...tail))<18 ||
             distance(warm(...front),cool(...front))<18)throw Error('Station cut or dye '+[body,density]);
-        for(const [x,y] of [[182,518],[465,515],[332,231],[309,553],male?[312,375]:[334,283]]){
+        for(const [x,y] of [[182,518],[465,515],[332,231],[309,553],male?[333,375]:[334,283]]){
           if(distance(warm(x,y),cool(x,y))>7)throw Error('Station dye spilled '+[body,density,x,y]);
         }
         const card=await renderAvatarCanvas({body,dyes:{top:5}},{outfit,width:176,height:176,framing:'slot',focusSlot:'top',thumbnail:true});
@@ -497,10 +506,10 @@ const assert = require('node:assert/strict');
         }
         const warm=await suit('peach',{top:5,bottom:8});
         const cool=await suit('peach',{top:8,bottom:5});
-        // The turned lapel now puts the fixed champagne piping at (298,325).
+        // The turned lapel now puts the fixed champagne piping at (311,325).
         // Check both cloth panels and protect the trim from the dye.
-        const panels=body==='male'?[294,304]:[298];
-        if(body==='male'&&distance(warm(298,325),cool(298,325))>=distance(warm(294,325),cool(294,325)))
+        const panels=body==='male'?[304,317]:[298];
+        if(body==='male'&&distance(warm(311,325),cool(311,325))>=distance(warm(304,325),cool(304,325)))
           throw Error('Missing lapel piping '+scale);
         if(panels.some(x=>distance(warm(x,325),cool(x,325))<18) || distance(warm(350,536),cool(350,536))<18)
           throw Error('Lost tailoring dye '+[body,scale]);
@@ -566,12 +575,12 @@ const assert = require('node:assert/strict');
             return {peak,contrast:contrast/area,mean:sum/area};
           }finally{c.width=c.height=0;}
         }
-        const rib=await materialSample(look,male?[274,455,106,9]:[310,461,54,13]);
-        const rivet=await materialSample(look,male?[268,493,11,11]:[293,492,11,11]);
-        const toe=await materialSample(look,[205,982,36,16]);
+        const rib=await materialSample(look,male?[289,455,106,9]:[310,461,54,13]);
+        const rivet=await materialSample(look,male?[287,493,11,11]:[293,492,11,11]);
+        const toe=await materialSample(look,male?[213,982,36,16]:[205,982,36,16]);
         const silk={...look,bottom:male?'rose-silk-skirt':'bottom-nocturne'};
-        const bright=await materialSample(silk,male?[259,570,23,37]:[339,575,36,60]);
-        const dim=await materialSample(silk,male?[293,570,8,37]:[336,575,8,60]);
+        const bright=await materialSample(silk,male?[276,570,23,37]:[339,575,36,60]);
+        const dim=await materialSample(silk,male?[310,570,8,37]:[336,575,8,60]);
         if(rib.contrast<6 || rivet.peak<180 || toe.mean<(male?148:55) || bright.mean-dim.mean<33)
           throw Error('Material lost after dye '+JSON.stringify({body,scale,rib,rivet,toe,bright,dim}));
         textiles++;

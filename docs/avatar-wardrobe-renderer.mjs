@@ -1,11 +1,11 @@
 import {outfitFit} from './avatar-garment-fit.mjs';
 import {collectionCut} from './collection-cuts.mjs';
-import {materialPass} from './wardrobe-materials.mjs?v=4';
+import {materialPass} from './wardrobe-materials.mjs?v=5';
 import {paintMenswear} from './menswear-paint.mjs?v=3';
 import {forBody,garmentSlots,isFor} from './menswear.mjs';
-import {finishHair} from './atelier-paint.mjs?v=3';
+import {finishHair} from './atelier-paint.mjs?v=4';
 import {palette as ink,roseGold} from './atelier-color.mjs';
-import {studioSkin} from './studio-palette.mjs?v=5';
+import {studioSkin} from './studio-palette.mjs?v=6';
 import {drawFabric} from './wardrobe-fabric.mjs?v=6';
 import {editionById} from './editions.mjs';
 import {msg} from './locale.mjs';
@@ -31,7 +31,7 @@ async function catalog(long, male) {
     if (!response.ok) throw Error(msg('옷장 이미지 목록을 열 수 없어요.'));
     return response.json();
   };
-  manifest ??= Promise.all([load('manifest.json?v=26'), load('outfits-v1.json?v=10')])
+  manifest ??= Promise.all([load('manifest.json?v=27'), load('outfits-v1.json?v=10')])
     .then(([parts, outfits]) => ({...parts,...outfits}))
     .catch(error => { manifest = undefined; throw error; });
   if (!long) return manifest;
@@ -256,8 +256,11 @@ function dressCollection(order,cuts,outfit,male,topCard){
 
 // Tuck wide trousers into the photographed boot shaft. The slot preview
 // keeps the original hem. Rim heights follow collection.py shoes().
-const bootRims={'look-boot-guard':797,'look-boot-winter':841,'look-boot-dance':865,'look-boot-hike':900};
-function tuckTrouser(rim,finish){
+const bootRims={
+  'look-boot-guard':[797,249],'look-boot-winter':[841,238],
+  'look-boot-dance':[865,232],'look-boot-hike':[900,226]
+};
+function tuckTrouser([rim,near],finish){
   return (ctx,left,top,density)=>{
     finish?.(ctx,left,top,density);
     ctx.save();
@@ -266,7 +269,7 @@ function tuckTrouser(rim,finish){
     ctx.globalCompositeOperation='destination-in';
     ctx.beginPath();
     ctx.rect(0,rim-28,680,28-rim);
-    for(const leg of [225+(920-rim)*.155,381]){
+    for(const leg of [near,386]){
       const width=rim===900?23:rim===865?25:28;
       ctx.moveTo(leg-65,rim-29);
       ctx.quadraticCurveTo(leg-width-2,rim-14,leg-width,rim);

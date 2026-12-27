@@ -527,7 +527,12 @@ def shoes(kind,male):
         tall=kind in ('guard','winter','hike','dance')
         if tall:
             top={'winter':841,'guard':797,'hike':900,'dance':865}[kind]
-            calf=x+((920-top)*.155 if s<0 else -5)
+            # Match the bent shin in the final projection. The boot mask
+            # in avatar-wardrobe-renderer.mjs uses these same rim centres.
+            if male:
+                calf={797:249,841:238,865:232,900:226}[top] if s<0 else 386
+            else:
+                calf=x+((920-top)*.155 if s<0 else -5)
             wide={'winter':32,'guard':31,'dance':28,'hike':26}[kind]
             tone=light if kind=='dance' else cloth if kind=='winter' else shade
             # Ease in towards the ankle, then roll the leather over the vamp.
@@ -547,7 +552,7 @@ def shoes(kind,male):
                     h=top+21+k*9
                     for d in [-1,1]:
                         stitch([(x+d*13,h),(x-d*13,h+8)],46,1.36,white)
-        cx=x+(10 if s>0 else -1)
+        cx=x+((13 if s>0 else 1) if male else (10 if s>0 else -1))
         if kind in ('lace','dance','petal'):
             bow(cx,956,13,82,white if kind!='petal' else silk,.54)
             if kind=='petal':medallion(cx,953,10,107,'bloom')

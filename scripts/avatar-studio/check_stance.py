@@ -8,6 +8,9 @@ from PIL import Image
 
 
 def check_stance(folder, entries, sources=None):
+    # Compare the common upper waistband before the shortest jacket ends.
+    # Store just the interval at each height so both full and partial packs work.
+    waists = {}
     for key, entry in entries.items():
         name = key.removesuffix('@2').removesuffix('@3')
         portrait = '-face-' in name and name.endswith('-male')
@@ -25,6 +28,18 @@ def check_stance(folder, entries, sources=None):
             check_jaw(key, plate, x, y, scale)
             continue
         alpha = plate.getchannel('A')
+        if name.startswith(('mens-jacket', 'look-jacket-', 'mens-pants', 'look-trouser-')) or name == 'mantle-starlight-station':
+            trousers = name.startswith(('mens-pants', 'look-trouser-'))
+            for row in (436, 449, 457):
+                def visible(col):
+                    return alpha.getpixel(((col-x)*scale, (row-y)*scale)) >= 128
+                if not visible(340):
+                    raise ValueError(f'{key}: open waist at {row}')
+                left = next((i+1 for i in range(340, x-1, -1) if not visible(i)), x)
+                end = x + w//scale
+                right = next((i-1 for i in range(340, end) if not visible(i)), end-1)
+                tops, bottoms = waists.setdefault((scale, row), ([], []))
+                (bottoms if trousers else tops).append((key, left, right))
         if name.startswith('look-skirt-'):
             # The new panel replaces the original hem from row 510. Its
             # waist must overlap the seat before the old skirt disappears.
@@ -43,10 +58,25 @@ def check_stance(folder, entries, sources=None):
                 return next((row for row in range(230, 269)
                              if alpha.getpixel(((col-x)*scale, (row-y)*scale)) >= 128), None)
 
+            # A turned neck alone used to pass on a straight-on jacket.
+            # Compare the sleeve heads beyond the raised hood.
+            def shoulder(col):
+                return next((row for row in range(235, 303)
+                             if alpha.getpixel(((col-x)*scale, (row-y)*scale)) >= 128), None)
+
+            near, far = map(shoulder, (255, 405))
+            if near is None or far is None or not 3 <= near-far <= 15:
+                raise ValueError(f'{key}: check shoulder turn {near, far}')
             left, front, right = map(rim, (319, 335, 344))
             if (None in (left, front, right) or left < 234 or front-left < 5
                     or right-left < 3 or front <= right):
                 raise ValueError(f'{key}: check collar occlusion and turn {left, front, right}')
+
+    for (scale, row), (tops, bottoms) in waists.items():
+        for top, left, right in tops:
+            for bottom, start, end in bottoms:
+                if start < left or end > right:
+                    raise ValueError(f'{top} / {bottom}: exposed waistband at {row} ({scale}x)')
 
 
 def check_jaw(key, plate, x, y, scale):
@@ -81,7 +111,8 @@ def check_jaw(key, plate, x, y, scale):
 
 
 def check_legs(key, alpha, x, y, scale):
-    split = (320-x)*scale
+    # The gap between the two thighs moves to x=344 under the new hip.
+    split = (344-x)*scale
     for side, start, end, target in [('left', 0, split, 225), ('right', split, alpha.width, 386)]:
         def centre(row):
             cols = [i for i in range(start, end) if alpha.getpixel((i, (row-y)*scale)) >= 128]
@@ -105,6 +136,12 @@ def check_legs(key, alpha, x, y, scale):
                 if abs(centre(row)-axis) > 8:
                     raise ValueError(f'{key}: {side} knee out of line at {row}')
             knee = centre(689)
+            # Straight legs alone are insufficient. The far leg supports the
+            # pelvis and the closer knee should sit forward of its ankle.
+            if side == 'right' and max(abs(knee-target), abs(thigh-target)) > 6:
+                raise ValueError(f'{key}: check supporting leg {thigh, knee, ankle}')
+            if side == 'left' and not (66 <= thigh-ankle <= 79 and 45 <= knee-ankle <= 56):
+                raise ValueError(f'{key}: check near leg {thigh, knee, ankle}')
             change = atan2(knee-thigh, 689-585) - atan2(centre(900)-knee, 900-689)
             print(f'{key} {side}: projected knee change {abs(degrees(change)):.1f} deg')
         else:
@@ -112,7 +149,7 @@ def check_legs(key, alpha, x, y, scale):
             # Other sole shapes need their own review in the full outfit.
             offset = centre(1004)-ankle
             if key.removesuffix('@2') in ('mens-kicks0', 'mens-kicks1', 'mens-kicks2'):
-                expected = -6 if side == 'left' else 18
+                expected = 2 if side == 'left' else 25
                 if abs(offset-expected) > 2:
                     raise ValueError(f'{key}: {side} sole offset {offset} expected near {expected}')
             print(f'{key} {side}: review sole offset {offset:+g} px')

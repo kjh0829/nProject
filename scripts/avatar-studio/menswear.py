@@ -49,11 +49,61 @@ def ease(a,b,y):
 sleeve_side=0
 
 
+def runway_turn(x,y,z):
+    """Project the same three-quarter stance on the shell, facings and trims.
+
+    The head and hands have their own fixed sockets. The near arm swings
+    outward from a lower shoulder. The far arm recedes behind the body.
+    """
+    near=x<330
+    shoulder=ease(240,279,y)*(1-ease(305,438,y))
+    torso=ease(248,316,y)
+    hip=ease(302,463,y)
+    # Turn the centre front round the rib cage, narrowing the far panel.
+    # Use the same arc on surface stitches regardless of their depth bias.
+    radius=(x-335)/70
+    front=max(0,1-radius*radius)
+    turn=12*ease(249,355,y)+4*hip
+    shift=7*shoulder+10*hip
+    dx=shift+turn*front-(x-330)*(.035*torso+.058*shoulder)
+    dy=(x-330)*(-.083*shoulder+.055*hip)
+    dz=-(x-330)*.24*torso
+    if sleeve_side:
+        # Do not transfer hip motion to the elbows or wrists.
+        dx=(12*(1-ease(266,466,y)) if near else -2*shoulder)
+        dy=(6 if near else -5)*shoulder
+        dz=(10 if near else -9)*shoulder
+    else:
+        # The holdout and the rolled stand must keep the portrait's exact
+        # neck opening. Ease the change of angle out across the clavicles.
+        neck=(1-ease(259,309,y))*(1-ease(24,64,abs(x-330)))
+        turn=max(-1,min(1,(330-x)/48))*ease(234,284,y)
+        dx+=(turn*1.6-dx)*neck
+        dy+=((x-330)*.069*ease(234,284,y)-dy)*neck
+        dz+=(turn*min(24,.23*abs(x-330))-dz)*neck
+    return x+dx,y+dy,z+dz
+
+
+def stride(x,y,z):
+    # The right leg bears the weight. Carry the left thigh forward, easing
+    # back onto the same ankle sockets used by every pair of boots.
+    hip=1-ease(515,622,y)
+    front=max(0,1-((x-338)/74)**2)
+    near=x<330
+    shift=(13+4*(1-ease(307,354,x)))*(1-ease(567,899,y))
+    dx=shift+hip*(12*front-(x-338)*.065)
+    # Ease the high hip into the band below a cropped blouson.
+    dx+=9*(1-ease(464,535,y))*(1-ease(269,312,x))
+    dx-=12*(1-ease(443,498,y))*ease(360,398,x)
+    knee=ease(525,670,y)*(1-ease(695,899,y))
+    dx+=(9 if near else 0)*knee
+    dy=hip*(x-337)*.055+(-8 if near else 2)*knee
+    dz=(12 if near else -10)*knee
+    return x+dx,y+dy,z+dz
+
+
 def stance(x,y,z):
-    # Bind the pieces in camera space BEFORE the lighting passes. A small
-    # counter-rotation from the pelvis into the shoulder line keeps the
-    # neck, shoulder ornaments and wrists registered to the costume.
-    if block.startswith(('jacket','mantle-','look-jacket-')):
+    if block.startswith(('jacket','mantle-','look-jacket-','look-man')):
         # A second dress form for the theme collection only. Keep the
         # collar, sleeve heads and wrist casts on the original rig.
         if block.startswith('look-jacket-'):
@@ -70,13 +120,11 @@ def stance(x,y,z):
         lift=ease(234,284,y)*(1-ease(395,478,y))
         belt=ease(335,466,y)*centre
         hip=9*belt
-        roll=(x-330)*(.069*lift-.061*belt)
-        turn=lift*max(-1,min(1,(330-x)/48))
-        # Near shoulder comes forward. Relax the far elbow towards the waist.
-        elbow=exp(-((y-376)/55)**2)*(8 if sleeve_side<0 else 1 if sleeve_side else 0)
-        x+=hip-4*lift+turn*1.6-elbow
-        z+=turn*min(24,.23*abs(x-330))
-        y+=roll
+        elbow=exp(-((y-376)/55)**2) if sleeve_side else 0
+        return runway_turn(x+hip-4*lift-elbow,y,z)
+    if block.startswith('kicks') and x>320:
+        # The planted shoe is farther away in the reference camera.
+        y-=8*ease(946,1002,y)
     return x,y,z
 
 
@@ -85,6 +133,13 @@ def vertex(x,y,z,tone,lum=1):
     vertices.append((x+offset[0],-y-offset[1],z))
     colors.append(tuple(min(1,c*lum) for c in tone)+(1.,))
 def finish(name):
+    # Theme cuts resize the trouser tubes around their original leg axes.
+    # Pose after that fitting, so pockets, braids and cuffs travel together.
+    if block.startswith(('pants','look-trouser-')):
+        a,b=offset
+        for i,(x,y,z) in enumerate(vertices):
+            u,v,w=stride(x-a,-y-b,z)
+            vertices[i]=(u+a,-v-b,w)
     mesh=bpy.data.meshes.new(name)
     mesh.from_pydata(vertices,[],polygons)
     mesh.update()
@@ -291,7 +346,7 @@ def jacket(style):
             stud(x+22,y-2,3.1)
     collar(style)
     if style!=3:
-        placket=[(343,262 if style==1 else 253),(346,282),(348,321),(347,362),(341,hem)]
+        placket=[(343,262 if style==1 else 253),(346,282),(346,321),(346,362),(341,hem)]
         stitch(placket,86,2.1,ink)
         stitch(placket,87,.72,gold if long else satin)
         if style==1:
@@ -355,13 +410,13 @@ def trousers(style):
 def shoes(style):
     high=style==1
     for side,x in enumerate([225,386]):
-        d=18 if side else -6
+        d=25 if side else 2
         def form(rows,c,z):
             tube([(y,x+u*d,r,z,r*.81) for y,u,r in rows],c)
         boot=909 if high else 934
-        width=30+side*8
-        form([(boot,0,24),(boot+6,0,25),(953,0,23),(964,.14,25),(974,.40,28+side*2),
-              (985,.76,30+side*6),(995,1,width),(1006,1,width)],fabric,0)
+        width=30+side*12
+        form([(boot,0,24),(boot+6,0,25),(953,0,23),(964,.14,25),(974,.40,28+side*5),
+              (985,.76,30+side*10),(995,1,width),(1006,1,width)],fabric,0)
         form([(boot,0,25),(boot+4,0,25),(boot+8,0,23)],shade,25)
         form([(997,1,width),(1005,1,width+1),(1014,1,width),(1018,1,width-4)],ink,26)
         form([(997,1,width),(1004,1,width+1),(1010,1,width),(1013,1,width-1)],shade if style else satin,36)
