@@ -9,7 +9,8 @@
  .phone .bar .player-coins{font-size:12px}
 }
 @media(min-width:900px) and (min-height:740px) {
- body:not(.phone) #home .lobby-main .avatar-entry{height:clamp(353px,48vh,515px)}
+ /* Leave both play cards within reach on return from a free round. */
+ body:not(.phone) #home .lobby-main .avatar-entry{height:clamp(353px,45vh,400px)}
 }
 #home #welcome-look #first-open{background:linear-gradient(#8d345e,#64224f);box-shadow:0 2px #461331}
 #home #star-open{background:#f9e5df;color:#57203e;box-shadow:0 2px #ddbbb4;border:1px solid #edc9be}
