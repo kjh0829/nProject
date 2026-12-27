@@ -6,7 +6,7 @@ import {forBody,garmentSlots,isFor} from './menswear.mjs';
 import {finishHair} from './atelier-paint.mjs?v=6';
 import {palette as ink,roseGold} from './atelier-color.mjs';
 import {studioSkin} from './studio-palette.mjs?v=8';
-import {drawFabric} from './wardrobe-fabric.mjs?v=6';
+import {drawFabric} from './wardrobe-fabric.mjs?v=7';
 import {editionById} from './editions.mjs';
 import {msg} from './locale.mjs';
 // Assembled garment photographs and interchangeable studio details on one Canvas 2D surface.
@@ -31,7 +31,7 @@ async function catalog(long, male) {
     if (!response.ok) throw Error(msg('옷장 이미지 목록을 열 수 없어요.'));
     return response.json();
   };
-  manifest ??= Promise.all([load('manifest.json?v=30'), load('outfits-v1.json?v=11')])
+  manifest ??= Promise.all([load('manifest.json?v=31'), load('outfits-v1.json?v=12')])
     .then(([parts, outfits]) => ({...parts,...outfits}))
     .catch(error => { manifest = undefined; throw error; });
   if (!long) return manifest;
@@ -433,7 +433,8 @@ async function paint(value, options) {
     let ctx = canvas.getContext('2d');
     if (!ctx) throw Error(msg('캐릭터를 그릴 수 없어요.'));
     ctx.setTransform(canvas.width/w,0,0,canvas.height/h,-x*canvas.width/w,-y*canvas.height/h);
-    const topCard=(train || cuts.top) && options.framing==='slot' && options.focusSlot==='top';
+    const topCard=(train || cuts.top || fit.upper.opening && layers['top-night-wool']) &&
+      options.framing==='slot' && options.focusSlot==='top';
     const shoeCard=cuts.shoes && options.framing==='slot' && options.focusSlot==='shoes';
     const order=topCard ? [outfit.top] : shoeCard ? [outfit.shoes] : costume(outfit,sourceSkin,face,options,male,fit);
     dressCollection(order,cuts,outfit,male,topCard);
@@ -546,12 +547,14 @@ async function paint(value, options) {
       }else if(dressed&&(fit.restoreHem||fabric.top||fabric.bottom||finish)){
         await drawFabric(ctx,bitmap,high?hd:plate,fabric.top,finish,{
           fit,lower:fabric.bottom,bottomSprite:bottom,texture,bib,coat,slit,
+          wool:coat && layers['top-night-wool'+(high?'@2':'')],
           waist:slit && fit.cropSides?slit:waist,density:high?2:1
         });
         current();
       }else if(topCard && key===outfit.top){
-        // The isolated knit has no lower garment to mask.
-        await drawFabric(ctx,bitmap,plate,fabric.top,finish);
+        await drawFabric(ctx,bitmap,high?hd:plate,fabric.top,finish,{
+          texture,density:high?2:1,wool:coat && layers['top-night-wool'+(high?'@2':'')]
+        });
       }else if(finish || (key===outfit.shoes && fabric.shoes) ||
           (key===outfit.bottom||key===fit.lower.cuff||key===fit.lower.bib) && fabric.bottom){
         await drawFabric(ctx,bitmap,plate,key===outfit.shoes?fabric.shoes:fabric.bottom,finish);
@@ -569,7 +572,7 @@ async function paint(value, options) {
       }
     }
     if(crop)return canvas;
-    Object.assign(canvas.dataset, {avatarRenderer:'studio-canvas-v1', avatarStyle:'studio-v32',body:value.body||'female',
+    Object.assign(canvas.dataset, {avatarRenderer:'studio-canvas-v1', avatarStyle:'studio-v33',body:value.body||'female',
       avatarFrame:(options.frame || (!['portrait','slot'].includes(options.framing) ? fullFrame :
         [528+(x-340)/.6183, 1508+(y-1015)/.6183, w/.6183, h/.6183])).join(' '), pose:'idle', framing:options.framing || 'full', skin, face});
     for (const [slot,id] of Object.entries(equipped)) {

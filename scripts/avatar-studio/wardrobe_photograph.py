@@ -166,6 +166,9 @@ def photograph(library, prints, destination, only_top, only_bottom):
     mats = {i["id"]:projected_material(prints,i["id"])
             for i in upper+lower if i["id"] not in ("bottom-denim","top-mint","top-night")}
     include_bib = any(item["style"]=="overall" for item in lower)
+    if any(item["style"]=="coat" for item in upper):
+        from coat_study import tailor_coat
+        tailor_coat(tops["coat"], camera)
     fitted, tucked = {}, {}
     bib_materials = {}
     for top in upper:

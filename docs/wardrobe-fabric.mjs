@@ -1,6 +1,6 @@
 // The authored studio layers already contain body occlusion and folds. Sample the
 // underlying bottom only in the overlap so the new weave never reaches bare skin.
-function weave(item){
+function weave(item,wool){
  const rgb=[1,3,5].map(i=>parseInt(item.color.slice(i,i+2),16));
  const gold=item.reward==='gold';
  return (data,k,x,y)=>{
@@ -20,7 +20,12 @@ function weave(item){
   for(let i=0;i<3;i++){
    const thread=glint?(gold?.72:item.pattern===5?.68:.32):0;
    const base=rgb[i]*shade*(1-thread)+[255,223,144][i]*thread;
-   data[k+i]=Math.round(base*(.19+light*.94)+Math.max(0,light-.69)*146+thread*20+satin*(255-base)*.13);
+   if(wool){
+    // Wool is darker than the shirt used by the other colourways. Preserve
+    // the turn of the lapel and a sliver of reflected light on dark dyes.
+    const dyed=base*(.10+light*1.76)+Math.max(0,light-.35)*95+thread*20;
+    data[k+i]+=(dyed-data[k+i])*wool[k]/255;
+   }else data[k+i]=Math.round(base*(.19+light*.94)+Math.max(0,light-.69)*146+thread*20+satin*(255-base)*.13);
   }
  };
 }
@@ -59,7 +64,18 @@ export async function drawFabric(ctx,bitmap,sprite,upper,finish,pair={}){
   if(coat&&fit.restoreHem)await coatPanels(true);
   if(upper||lower){
    const picture=c.getImageData(0,0,w,h),d=picture.data;
-   let mask;
+   let mask,wool;
+   if(upper&&pair.wool){
+    // Fitted card and dressed photo have the same origin. The stencil
+    // stops at the hem, even when the selected trousers continue below it.
+    const [file,wx,wy,u,v,ww,wh]=pair.wool;
+    try{
+     const stencil=await texture(file);
+     c.clearRect(0,0,w,h);
+     c.drawImage(stencil,u,v,ww,wh,(wx-x)*density,(wy-y)*density,ww,wh);
+     wool=c.getImageData(0,0,w,Math.min(h,wh)).data;
+    }catch(error){if(error.name==='AbortError')throw error;}
+   }
    if(bottomSprite){
     c.clearRect(0,0,w,h);
     c.imageSmoothingEnabled=false;
@@ -71,7 +87,7 @@ export async function drawFabric(ctx,bitmap,sprite,upper,finish,pair={}){
     if(coat&&visible&&!fit.cropSides)await coatPanels(false);
     mask=c.getImageData(0,0,w,h).data;
    }
-   const a=upper&&weave(upper),b=lower&&weave(lower);
+   const a=upper&&weave(upper,wool),b=lower&&weave(lower);
    const inset=8*density;
    const bibEnd=coat&&bib ? bib[2]+bib[6] : 0;
    for(let j=0;j<h;j++)for(let i=0;i<w;i++){
@@ -94,6 +110,7 @@ export async function drawFabric(ctx,bitmap,sprite,upper,finish,pair={}){
     // The fitted theme skirt overlaps the waistband from row 487.
     // Retire the wider underskirt below the overlap, preserving coat fronts.
     if(fit?.replaceSkirt&&isBottom&&py>=fit.join){d[k+3]=0;continue;}
+    if(!isBottom&&wool&&!wool[k])continue;
     (isBottom?b:a)?.(d,k,x+Math.floor(i/density),py);
    }
    c.putImageData(picture,0,0);

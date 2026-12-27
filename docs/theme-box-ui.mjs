@@ -8,7 +8,7 @@ import {readJourney} from './journey-saves.mjs';
 import {currentModel,otherModel} from './runway-core.mjs';
 import {isFor} from './menswear.mjs';
 import {prizeLabels} from './stage-prizes.mjs';
-import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v13';
+import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v14';
 
 const t=(ko,en)=>language==='en'?en:ko;
 const el=(tag,cls='',copy='')=>{

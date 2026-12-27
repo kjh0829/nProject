@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="2040" height="3180" viewBox="0 0 680 1060">
-  <title>Night coat · folded grosgrain, knit ribs and sleeve creases</title>
+  <title>Night coat · rib knit, enamel star, pressed darts and pocket finishing</title>
   <defs>
     <linearGradient id="gold" x2=".6" y2="1">
       <stop stop-color="#ffe6ae"/><stop offset=".5" stop-color="#f4c277"/><stop offset="1" stop-color="#b0755a"/>
@@ -8,15 +8,21 @@
       <path d="M0 0V4" stroke="#9d6953" stroke-width=".7" opacity=".52"/>
       <path d="M1 0V4" stroke="#fff" stroke-width=".8"/>
     </pattern>
+    <linearGradient id="drape" x2="1" y2=".15">
+      <stop stop-color="#f3adbf" stop-opacity="0"/><stop offset=".7" stop-color="#f3adbf" stop-opacity=".16"/>
+      <stop offset="1" stop-color="#f3adbf" stop-opacity=".03"/>
+    </linearGradient>
   </defs>
   <!-- Lapels and piping are sewn in coat_study.py. Only finish the exposed knit. -->
   <path fill="url(#rib)" opacity=".35" d="M312 235 Q328 238 348 234 L350 248 Q340 254 324 251Z"/>
   <path d="M312 235 Q329 238 348 234 M324 251 Q340 254 350 248" fill="none" stroke="#a57468" opacity=".5" stroke-width=".55"/>
   <path fill="#bd9382" opacity=".27" d="M324 251 Q339 254 350 248 Q342 256 328 254Z"/>
   <g transform="translate(327 304) rotate(-18)">
+    <circle r="6.3" fill="#401933" stroke="#e8ac68" stroke-width="1.1"/>
     <path fill="#572640" d="M0 -9 Q1 -2 7 0 Q2 1 0 10 Q-1 2 -7 0 Q-1 -1 0 -9"/>
     <path fill="url(#gold)" d="M0 -8 Q1 -1 6 -1 Q1 1 0 8 Q-1 1 -6 -1 Q-1 -1 0 -8"/>
-    <circle r="1.72" cy="-.6" fill="#fff3da"/><circle r="1.2" cx="5.3" cy="-5.5" fill="#ffdea2"/>
+    <path fill="#b47757" d="M0 -7 L0 1 L5 -1 Q1 1 0 7 L0 1 L-5 -1Z"/>
+    <circle r="1.85" fill="#fff3da"/><circle r="1.2" cx="5.3" cy="-5.5" fill="#ffdea2"/>
   </g>
   <!-- Set-in sleeve seam and compression folds at the crook of each arm. -->
   <g fill="#38132f" opacity=".47">
@@ -32,5 +38,24 @@
     <path d="M283 262 Q270 270 262 296 Q270 282 283 262 M281 277 Q280 290 285 302 Q282 284 281 277"/>
     <path d="M234 389 Q242 401 262 407 Q245 398 234 389 M229 405 Q244 416 254 415 Q237 413 229 405"/>
     <path d="M411 382 Q419 379 426 374 Q420 382 411 382"/>
+  </g>
+  <!-- The long shaping seam passes behind the near pocket, and fans out
+       below it. Keep the opening and both rows of fasteners unobstructed. -->
+  <path fill="url(#drape)" d="M286 371 Q301 405 299 444 L283 495 302 500 Q317 449 306 417Z
+    M278 523 L298 526 Q280 593 285 630 L248 620 Q273 541 278 523"/>
+  <g fill="#2a0e2d">
+    <path opacity=".45" d="M303 366 Q320 423 303 501 Q317 428 303 366 M299 523 Q279 601 286 634 Q273 615 299 523"/>
+    <path opacity=".30" d="M287 387 Q299 402 317 403 L296 401 307 410 Q294 406 287 387
+      M289 416 Q299 423 317 421 Q301 431 289 416 M281 438 Q303 427 316 429 Q297 431 281 438"/>
+    <path opacity=".44" d="M278 521 L308 524 315 507 310 528 282 525Z M285 495 L317 505 315 508 283 497Z"/>
+    <path opacity=".32" d="M397 381 Q408 389 412 399 Q405 391 397 381 M417 532 Q411 582 404 609 Q409 565 417 532"/>
+    <path opacity=".54" d="M179 482 Q191 494 206 498 L205 500 Q188 497 179 482
+      M439 477 Q455 471 463 465 Q456 474 439 479Z"/>
+  </g>
+  <g fill="none" stroke-linecap="round">
+    <path stroke="#eab1bd" stroke-width="1.25" opacity=".48" d="M301 370 Q318 428 300 500 M296 524 Q279 577 282 621
+      M285 500 L312 508 M181 486 Q190 495 201 497 M442 479 L463 467"/>
+    <path stroke="#ffd19d" stroke-width=".85" opacity=".74" stroke-dasharray="2.5 2.5" d="M290 502 L310 509 307 521 285 518
+      M183 490 Q191 497 199 498 M444 481 L462 471"/>
   </g>
 </svg>

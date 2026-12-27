@@ -120,11 +120,13 @@ python3 "$studio/pack_portraits.py" "$OUT" "$OUT/pack" --male-only
 
 여성 밤하늘 코트는 `--coat-only`로 독립 등록한다. 예전 타이 블레이저는 현재 남성 재킷과 같은 키를 쓰므로 여성 코트 작업에 섞지 않는다. 남성 재킷은 아래 T-47의 별도 제작 경로를 따른다.
 
-Blender 4.3.2와 Inkscape, Python의 Pillow와 NumPy를 사용한다. MODEL은 render.py의 기본 스튜디오 장면, PRINTS는 wardrobe_outfits.py가 준비한 목과 멜빵 투영용 폴더다. PHOTOS에는 wardrobe_photograph.py로 조립 촬영한 680×1060 크기의 top-night_bottom-*.png 열 장이 필요하다. OUT은 별도 작업 폴더다.
+Blender 4.3.2와 Inkscape, Python의 Pillow, NumPy, SciPy를 사용한다. MODEL은 render.py의 기본 스튜디오 장면, FORMS는 하의와 몸판이 있는 forms.blend, PRINTS는 wardrobe_outfits.py가 준비한 목과 멜빵 투영용 폴더다. SKIRT_FORMS와 SKIRT_PRINTS는 위의 긴 치마용 추가 라이브러리와 wardrobe_nocturne.py로 준비한 복사본이다. PHOTOS와 OUT은 이번 촬영 전용으로 비워 둔다. 모든 촬영은 같은 MODEL에서 시작한다.
 
 ```sh
 studio=scripts/avatar-studio
 blender -b "$MODEL" -t 3 --python-exit-code 1 -P "$studio/coat_study.py" -- "$PRINTS" "$OUT"
+blender -b "$MODEL" -t 3 --python-exit-code 1 -P "$studio/wardrobe_photograph.py" -- "$FORMS" "$PRINTS" "$PHOTOS" --top top-night
+blender -b "$MODEL" -t 3 --python-exit-code 1 -P "$studio/wardrobe_photograph.py" -- "$SKIRT_FORMS" "$SKIRT_PRINTS" "$PHOTOS" --top top-night --bottom bottom-nocturne
 python3 "$studio/pack_tailoring.py" --coat-only "$OUT" "$PHOTOS" "$OUT/pack"
 python3 "$studio/install_couture.py" "$OUT/pack"
 node scripts/offline-catalog.mjs
@@ -132,7 +134,9 @@ node tests/runway-wardrobe.test.mjs
 node tests/avatar-wardrobe-browser.cjs
 ```
 
-코트는 니트와 멜빵 두 착장을 촬영한다. coat_study.py에서 옷깃을 목 양옆으로 올리고 각 단의 바깥 꼭짓점에 봉제선을 맞춘다. coat-ink.svg에는 니트 골지와 브로치, 소매 주름만 남긴다. 목둘레는 새 촬영분만 쓰고 허리 아래에서 기존 하의 사진으로 이어 붙인다. 오른쪽 소매만 더 아래까지 잇는다. 바지와 치마를 바꿔 가며 열린 밑단, 손목, 어깨끈, 버클과 라펠의 앞뒤를 점검한다. 의상 일반판과 @2의 좌상단은 같고 폭과 높이만 두 배다. 상·하의 염색과 직물 패턴은 1배 카메라에 고정한다.
+coat_study.py의 tailor_coat를 한 장면에 한 번 적용한다. 몸판을 먼저 맞추고 앞트임 양 끝의 실제 정점에 맞춰 깃과 장식선을 접는다. 허리와 소매 단추는 마지막에 원단 표면의 깊이와 기울기를 구해 고정한다. coat-ink.svg에는 니트 골지, 브로치, 주머니, 소매와 허리의 재봉선·주름을 둔다. 깃 경계에는 선을 덧그리지 않는다.
+
+니트와 멜빵 두 착장의 3배 사진과 하의별 680×1060 사진 열 장을 함께 갱신한다. 앞트임 안과 밑단의 하의 노출은 해당 조합의 촬영본을 쓴다. 코트 단독 사진과 겉감 염색 마스크는 좌상단과 크기가 일치해야 하며 @2에서는 폭과 높이만 두 배다. 옷장 카드와 착용 화면에서 깃 모양, 금속과 니트의 색을 비교한다. 바지와 치마를 바꿔 가며 열린 밑단, 손목, 어깨끈, 버클과 라펠의 앞뒤를 점검한다.
 
 밤하늘 코트는 하의별 촬영본과 코트 단독 사진을 함께 유지한다. 현재 카메라에서는 y=510 아래의 양옆을 복원하고 x=320~409 안의 실제 앞트임을 보존한다. 별도 치마는 왼쪽 y=630, 오른쪽 y=615 아래로 갈수록 옆 주름을 풀고 짧은 치마는 y=676, 미디는 y=703, 긴 치마는 y=734를 원래 폭으로 돌아오는 기준으로 쓴다. 새 재단은 코트 안쪽뿐 아니라 바깥의 배경, 짧은 치마 아래 다리, 긴 치마 끝의 장식도 확인한다. 하의 색만 바꿔 두 앞섶에 색이 번지지 않는지 점검한다.
 

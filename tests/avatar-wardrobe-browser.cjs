@@ -11,9 +11,9 @@ const assert = require('node:assert/strict');
     const report = await page.evaluate(async () => {
       const {buildAvatarQaPlan} = await import('./avatar-qa.mjs');
       const {avatarItems, runwayHair, skins, studioSkins, longHair, faces, starterOutfit} = await import('./avatar-data.mjs');
-      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=30');
+      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=31');
       const assets=new URL('./assets/studio-wardrobe/',location.href);
-      const atlas=await (await fetch(new URL('manifest.json?v=30',assets))).json();
+      const atlas=await (await fetch(new URL('manifest.json?v=31',assets))).json();
       const lengths=await (await fetch(new URL('long-hair-v2.json?v=8',assets))).json();
       Object.assign(atlas,lengths);
       const plan = buildAvatarQaPlan();
@@ -586,6 +586,42 @@ const assert = require('node:assert/strict');
           if(base(x,y)[3]<5&&bag(x,y)[3]>35)throw Error('Floating strap '+[body,scale,x,y]);
         }
         if(body==='female'){
+          // Hold the denim dye fixed. Only the wool changes colour, leaving
+          // the star, exposed ribbing, shirt and jeans in the opening intact.
+          const blue=await suit('peach',{top:8,bottom:8});
+          for(const [x,y] of [[327,304],[322,245],[330,253],[365,410],[360,528],[337,404],[297,514]]){
+            if(distance(warm(x,y),blue(x,y))>3)
+              throw Error('Coat dye crossed the facing '+[scale,x,y]);
+          }
+          // Cloth bends at the waist, the six metal settings keep their
+          // diameter. Allow foreshortening on the far side of the coat.
+          for(const [cx,cy] of [[337,404],[335,458],[330,513],[403,408],[417,461],[418,514]]){
+            let left=9,right=-9,top=10,bottom=-10;
+            for(let dy=-10;dy<=10;dy+=1/scale)for(let dx=-8;dx<=8;dx+=1/scale){
+              const [r,g,b]=base(cx+dx,cy+dy);
+              if(r<160 || r-b<40 || g-b<15)continue;
+              left=Math.min(left,dx); right=Math.max(right,dx);
+              top=Math.min(top,dy); bottom=Math.max(bottom,dy);
+            }
+            const width=right-left+1/scale,height=bottom-top+1/scale;
+            if(width<(cx<370?10:6) || width>14 || height<10 || height>14)
+              throw Error('Distorted coat button '+[scale,cx,cy,width,height]);
+          }
+          // Follow each roll towards the knit at native density. A detached
+          // lapel produces a second island of wool after the first cream gap.
+          for(let y=343;y<=371;y+=1/scale){
+            for(const [start,step] of [[335,1],[400,-1]]){
+              let edge;
+              for(let x=start;(370-x)*step>=0;x+=step/scale){
+                const green=base(x,y)[1];
+                if(green>168)edge??=x;
+                else if(green<125 && edge!==undefined)
+                  throw Error('Detached coat lapel '+[scale,x,y]);
+              }
+              if(edge===undefined || (y===350 && (step===1 ? edge<346 || edge>351 : edge<=385)))
+                throw Error('Misplaced coat opening '+[scale,start,y,edge]);
+            }
+          }
           const skirt=await suit('peach',{bottom:8},null,'bottom-overall');
           const bib=await suit('peach',{bottom:5},null,'bottom-overall');
           // Both straps disappear under the lapels. Changing the lower dye
@@ -943,6 +979,13 @@ const assert = require('node:assert/strict');
         // Adding the belt must leave its outer silhouette unchanged.
         const outer=async bottom=>patch({...coat,bottom},[425,540,30,75],false,'peach','smile',hd);
         const long=await outer('bottom-nocturne'),belt=await outer('bottom-nocturne-theme');
+        // A rectangular crop of the coat plate used to erase this wedge
+        // of the long skirt, creating a step just above the hem.
+        for(let y=563;y<615;y++){
+          const x=435+Math.floor((y-563)/8);
+          if(long[((y-540)*30+x-425)*4+3]<235)
+            throw Error('Clipped far edge of long skirt '+[hd,x,y]);
+        }
         if(long.some((a,i)=>Math.abs(a-belt[i])>2))
           throw Error('Belt visible outside long skirt '+hd);
         // Changing only the bottom dye must not recolour either coat panel.
@@ -995,7 +1038,7 @@ const assert = require('node:assert/strict');
     // Compare contours with the same pose, hair and dye. Ignore RGB entirely.
     const silhouettes=await page.evaluate(async()=>{
       const {setsFor,designPatch}=await import('./wardrobe-core.mjs');
-      const {renderAvatarCanvas,avatarCanvasStats}=await import('./avatar-wardrobe-renderer.mjs?v=30');
+      const {renderAvatarCanvas,avatarCanvasStats}=await import('./avatar-wardrobe-renderer.mjs?v=31');
       const result={};
       for(const body of ['female','male']){
         const seen=new Map();

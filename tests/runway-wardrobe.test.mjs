@@ -111,8 +111,11 @@ console.log('Both portraits, 3 expressions and 4 base skin tones at 1x and 3x PA
 const suits=JSON.parse(readFileSync(new URL('outfits-v1.json',root)));
 const coats=Object.keys(suits).filter(k=>k.startsWith('top-night_bottom-')&&!k.includes('@'));
 assert(coats.includes('top-night_bottom-overall')&&coats.length>=10);
-for(const key of ['mens-jacket2',...coats]){
- const atlas=key==='mens-jacket2'?book:suits;
+for(const suffix of ['', '@2']){
+ assert.deepEqual(book['top-night-wool'+suffix].slice(1),book['top-night'+suffix].slice(1));
+}
+for(const key of ['mens-jacket2','top-night','top-night-wool',...coats]){
+ const atlas=coats.includes(key)?suits:book;
  const [normal,x,y,,,w,h]=atlas[key];
  const [detail,...bounds]=atlas[key+'@2'];
  assert.deepEqual(bounds,[x,y,0,0,w*2,h*2],key);

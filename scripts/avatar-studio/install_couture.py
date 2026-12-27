@@ -12,10 +12,19 @@ def install(sources):
     plates={}
     for source in sources:
         records=json.loads((source/'cuts.json').read_text())
+        # A new stencil cannot be worn over an older exposure. The full
+        # length skirt comes from a second photo session with its own prints.
+        if 'top-night-wool' in records:
+            required = {key for key in books[2] if key.startswith('top-night_bottom-')}
+            required.update(('top-night','top-night@2','top-night-wool@2'))
+            missing = required - records.keys()
+            if missing:
+                raise ValueError('Missing night coat exposures: '+', '.join(sorted(missing)))
         for key,entry in records.items():
             if key.startswith('wear-') or (key.startswith('top-') and '_bottom-' in key):
                 book=books[2]
             elif (key.startswith(('mens-','cape-','mantle-','look-')) or key.endswith('-jewel')
+                  or key.removesuffix('@2') in ('top-night','top-night-wool')
                   or '-face-' in key or key.split('_')[0].split('@')[0].removesuffix('-dye') in short):
                 book=books[0]
             else:
