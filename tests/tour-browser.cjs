@@ -8,7 +8,8 @@ const {join}=require('node:path');
 // emulation. Disconnect at the server too and fail one asset on refresh.
 const allowed=new Set([...require('../docs/offline-assets.json').files,'sw.js','offline-assets.json']);
 const mime={html:'text/html',webmanifest:'application/manifest+json',js:'text/javascript',mjs:'text/javascript',
- css:'text/css',json:'application/json',png:'image/png',webp:'image/webp'};
+ css:'text/css',json:'application/json',png:'image/png',webp:'image/webp',svg:'image/svg+xml'};
+for(const file of allowed)assert(mime[file.split('.').pop()], 'Missing offline test content type for '+file);
 let offline=false,broken=false;
 const server=createServer(async(req,res)=>{
  if(offline){req.socket.destroy();return;}
@@ -66,7 +67,8 @@ const server=createServer(async(req,res)=>{
    await ctx.setOffline(true);
    await p.reload({waitUntil:'domcontentloaded'});
    await route('avatar');
-   await p.waitForSelector('#avatar-stage canvas');
+   await p.waitForSelector('html.illustrated #avatar-stage canvas');
+   assert.equal(await p.locator('.avatar-room [data-pin]').count(),8);
    const wallet=()=>p.evaluate(()=>localStorage.getItem('teum-avatar-v1'));
    const before=await wallet();
    await p.click('#lookbook-open');
