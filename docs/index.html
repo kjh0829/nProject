@@ -17,7 +17,7 @@ nav a[aria-current="page"]{background:#ddebce;color:#203e34;font-weight:750}
 <script type="module" src="./phone.gestures.mjs"></script>
 <meta name="apple-mobile-web-app-title" content="Runway Pop">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes"><link rel="stylesheet" href="./atelier.css?v=2"><link rel="stylesheet" href="./focus.css?v=2"><link rel="stylesheet" href="./paper.css?v=2"><link rel="stylesheet" href="./theme-box.css"><link rel="stylesheet" href="./showcase.css?v=2"><link rel="stylesheet" href="./runway-stage.css?v=3"></head><body class="soft-theme" data-view="home">
+<meta name="mobile-web-app-capable" content="yes"><link rel="stylesheet" href="./atelier.css?v=2"><link rel="stylesheet" href="./focus.css?v=2"><link rel="stylesheet" href="./paper.css?v=2"><link rel="stylesheet" href="./theme-box.css"><link rel="stylesheet" href="./showcase.css?v=2"><link rel="stylesheet" href="./runway-stage.css?v=3"><link rel="stylesheet" href="./compact.css"></head><body class="soft-theme" data-view="home">
 <header><div class="bar">
 <a class="logo" href="#home"><img src="./icons/runway-64.png" alt="" width="32" height="32">런웨이팝</a>
 <nav aria-label="메인 메뉴"><a href="#home"><svg class="rp-nav" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M3 11L12 3L21 11V21H15V14H9V21H3Z"/></svg>홈</a><a href="#journey"><svg class="rp-nav" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M4 22V4Q8 1 12 4T21 4V15Q17 18 12 15T4 15"/></svg>스테이지</a><a href="#avatar"><svg class="rp-nav" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M10 5a2 2 0 1 1 2 2v3L2 17q-1 2 1 2h18q2 0 1-2L12 10"/></svg>꾸미기<span id="gift-dot" hidden></span></a></nav>
@@ -31,7 +31,7 @@ nav a[aria-current="page"]{background:#ddebce;color:#203e34;font-weight:750}
  <div class="sheet-content"></div>
 </dialog>
 <dialog class="action-sheet" id="first-dialog" aria-labelledby="first-title">
- <div class="sheet-head"><h2 id="first-title">첫 캐릭터 만들기</h2><button type="button" data-dismiss>닫기</button></div>
+ <div class="sheet-head"><h2 id="first-title">첫 코디 만들기</h2><button type="button" data-dismiss>닫기</button></div>
  <div id="first-model" class="debut-row"></div>
  <div class="debut-mirror"><div id="first-art"></div><div id="first-portrait" aria-hidden="true"></div></div>
  <div id="first-sets" class="debut-row"></div>
@@ -53,7 +53,7 @@ nav a[aria-current="page"]{background:#ddebce;color:#203e34;font-weight:750}
 <main>
 
 <section id="home" aria-label="홈">
-<div id="welcome-look" hidden><select data-first-language aria-label="언어 선택 / Language"><option lang="ko" value="ko">한국어</option><option lang="en" value="en">English</option></select><button id="first-open" type="button">첫 캐릭터 만들기</button><button id="first-skip" type="button">건너뛰기</button></div>
+<div id="welcome-look" hidden><select data-first-language aria-label="언어 선택 / Language"><option lang="ko" value="ko">한국어</option><option lang="en" value="en">English</option></select><button id="first-open" type="button">첫 코디 만들기</button><button id="first-skip" type="button">건너뛰기</button></div>
 <div class="lobby-main">
  <div class="catwalk">
  <a class="avatar-entry" href="#avatar">
@@ -93,19 +93,14 @@ nav a[aria-current="page"]{background:#ddebce;color:#203e34;font-weight:750}
 <button type="button" data-sheet="collection-prizes"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3 3h18v18H3ZM3 17l6-6 6 6 3-3 3 3M14 8h2"/></svg>배경</button>
 <button type="button" data-sheet="collection-looks"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M10 6a3 3 0 1 1 4 3l-2 2-10 7v2h20v-2l-10-7"/></svg>코디 저장</button>
 <button type="button" data-sheet="outfit-export"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M2 7h5l2-3h6l2 3h5v14H2ZM16 13.5a4 4 0 1 1-8 0 4 4 0 1 1 8 0"/></svg>사진·공유</button>
-</div><div id="avatar-stage" class="avatar-stage"></div><span class="avatar-podium" aria-hidden="true"></span></div><div class="avatar-stage-actions"><button id="avatar-undo" type="button" hidden>↶</button><button id="avatar-before" type="button" hidden></button><button id="avatar-resume" type="button" hidden>입던 옷 보기</button><button id="avatar-preview-cancel" type="button" hidden>미리보기 취소</button><button id="avatar-remove" type="button" hidden>벗기</button></div><div class="avatar-motion-controls" role="group" aria-label="캐릭터 동작"><button type="button" data-avatar-pose="idle" aria-pressed="true">자연스럽게</button><button type="button" data-avatar-pose="wave" aria-pressed="false">인사</button><button type="button" data-avatar-pose="victory" aria-pressed="false">승리</button></div></div><div class="avatar-shopping">
+</div><div id="avatar-stage" class="avatar-stage"></div><span class="avatar-podium" aria-hidden="true"></span></div><div class="avatar-stage-actions"><button id="avatar-undo" type="button" hidden>↶</button><button id="avatar-before" type="button" hidden></button><button id="avatar-resume" type="button" hidden>입던 옷 보기</button><button id="avatar-preview-cancel" type="button" aria-label="미리보기 취소" hidden>취소</button><button id="avatar-remove" type="button" hidden>벗기</button></div><div class="avatar-motion-controls" role="group" aria-label="캐릭터 동작"><button type="button" data-avatar-pose="idle" aria-pressed="true">자연스럽게</button><button type="button" data-avatar-pose="wave" aria-pressed="false">인사</button><button type="button" data-avatar-pose="victory" aria-pressed="false">승리</button></div></div><div class="avatar-shopping">
 <button id="unclaimed" type="button" hidden></button>
 <dialog class="action-sheet" id="fitting-sheet" aria-labelledby="fitting-title"><div class="sheet-head"><h2 id="fitting-title"></h2><button type="button" data-dismiss>닫기</button></div><div class="sheet-content"></div><p id="fitting-message" role="status"></p></dialog>
 
 <div class="avatar-tabs" aria-label="상점과 옷장 선택">
  <button type="button" data-avatar-tab="wardrobe" aria-pressed="true">내 옷장</button>
  <button type="button" data-avatar-tab="shop" aria-pressed="false">상점</button>
- <button type="button" id="favorite-filter" aria-pressed="false">♥ 즐겨찾기</button>
-</div>
-<div id="avatar-availability" role="group" aria-label="보여줄 의상" hidden>
- <button type="button" data-availability="all">전체</button>
- <button type="button" data-availability="affordable">지금 구매 가능</button>
- <button type="button" data-availability="rewards">도전 보상</button><button type="button" data-availability="claim" hidden>받기</button>
+ <button type="button" id="favorite-filter" aria-pressed="false" aria-label="즐겨찾기" title="즐겨찾기"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 21 3 12C-2 5 7-1 12 6 17-1 26 5 21 12Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
 </div>
 <div class="edition-row">
  <button type="button" id="lookbook-open" aria-haspopup="dialog">세트 도감</button>
@@ -117,7 +112,12 @@ nav a[aria-current="page"]{background:#ddebce;color:#203e34;font-weight:750}
 <div class="closet-tools">
  <h2 id="avatar-list-title"></h2>
  <button type="button" id="rack-toggle" aria-pressed="false">전체 보기</button>
- <button type="button" aria-controls="avatar-shop-filters" aria-expanded="false" id="filter-toggle">검색·필터</button>
+ <button type="button" aria-controls="avatar-shop-filters avatar-availability" aria-expanded="false" id="filter-toggle" aria-label="검색·필터">필터</button>
+</div>
+<div id="avatar-availability" role="group" aria-label="보여줄 의상" hidden>
+ <button type="button" data-availability="all">전체</button>
+ <button type="button" data-availability="affordable">지금 구매 가능</button>
+ <button type="button" data-availability="rewards">도전 보상</button><button type="button" data-availability="claim" hidden>받기</button>
 </div>
 <div class="avatar-shop-filters" id="avatar-shop-filters" hidden>
  <div class="avatar-shop-tools">
@@ -157,7 +157,7 @@ nav a[aria-current="page"]{background:#ddebce;color:#203e34;font-weight:750}
  <p id="journey-save-status" class="small" role="status"></p>
  </div>
 </section>
-<section id="challenge" class="puzzle-screen" hidden aria-labelledby="puzzle-title"><div class="puzzle-top"><div><h1 id="puzzle-title">단추 급행</h1><p id="puzzle-subtitle" class="small"></p></div></div><div class="puzzle-box"><div id="puzzle-goals" class="puzzle-goals"><div id="puzzle-collection-goal"><span class="puzzle-goal-label" id="puzzle-target-icon">수집 목표</span><strong id="puzzle-collected">0 / 9</strong><div class="goal-track"><div id="puzzle-goal-fill"></div></div></div><div class="ice-stat" id="puzzle-ice-wrap"><span class="puzzle-goal-label">❄ 얼음 깨기</span><strong id="puzzle-ice">0 / 0</strong></div><div><span class="puzzle-goal-label">남은 이동</span><strong id="puzzle-moves">12</strong></div></div><div id="puzzle-mission" class="puzzle-mission" hidden></div><div id="score-chase" class="score-chase" hidden><span></span><div><i></i></div></div><div id="puzzle-board" class="puzzle-board" aria-label="6행 6열 목표 수집 퍼즐"></div><div class="puzzle-feedback"><p id="puzzle-turn-note" class="puzzle-turn-note" hidden></p><p id="puzzle-live" class="puzzle-live" role="status" aria-live="polite">두 이웃 조각을 눌러 바꿔보세요.</p></div><div id="puzzle-restart-notice" class="restart-notice" role="status" aria-live="polite" hidden><span>새 판을 열었어요. 잘못 누르셨나요?</span><button id="puzzle-cancel-restart" type="button" class="secondary">다시 시작 취소 ↶</button></div><button id="puzzle-reopen-result" type="button" hidden>결과 다시 보기</button><div class="puzzle-controls"><button id="puzzle-hint" type="button">힌트 ↗</button><button id="puzzle-undo" type="button" disabled>한 수 되돌리기 ↶</button><button id="puzzle-new-round" type="button" hidden>새 판 시작 ↗</button><span id="puzzle-score" class="pill" style="background:transparent;border-color:#667989">0점</span><details id="puzzle-settings">
+<section id="challenge" class="puzzle-screen" hidden aria-labelledby="puzzle-title"><div class="puzzle-top"><div><h1 id="puzzle-title">단추 급행</h1><p id="puzzle-subtitle" class="small"></p></div></div><div class="puzzle-box"><div id="puzzle-goals" class="puzzle-goals"><div id="puzzle-collection-goal"><span class="puzzle-goal-label" id="puzzle-target-icon">수집 목표</span><strong id="puzzle-collected">0 / 9</strong><div class="goal-track"><div id="puzzle-goal-fill"></div></div></div><div class="ice-stat" id="puzzle-ice-wrap"><span class="puzzle-goal-label">❄ 얼음 깨기</span><strong id="puzzle-ice">0 / 0</strong></div><div><span class="puzzle-goal-label">남은 이동</span><strong id="puzzle-moves">12</strong></div></div><div id="puzzle-mission" class="puzzle-mission" hidden></div><div id="score-chase" class="score-chase" hidden><span></span><div><i></i></div></div><div id="puzzle-board" class="puzzle-board" aria-label="6행 6열 목표 수집 퍼즐"></div><div class="puzzle-feedback"><p id="puzzle-turn-note" class="puzzle-turn-note" hidden></p><p id="puzzle-live" class="puzzle-live" role="status" aria-live="polite">두 이웃 조각을 눌러 바꿔보세요.</p></div><div id="puzzle-restart-notice" class="restart-notice" role="status" aria-live="polite" hidden><span>새 판을 열었어요. 잘못 누르셨나요?</span><button id="puzzle-cancel-restart" type="button" class="secondary">다시 시작 취소 ↶</button></div><button id="puzzle-reopen-result" type="button" hidden>결과 다시 보기</button><div class="puzzle-controls"><button id="puzzle-hint" type="button">힌트 ↗</button><button id="puzzle-undo" type="button" disabled>되돌리기 ↶</button><button id="puzzle-new-round" type="button" hidden>새 판 시작 ↗</button><span id="puzzle-score" class="pill" style="background:transparent;border-color:#667989">0점</span><details id="puzzle-settings">
   <summary>설정</summary>
   <div class="puzzle-setting-actions"><button type="button" id="puzzle-music"></button><a href="#read?help=1" class="puzzle-how">퍼즐 도움말</a><button id="puzzle-restart" type="button">같은 판 다시 ↻</button></div>
 </details></div></div>
@@ -169,7 +169,7 @@ nav a[aria-current="page"]{background:#ddebce;color:#203e34;font-weight:750}
 <a id="result-prize" class="outfit-next" hidden></a>
 <div id="puzzle-avatar-reward" class="avatar-game-reward" hidden></div>
 <p id="puzzle-result-copy"></p>
-<div id="puzzle-result-objectives" class="puzzle-result-objectives" hidden><ul aria-label="이번 판 목표"></ul><p></p></div><div class="collection-wish" data-wish-target></div><p id="puzzle-best" class="puzzle-best"></p><div class="result-actions"><button id="puzzle-result-undo" type="button" class="primary" hidden>마지막 한 수 다시 고르기 ↶</button><a id="puzzle-next" class="primary" href="#challenge?stage=2">다음 정거장 →</a><button id="puzzle-retry" type="button" class="secondary">다른 수로 다시</button><button id="puzzle-share" type="button" class="secondary" aria-label="결과·퍼즐 링크 공유"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V2m-5 5 5-5 5 5M6 10H4v11h16V10h-2"/></svg></button></div><div id="puzzle-region-prize" class="collection-finish-prize" hidden></div><p id="puzzle-share-status" class="small" role="status"></p><div id="puzzle-share-copy" class="share-copy" hidden></div></div>
+<div id="puzzle-result-objectives" class="puzzle-result-objectives" hidden><ul aria-label="이번 판 목표"></ul><p></p></div><div class="collection-wish" data-wish-target></div><p id="puzzle-best" class="puzzle-best"></p><div class="result-actions"><button id="puzzle-result-undo" type="button" class="primary" hidden>마지막 수 다시 두기 ↶</button><a id="puzzle-next" class="primary" href="#challenge?stage=2">다음 정거장 →</a><button id="puzzle-retry" type="button" class="secondary">처음부터 다시</button><button id="puzzle-share" type="button" class="secondary" aria-label="결과·퍼즐 링크 공유"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V2m-5 5 5-5 5 5M6 10H4v11h16V10h-2"/></svg></button></div><div id="puzzle-region-prize" class="collection-finish-prize" hidden></div><p id="puzzle-share-status" class="small" role="status"></p><div id="puzzle-share-copy" class="share-copy" hidden></div></div>
 <div class="puzzle-context"><div id="puzzle-stages" class="stage-pills" aria-label="퍼즐 선택"></div></div><p id="puzzle-save-status" class="puzzle-save-status" role="status"></p></section>
 <section id="read" hidden aria-labelledby="record-hub-heading">
  <div class="player-heading"><h1 id="record-hub-heading">내 기록과 설정</h1>

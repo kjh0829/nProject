@@ -14,7 +14,7 @@ import {readQuest,saveQuest,newQuestBoard} from './quest-saves.mjs';
 import {setupQuests,questResult} from './quest-ui.mjs';
 import {navigateTo} from './navigation.mjs';
 import {msg, formatLocale, language} from './locale.mjs';
-import {createObjectiveFeedback,objectiveHint,puzzleObjectives} from './puzzle-objectives.mjs';
+import {createObjectiveFeedback,objectiveHint,puzzleObjectives,failureTitle} from './puzzle-objectives.mjs';
 import {updateScoreChase} from './score-journal.mjs';
 import {createPuzzleDrag} from './puzzle-drag.mjs?v=4';
 import {createPuzzleGuide} from './puzzle-guide.mjs?v=2';
@@ -250,11 +250,11 @@ function result(){
   const next=$('puzzle-next');
   next.hidden=false;
   next.href=canContinue?stageEntry(progress,id).href:'#journey';
-  next.textContent=canContinue?msg('스테이지 {0}로 →',stageNumber(id)):msg('스테이지 지도 →');
-  if(canContinue&&newClear){
+  next.textContent=canContinue?msg('스테이지 {0} 시작 →',stageNumber(id)):msg('스테이지 지도 →');
+  if(canContinue&&newClear&&isJourneyChapterEnd(config.id)){
    const unlock=$('stage-unlock');
    unlock.hidden=false;
-   unlock.textContent='✦ '+(isJourneyChapterEnd(config.id)?msg('{0} 열림',chapters[journeyLevels[id-1].chapter].name):msg('스테이지 {0} 열림',stageNumber(id)));
+   unlock.textContent='✦ '+msg('{0} 열림',chapters[journeyLevels[id-1].chapter].name);
   }
   return;
  }
@@ -272,7 +272,7 @@ function render(){
  $('puzzle-share').hidden=mode==='quest';
  drag?.cancel();$('puzzle-result').toggleAttribute('data-cleared',state.status==='won'&&mode==='journey');objectives.result(state,config);$('puzzle-result-undo').hidden=busy||state.status!=='lost'||!undoState;const recoverable=state.status==='lost'&&!!undoState;$('puzzle-next').classList.toggle('primary',state.status==='won');$('puzzle-next').classList.toggle('secondary',state.status!=='won');$('puzzle-retry').classList.toggle('primary',state.status==='lost'&&!recoverable);$('puzzle-retry').classList.toggle('secondary',state.status!=='lost'||recoverable);$('puzzle-new-round').hidden=mode!=='score';restartNotice();paintBoard();paintStats();stageLinks();result();
  if(state.status==='lost'){
-  $('puzzle-result-title').textContent=msg('이동을 모두 썼어요');
+  $('puzzle-result-title').textContent=failureTitle(state,config);
   finale.setStars('', '');
   $('puzzle-share').hidden=true;
  }
@@ -305,12 +305,12 @@ if(route?.fresh){history.replaceState(null,'','#challenge?mode=score');if(readSc
    undoState=run?.undo??null;
    restartBackup=run?.restart?{key,...run.restart}:null;
   }
-  $('puzzle-title').textContent=msg('퀘스트 {0} · {1}',id,config.name);
+  $('puzzle-title').textContent=msg('퀘스트 {0}',id);
   $('puzzle-subtitle').textContent=msg('완료 보상 +{0} P · 시간 제한 없음',config.points);
 
   $('puzzle-share-copy').hidden=true;
   $('puzzle-share-status').textContent='';
-  $('puzzle-live').textContent=run&&!force?(state.status==='playing'?msg('이전에 하던 판을 이어서 열었어요.'):msg('저장된 결과를 다시 열었어요.')):
+  $('puzzle-live').textContent=run&&!force?(state.status==='playing'?(state.moves<=3?'':msg('이전에 하던 판을 이어서 열었어요.')):msg('저장된 결과를 다시 열었어요.')):
    config.mission?msg('번개·폭탄·무지개를 옆 조각과 바꿔 발동해보세요.'):
    config.ice.length?msg('목표 조각을 모으고, 얼음이 있는 자리에서 매치해 주세요.'):msg('같은 조각 3개를 이어봐요. 매치가 안 되면 이동은 그대로!');
   render();
@@ -327,7 +327,7 @@ if(route?.fresh){history.replaceState(null,'','#challenge?mode=score');if(readSc
   if(!restored&&force)state.replaying=true;
   if(helping(state))useHint(state,true);
  }
- $('puzzle-title').textContent=mode==='journey'?msg('스테이지 {0}',stageNumber(config.id)):mode==='score'?msg('자유 플레이'):mode==='daily'?msg('오늘의 도전 · 얼음 정류장'):`${String(config.id).padStart(2,'0')} / ${config.name}`;$('puzzle-subtitle').textContent=mode==='journey'?(config.layout?config.subtitle:chapters[config.chapter].name):mode==='score'?(state.feel?msg('20수 완주 · 실패 없이 매판 +40~80 P'):msg('20번 교환 · 저장된 이전 규칙의 판 · 시간 제한 없음')):mode==='daily'?msg("{0} · 같은 시작 보드와 채움 순서 · 재도전 가능", dailyDate):config.subtitle+msg(' · 시간 제한 없이 천천히');$('puzzle-share-copy').hidden=true;$('puzzle-share-status').textContent='';$('puzzle-live').textContent=restored?(state.status==='playing'?msg('이전에 하던 판을 이어서 열었어요.'):msg('저장된 결과를 다시 열었어요.')):config.ice.length?msg('목표 조각을 모으고, 얼음이 있는 자리에서 매치해 주세요.'):msg('같은 조각 3개를 이어봐요. 매치가 안 되면 이동은 그대로!');render();storeRun();if(state.status!=='playing'){recordResult();result();}}
+ $('puzzle-title').textContent=mode==='journey'?msg('스테이지 {0}',stageNumber(config.id)):mode==='score'?msg('자유 플레이'):mode==='daily'?msg('오늘의 도전 · 얼음 정류장'):`${String(config.id).padStart(2,'0')} / ${config.name}`;$('puzzle-subtitle').textContent=mode==='journey'?(config.layout?config.subtitle:chapters[config.chapter].name):mode==='score'?(state.feel?msg('20수 완주 · 실패 없이 매판 +40~80 P'):msg('20번 교환 · 저장된 이전 규칙의 판 · 시간 제한 없음')):mode==='daily'?msg("{0} · 같은 시작 보드와 채움 순서 · 재도전 가능", dailyDate):config.subtitle+msg(' · 시간 제한 없이 천천히');$('puzzle-share-copy').hidden=true;$('puzzle-share-status').textContent='';$('puzzle-live').textContent=restored?(state.status==='playing'?(state.moves<=3?'':msg('이전에 하던 판을 이어서 열었어요.')):msg('저장된 결과를 다시 열었어요.')):config.ice.length?msg('목표 조각을 모으고, 얼음이 있는 자리에서 매치해 주세요.'):msg('같은 조각 3개를 이어봐요. 매치가 안 되면 이동은 그대로!');render();storeRun();if(state.status!=='playing'){recordResult();result();}}
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
 function requestRestart(){if(mode==='quest'&&state.status==='won')return;if(state?.turns.length)restartBackup={key,state,undo:undoState};initialize(true);if(restartBackup)$('puzzle-live').textContent=msg('새 판을 열었어요. 위의 다시 시작 취소 버튼으로 이전 판을 복원할 수 있어요.');}
 $('puzzle-cancel-restart').addEventListener('click',()=>{if(!restartBackup||restartBackup.key!==key)return;fx.clear();generation++;busy=false;state=restartBackup.state;
@@ -445,7 +445,7 @@ async function choose(i) {
    msg('2단계! 상자를 깨고 새 약점을 노리세요.'):
    config.delivery&&undoState.cleared<config.ice.length&&state.cleared===config.ice.length?
    msg('선물 등장! 아래 조각을 지워 배달하세요.'):turn.reshuffled ? msg('가능한 매치가 없어 새 배치로 바꿨어요. 남은 이동은 그대로!') :
-   turn.frames.length > 1 ? msg("{0}연쇄! 다음 한 수를 골라보세요.", turn.frames.length) : msg('다음 조각을 골라보세요.');
+   turn.frames.length > 1 ? msg("{0}연쇄!", turn.frames.length) : '';
   return;
  }
 

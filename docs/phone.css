@@ -196,7 +196,6 @@ body.phone[data-view=challenge]{touch-action:pan-y;background:#301439;color:#fff
  }
  .phone #journey .journey-region:not(.extended) .pin-on-right .node-pin{left:calc(100% - 4px);right:auto}
  .phone #journey .journey-region:not(.extended) .map-player{width:30px;height:30px}
- .phone #journey .journey-region:not(.extended) .node-pin>span:last-child,
  .phone #journey .journey-region:not(.extended) .node-pin:after{display:none}
 }
 @container trail (min-aspect-ratio:1/1){

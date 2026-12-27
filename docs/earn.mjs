@@ -43,6 +43,13 @@ export function earningOptions(value,progress,run,slots,need=0){
  const rank=c=>c.amount>=need?c.amount:200-c.amount;
  return choices.sort((a,b)=>rank(a)-rank(b));
 }
+export function earningLabel(now=Date.now()){
+ const available=questIds.some(id=>{
+  const slot=readQuest(id,now);
+  return slot.writable&&!slot.paid;
+ });
+ return available?msg('퀘스트로 모으기 →'):msg('포인트 모으기');
+}
 export function openEarnings(patch=null){
  const modal=document.getElementById('earn-dialog');
  const body=modal.querySelector('.sheet-content');
@@ -55,7 +62,7 @@ export function openEarnings(patch=null){
  body.replaceChildren();
  const header=document.createElement('p');
  const parts=patch?Object.values(patch).map(itemById).filter(i=>i&&!owns(v.owned,i.id)).map(i=>i.name):[];
- header.textContent=need?parts.join(' + ')+' · '+need+msg(' P 더 필요해요.'):msg('보유 {0} P',avatarBalance(v));
+ header.textContent=need?parts.join(' + ')+' · '+msg('{0} P 부족',need):msg('보유 {0} P',avatarBalance(v));
  body.append(header);
  if(!wallet.writable||!journey.writable||!score.writable||slots.some(s=>!s.writable&&!s.paid)){
   const alert=document.createElement('p');

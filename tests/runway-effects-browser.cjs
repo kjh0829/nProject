@@ -29,7 +29,9 @@ const snap=async (p,id)=>{
     const box=id=>document.getElementById(id).getBoundingClientRect();
     const item=document.querySelector('[data-avatar-item=top-mint]');
     const r=item.getBoundingClientRect();
-    return {visible:r.top>=item.closest('.avatar-shopping').getBoundingClientRect().top-1&&r.bottom<=box('avatar-item-detail').top+1,
+    const parts=box('avatar-slots');
+    return {visible:parts.top>=item.closest('.avatar-shopping').getBoundingClientRect().top-1&&
+      r.top>=parts.bottom-1&&r.bottom<=box('avatar-item-detail').top+1,
       tap:item.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)),
       width:document.documentElement.scrollWidth};
    });

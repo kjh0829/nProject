@@ -1,7 +1,7 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 (async()=>{
  const core=await import('../docs/puzzle-core.mjs');
- const {puzzleObjectives,retryAdvice,objectiveHint}=await import('../docs/puzzle-objectives.mjs');
+ const {puzzleObjectives,retryAdvice,objectiveHint,failureTitle}=await import('../docs/puzzle-objectives.mjs');
  const {createClassicJourneyPuzzle:createJourneyPuzzle,createScorePuzzle,applyMove,legalMoves,bestHint,validSnapshot}=core;
  function lose(id){
   let state=createJourneyPuzzle(id),undo=null;const path=[];
@@ -17,6 +17,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  assert.match(retryAdvice(iceFailed.state),/얼음/);assert.match(retryAdvice(comboFailed.state),/특수 조각 두 개/);
  assert.deepEqual(puzzleObjectives(createScorePuzzle('objectives-score')),[]);
  const started=createJourneyPuzzle(16),hint=bestHint(started);assert.match(objectiveHint(started,hint),/번개 만들기/);
+ const level=core.configFor(started);
+ assert.equal(failureTitle(started),'목표 2개 미완료');
+ assert.equal(failureTitle({...started,missionCount:level.mission.target}),core.pieces[level.color].name+' '+level.target+'개 부족');
+ const full={...started,collected:level.target};
+ assert.equal(failureTitle(full,{...level,mission:{kind:'boss',target:6}}),'수호자 체력 6 남음');
+ assert.equal(failureTitle(full,{...level,mission:null,ice:[0,1]}),'얼음 2개 남음');
  const browser=await chromium.launch({headless:true});
  try {
   for(const [width,height,motion]of [[360,800,'no-preference'],[390,844,'reduce'],[844,390,'reduce']]){
@@ -42,7 +48,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
    }
    assert(await page.locator('.puzzle-finale').evaluate(el=>el.open));
    assert(await page.isHidden('#puzzle-share'));
-   assert.equal(await page.innerText('#puzzle-result-title'),'이동을 모두 썼어요');
+   assert.equal(await page.innerText('#puzzle-result-title'),'번개 1개 부족');
    assert.equal(await page.locator('#puzzle-result-objectives progress').count(),1);
    const rows=page.locator('#puzzle-result-objectives li');
    assert.equal(await rows.count(),2);assert.match(await rows.nth(1).innerText(),/완료/);assert.match(await rows.nth(0).innerText(),/1회 더/);

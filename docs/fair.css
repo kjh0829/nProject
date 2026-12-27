@@ -77,8 +77,7 @@ body.gentle *,body.gentle *::after,body.gentle *::before{animation:none!importan
  .logo svg{animation:star-pulse 3s ease-in-out alternate infinite}
 }
 @media(prefers-reduced-motion:reduce){#star-loading{animation:none}}
-.near-miss{color:#983769;font-size:14px}
-@media(max-width:405px){html[lang=en] #avatar #avatar-slots{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
 body.aurora-frame #read #pass-picture{border:4px double #6fbdce;box-shadow:0 0 0 3px #dfabef,0 0 19px #edacfb}
 .online{overflow-wrap:anywhere}
 .online button{overflow-wrap:anywhere}

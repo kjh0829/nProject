@@ -82,7 +82,7 @@ const engines = require('playwright');
     // Check the translated home, then open the paid quest by its direct URL.
     await Promise.all([page.waitForNavigation(), page.locator('[data-language]').evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('change'));},'en')]);
     await page.waitForSelector('#home [data-quest="1"][data-status=paid]');
-    assert.match(await page.locator('#home .quest-heading').innerText(),/Hourly quests/);
+    assert.match(await page.locator('#home .quest-heading').innerText(),/Quests/);
     // Changing from ?lang=en to the bare URL loads a new document. Check
     // the actual translated Home (including its avatar) before doing so.
     // Otherwise WebKit can cancel both wardrobe catalogs during navigation.
@@ -90,7 +90,8 @@ const engines = require('playwright');
     await page.goto(base+'#challenge?quest=1');
     await page.waitForSelector('#puzzle-avatar-reward .avatar-reward-header strong');
     assert.equal((await read('teum-avatar-v1')).earned,60);
-    assert.equal(await page.locator('#puzzle-title').innerText(),'Quest 1 · Collect pieces');
+    assert.equal(await page.locator('#puzzle-title').innerText(),'Quest 1');
+    assert.match(await page.innerText('#puzzle-collection-goal'),/\d+\s*\/\s*\d+/);
     await home();
     assert.match(await row(1).innerText(),/Paid/);
     assert.deepEqual(await slot(3),initial);

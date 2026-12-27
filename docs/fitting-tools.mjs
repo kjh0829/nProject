@@ -47,6 +47,14 @@ window.addEventListener('hashchange',()=>{
 });
 const tr=(ko,en)=>language==='en'?en:ko;
 let look,committing=false;
+// Use the same model, skin and studio hair layers as the full preview.
+function drawCuts(model,outfit){
+ if($('first-hair').hidden)return;
+ for(const b of $('first-hair').children){
+  renderAvatar(b.firstElementChild,model,{outfit:{...outfit,hair:b.value,hat:null},
+   framing:'portrait',thumbnail:true,decorative:true});
+ }
+}
 function drawFirst(){
  if(!first.open)return;
  const v=changeModel(readAvatar().value,look.body).value;
@@ -58,15 +66,22 @@ function drawFirst(){
   if(!committing)for(const b of buttons)b.disabled=false;
  }});
  renderAvatar($('first-portrait'),model,{outfit,framing:'portrait',thumbnail:true,decorative:true});
+ drawCuts(model,outfit);
  for(const b of first.querySelectorAll('[data-choice]'))b.setAttribute('aria-pressed',String(look[b.dataset.choice]===b.value));
 }
 function choices(group,items,key=group){
  const row=$('first-'+group);
- row.replaceChildren();
+ if(key==='hair')releaseAvatar(row);else row.replaceChildren();
  for(const it of items){
   const b=document.createElement('button');
   b.type='button';b.dataset.choice=key;b.value=it.id;b.textContent=it.name;
-  if(key==='skin')b.style.setProperty('--swatch',it.color);
+  if(key==='hair'||key==='skin'){
+   b.title=it.name;
+   b.setAttribute('aria-label',it.name);
+   b.textContent='';
+   if(key==='skin')b.style.setProperty('--swatch',it.color);
+   else b.append(document.createElement('span'));
+  }
   b.onclick=()=>{
    if(committing)return;
    if(key==='body'&&look.body!==it.id){
@@ -80,6 +95,9 @@ function choices(group,items,key=group){
 }
 const parts=first.querySelectorAll('.debut-parts button');
 function showPart(active){
+ if(active.getAttribute('aria-controls')!=='first-hair'){
+  for(const b of $('first-hair').children)releaseAvatar(b.firstElementChild);
+ }
  for(const b of parts){
   $(b.getAttribute('aria-controls')).hidden=b!==active;
   b.setAttribute('aria-pressed',String(b===active));
@@ -87,7 +105,7 @@ function showPart(active){
 }
 parts.forEach((b,index)=>{
  b.textContent=[tr('헤어','Hair'),tr('피부 톤','Skin tone'),tr('표정','Expression')][index];
- b.onclick=()=>showPart(b);
+ b.onclick=()=>{showPart(b);if(!$('first-hair').hidden)drawFirst();};
 });
 choices('model',[{id:'female',name:tr('여성','Woman')},{id:'male',name:tr('남성','Man')}],'body');
 choices('sets',[{id:'berry',name:tr('베리','Berry')},{id:'lagoon',name:tr('라군','Lagoon')},{id:'dusk',name:tr('별빛','Starlight')}],'set');
@@ -120,7 +138,7 @@ async function finishFirst(play){
 }
 $('first-play').onclick=()=>finishFirst(true);
 $('first-save').onclick=()=>finishFirst(false);
-first.onclose=()=>{releaseAvatar($('first-art'));releaseAvatar($('first-portrait'));};
+first.onclose=()=>{releaseAvatar($('first-hair'));releaseAvatar($('first-art'));releaseAvatar($('first-portrait'));};
 window.addEventListener('teum-avatar-art-ready',e=>{if(!e.detail?.target)drawFirst();});
 export {availableGifts};
 function refresh(){

@@ -61,7 +61,7 @@ nav a:has(#gift-dot){position:relative}
 #challenge .goal-alert{background:#583044;color:#fff8ef;box-shadow:0 0 0 2px #f39566;border-radius:7px}
 #challenge .unmet-cell{outline:3px solid #ffdb74;outline-offset:-3px;filter:brightness(1.2)}
 #challenge .puzzle-result-objectives.is-short li[data-complete=false]{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px;padding:8px 10px;background:#fff0dc;color:#742f2b;border-radius:10px;font-size:14px;font-weight:700}
-#challenge .puzzle-result-objectives.is-short li[data-complete=false] strong{font-size:17px;color:#98382a}
+#challenge .puzzle-result-objectives.is-short li[data-complete=false] strong{font-size:15px;background:#a51e49;color:#fff;padding:5px 10px}
 #challenge .puzzle-result-objectives progress{grid-column:1/-1;width:100%;height:8px;accent-color:#c45f39}
 .action-sheet .sheet-head [data-dismiss]{flex:none;white-space:nowrap}
 #challenge .puzzle-result-objectives li i svg{width:24px;height:24px;vertical-align:middle;margin-right:4px}

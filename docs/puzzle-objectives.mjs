@@ -4,7 +4,7 @@ import {msg} from './locale.mjs';
 import {pieces,applyMove,configFor} from './puzzle-core.mjs';
 
 const missionTips={...terrainTips,
- lightning:msg('같은 색 4개를 가로나 세로로 이어 번개를 만들어보세요.'),
+ lightning:msg('같은 색 4개를 일렬로 이으면 번개가 생겨요.'),
  bomb:msg('같은 색을 T자나 L자로 이어 폭탄을 만들어보세요.'),
  rainbow:msg('같은 색 5개를 한 줄로 이어 무지개를 만들어보세요.'),
  activate:msg('번개·폭탄·무지개를 옆 조각과 바꿔 발동해보세요.'),
@@ -22,6 +22,22 @@ export function puzzleObjectives(state,config=configFor(state)) {
   goals.push({id:'mission',label:config.mission.label,count:total-count,total,unit:msg('개')});
  }else if(config.mission)goals.push({id:'mission',label:config.mission.label,count:state.missionCount??0,total:config.mission.target,unit:msg('회')});
  return goals.map(goal=>({...goal,count:Math.min(goal.count,goal.total),remaining:Math.max(0,goal.total-goal.count),complete:goal.count>=goal.total}));
+}
+
+// Derive the headline from the live objectives, including legacy and hourly boards.
+export function failureTitle(state,config=configFor(state)){
+ const missing=puzzleObjectives(state,config).filter(goal=>!goal.complete);
+ if(!missing.length)return msg('이동을 모두 썼어요');
+ if(missing.length>1)return msg('목표 {0}개 미완료',missing.length);
+ const [{id,remaining,label}]=missing;
+ if(id==='collection')return msg('{0} {1}개 부족',pieces[config.color].name,remaining);
+ if(id==='ice')return msg('얼음 {0}개 남음',remaining);
+ const kind=config.mission.kind;
+ if(kind==='boss')return msg('수호자 체력 {0} 남음',remaining);
+ const piece={lightning:msg('번개'),bomb:msg('폭탄'),rainbow:msg('무지개')}[kind];
+ if(piece)return msg('{0} {1}개 부족',piece,remaining);
+ if(kind==='vine')return msg('덩굴 {0}개 남음',remaining);
+ return msg('{0} · {1}회 더',label,remaining);
 }
 
 export function retryAdvice(state,config=configFor(state)) {
@@ -107,7 +123,7 @@ export function createObjectiveFeedback(section) {
    }
    return item;
   }));
-  advice.textContent=retryAdvice(state,config);
+  advice.textContent=retryAdvice(state,config)||config.subtitle||'';
  }
  window.addEventListener('hashchange',reset);
  function spotlight(state,config){

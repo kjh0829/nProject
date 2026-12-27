@@ -147,7 +147,7 @@ export async function syncAvatarReward(game, containerId, beforeWin=null) {
     if(prize)container.after(prize);
     caption.className='stage-prize-count';
     caption.textContent=language==='en'?'Choose a women’s or men’s piece · '+prizes.length:'여성복·남성복 중 선택 · '+prizes.length+'개';
-  }else caption.textContent=msg('지금 입어볼 수 있는 의상');
+  }else caption.textContent=msg('바로 입어보기');
   const offers = document.createElement('div');
   offers.className = 'avatar-reward-offers';
   if(prizes.length>3)offers.classList.add('prize-scroll');

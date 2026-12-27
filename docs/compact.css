@@ -1,0 +1,119 @@
+/* Secondary instructions stay available to assistive technology. */
+#home .visually-muted {
+ position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0;padding:0;
+}
+#home .play-mode-card {justify-content:center;gap:4px}
+#home .quest-heading {flex-wrap:nowrap;gap:4px}
+#home .quest-heading h2 {flex-wrap:nowrap;gap:6px}
+#home .quest-timer {color:#654268;font-size:12px;text-align:right}
+#home .quest-goal small {color:#62495f}
+#home .quest-row {grid-template-columns:36px minmax(0,1fr) auto auto;gap:8px}
+#home .quest-row .quest-pay {color:#783f0e;white-space:nowrap;font-weight:800;font-size:14px}
+#home .quest-pay::before {
+ content:'★';display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;margin-right:4px;
+ font-size:11px;color:#883d07;background:linear-gradient(#fff2ac,#ffbf32);box-shadow:inset 0 0 0 1px #d7911f;vertical-align:1px
+}
+#home .quest-row .quest-action {font-size:12px;color:#9d194d}
+#home .quest-row[data-status=new] .quest-action {font:700 23px/1 system-ui;text-align:center;min-width:14px}
+#home .quest-row[data-status=paid] :is(.quest-action,.quest-pay) {color:#24614d}
+.phone #home .play-mode-card {min-height:70px}
+@media(max-height:660px){
+ .phone #home .play-mode-card {min-height:60px}
+}
+@media(max-width:365px){
+ #home .quest-row {grid-template-columns:30px minmax(0,1fr) auto auto;gap:5px;padding-inline:5px}
+ #home .quest-heading h2 {font-size:15px}
+ #home .quest-row .quest-pay {font-size:12px}
+ #home .quest-goal small,#home .quest-timer {font-size:11px}
+}
+#journey #journey-current {display:grid;place-items:center;min-width:44px;min-height:44px;box-sizing:border-box;padding:0}
+#journey #journey-current svg {pointer-events:none}
+#journey .node-pin {border-radius:50%}
+
+/* Keep the face, the selected garment and the price in view together. */
+#avatar .avatar-title-row .avatar-wallet {padding:3px;background:none;box-shadow:none;border:none;color:#673355}
+#avatar .avatar-title-row .avatar-wallet strong {display:none}
+#avatar .avatar-title-row #avatar-owned-count {display:block;color:#673355;font-weight:700;font-size:12px}
+#avatar #favorite-filter {display:grid;place-items:center;min-width:44px;min-height:44px;fill:none}
+#avatar #favorite-filter[aria-pressed=true] {fill:currentColor}
+#avatar #filter-toggle.filtered {background:#f5d9e3;color:#722347;border-radius:12px;font-weight:750}
+#avatar #filter-toggle.filtered::before {content:'• ';color:#9b174a}
+#avatar #avatar-availability {flex-wrap:wrap}
+#avatar .avatar-shopping #avatar-slots {
+ display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-flow:column;
+ min-height:44px;height:auto;gap:3px;padding:0
+}
+#avatar .avatar-shopping #avatar-slots:has(button[hidden]) {grid-template-columns:repeat(3,minmax(0,1fr))}
+#avatar .avatar-shopping #avatar-slots button {
+ display:flex;flex-direction:column;align-items:center;justify-content:center;
+ gap:2px;min-height:44px;min-width:0;padding:2px 0;color:#693657;font-size:12px;line-height:1.1
+}
+#avatar #avatar-slots button svg {
+ width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round
+}
+#avatar .avatar-shopping #avatar-slots button[aria-pressed=true] {background:#752452;color:#fff}
+#avatar #avatar-item-detail.points-short #avatar-item-description {color:#9d1243;font-size:14px;font-weight:800}
+#avatar #avatar-item-detail.points-short #avatar-go {background:#a11d52;color:white;min-height:44px;font-size:13px}
+#avatar #avatar-item-description:empty {display:none}
+#avatar .avatar-room #avatar-preview-label:not(.is-preview):not([aria-pressed=true]) {font-size:0}
+#avatar .avatar-room #avatar-preview-label::after {font-size:12px}
+#avatar .avatar-room :is(#avatar-zoom,#avatar-preview-label) {min-height:44px}
+#avatar .avatar-stage-actions button {min-width:44px;min-height:44px}
+#avatar .model-picker {padding:1px}
+#avatar .model-picker button,#avatar .runway-day,#avatar .rack-designs button {min-height:44px;min-width:44px}
+#avatar .rack-designs {padding:0}
+#avatar #avatar-slots button span {line-height:1.45}
+#avatar #avatar-item-detail #avatar-item-name button {min-height:44px}
+#avatar .avatar-shopping #avatar-item-detail .collection-item-actions :is(a,button) {min-height:44px}
+@media(max-width:700px){
+ #avatar #avatar-slots button:not([aria-pressed=true]) span {display:none}
+ #avatar .avatar-shopping #avatar-slots button[aria-pressed=true] {font-size:11px}
+ #avatar #avatar-slots button[aria-pressed=true] svg {width:20px;height:20px}
+ #avatar .avatar-room #avatar-preview-label.is-preview {font-size:10px}
+}
+@media(max-width:700px) and (orientation:portrait){
+ .phone #avatar .avatar-room {height:clamp(204px,calc(49svh - 82px),360px)}
+ .phone #avatar:has(#avatar-item-detail:not([hidden])) .avatar-room {height:clamp(204px,calc(49svh - 106px),340px)}
+ .phone #avatar .avatar-room .fitting-tools {inset:54px 6px 6px;gap:5px}
+ .phone #avatar .avatar-room .fitting-tools button {min-height:44px;padding:2px 1px}
+ .phone #avatar .avatar-stage-actions {margin-block:0}
+}
+@media(max-width:365px){
+ #avatar .avatar-title-row #avatar-owned-count {font-size:11px}
+ #avatar .avatar-room #avatar-preview-label::after {font-size:11px}
+ #avatar .avatar-shopping .closet-tools {gap:3px}
+}
+#first-dialog #first-hair button {display:grid;place-items:center;padding:3px}
+#first-dialog #first-hair span {display:block;overflow:hidden;width:54px;height:54px;border-radius:50%}
+#first-dialog #first-hair canvas {display:block;width:100%;height:100%;object-fit:cover}
+#first-dialog #first-hair .avatar-render-fallback {display:none}
+#first-dialog #first-hair button:has(.avatar-render-fallback)::after {content:attr(aria-label);font-size:11px}
+#first-dialog #first-hair button:has(.avatar-render-fallback)>span {display:none}
+#first-dialog #first-skin button,#avatar #avatar-skins button {min-width:44px;min-height:44px;padding:2px}
+#first-dialog #first-skin button::before,#avatar #avatar-skins button::before {display:block;width:30px;height:30px;margin:auto}
+#first-dialog #first-skin button[aria-pressed=true]::before,#avatar #avatar-skins button[aria-pressed=true]::before {box-shadow:0 0 0 2px white,0 0 0 4px #851747}
+
+/* Results use the same objectives as the board. */
+#challenge #puzzle-result:has(.is-short) #puzzle-result-title {color:#751c44;overflow-wrap:anywhere}
+#challenge #puzzle-result-objectives {clear:both}
+#challenge #puzzle-result-objectives p {color:#584056;font-size:13px}
+#challenge #puzzle-result[data-cleared] #puzzle-next {font-weight:800;font-size:16px}
+#challenge #puzzle-mission:not(.guardian-meter):not([data-complete]) {color:#fff4c2;background:#543552;border-color:#986788}
+#challenge .puzzle-feedback:has(.puzzle-guide:not([hidden])) #puzzle-live {display:none}
+@media(min-width:960px){
+ #home .quest-row {grid-template-columns:36px minmax(0,1fr) auto}
+}
+
+/* Keep the full part strip above the cards even with an open purchase bar. */
+@media(orientation:portrait) and (max-height:620px){
+ .phone #avatar .avatar-room,
+ .phone #avatar:has(#avatar-item-detail:not([hidden])) .avatar-room {height:clamp(192px,calc(100svh - 376px),215px)}
+ .phone #avatar .avatar-room :is(#avatar-zoom,#avatar-preview-label) {top:2px}
+ .phone #avatar .avatar-room .fitting-tools {inset:49px 6px 3px;gap:3px}
+ .phone #avatar .garment .avatar-item {padding-block:3px;min-height:0;gap:0}
+ .phone #avatar .garment .avatar-item-art {height:40px}
+ .phone #avatar .garment .avatar-item strong {line-height:1.22;margin:1px 0}
+ .phone #avatar .garment .avatar-item small {margin-top:1px}
+ .phone #avatar .avatar-shopping #avatar-items {padding-bottom:2px}
+ .phone #avatar #avatar-item-detail {padding-block:1px}
+}

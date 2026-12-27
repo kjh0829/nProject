@@ -36,7 +36,13 @@ function questRow(slot) {
   const reward = node('span', '+' + config.points + ' P', 'quest-pay');
   const action = paid ? msg('✓ 지급 완료') : completedAt ? msg('보상 받기') :
     s?.status === 'lost' ? msg('재도전') : s?.turns.length ? msg('이어하기') : msg('도전 →');
-  row.append(icon, goal, reward, node('span', action, 'quest-action'));
+  const start = row.dataset.status==='new'&&!completedAt;
+  const button = node('span', start ? '›' : action, 'quest-action');
+  if(start){
+    button.setAttribute('aria-hidden','true');
+    row.setAttribute('aria-label',[msg('퀘스트 {0}', id), goal.firstChild.textContent, goal.lastChild.textContent, reward.textContent, msg('도전 →')].join(' · '));
+  }
+  row.append(icon, goal, reward, button);
   return row;
 }
 
@@ -50,8 +56,10 @@ function refresh() {
   const slots = questIds.map(id => readQuest(id, now));
   const count = slots.filter(slot => slot.paid).length;
   const heading = node('div', '', 'quest-heading');
-  const title = node('h2', msg('시간별 퀘스트'));
-  title.append(node('span', msg('{0}/3 완료', count)));
+  const title = node('h2', msg('퀘스트'));
+  const progress=node('span', count+'/3');
+  progress.setAttribute('aria-label', msg('{0}/3 완료', count));
+  title.append(progress);
   const countdown = node('span', '', 'quest-timer');
   heading.append(title, countdown);
   const list = node('div', '', 'quest-list');
@@ -60,7 +68,9 @@ function refresh() {
     ? msg('저장을 확인할 수 없어요. 브라우저 저장 공간과 설정을 확인해 주세요.')
     : msg('매시 정각에 완료한 퀘스트만 바뀌어요. 나머지는 그대로 이어가세요.');
   const focused = panel.contains(document.activeElement) && document.activeElement.dataset.quest;
-  panel.replaceChildren(heading, list, node('p', rule, 'quest-rule'));
+  const note=node('p',rule,'quest-rule');
+  if(slots.every(s=>s.writable))note.classList.add('visually-muted');
+  panel.replaceChildren(heading,list,note);
   if (focused) panel.querySelector('a[data-quest="' + focused + '"]')?.focus({preventScroll:true});
   const due = nextHour(now);
   function tick() {
@@ -68,7 +78,7 @@ function refresh() {
     if (remaining <= 0 || remaining > HOUR) return refresh();
     const seconds = Math.ceil(remaining / 1000);
     const pad = n => String(n).padStart(2, '0');
-    countdown.textContent = msg('갱신까지 {0}', pad(Math.floor(seconds / 60)) + ':' + pad(seconds % 60));
+    countdown.textContent = msg('완료한 칸만 갱신  {0}', pad(Math.floor(seconds / 60)) + ':' + pad(seconds % 60));
     timer = setTimeout(tick, remaining % 1000 || 1000);
   }
   tick();

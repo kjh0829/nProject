@@ -124,3 +124,34 @@ jobs:
           for engine in chromium webkit; do
             AVATAR_BROWSER="$engine" NODE_PATH="$RUNNER_TEMP/festival/node_modules" node tests/fair-browser.cjs
           done
+
+  mobile-ui:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    container:
+      image: mcr.microsoft.com/playwright:v1.56.1-noble
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Compare the same mobile screens with the parent commit
+        run: |
+          npm install --prefix "$RUNNER_TEMP/ui" --no-package-lock playwright@1.56.1
+          mkdir -p "$RUNNER_TEMP/parent"
+          git -c safe.directory="$GITHUB_WORKSPACE" archive -o "$RUNNER_TEMP/parent.tar" HEAD^ docs
+          tar -xf "$RUNNER_TEMP/parent.tar" -C "$RUNNER_TEMP/parent"
+          python3 -m http.server 3891 --bind 127.0.0.1 --directory docs > "$RUNNER_TEMP/ui-http.log" 2>&1 &
+          python3 -m http.server 3892 --bind 127.0.0.1 --directory "$RUNNER_TEMP/parent/docs" > "$RUNNER_TEMP/parent-http.log" 2>&1 &
+          NODE_PATH="$RUNNER_TEMP/ui/node_modules" UI_PREVIOUS_URL=http://127.0.0.1:3892/ node tests/mobile-ui-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mobile-ui-comparison
+          path: test-results/mobile-ui/
+          retention-days: 7
+          if-no-files-found: error

@@ -92,7 +92,7 @@ function renderMap(m,v){
    const pin=element('span','node-pin');
    el.classList.add("pin-on-"+pinPlacement(positions,index));
    const portrait=element('span','map-player');
-   pin.append(portrait,element('span','',msg('현재')));
+   pin.append(portrait);
    el.append(pin);
   }
   el.addEventListener('click',()=>selectStage(level.id));
@@ -181,7 +181,10 @@ function render(){
  setLink($('journey-region-next'),chapterIndex<chapters.length-1?mapURL(chapters[chapterIndex+1].id):null);
  $('journey-current').href=stageMapLink(current);
  selection={id:selected.id,m,v};
- $('journey-current').textContent=msg('현재 위치')+' · '+stageNumber(current);
+ const locate=$('journey-current');
+ locate.setAttribute('aria-label',msg('현재 위치')+' · '+stageNumber(current));
+ locate.title=locate.getAttribute('aria-label');
+ locate.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg>';
  renderMap(m,v);
 
  const paging=$('journey-page-nav');

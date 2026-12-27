@@ -49,7 +49,7 @@
  width:100%;height:100%;object-fit:contain;min-height:0;min-width:0;display:block;filter:none}
 #avatar .avatar-stage-actions{gap:4px}
 #avatar .avatar-stage-actions button{flex:0 1 auto;min-width:0;line-height:1.1;padding:4px 9px}
-#avatar .avatar-stage-actions #avatar-undo{min-width:40px;font-size:20px}
+#avatar .avatar-stage-actions #avatar-undo{font-size:20px}
 #avatar-before[aria-pressed=true]{background:#6f3254;color:white}
 #fitting-sheet .collection-look{display:grid;grid-template-columns:48px minmax(0,1fr) auto auto;gap:6px;margin:4px 0;padding:7px 0}
 #fitting-sheet .collection-look button{padding:5px 7px;font-size:12px}

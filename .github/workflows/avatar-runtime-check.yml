@@ -19,6 +19,7 @@ on:
       - 'docs/phone.*'
       - 'tests/phone-browser.cjs'
       - 'docs/core-ui.css'
+      - 'docs/compact.css'
       - 'docs/quest*'
       - 'docs/journey*'
       - 'docs/journey-content/**'

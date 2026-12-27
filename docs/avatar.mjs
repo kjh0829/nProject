@@ -7,7 +7,7 @@ import {mountStudio,updateStudio} from './runway-studio.mjs';
 import {switchModel} from './avatar-store.mjs';
 import {openMix,detailFrame} from './mix-room.mjs';
 import {trouserFitLabel} from './avatar-garment-fit.mjs?v=2';
-import {openEarnings,rememberPreview,recalledPreview} from './earn.mjs';
+import {earningLabel,openEarnings,rememberPreview,recalledPreview} from './earn.mjs';
 import {openPanel,availableGifts} from './fitting-tools.mjs';
 import {guardianPortrait} from './guardian.mjs';
 import {runwayTrim} from './runway-motifs.mjs';
@@ -163,10 +163,20 @@ for(const [title,sets] of [
 function clearPreview(){
  for(const id of ['avatar-stage','avatar-zoom-stage','avatar-items'])releaseAvatar($(id));
 }
+function showFilterState(){
+ const open=!$('avatar-shop-filters').hidden;
+ const toggle=$('filter-toggle');
+ const active=filter!=='all'||picker.value||$('avatar-search').value.trim()||$('avatar-sort').value!=='catalog';
+ $('avatar-availability').hidden=tab!=='shop'||(!open&&filter!=='claim');
+ toggle.classList.toggle('filtered',!!active);
+ toggle.textContent=filter==='affordable'?msg('구매 가능'):filter==='rewards'?(language==='en'?'Rewards':msg('도전 보상')):msg('필터');
+ toggle.setAttribute('aria-label',msg('검색·필터')+(active?' · '+msg('적용 중')+' · '+toggle.textContent:''));
+}
 function filters(open){
  $('avatar-shop-filters').hidden=!open;
  picker.hidden=!open&&!currentSet();
  $('filter-toggle').setAttribute('aria-expanded',String(open));
+ showFilterState();
 }
 function resetFilters(){
  picker.value='';
@@ -418,7 +428,7 @@ function renderCheckout(v,outfit,progress,enabled){
   const chip=document.createElement('button');
   chip.type='button';
   const name=piece?.name||(part==='hat'?msg('모자 벗기'):msg('소품 빼기'));
-  chip.textContent=name+(piece?.price&&!owns(v.owned,piece.id)?' '+piece.price+' P':'')+' ×';
+  chip.textContent=name+((shortage>0||pending.length>1)&&piece?.price&&!owns(v.owned,piece.id)?' '+piece.price+' P':'')+' ×';
   chip.setAttribute('aria-label',msg('{0} 선택 취소',name));
   chip.disabled=busy;
   chip.onclick=()=>{checkpoint();delete draft[part];if(item?.slot===part)selected=null;render();};
@@ -441,8 +451,10 @@ function renderCheckout(v,outfit,progress,enabled){
  }
  wish.setAttribute('aria-pressed',String(!!wished));
  const fx=outfitEffect(outfit);
- let note=cost?msg('미보유 {0}개 · 총 {1} P',pending.length,cost):'';
- if(shortage>0)note+=' · '+shortage+msg(' P 더 필요해요.');
+ let note=cost&&pending.length>1?msg('총 {0} P',cost):'';
+ const short=shortage>0&&!locked&&!exclusive&&!claimable.length;
+ detail.classList.toggle('points-short',short);
+ if(short)note=[note,msg('{0} P 부족',shortage)].filter(Boolean).join(' · ');
  if(fx?.full)note+=' '+fx.symbol+' '+(fx.guardian!=null?msg('3연쇄에 수호자 등장'):msg('세트 효과 발동'));
  go.hidden=true;go.onclick=null;
  action.hidden=false;
@@ -475,7 +487,7 @@ function renderCheckout(v,outfit,progress,enabled){
   action.hidden=true;
   go.hidden=false;
   go.href='#home';
-  go.textContent=msg('퀘스트 · 포인트 모으기');
+  go.textContent=earningLabel();
   go.onclick=event=>{event.preventDefault();openEarnings(patch);};
  }
  if(claimable.length){
@@ -565,7 +577,7 @@ function render(){
  $('avatar-resume').hidden=preview||!shelf||!avatarSlots.some(({id})=>shelf[id]!==v.equipped[id]);
  const part=avatarSlots.find(s=>s.id===slot).name;
  const label=$('avatar-preview-label');
- label.textContent=comparing?msg('저장된 모습'):preview?msg('미리 입어보는 중'):msg('저장된 내 모습');
+ label.textContent=comparing?msg('저장된 모습'):preview?msg('미리보기'):msg('저장된 내 모습');
  label.classList.toggle('is-preview',preview&&!comparing);
  const focusName=language==='en'
   ?({top:'Top',bottom:'Bottom',shoes:'Shoe',hat:'Hat',accessory:'Item'}[slot]||part)+' detail'
@@ -588,7 +600,7 @@ function render(){
   const attr=key.replace(/[A-Z]/g,c=>'-'+c.toLowerCase());
   for(const b of document.querySelectorAll('[data-'+attr+']'))b.setAttribute('aria-pressed',String(value===b.dataset[key]));
  }
- $('avatar-availability').hidden=tab!=='shop';
+ showFilterState();
  $('favorite-filter').setAttribute('aria-pressed',String(favoritesOnly));
  $('looks-count').textContent=collectionOf(v).looks.filter(Boolean).length+'/6';
  renderSets(v,outfit);
@@ -645,16 +657,34 @@ async function mutate(action,success,resetDraft=false){
  render();
  return result;
 }
+// Icons stay in a fixed six-column rack in both languages.
+const slotPaths={
+ hair:'M4 19Q1 4 12 3Q23 4 20 19L16 21Q20 14 14 8Q12 13 7 13L8 21ZM7 13Q6 10 9 7',
+ hat:'M5 14V11A7 7 0 0 1 19 11V14M5 11H19M5 14H19L22 17Q12 21 2 17Z',
+ top:'M9 3Q12 8 15 3L22 7L19 12L17 11V21H7V11L5 12L2 7Z',
+ bottom:'M6 3H18L20 21H14L12 10L10 21H4ZM6 7H18M12 4V6',
+ shoes:'M3 7Q6 11 10 5L14 11Q21 13 21 15V19H3ZM3 16H21M10 9L12 8M12 12L14 11',
+ accessory:'M2 10Q6 8 10 10V13A4 4 0 0 1 2 13ZM14 10Q18 8 22 10V13A4 4 0 0 1 14 13ZM10 11Q12 10 14 11'
+};
 for(const {id,name}of avatarSlots){
  const b=document.createElement('button');
- b.type='button';b.textContent=name;b.dataset.avatarSlot=id;
+ b.type='button';b.dataset.avatarSlot=id;
+ b.title=name;b.setAttribute('aria-label',name);
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ svg.setAttribute('aria-hidden','true');svg.setAttribute('viewBox','0 0 24 24');
+ const path=document.createElementNS(svg.namespaceURI,'path');
+ path.setAttribute('d',slotPaths[id]);svg.append(path);
+ const text=document.createElement('span');text.textContent=language==='en'&&id==='accessory'?'Items':name;
+ b.append(svg,text);
  b.onclick=()=>{
   if(slot!==id){detail=false;manualCamera=null;}
   comparing=false;slot=id;browse();revealRack();
  };
  $('avatar-slots').append(b);
 }
-for(const [key,values]of [['skin',skins],['face',faces]])for(const value of values){const b=document.createElement('button');b.type='button';b.dataset.avatarLook=key+':'+value.id;b.textContent=value.name;if(value.color)b.style.setProperty('--swatch',value.color);b.onclick=()=>mutate(()=>setAvatarLook(key,value.id),msg('기본 모습을 저장했어요.'));$(key==='skin'?'avatar-skins':'avatar-faces').append(b);}
+for(const [key,values]of [['skin',skins],['face',faces]])for(const value of values){const b=document.createElement('button');b.type='button';b.dataset.avatarLook=key+':'+value.id;b.textContent=value.name;if(value.color){
+ b.setAttribute('aria-label',value.name);b.title=value.name;b.textContent='';b.style.setProperty('--swatch',value.color);
+}b.onclick=()=>mutate(()=>setAvatarLook(key,value.id),msg('기본 모습을 저장했어요.'));$(key==='skin'?'avatar-skins':'avatar-faces').append(b);}
 $('avatar-wish').onclick=()=>{
  const item=itemById(selected);if(!item)return;
  const next=collectionOf(readAvatar().value).wish===item.id?null:item.id;

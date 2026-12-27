@@ -699,6 +699,7 @@
     "collection-cuts.mjs",
     "collection-ui.mjs",
     "collection.css",
+    "compact.css",
     "core-ui.css",
     "daily-core.mjs",
     "debut.mjs",

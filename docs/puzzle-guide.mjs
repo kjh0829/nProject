@@ -11,7 +11,7 @@ export function createPuzzleGuide(board) {
  const box=document.createElement('div');box.className='puzzle-guide';box.hidden=true;
  const copy=document.createElement('span');
  copy.setAttribute('role','status');
- const dismiss=document.createElement('button');dismiss.type='button';dismiss.textContent=msg('안내 건너뛰기');
+ const dismiss=document.createElement('button');dismiss.type='button';dismiss.textContent=msg('건너뛰기');
  box.append(copy,dismiss);
  const feedback=board.closest('.puzzle-box').querySelector('.puzzle-feedback');
  if(feedback)feedback.prepend(box);
@@ -27,14 +27,14 @@ export function createPuzzleGuide(board) {
  }
  function update(state) {
   clear();currentSpecial=null;
-  if(learned.off||state.status!=='playing'||document.body.dataset.view!=='challenge')return;
+  if(learned.off||state.moves<=3||state.status!=='playing'||document.body.dataset.view!=='challenge')return;
   if(state.turns.length>0&&!learned.move){learned.move=true;save();}
   let cells=[];
   if(!learned.move){
    cells=bestHint(state)?.pair||[];
    if (cells.length === 0) return;
-   copy.textContent=msg('표시된 두 조각을 눌러 바꿔보세요.');
-   dismiss.textContent=msg('안내 건너뛰기');
+   copy.textContent=msg('표시된 두 조각을 바꿔요.');
+   dismiss.textContent=msg('건너뛰기');
   }else {
    const index=state.board.findIndex(tile=>tile.special&&!learned.specials.includes(tile.special));
    if(index<0)return;
@@ -57,7 +57,12 @@ export function createPuzzleGuide(board) {
   else learned.off=true;
   save();clear();
  });
- function moved(){learned.move=true;save();clear();}
+ function moved(){
+  learned.move=true;
+  // A successful move dismisses the visible lesson even if another piece was used.
+  if(currentSpecial&&!learned.specials.includes(currentSpecial))learned.specials.push(currentSpecial);
+  currentSpecial=null;save();clear();
+ }
  function used(state,first,second){
   for(const index of [first,second]){
    const special=state.board[index]?.special;
