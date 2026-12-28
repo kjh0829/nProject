@@ -7,7 +7,7 @@ let opening;
 function database(){
  if(!opening){
   opening=new Promise((resolve,reject)=>{
-   const request=indexedDB.open('teum-backups',1);
+   const request=indexedDB.open(globalThis.runway?'rp-backups-'+runway.owner:'teum-backups',1);
    request.onupgradeneeded=()=>request.result.createObjectStore('game');
    request.onerror=request.onblocked=()=>reject(Error('unavailable'));
    request.onsuccess=()=>{

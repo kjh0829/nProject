@@ -1,9 +1,8 @@
 import {randomBytes,randomUUID,scrypt,timingSafeEqual,createHash} from 'node:crypto';
 import {promisify} from 'node:util';
-import {basename,join,dirname} from 'node:path';
-import {readdirSync} from 'node:fs';
+import {cloudBackups} from './cloud-backups.mjs';
 import {transaction} from './database.mjs';
-import {snapshot} from './snapshot.mjs';
+
 import * as store from '../docs/avatar-store.mjs';
 import {emptyAvatar,avatarBalance} from '../docs/avatar-core.mjs';
 import {emptyJourney,saveJourney,JOURNEY_KEY} from '../docs/journey-saves.mjs';
@@ -62,7 +61,11 @@ export function members(db,path,cookie){
   at INTEGER,action TEXT,detail TEXT,delta INTEGER,balance INTEGER,rev INTEGER,UNIQUE(owner,rev));`);
  const one=(sql,...args)=>db.prepare(sql).get(...args);
  const run=(sql,...args)=>db.prepare(sql).run(...args);
- const dir=join(dirname(path),'backups');
+ const backups=cloudBackups(path);
+ const tick=()=>{if(one('SELECT 1 FROM members'))backups.automatic().catch(()=>{});};
+ tick();
+ const timer=setInterval(tick,300000);
+ timer.unref();
  const find=id=>one('SELECT owner,name,admin,wallet,journey,seed,rev FROM members WHERE owner=?',id);
  const view=m=>({owner:m.owner,name:m.name,admin:!!m.admin,value:JSON.parse(m.wallet),records:JSON.parse(m.journey).records,seed:m.seed,rev:m.rev});
  const seed=()=>'score-'+randomUUID();
@@ -78,7 +81,7 @@ export function members(db,path,cookie){
    const old=one('SELECT owner,salt,verifier FROM members WHERE name=?',name);
    const salt=old?.salt||randomBytes(16).toString('hex');
    const verifier=await derive(password,salt);
-   return transaction(db,()=>{
+   const result=transaction(db,()=>{
     let id=old?.owner;
     if(route==='register'){
      check(!one('SELECT 1 FROM members WHERE name=?',name),409);
@@ -94,6 +97,8 @@ export function members(db,path,cookie){
     run('INSERT INTO sessions VALUES(?,?,?)',hash(token),id,Date.now()+604800000);
     return {body:{ok:true},headers:{'Set-Cookie':cookie('session',token,604800)}};
    });
+   if(route==='register')await backups.automatic(new Date(),true).catch(()=>{});
+   return result;
   }finally{busy--;}
  }
  async function mutate(uid,sid,{action,args,rev,owner}){
@@ -133,7 +138,7 @@ export function members(db,path,cookie){
   if(body){
    check(body.action==='backup'&&body.owner===uid);
    check(!backing,409);backing=true;
-   try{return {body:{file:basename(await snapshot(path,dir,'release'))}};}finally{backing=false;}
+   try{return {body:{file:await backups.manual()}};}finally{backing=false;}
   }
   const users=db.prepare('SELECT name,admin,wallet FROM members ORDER BY rowid DESC').all().map(({name,admin,wallet})=>{
    const v=JSON.parse(wallet);
@@ -142,8 +147,8 @@ export function members(db,path,cookie){
   const history=db.prepare(`SELECT at,name,action,detail,delta,balance,'P' unit FROM activity JOIN members USING(owner)
    UNION ALL SELECT at,name,ref,'',delta,NULL,unit FROM ledger JOIN members USING(owner)
    ORDER BY at DESC LIMIT 300`).all();
-  return {body:{users,history,backups:readdirSync(dir).filter(f=>f.endsWith('.sqlite')).sort().reverse()}};
+  return {body:{users,history,backups:await backups.list(),backupFailure:backups.failure}};
  }
- return {auth,mutate,admin,profile:uid=>uid?view(find(uid)):null,
+ return {auth,mutate,admin,close:()=>clearInterval(timer),profile:uid=>uid?view(find(uid)):null,
   publish:(uid,style)=>check(!style||style===styleCode(JSON.parse(find(uid).wallet)),403)};
 }

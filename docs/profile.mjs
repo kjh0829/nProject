@@ -19,7 +19,8 @@ function presentAwards(){
  let line=result.querySelector('.result-awards');
  if(!line){
   line=document.createElement('p');line.className='result-awards';line.setAttribute('role','status');
-  result.querySelector('.result-actions').before(line);
+  const more=result.querySelector('.round-more');
+  if(more)more.prepend(line);else result.querySelector('.result-actions').before(line);
  }
  line.textContent='✦ '+list[0].name+(list.length>1?' +'+(list.length-1):'')+' · +'+list.length*awardXP+' XP';
 }

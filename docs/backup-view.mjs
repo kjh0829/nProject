@@ -160,7 +160,7 @@ export function mount(dialog,open,stamp,lock){
    say();
    const copy=await importFile(file.files[0]);
    if(dialog.open)await compare(copy,t('파일 복원 미리보기','Review backup file'),$('#backup-import'));
-  }catch{say(invalid);}
+  }catch(e){say(e.message==='account'?t('현재 회원의 백업 파일만 복원할 수 있어요.','Use a backup from this account.'):invalid);}
  };
  $('#backup-cancel').onclick=()=>{
   preview=null;review.hidden=true;main.hidden=false;say();

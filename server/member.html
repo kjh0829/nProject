@@ -61,9 +61,13 @@ async function desk(){
  if(!member?.admin)return;
  document.querySelector('main').className='wide';
  $('access').hidden=true;$('desk').hidden=false;
- const {users,history,backups}=await (await fetch('/api/admin')).json();
+ const {users,history,backups,backupFailure}=await (await fetch('/api/admin')).json();
  for(const u of users)row('users',u.name+(u.admin?' · 운영자':''),u.points+' P · 보유 '+u.owned+'개');
- for(const f of backups)row('files',f,'');
+ const latest=backups.find(f=>f.ok&&f.members);
+ const time=at=>new Date(at).toLocaleString('ko-KR');
+ $('result').textContent=backupFailure?'백업 실패 · '+time(backupFailure)+' · 다시 백업해 주세요.':
+  latest?'회원 기록이 있는 최근 정상 백업 · '+time(latest.at):'회원 기록이 있는 정상 백업이 없습니다.';
+ for(const f of backups)row('files',time(f.at)+' · '+(f.ok?'검증 완료 · 회원 '+f.members+'명 · 활동 '+f.activities+'건 · 별 거래 '+f.stars+'건':'검증 실패 · 복원 금지'),f.file);
  const labels={claimVisit:'출석',register:'가입',purchaseAvatar:'구매',purchaseAndWearAvatar:'코디 적용',claimAvatarGame:'게임 보상',saveFirstLook:'첫 코디',openThemeBox:'상자',equipAvatar:'착용',claimWardrobeRewards:'의상 보상',saveFair:'이벤트',claimWeek:'주간 보상'};
  for(const h of history)row('history',h.name+' · '+(labels[h.action]||h.action)+' · '+(h.delta>0?'+':'')+h.delta+' '+h.unit+(h.balance===null?'':' → '+h.balance+' P'),new Date(h.at).toLocaleString('ko-KR')+' '+h.detail);
  $('backup').onclick=async()=>{

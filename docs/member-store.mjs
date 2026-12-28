@@ -10,33 +10,103 @@ export function readAvatar(storage){
  return {value:structuredClone(m.value),writable:true,exists:true};
 }
 let tail=Promise.resolve();
-async function request(action,args){
+function enqueue(fn){
+ const run=tail.then(fn);
+ tail=run.catch(()=>{});
+ return run;
+}
+async function request(action,args,retry=true){
+ const fail=reason=>({ok:false,value:m.value,reason});
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
  try{
-  const r=await fetch('/api/wallet',{method:'POST',headers:{'Content-Type':'application/json'},
+  const r=await fetch('/api/wallet',{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,
    body:JSON.stringify({owner:m.owner,rev:m.rev,action,args})});
-  if(r.status===401)location.replace('/');
-  if(!r.ok)throw Error();
+  if(r.status===401){m.signOut();return fail('pending');}
+  if(r.status===403){
+   const profile=await (await fetch('/api/profile',{signal:controller.signal})).json();
+   if(profile.member?.owner!==m.owner){location.replace('/');return fail('pending');}
+  }
+  if(!r.ok)return fail(r.status>=500||[408,409,429].includes(r.status)?'pending':'invalid');
   const result=await r.json();
   if(result.rev!==m.rev){
    Object.assign(m,{value:result.value,rev:result.rev,seed:result.seed,records:result.records});
-   localStorage.setItem(AVATAR_KEY,JSON.stringify(result.value));
+   try{localStorage.setItem(AVATAR_KEY,JSON.stringify(result.value));}catch{}
    window.dispatchEvent(new Event('teum-avatar-changed'));
+   if(result.reason==='stale'){
+    if(retry)return request(action,args,false);
+    if(action==='claimAvatarGame'||(action==='saveFair'&&args[0]?.type==='round'))return fail('pending');
+   }
   }
   return result;
- }catch{return {ok:false,value:m.value,reason:'storage'};}
+ }catch{return fail('pending');}
+ finally{clearTimeout(timeout);}
 }
 const send=(action,n)=>(...args)=>{
  const values=Array.from({length:n},(_,i)=>args[i]);
- tail=tail.then(()=>request(action,values));
- return tail;
+ return enqueue(()=>request(action,values,false));
 };
+
+// Store replay inputs before starting the request. Only the server computes the grant.
+const pending=new Map();
+let timer,delay=3000;
+for(const key of localStorage.keys().filter(k=>k.startsWith('reward:'))){
+ try{
+  const item=JSON.parse(localStorage.getItem(key));
+  if(item.owner===m.owner&&['claimAvatarGame','saveFair'].includes(item.action))pending.set(key,item);
+ }catch{}
+}
+function schedule(){
+ if(!pending.size||!navigator.onLine||timer)return;
+ timer=setTimeout(()=>{timer=null;flush();},delay);
+ delay=Math.min(60000,delay*2);
+}
+function attempt(key,entry){
+ if(entry.running)return entry.running;
+ entry.running=enqueue(async()=>{
+  const result=await request(entry.action,[entry.input]);
+  if(result.reason==='pending'){
+   entry.running=null;
+   schedule();
+  }else{
+   pending.delete(key);
+   try{localStorage.removeItem(key);}catch{}
+   delay=3000;
+   window.dispatchEvent(new CustomEvent('runway-reward',{detail:{key,result}}));
+  }
+  return result;
+ });
+ return entry.running;
+}
+function flush(){
+ for(const [key,item] of [...pending].sort((a,b)=>a[1].at-b[1].at))attempt(key,item);
+}
+function submit(key,action,input){
+ if(pending.has(key))return attempt(key,pending.get(key));
+ const entry={owner:m.owner,action,input,at:Date.now()};
+ pending.set(key,entry);
+ try{localStorage.setItem(key,JSON.stringify(entry));}catch{entry.volatile=true;}
+ return attempt(key,entry).then(result=>entry.volatile&&result.reason==='pending'?{...result,volatile:true}:result);
+}
+export function claimAvatarGame({kind,state,date}){
+ const {seed,level,stage,quest,hour,variant,swaps,score}=state;
+ const key='reward:'+kind+':'+seed;
+ return submit(key,'claimAvatarGame',{kind,date,state:{seed,level,stage,quest,hour,variant,swaps,score}});
+}
+const fair=send('saveFair',1);
+export function saveFair(action){
+ return action.type==='round'?submit('reward:fair:'+action.serial,'saveFair',action):fair(action);
+}
+m.pendingScore=()=>pending.has('reward:score:'+m.seed);
+window.addEventListener('online',flush);
+window.addEventListener('pageshow',flush);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)flush();});
+if(navigator.onLine)flush();
 export const ensureAvatar=send('ensureAvatar',0);
 export const openThemeBox=send('openThemeBox',1);
 export const purchaseAvatar=send('purchaseAvatar',1);
 export const equipAvatar=send('equipAvatar',2);
 export const setDyes=send('setDyes',1);
 export const setAvatarLook=send('setAvatarLook',2);
-export const claimAvatarGame=send('claimAvatarGame',1);
 export const claimWardrobeRewards=send('claimWardrobeRewards',1);
 export const purchaseAndWearAvatar=send('purchaseAndWearAvatar',1);
 export const toggleFavorite=send('toggleFavorite',1);
@@ -48,7 +118,6 @@ export const setAvatarBackground=send('setAvatarBackground',1);
 export const saveFirstLook=send('saveFirstLook',1);
 export const skipFirstLook=send('skipFirstLook',0);
 export const claimWeek=send('claimWeek',1);
-export const saveFair=send('saveFair',1);
 export const claimVisit=send('claimVisit',0);
 export const switchModel=send('switchModel',1);
 export const earnStamp=send('earnStamp',1);

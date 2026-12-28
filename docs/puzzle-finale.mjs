@@ -1,4 +1,4 @@
-import {msg} from './locale.mjs';
+import {msg,language} from './locale.mjs';
 // The same result card serves as a modal for a fresh finish and as an inline record.
 export function createPuzzleFinale(section) {
   const card = section.querySelector('#puzzle-result');
@@ -23,6 +23,54 @@ export function createPuzzleFinale(section) {
   close.classList.add('result-dismiss');
   close.textContent = msg('닫기');
   tools.append(skip, close);
+
+  // Keep the original controls and reward links so keyboard, share and undo still work.
+  const compact=!!window.runway;
+  let details;
+  if(compact){
+    dialog.classList.add('round-sheet');
+    const en=language==='en';
+    const main=document.createElement('div'),stats=document.createElement('div');
+    main.className='round-main';
+    stats.className='round-stats';
+    stats.innerHTML='<strong id="round-score"></strong><span id="round-payment" role="status"></span>';
+    const missing=document.createElement('div');
+    missing.id='round-missing';
+    main.append(card.querySelector('.finish-stage'),stats,missing);
+    const actions=card.querySelector('.result-actions');
+    const more=document.createElement('div');
+    more.className='round-more';
+    details=document.createElement('details');
+    details.className='round-details';
+    const summary=document.createElement('summary');
+    summary.textContent=en?'Details & styles':'상세 기록과 추천 의상';
+    details.append(summary,more);
+    const share=card.querySelector('#puzzle-share-status'),copy=card.querySelector('#puzzle-share-copy');
+    for(const child of [...card.children]){
+      if(![actions,share,copy].includes(child))more.append(child);
+    }
+    card.replaceChildren(main,actions,details,share,copy);
+    details.ontoggle=()=>{
+      if(!details.open)dialog.scrollTop=0;
+      else summary.scrollIntoView({block:'nearest'});
+    };
+  }
+  function updateSummary(state){
+    if(!compact||state.status==='playing')return;
+    const won=state.status==='won';
+    if(!won)details.querySelector('summary').textContent=language==='en'?'Goals & tips':'목표와 공략 보기';
+    else details.querySelector('summary').textContent=language==='en'?'Details & styles':'상세 기록과 추천 의상';
+    const score=card.querySelector('#round-score'),payment=card.querySelector('#round-payment');
+    score.textContent=state.score.toLocaleString()+(language==='en'?' pts':'점');
+    payment.hidden=!won;
+    if(!won)payment.textContent='';
+    const missing=card.querySelector('#round-missing');
+    missing.hidden=won;
+    if(!won){
+      missing.textContent=[...card.querySelectorAll('.unmet-goal')].map(li=>
+        li.querySelector('span').textContent+' · '+li.querySelector('strong').textContent).join('  /  ');
+    }
+  }
 
   // Only animate the increase in the saved record. Reopens, retries with
   // the same score, and progress based on stages have no stars to transfer.
@@ -79,7 +127,8 @@ export function createPuzzleFinale(section) {
     card.prepend(tools);
     // Use the actual link so keyboard order matches the visible stage flow.
     // Losses keep their unmet objectives and undo action first.
-    if (card.hasAttribute('data-cleared')) card.querySelector('#stage-unlock').after(next);
+    if(details)details.open=false;
+    if (!compact&&card.hasAttribute('data-cleared')) card.querySelector('#stage-unlock').after(next);
     const animate = celebrate && !document.body.classList.contains('gentle') && !matchMedia('(prefers-reduced-motion: reduce)').matches;
     skip.hidden = !animate;
     dialog.classList.toggle('is-celebrating', animate);
@@ -125,5 +174,5 @@ export function createPuzzleFinale(section) {
   });
   reopen.addEventListener('click', () => open());
   window.addEventListener('hashchange', () => dismiss());
-  return {open, dismiss, setStars, flyStars};
+  return {open, dismiss, setStars, flyStars, updateSummary};
 }

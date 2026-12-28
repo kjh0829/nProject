@@ -70,6 +70,7 @@ export function createApp(options){
     data=data.toString().replace('https://kjh0829.github.io/nProject/icons/',options.origin+'/icons/').replace('</body>','<script type="module" src="./online.mjs"></script></body>');
    }
    if(member){
+    data=data.replace('</head>','<link rel="stylesheet" href="/round-sheet.css"></head>');
     const json=JSON.stringify(member).replaceAll('<','\\u003c');
     data=data.replace('<meta charset="utf-8">',()=>'<meta charset="utf-8"><script>window.runway='+json+'</script><script src="/member-init.js"></script>');
    }

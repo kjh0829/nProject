@@ -32,8 +32,9 @@ export function inspect(slots){
   ...data.stats,achievements:data.earned.length};
 }
 
-async function digest(at,slots){
- const payload=JSON.stringify([format,1,at,...gameKeys.map(k=>slots[k])]);
+const account=globalThis.runway?.owner;
+async function digest(at,slots,owner=account){
+ const payload=JSON.stringify([format,1,at,...(owner?[owner]:[]),...gameKeys.map(k=>slots[k])]);
  const bytes=encoder.encode(payload);
  check(bytes.length<=maxBytes);
  const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
@@ -43,13 +44,14 @@ async function digest(at,slots){
 export async function pack(slots,at=Date.now()){
  inspect(slots);
  const checksum=await digest(at,slots);
- return {format,version:1,at,slots,checksum};
+ return {format,version:1,at,slots,checksum,...(account?{owner:account}:{})};
 }
 
-export async function verify(copy){
- check(record(copy)&&copy.format===format&&copy.version===1&&Object.keys(copy).length===5);
+export async function verify(copy,owner=account){
+ if(owner&&copy?.owner!==owner)throw Error("account");
+ check(record(copy)&&copy.format===format&&copy.version===1&&Object.keys(copy).length===(owner?6:5));
  check(Number.isSafeInteger(copy.at)&&copy.at>0&&copy.at<=8640000000000000&&validSlots(copy.slots));
- check(copy.checksum===await digest(copy.at,copy.slots));
+ check(copy.checksum===await digest(copy.at,copy.slots,owner));
  return inspect(copy.slots);
 }
 export async function importFile(file){
@@ -94,7 +96,7 @@ export function capture(storage){
 
 export async function undoCopy(entry){
  if(!entry?.checksum)return null;
- const copy={format,version:1,at:entry.at,slots:entry.before,checksum:entry.checksum};
+ const copy={format,version:1,at:entry.at,slots:entry.before,checksum:entry.checksum,...(account?{owner:account}:{})};
  await verify(copy);
  return copy;
 }

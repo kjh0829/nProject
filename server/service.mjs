@@ -136,7 +136,7 @@ export function service({path,origin,cloud=false,env=process.env,login=providers
   if(route==='save'){
    requireOk(Number.isSafeInteger(body.revision));
    requireOk(body.id===uid,403);
-   await verify(body.copy);
+   await verify(body.copy,member?uid:undefined);
    requireOk(one('SELECT 1 FROM sessions WHERE hash=? AND owner=? AND expires>?',sid,uid,Date.now()),401);
    const next=one('UPDATE players SET revision=revision+1,save=? WHERE id=? AND revision=? RETURNING revision',JSON.stringify(body.copy),uid,body.revision);
    requireOk(next,409);return {body:next};
@@ -183,5 +183,5 @@ export function service({path,origin,cloud=false,env=process.env,login=providers
   }else requireOk(false,404);
   return {body:{ok:true}};
  }
- return {call,ready:()=>!!one('SELECT 1'),close:()=>{clearInterval(cleanup);db.close();}};
+ return {call,ready:()=>!!one('SELECT 1'),close:()=>{clearInterval(cleanup);member?.close();db.close();}};
 }

@@ -15,8 +15,13 @@ async function hash(path){
  for await(const part of createReadStream(path))digest.update(part);
  return digest.digest('hex');
 }
-export function retain(dir){
- for(const [kind,max] of [['daily',7],['weekly',4],['release',5]]){
+export async function verifySnapshot(path){
+ if(await hash(path)!==readFileSync(path+'.sha256','utf8').trim())throw Error('Checksum mismatch');
+ const db=new DatabaseSync(path,{readOnly:true});
+ try{check(db);}finally{db.close();}
+}
+export function retain(dir,limits){
+ for(const [kind,max] of Object.entries(limits??{daily:7,weekly:4,release:5})){
   const files=readdirSync(dir).filter(name=>new RegExp('^'+kind+'-[0-9TZ-]+[.]sqlite$').test(name)).sort().reverse();
   for(const f of files.slice(max)){
    unlinkSync(join(dir,f));
@@ -24,11 +29,11 @@ export function retain(dir){
   }
  }
 }
-export async function snapshot(source,dir,kind='daily',now=new Date()){
- if(!['daily','weekly','release'].includes(kind))throw Error('Invalid kind');
+export async function snapshot(source,dir,kind='daily',now=new Date(),limits){
+ if(!['daily','weekly','release','hourly','signup'].includes(kind))throw Error('Invalid kind');
  mkdirSync(dir,{recursive:true,mode:0o700});
  const time=now.toISOString().replace(/[:.]/g,'-');
- const dest=join(dir,kind+'-'+(kind==='release'?time:time.slice(0,10))+'.sqlite');
+ const dest=join(dir,kind+'-'+(['release','signup'].includes(kind)?time:time.slice(0,kind==='hourly'?13:10))+'.sqlite');
  const tmp=dest+'.'+randomUUID();
  const db=new DatabaseSync(source,{readOnly:true});
  try{
@@ -39,7 +44,7 @@ export async function snapshot(source,dir,kind='daily',now=new Date()){
   try{copy.exec('PRAGMA journal_mode=DELETE');check(copy);}finally{copy.close();}
   writeFileSync(tmp+'.sha256',await hash(tmp),{mode:0o600,flush:true});
   renameSync(tmp,dest);renameSync(tmp+'.sha256',dest+'.sha256');
-  retain(dir);
+  retain(dir,limits);
   return dest;
  }finally{db.close();rmSync(tmp,{force:true});rmSync(tmp+'.sha256',{force:true});}
 }

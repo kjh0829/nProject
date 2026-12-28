@@ -257,6 +257,7 @@ window.addEventListener('teum-avatar-changed',()=>{
  if(mode==='score'&&state?.status==='won'&&document.body.dataset.view==='challenge')result();
 });
 function result(){
+ finale.updateSummary(state);
  const seal=$('chapter-seal'),prize=$('result-prize');
  seal.hidden=true;prize.hidden=true;
  resultPlayer();$('stage-unlock').hidden=true;$('puzzle-reopen-result').hidden=state.status==='playing';if(mode==='quest'){questResult(state,questCompletedAt,finale,questSaved);return;}
@@ -326,7 +327,7 @@ if(route?.mode==='journey'&&route.retry){
  restartBackup=null;
  if(route.previous.state.status==='lost')restartBackup={key:route.key,state:route.previous.state,undo:route.previous.undo};
 }
-if(route?.fresh){history.replaceState(null,'','#challenge?mode=score');if(readScore().value.run?.state.status==='won'){force=true;freshScore=true;}}if(!route){if(busy){generation++;busy=false;fx.clear();}return;}if(route.mode!=='quest'&&route.mode!=='journey'&&!force&&route.key===key&&state){if(busy){generation++;busy=false;fx.clear();}render();void syncAvatarReward({kind:mode,state,date:dailyDate},'puzzle-avatar-reward');return;}if(route.key!==key&&!(route.mode==='journey'&&route.retry))restartBackup=null;finale.dismiss();objectives.reset();fx.clear();generation++;busy=false;selected=-1;hints=[];focusIndex=0;key=route.key;mode=route.mode;dailyDate=route.date;
+if(route?.fresh&&!window.runway?.pendingScore?.()){history.replaceState(null,'','#challenge?mode=score');if(readScore().value.run?.state.status==='won'){force=true;freshScore=true;}}if(!route){if(busy){generation++;busy=false;fx.clear();}return;}if(route.mode!=='quest'&&route.mode!=='journey'&&!force&&route.key===key&&state){if(busy){generation++;busy=false;fx.clear();}render();void syncAvatarReward({kind:mode,state,date:dailyDate},'puzzle-avatar-reward');return;}if(route.key!==key&&!(route.mode==='journey'&&route.retry))restartBackup=null;finale.dismiss();objectives.reset();fx.clear();generation++;busy=false;selected=-1;hints=[];focusIndex=0;key=route.key;mode=route.mode;dailyDate=route.date;
  if(mode==='quest'){
   const {slot,id}=route;
   config=questConfig(id,slot.hour);
@@ -373,7 +374,7 @@ if(route?.fresh){history.replaceState(null,'','#challenge?mode=score');if(readSc
  }
  render();attackHint();storeRun();if(state.status!=='playing'){recordResult();result();}}
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
-function requestRestart(){if(mode==='quest'&&state.status==='won')return;if(state?.turns.length)restartBackup={key,state,undo:undoState};initialize(true);if(restartBackup)$('puzzle-live').textContent=msg('새 판을 열었어요. 위의 다시 시작 취소 버튼으로 이전 판을 복원할 수 있어요.');}
+function requestRestart(){if(mode==='score'&&window.runway?.pendingScore?.())return;if(mode==='quest'&&state.status==='won')return;if(state?.turns.length)restartBackup={key,state,undo:undoState};initialize(true);if(restartBackup)$('puzzle-live').textContent=msg('새 판을 열었어요. 위의 다시 시작 취소 버튼으로 이전 판을 복원할 수 있어요.');}
 $('puzzle-cancel-restart').addEventListener('click',()=>{if(!restartBackup||restartBackup.key!==key)return;fx.clear();generation++;busy=false;state=restartBackup.state;
  if(mode==='journey'){
   config=configFor(state);
@@ -517,6 +518,7 @@ $('puzzle-restart').addEventListener('click',requestRestart);$('puzzle-retry').a
  hints=suggestion?.pair||[];selected=-1;render();
  $('puzzle-live').textContent=(hintCounts(state)?(state.assisted?msg('힌트 도움 · 이번 판은 별 2개까지'):msg('다음 수부터 힌트를 쓰면 최대 ★2'))+' · ':'')+objectiveHint(state,suggestion);});
 async function newScoreRound(){
+ if(window.runway?.pendingScore?.())return;
  if(mode!=='score')return;
  const round=state;
  if(state.status==='playing'&&state.turns.length&&!await confirmAction(msg('진행 중인 판 대신 새 판을 시작할까요?'),language==='en'?'New board':'새 판 시작'))return;

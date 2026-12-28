@@ -21,7 +21,7 @@ let version=0,locked=false;
 function release(){version++;}
 dialog.addEventListener('close',release);
 function page(title,back){
- release();body.replaceChildren();status.textContent='';$('star-title').textContent=title;
+ release();body.classList.remove('fair-finished');body.replaceChildren();status.textContent='';$('star-title').textContent=title;
  if(back)body.append(button('‹ '+t('이벤트','Events'),()=>show('play'),'star-back'));
  dialog.scrollTop=0;
 }
@@ -32,9 +32,24 @@ async function commit(action,after){
  try{
   const result=await saveFair(action);
   if(id!==version||!dialog.open)return;
+  if(result.reason==='pending'&&action.type==='round'){
+   status.textContent=t('연결이 복구되면 자동으로 저장해요.','Automatically retrying when connected.');
+   const settled=event=>{
+    if(event.detail.key!=='reward:fair:'+action.serial)return;
+    window.removeEventListener('runway-reward',settled);
+    if(id!==version||!dialog.open)return;
+    const saved=event.detail.result;
+    if(!saved.ok){status.textContent=t('이벤트 기록을 다시 확인해 주세요.','Check your event record.');return;}
+    after(saved);
+    status.textContent=saved.pay?'✦ +'+saved.pay+' P':t('저장 완료','Saved');
+   };
+   window.addEventListener('runway-reward',settled);
+   return;
+  }
   if(!result.ok){status.textContent=t('기록이 바뀌었거나 저장할 수 없어요. 다시 열어 주세요.','Save failed or progress changed. Reopen Events.');return;}
   after(result);
   if(result.pay)status.textContent='✦ +'+result.pay+' P';
+  else if(window.runway&&action.type==='round')status.textContent=t('저장 완료','Saved');
  }finally{locked=false;}
 }
 export function show(tab){
@@ -147,6 +162,12 @@ function play(mode){
   r=step.next;draw();busy=false;hint.disabled=false;
   if(r.status==='playing')return;
   hint.remove();
+  if(window.runway){
+   board.remove();text.remove();
+   body.classList.add('fair-finished');
+   dialog.scrollTop=0;
+   status.textContent=t('결과 저장 중…','Saving…');
+  }
   const win=r.status==='won';
   alert.textContent=win?(mode==='boss'?t('이번 공격 · 피해 ','Damage dealt · ')+Math.min(r.progress,r.goal)+(r.progress>=r.goal?t(' · 격파!',' · Defeated!'):''):t('도전 완료!','Finished!')):t('아쉬워요 · ','So close · ')+(r.goal-r.progress)+t(' 부족',' short');
   await commit({type:'round',mode,key,path:r.path,serial},()=>{

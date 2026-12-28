@@ -45,7 +45,7 @@ export function renderAvatar(target,value={},options={}){
  const key=JSON.stringify([value.body,value.skin,value.face,value.dyes,options.frame,!!options.mini,value.fair?.style,value.equipped,options.outfit,framing,options.focusSlot,!!options.zoom,!!options.thumbnail]);
  const previous=records.get(target);if(previous?.key===key){if(previous.canvas)options.onReady?.();return;}
  if(previous)release(previous);
- const record={target,key,canvas:null};records.set(target,record);fallback(target,'loading');
+ const record={target,key,canvas:null,value,options};records.set(target,record);fallback(target,'loading');
  const isCurrent=()=>records.get(target)===record&&target.isConnected&&!target.closest('[hidden]');
  void (async()=>{
   const module=await ensureAvatarArt();if(!isCurrent())return;
@@ -64,6 +64,18 @@ export function renderAvatar(target,value={},options={}){
   }
  })().catch(error=>{if(error.name==='AbortError'||!isCurrent())return;fallback(target,'failed');notice();signal(target);});
 }
+// The result may first request a costume sheet while the device is offline.
+if(window.runway)window.addEventListener('online',()=>{
+ const retry=[...records.values()].filter(r=>r.target.querySelector('[data-avatar-render-state="failed"]'));
+ if(!retry.length)return;
+ if(failed){failed=false;pending=null;}
+ document.getElementById('avatar-render-notice')?.remove();
+ notified=false;
+ for(const record of retry){
+  release(record);
+  if(record.target.isConnected)renderAvatar(record.target,record.value,record.options);
+ }
+});
 function releaseHidden(){for(const record of records.values())if(!record.target.isConnected||record.target.closest('[hidden]'))release(record);}
 new MutationObserver(releaseHidden).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden']});
 function suspend(){

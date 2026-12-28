@@ -1,7 +1,7 @@
 import {service} from '../server/service.mjs';
 import {DatabaseSync} from 'node:sqlite';
 import {replaceOffline} from '../scripts/cloud-restore.mjs';
-import {copyFileSync} from 'node:fs';
+import {copyFileSync,writeFileSync} from 'node:fs';
 import {mkdtempSync,mkdirSync,rmSync} from 'node:fs';
 import {createCampaignPuzzle,createScorePuzzle,bestHint,applyMove} from '../docs/puzzle-core.mjs';
 import {currentLevel} from '../docs/campaign.mjs';
@@ -63,7 +63,10 @@ try{
  await assert.rejects(call('admin',null,b),{status:401});
  cookie=(await call('login',{name:'alice',password:'test-pass-55'})).headers['Set-Cookie'].split(';')[0];
  assert.deepEqual((await me()).value,alice.value);
- const history=(await call('admin')).body.history;
+ const {history,backups}= (await call('admin')).body;
+ assert(backups.every(b=>b.ok&&b.at>0&&b.activities>=b.members));
+ for(const kind of ['signup','daily','weekly','hourly'])assert(backups.some(b=>b.file.startsWith(kind)));
+ assert(backups.some(b=>b.file.startsWith('signup')&&b.members===2));
  assert.equal(history.filter(h=>h.action==='claimAvatarGame').length,2);
  const {file}=(await call('admin',{owner:alice.owner,action:'backup'})).body;
  copyFileSync(dir+'/backups/'+file,dir+'/members.sqlite');
@@ -77,5 +80,8 @@ try{
  assert.deepEqual(JSON.parse(db.prepare('SELECT wallet FROM members WHERE name=?').get('alice').wallet),alice.value);
  assert.equal(db.prepare('SELECT length(verifier) n FROM members').get().n,64);
  db.close();
+ writeFileSync(dir+'/backups/'+file+'.sha256','invalid');
+ assert.equal((await call('admin')).body.backups.find(b=>b.file===file).ok,false);
+ await assert.rejects(replaceOffline(dir,file),/Checksum mismatch/);
  console.log('PASS members, ownership, verified replay, duplicate, isolation, login, admin, backup/restore');
 }finally{api.close();rmSync(dir,{recursive:true,force:true});}

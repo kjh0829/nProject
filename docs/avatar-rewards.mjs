@@ -91,10 +91,32 @@ export async function syncAvatarReward(game, containerId, beforeWin=null) {
   const epoch = (epochs.get(containerId) || 0) + 1;
   epochs.set(containerId, epoch);
   if (game.state?.status !== 'won') {
+    if(window.runway)for(const id of ['puzzle-next','puzzle-retry','puzzle-new-round'])document.getElementById(id)?.removeAttribute('aria-disabled');
     container.hidden = true;
     return;
   }
+  const key='reward:'+game.kind+':'+game.state.seed;
+  const display=document.getElementById('round-payment');
+  const update=result=>{
+    if(epochs.get(containerId)!==epoch||!display)return;
+    const en=language==='en';
+    const pending=result?.reason==='pending';
+    display.textContent=!result?(en?'Saving…':'지급 확인 중'):
+      pending?(result.volatile?(en?'Stay on this page':'연결까지 화면 유지'):(en?'Auto-retry':'자동 지급 대기')):
+      !result.ok?(en?'Check reward':'보상 확인 필요'):
+      result.duplicate?(en?'Already paid':'이미 지급됨'):'+'+result.receipt.amount+' P';
+    display.dataset.status=pending?'pending':result?.ok?'paid':'check';
+    if(game.kind==='score'){
+      const waiting=!result||pending;
+      for(const id of ['puzzle-next','puzzle-retry','puzzle-new-round']){
+        const control=document.getElementById(id);
+        if(waiting)control.setAttribute('aria-disabled','true');else control.removeAttribute('aria-disabled');
+      }
+    }
+  };
+  update();
   const result = await claimAvatarGame(game);
+  update(result);
   if (epochs.get(containerId) !== epoch) return;
   container.hidden = result.reason === 'ineligible';
   if (container.hidden) return;
@@ -120,7 +142,20 @@ export async function syncAvatarReward(game, containerId, beforeWin=null) {
   if(game.kind==='journey'&&prize)container.before(prize);
   if (!result.ok) {
     const notice = document.createElement('p');
-    notice.textContent = msg('결과를 다시 열면 보상 저장을 다시 시도해요.');
+    if(result.reason==='pending'){
+      title.textContent=language==='en'?'Pending reward':'보상 지급 대기 중';
+      notice.textContent=language==='en'?'Retrying automatically when connected.':'연결이 복구되면 자동으로 다시 요청해요.';
+      const done=event=>{
+        if(event.detail.key!==key)return;
+        window.removeEventListener('runway-reward',done);
+        if(epochs.get(containerId)!==epoch)return;
+        const paid=event.detail.result;
+        update(paid);
+        title.textContent=paid.ok?(language==='en'?'Reward saved':'보상 지급 완료'):(language==='en'?'Check reward':'보상 확인 필요');
+        notice.remove();
+      };
+      window.addEventListener('runway-reward',done);
+    }else notice.textContent = msg('결과를 다시 열면 보상 저장을 다시 시도해요.');
     container.append(notice);
     return;
   }

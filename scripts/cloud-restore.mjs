@@ -8,7 +8,7 @@ import {fileURLToPath} from 'node:url';
 import {restore} from '../server/snapshot.mjs';
 
 export async function replaceOffline(folder,file){
- if(!/^(daily|release)-[0-9TZ-]+\.sqlite$/.test(file))throw Error('Choose a backup file name');
+ if(!/^(daily|release|hourly|weekly|signup)-[0-9TZ-]+\.sqlite$/.test(file))throw Error('Choose a backup file name');
  const live=join(folder,'members.sqlite'),next=join(folder,'restore-'+randomUUID()+'.sqlite');
  if(!existsSync(live))throw Error('Missing original member DB');
  await restore(join(folder,'backups',file),next);

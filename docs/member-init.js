@@ -1,13 +1,19 @@
 // Run before game modules. Never mix member saves or the previous A/B trial.
 (()=>{
  const m=window.runway,storage=window.localStorage,prefix='rp:'+m.owner+':';
- const proxy={
-  getItem:key=>storage.getItem(prefix+key),
-  setItem:(key,value)=>storage.setItem(prefix+key,value),
-  removeItem:key=>storage.removeItem(prefix+key)
- };
+ const scope=area=>({
+  getItem:key=>area.getItem(prefix+key),
+  setItem:(key,value)=>area.setItem(prefix+key,value),
+  removeItem:key=>area.removeItem(prefix+key),
+  keys:()=>Object.keys(area).filter(k=>k.startsWith(prefix)).map(k=>k.slice(prefix.length))
+ });
+ const proxy=scope(storage);
+ Object.defineProperty(window,'sessionStorage',{value:scope(window.sessionStorage)});
+ storage.setItem('rp-active',m.owner);
+ m.signOut=()=>{storage.removeItem('rp-active');location.replace('/');};
  Object.defineProperty(window,'localStorage',{value:proxy});
  window.addEventListener('storage',event=>{
+  if(event.key==='rp-active'&&event.newValue!==m.owner)location.replace('/');
   if(event.key?.startsWith(prefix))window.dispatchEvent(new StorageEvent('storage',{
    key:event.key.slice(prefix.length),oldValue:event.oldValue,newValue:event.newValue
   }));
@@ -17,7 +23,16 @@
  let journey;
  try{journey=JSON.parse(proxy.getItem(key));}catch{}
  if(!journey)journey={version:1,slots:{}};
- journey.records=m.records;
+ const previous=journey.records;
+ journey.records={...m.records};
+ // Preserve only locally won stages with a pending server verification.
+ for(const k of proxy.keys().filter(k=>k.startsWith('reward:'))){
+  try{
+   const entry=JSON.parse(proxy.getItem(k));
+   const level=entry.input?.state?.level;
+   if(entry.owner===m.owner&&level&&previous?.[level]&&!journey.records[level])journey.records[level]=previous[level];
+  }catch{}
+ }
  proxy.setItem(key,JSON.stringify(journey));
  proxy.setItem('teum-avatar-v1',JSON.stringify(m.value));
  window.addEventListener('DOMContentLoaded',()=>{
@@ -34,7 +49,7 @@
   logout.textContent='로그아웃';
   logout.onclick=async()=>{
    const r=await fetch('/api/logout',{method:'POST',headers:{'Content-Type':'application/json','X-Player':m.owner},body:'{}'});
-   if(r.ok||r.status===401||r.status===403)location.replace('/');
+   if(r.ok||r.status===401||r.status===403)m.signOut();
   };
   panel.append(' ',logout);
   document.querySelector('.profile-options').prepend(panel);

@@ -166,7 +166,7 @@ async function show(){
  statistics();
  for(const action of (window.runway?.admin?['logout']:['logout','delete']))btn(action==='logout'?t('로그아웃','Sign out'):t('서버 계정 삭제','Delete server account'),async()=>{
   if(action==='delete'&&!confirm(t('서버 기록과 계정이 삭제됩니다. 기기 기록은 유지됩니다.','Delete account and cloud progress? Local saves remain.')))return;
-  stopSync();await api(action,{});set(rank,null);if(window.runway)return location.replace('/');await show();
+  stopSync();await api(action,{});set(rank,null);if(window.runway)return window.runway.signOut();await show();
  });
 }
 function statistics(){
@@ -223,7 +223,8 @@ async function compare(){
  const {id:owner,revision,copy}=await api('save');
  if(owner!==id){stopSync();await show();message(t('계정이 바뀌었어요.','Account changed.'));return;}
  const fresh=()=>{if(epoch(localStorage)!==previous||!equalSlots(before,readSlots(localStorage))||profile?.id!==id)throw stale();};
- const here=await verify(await pack(before)),there=copy&&await verify(copy);
+ const legacy=window.runway&&copy&&!copy.owner;
+ const here=await verify(await pack(before)),there=copy&&!legacy&&await verify(copy);
  if(!menu.open)return;
  clear();
  const summary=s=>s?t('완료 ','Clears ')+s.clears+' · '+s.points+' P · '+s.owned+t('벌',' items'):t('기록 없음','Empty');
@@ -254,7 +255,8 @@ async function compare(){
  };
  btn(t('기기 → 서버에 덮어쓰기','Replace cloud'),transfer('cloud')).className='cloud-main';
  btn(t('기기 → 서버 자동 업로드 시작','Upload device & enable auto upload'),transfer('auto'));
- if(copy)btn(t('서버 → 기기에 덮어쓰기','Replace device'),transfer('device'));
+ if(legacy)add('p',t('회원 표시가 없는 이전 백업은 복원할 수 없어요.','Older backups without a member ID cannot be restored.'));
+ if(copy&&!legacy)btn(t('서버 → 기기에 덮어쓰기','Replace device'),transfer('device'));
  btn(t('뒤로','Back'),show);
 }
 async function mailbox(id){

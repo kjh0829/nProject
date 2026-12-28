@@ -1,0 +1,58 @@
+import {DatabaseSync} from 'node:sqlite';
+import {existsSync,mkdirSync,readdirSync,statSync} from 'node:fs';
+import {basename,dirname,join} from 'node:path';
+import {snapshot,verifySnapshot} from './snapshot.mjs';
+
+export function cloudBackups(path){
+ const dir=join(dirname(path),'backups');
+ let queue=Promise.resolve(),failure=null;
+ const memory=path===':memory:';
+ if(!memory)mkdirSync(dir,{recursive:true,mode:0o700});
+ function schedule(job){
+  const work=queue.then(job);
+  queue=work.catch(()=>{
+   failure=Date.now();
+   console.error('Member backup failed',failure);
+  });
+  return work;
+ }
+ async function write(kind,date){
+  const file=await snapshot(path,dir,kind,date,{hourly:24,daily:30,weekly:13,signup:5});
+  await verifySnapshot(file);
+  failure=null;
+  return basename(file);
+ }
+ function automatic(now=new Date(),signup=false){
+  if(memory)return Promise.resolve();
+  return schedule(async()=>{
+   const iso=now.toISOString();
+   const monday=new Date(now);
+   monday.setUTCDate(now.getUTCDate()-(now.getUTCDay()+6)%7);
+   if(signup)await write('signup',now);
+   for(const [kind,key,date] of [['hourly',iso.slice(0,13),now],['daily',iso.slice(0,10),now],
+      ['weekly',monday.toISOString().slice(0,10),monday]]){
+    const file=join(dir,kind+'-'+key+'.sqlite');
+    if(!existsSync(file)||!existsSync(file+'.sha256'))await write(kind,date);
+   }
+  });
+ }
+ async function list(){
+  if(memory)return [];
+  return schedule(async()=>{
+   const entries=[];
+   for(const file of readdirSync(dir).filter(f=>f.endsWith('.sqlite'))){
+    const src=join(dir,file),at=statSync(src).mtimeMs;
+    try{
+     await verifySnapshot(src);
+     const db=new DatabaseSync(src,{readOnly:true});
+     try{
+      const counts=db.prepare('SELECT (SELECT count(*) FROM members) members,(SELECT count(*) FROM activity) activities,(SELECT count(*) FROM ledger) stars').get();
+      entries.push({file,at,ok:true,...counts});
+     }finally{db.close();}
+    }catch{entries.push({file,at,ok:false});}
+   }
+   return entries.sort((a,b)=>b.at-a.at);
+  });
+ }
+ return {automatic,list,manual:()=>schedule(()=>write('release',new Date())),get failure(){return failure;}};
+}
