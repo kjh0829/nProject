@@ -9,8 +9,11 @@ const engines = require('playwright');
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     async function selectLanguage(value) {
+      // Wait for this exact translated route, including the linked garment.
+      const target = new URL(page.url());
+      target.searchParams.set('lang',value);
       await Promise.all([
-        page.waitForNavigation(),
+        page.waitForURL(target.href),
         page.locator('[data-language]').evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('change'));},value)
       ]);
       await page.waitForFunction(value => document.documentElement.lang === value, value);

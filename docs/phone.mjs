@@ -85,6 +85,20 @@ menu.addEventListener('cancel',event=>{event.preventDefault();dismiss();});
 menu.addEventListener('click',event=>{
  if(event.target.closest('#puzzle-restart,#puzzle-new-round,a'))dismiss();
 });
+// With a mouse the menu is a popover above the controls. Dismiss it on
+// replay so the undo notice and the lower rows of the board stay reachable.
+settings.addEventListener('click',event=>{
+ if(!mobile.matches&&event.target.closest('#puzzle-restart,a'))dismiss();
+});
+document.addEventListener('pointerdown',event=>{
+ if(!mobile.matches&&settings.open&&!settings.contains(event.target))dismiss();
+});
+settings.addEventListener('keydown',event=>{
+ if(!mobile.matches&&settings.open&&event.key==='Escape'){
+  dismiss();
+  summary.focus({preventScroll:true});
+ }
+});
 settings.addEventListener('toggle',()=>{
  if(!mobile.matches||!settings.open||challenge.hidden||menu.open)return;
  menu.showModal();

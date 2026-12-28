@@ -58,6 +58,7 @@ const engines = require('playwright');
     await page.locator('#puzzle-settings summary').click();
     await page.locator('#puzzle-restart').click();
     assert.equal((await slot(1)).run.state.turns.length,0);
+    assert.equal(await page.locator('#puzzle-settings').evaluate(details=>details.open),false);
     await page.locator('#puzzle-cancel-restart').click();
     assert.deepEqual((await slot(1)).run.state,pending.run.state);
     await home();
