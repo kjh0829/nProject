@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [master]
-    paths: ['server/**', 'docs/**', 'ops/**', 'tests/**', '.github/workflows/lightsail.yml']
+    paths: ['server/**', 'docs/**', 'ops/**', 'tests/**', 'scripts/try-runway.mjs', '.github/workflows/lightsail.yml']
 permissions:
   contents: read
 concurrency:
@@ -45,6 +45,7 @@ jobs:
           "$RUNNER_TEMP/ui/node_modules/.bin/playwright" install chromium
           node tests/online-browser.cjs
           node tests/ops-browser.cjs
+          node tests/rehearsal-browser.cjs
   release:
     if: github.ref == 'refs/heads/master' && vars.LIGHTSAIL_ENABLED == 'true'
     needs: verify

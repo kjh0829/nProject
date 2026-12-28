@@ -151,6 +151,12 @@ const preview=document.getElementById('outfit-export-preview');
 const live=document.createElement('div'),bar=document.createElement('div'),strip=document.createElement('div');
 const sheet=document.getElementById('fitting-sheet'),duo=document.getElementById('duo-studio');
 const caption=document.getElementById('outfit-card-name');
+const shot=document.createElement('div');
+shot.className='photo-create';
+caption.parentElement.before(shot);
+shot.append(caption.parentElement,button);
+button.setAttribute('aria-label',button.textContent);
+button.dataset.short=t('촬영','Create');
 live.className='photo-live';bar.className='photo-tools';strip.className='photo-strip';
 live.setAttribute('role','img');live.setAttribute('aria-label',t('촬영 미리보기','Photo preview'));
 // Never merge temporary items into the print source or the duo models.

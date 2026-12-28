@@ -38,6 +38,12 @@ const path=dir+'/game.sqlite';
      await p.fill('[name=target]','abc');await p.fill('[name=amount]','5');await p.fill('[name=reason]','fixture');
      await p.click('#edit button');await p.waitForSelector('text=작업을 기록했습니다.');
      assert.equal(await p.locator('table').first().locator('td').nth(3).textContent(),'5');
+     await p.selectOption('#edit [name=action]','mail');
+     await p.fill('[name=target]','abc');await p.fill('[name=amount]','2');await p.fill('[name=reason]','trial');
+     await p.fill('[name=ko]','환영 선물');await p.fill('[name=en]','Welcome');
+     await Promise.all([p.waitForResponse(r=>r.url()===url+'/ops'&&r.request().method()==='POST'),p.click('#edit button')]);
+     await p.click('text=공지·신고');await p.waitForSelector('td:text("환영 선물")');
+     assert(await p.isVisible('td:text("대기")'));
     }
    }finally{await p.close();server.close();}
   }

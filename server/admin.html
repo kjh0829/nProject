@@ -22,16 +22,23 @@ article:first-child{background:#164d50;color:#fff}
 td:not(:first-child),th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
 tbody tr:hover,tr:hover td{background:#fff6e9}
 @media(max-width:560px){body{padding:18px 14px}nav button{flex:1 1 42%}article{padding:12px;min-width:40%}}
+body{background:#fcf7f2;color:#362133}header{border:0;padding:15px 22px;background:linear-gradient(120deg,#472346,#8c244f);border-radius:18px;color:#fff}
+header span{color:#ffebbe}h1{margin:0}nav{border:none;background:#f3e7df;border-radius:16px;padding:7px;gap:6px}
+nav button{border:none;flex:1;background:transparent;border-radius:11px}button[aria-pressed=true],form button{background:#952450;box-shadow:0 2px 0 #6b1136}
+article{border:1px solid #eee1d9}article:first-child{background:#562242}article b{font-variant-numeric:tabular-nums}
+.plot{border-color:#eadbd7}th{background:#f2e7e5}#manage{display:block;background:white;border:1px solid #eddfd5;border-radius:16px;padding:16px;margin-top:24px}
+#manage[hidden],#edit label[hidden]{display:none}#manage h2{margin:0}#guide{color:#75415d}#edit label{flex:1 1 210px;min-width:0}
+input,select{background:#fffbf8;min-width:0}#search input{flex:1}#login{padding-top:24px}
 </style></head><body>
 <header><h1>✦ 런웨이팝 운영실</h1><span id="mode">로컬 전용</span></header>
 <form id="login"><label>30분 접속 키<input type="password" id="key" autocomplete="off" required></label><button>입장</button></form>
 <output id="status" role="status"></output>
 <div id="desk" hidden><nav></nav><form id="search"><input aria-label="계정 번호" placeholder="계정 번호 앞자리" maxlength="16" pattern="[0-9a-f]*"><button>조회 · 새로고침</button></form>
 <main></main>
-<section id="manage" hidden><h2>운영 작업</h2><form id="edit">
-<label>종류<select name="action"><option value="adjust">별 지급 · 회수</option><option value="grant">아이템 지급</option><option value="bar">이용 제한</option><option value="allow">제한 해제</option><option value="notice">공지 · 이벤트 등록</option><option value="end">공지 종료</option><option value="resolve">신고 처리</option></select></label>
+<section id="manage" hidden><h2>운영 작업</h2><p id="guide"></p><form id="edit">
+<label>종류<select name="action"><option value="adjust">별 지급 · 회수</option><option value="mail">보상 우편 · 서버 별</option><option value="grant">아이템 지급</option><option value="bar">이용 제한</option><option value="allow">제한 해제</option><option value="notice">공지 · 이벤트 등록</option><option value="end">공지 종료</option><option value="resolve">신고 처리</option></select></label>
 <label>계정 · 공지 · 신고 번호<input name="target"></label><label>별 수량 (회수는 음수)<input type="number" name="amount" value="0"></label>
-<label>아이템 ID<input name="sku"></label><label>한국어 공지<input name="ko" maxlength="140"></label><label>영어 공지<input name="en" maxlength="140"></label>
+<label>아이템 ID<input name="sku"></label><label>한국어 내용<input name="ko" maxlength="140"></label><label>영어 내용<input name="en" maxlength="140"></label>
 <label>시작 (현지 시각)<input name="starts" type="datetime-local"></label><label>종료<input name="ends" type="datetime-local"></label>
 <label>사유 · 개인정보 제외<input required maxlength="100" name="reason"></label><button>검토 후 적용</button></form></section>
 </div><script src="./admin.js"></script></body></html>

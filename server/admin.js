@@ -73,11 +73,29 @@ function render(){
  }else if(page==='계정·재화'){
   table('계정 · 최근 50개',data.players);table('거래 · 최근 25개',data.ledger);
  }else if(page==='공지·신고'){
+  table('보상 우편 · 최근 30개',(data.mail||[]).map(m=>({수신자:m.owner,내용:m.ko,별:m.stars,발송:new Date(m.sent).toLocaleString(),수령:m.claimed?'완료':'대기'})));
   table('예약 및 공지',data.notices);table('처리 대기',data.reports);
  }else{
   table('디스크·메모리 잔여 MB와 1분 부하', [data.system]);table('백업 파일',data.backups);table('관리자 작업 기록',data.audit);
  }
 }
+const editor=$('edit');
+function fields(){
+ const action=editor.elements.action.value;
+ const extra={adjust:['amount'],grant:['sku'],notice:['amount','ko','en','starts','ends'],mail:['amount','ko','en']};
+ const visible=new Set(['action','reason',...(action==='notice'?[]:['target']),...(extra[action]||[])]);
+ for(const input of editor.querySelectorAll('input')){
+  input.closest('label').hidden=input.disabled=!visible.has(input.name);
+  input.required=!input.disabled;
+ }
+ $('guide').textContent=action==='mail'?'계정 번호 전체와 한영 내용을 입력하세요. 수신자가 받으면 서버 별 1~10개를 한 번 지급합니다.':
+  action==='notice'?'현지 시각으로 최대 90일간 게시합니다. 기간 중 랭킹용 오늘의 퍼즐을 완료하면 서버 별 0~10개를 이벤트당 한 번 지급합니다.':
+  '적용 전 대상과 사유를 확인하세요. 작업은 운영 기록에 남습니다.';
+ const amount=editor.elements.amount;
+ amount.min=action==='mail'?1:action==='notice'?0:-10000;
+ amount.max=action==='adjust'?10000:10;
+}
+editor.elements.action.onchange=fields;fields();
 setInterval(()=>{
  if(token&&data&&page==='현황'&&!document.hidden&&!busy&&!document.activeElement?.closest('.plot'))void load();
 },60000);
@@ -88,7 +106,7 @@ async function load(options={}){
   const res=await fetch('/ops',{method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify({...options,search:$('search').elements[0].value})});
   if(!res.ok)throw Error(res.status===403?'접속 키 또는 권한을 확인하세요.':'입력값과 처리 내역을 확인하세요.');
   data=await res.json();render();$('status').textContent=options.action?'작업을 기록했습니다.':'';
-  if(options.action)$('edit').reset();
+  if(options.action){editor.reset();fields();}
  }catch(e){$('status').textContent=e.message;}finally{busy=false;}
 }
 $('login').onsubmit=e=>{e.preventDefault();token=$('key').value;$('key').value='';load();};
@@ -98,5 +116,5 @@ $('edit').onsubmit=e=>{
  const o=Object.fromEntries(new FormData(e.target));
  o.amount=Number(o.amount);
  for(const k of ['starts','ends'])o[k]=Date.parse(o[k]);
- if(confirm([o.action,o.target,o.amount,o.reason,'적용할까요?'].join(' · ')))load({...o,ref:crypto.randomUUID()});
+ if(confirm([editor.elements.action.selectedOptions[0].text,o.target,o.ko,o.en,o.sku,o.amount,o.reason,'적용할까요?'].filter(x=>x||x===0).join(' · ')))load({...o,ref:crypto.randomUUID()});
 };

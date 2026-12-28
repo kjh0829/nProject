@@ -48,6 +48,14 @@ const engines=require('playwright');
     return box.scrollTop===0&&box.querySelector('.bx-rule').getBoundingClientRect().bottom<=
      box.querySelector('.bx-actions').getBoundingClientRect().top+1;
    });
+   await page.setViewportSize({width:667,height:315});
+   await page.waitForFunction(()=>{
+    const options=[...document.querySelectorAll('.bx-item')];
+    return options.length===7&&options.concat(document.querySelector('.bx-actions button')).every(b=>{
+     const r=b.getBoundingClientRect();
+     return r.top>=0&&r.bottom<=innerHeight&&[.15,.85].every(k=>b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height*k)));
+    });
+   },null,{timeout:6000});
    await page.setViewportSize(initial);
    await page.click('[data-box-item=m-citrus-lane-top]');
    await page.waitForSelector('#theme-box canvas[data-body=male]');

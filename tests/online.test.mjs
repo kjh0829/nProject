@@ -38,6 +38,8 @@ async function auth(name){
  return {c,...(await req('status',c)).user};
 }
 try{
+ await req('auth/triala','',null,404);
+ await req('auth/trialb','',null,404);
  assert.match(await (await fetch(url)).text(),/online.mjs/);
  const a=await auth('alice'),b=await auth('bob');
  await req('save','',null,401);

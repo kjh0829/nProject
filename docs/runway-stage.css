@@ -365,3 +365,16 @@
 }
 @keyframes stitch-focus {from{outline-offset:-3px}to{outline-offset:1px;filter:brightness(1.19)}}
 @keyframes short-arrival {from{transform:scale(.92)}60%{transform:scale(1.06)}}
+
+/* The reward belongs to the title, leaving the square grid untouched. */
+.phone #challenge #puzzle-title[data-payout]::after{
+ content:attr(data-payout);display:inline-block;vertical-align:middle;margin-left:8px;
+ padding:4px 8px;border-radius:12px;box-shadow:inset 0 0 0 1px #ffbc6c80;
+ background:#512248;color:#ffdf91;font-size:12px;white-space:nowrap;letter-spacing:0
+}
+#challenge #puzzle-board .guide-tile[data-guide-arrow]{
+ outline:2px solid #fff4a3;outline-offset:-2px;background-color:#663a71
+}
+#challenge #puzzle-board :is([data-guide-arrow="→"],[data-guide-arrow="↓"])::after{
+ width:clamp(14px,4vw,18px);height:clamp(14px,4vw,18px);font-size:13px;line-height:1
+}

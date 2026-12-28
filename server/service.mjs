@@ -1,5 +1,5 @@
 import {seasonView,participate,settle} from './season.mjs';
-import {recordScore,balance,exchangeFrame} from './account.mjs';
+import {recordScore,balance,exchangeFrame,weekBoard,scoreBoard,claimMail} from './account.mjs';
 import {metric} from './analytics.mjs';
 import {openDatabase,transaction} from './database.mjs';
 import {createHash,randomBytes} from 'node:crypto';
@@ -31,11 +31,11 @@ export function service({path,origin,env=process.env,login=providers(env,origin)
  const redirect=(url,cookies)=>({status:303,headers:{Location:url,'Set-Cookie':cookies}});
  const hasFrame=id=>!!one('SELECT 1 FROM orders WHERE owner=? AND refunded=0',id);
  async function call({path,method,headers,raw=Buffer.alloc(0),query=new URLSearchParams()}){
-  requireOk(/^(?:(?:auth|callback)\/(?:apple|google)|[a-z]+)$/.test(path),404);
+  requireOk(/^(?:(?:auth|callback)\/(?:apple|google|trial[ab])|[a-z]+)$/.test(path),404);
   const [route,provider]=path.split('/');
   if(env.COMMUNITY==='off'&&['season','community','publish','connect','report','score','exchange'].includes(route))requireOk(false,404);
 
-  const now=Date.now(),{day,season}=calendar(now);
+  const now=Date.now(),{day,week,season}=calendar(now);
   const cookies=Object.fromEntries((headers.cookie||'').split(';').map(k=>k.trim().split('=')));
   const sid=digest(cookies.session||'');
   const user=one('SELECT p.id,p.style,p.revision FROM sessions s JOIN players p ON p.id=s.owner WHERE s.hash=? AND s.expires>?',sid,now);
@@ -43,6 +43,7 @@ export function service({path,origin,env=process.env,login=providers(env,origin)
   const suspended=!!uid&&!!one('SELECT 1 FROM barred WHERE owner=?',uid);
   if(suspended)requireOk(['status','logout','delete','metrics'].includes(route),403);
   if(method==='GET'&&route==='status')return {body:{login:Object.keys(login),user:user?{...user,suspended,frame:hasFrame(uid),stars:balance(db,uid),
+    unread:one('SELECT count(*) n FROM mail WHERE owner=? AND claimed IS NULL',uid).n,
     items:rows('SELECT sku FROM inventory WHERE owner=?',uid).map(x=>x.sku)}:null,price:store?.amount,
     community:env.COMMUNITY!=='off',analytics:env.ANALYTICS!=='off',
     notices:rows('SELECT ko,en,bonus FROM notices WHERE starts<=? AND ends>? ORDER BY starts DESC LIMIT 5',now,now)}};
@@ -66,7 +67,7 @@ export function service({path,origin,env=process.env,login=providers(env,origin)
    const token=random();
    run('DELETE FROM sessions WHERE expires<=? OR hash=?',now,sid);
    run('INSERT INTO sessions VALUES(?,?,?)',digest(token),player.id,now+604800000);
-   return redirect('/#read',[cookie('session',token,604800),cookie('oidc','',0)]);
+   return redirect(provider.startsWith('trial')?'/?account=1#read':'/#read',[cookie('session',token,604800),cookie('oidc','',0)]);
   }
   if(route==='payment'&&method==='POST'&&store){
    let event;
@@ -92,6 +93,15 @@ export function service({path,origin,env=process.env,login=providers(env,origin)
    return {body:{ok:true}};
   }
   requireOk(user,401);
+  if(route==='mail'){
+   if(body){
+    requireOk(body.owner===uid,403);
+    requireOk(typeof body.id==='string'&&body.id.length===36);
+    requireOk(claimMail(db,uid,body.id),409);
+   }
+   return {body:{stars:balance(db,uid),letters:rows(`SELECT id,ko,en,stars,sent,claimed FROM mail
+    WHERE owner=? ORDER BY (claimed IS NULL) DESC,sent DESC,id LIMIT 50`,uid)}};
+  }
   if(route==='season'){
    settle(db,season);
    if(body)participate(db,user,season,body,requireOk);
@@ -99,20 +109,20 @@ export function service({path,origin,env=process.env,login=providers(env,origin)
   }
   if(route==='save'&&!body){
    const row=one('SELECT revision,save FROM players WHERE id=?',uid);
-   return {body:{revision:row.revision,copy:JSON.parse(row.save)}};
+   return {body:{id:uid,revision:row.revision,copy:JSON.parse(row.save)}};
   }
   if(route==='community'&&!body){
    const list=rows(`SELECT p.id,p.style,
-    (SELECT count(*) FROM connections WHERE other=p.id AND kind='vote') votes,
+    (SELECT count(*) FROM connections WHERE other=p.id AND kind='vote' AND owner NOT IN (SELECT owner FROM barred)) votes,
     EXISTS(SELECT 1 FROM connections WHERE owner=? AND other=p.id AND kind='vote') voted,
     EXISTS(SELECT 1 FROM connections WHERE owner=? AND other=p.id AND kind='friend') sent,
     EXISTS(SELECT 1 FROM connections WHERE owner=p.id AND other=? AND kind='friend') received
     FROM players p WHERE p.style IS NOT NULL AND p.id<>? AND NOT EXISTS(SELECT 1 FROM barred WHERE owner=p.id)
     AND NOT EXISTS(SELECT 1 FROM connections WHERE kind='block' AND ((owner=? AND other=p.id) OR (owner=p.id AND other=?)))
     ORDER BY (sent AND received) DESC,received DESC,votes DESC,p.id LIMIT 50`,uid,uid,uid,uid,uid,uid);
-   const board=rows('SELECT owner,points FROM scores WHERE day=? AND owner NOT IN (SELECT owner FROM barred) ORDER BY points DESC,owner LIMIT 50',day);
+   const board=scoreBoard(db,day,day+1,uid);
    const blocked=rows("SELECT other FROM connections WHERE owner=? AND kind='block'",uid);
-   return {body:{list,board,blocked}};
+   return {body:{list,board,blocked,week:weekBoard(db,week,uid)}};
   }
   requireOk(body,404);
   if(route==='save'){
@@ -132,7 +142,10 @@ export function service({path,origin,env=process.env,login=providers(env,origin)
    requireOk(['vote','friend','block'].includes(body.kind)&&body.other!==uid&&typeof body.on==='boolean');
    requireOk(one('SELECT 1 FROM players WHERE id=? AND (style IS NOT NULL OR ?)',body.other,Number(body.kind==='block'&&!body.on)));
    if(body.kind!=='block')requireOk(!one("SELECT 1 FROM connections WHERE kind='block' AND ((owner=? AND other=?) OR (owner=? AND other=?))",uid,body.other,body.other,uid),403);
-   if(body.kind==='block'&&body.on)run('DELETE FROM ballots WHERE (voter=? AND candidate=?) OR (candidate=? AND voter=?)',uid,body.other,uid,body.other);
+   if(body.kind==='block'&&body.on){
+    run('DELETE FROM ballots WHERE (voter=? AND candidate=?) OR (candidate=? AND voter=?)',uid,body.other,uid,body.other);
+    run("DELETE FROM connections WHERE kind IN ('friend','vote') AND ((owner=? AND other=?) OR (owner=? AND other=?))",uid,body.other,body.other,uid);
+   }
    if(body.on)run('INSERT OR IGNORE INTO connections VALUES(?,?,?)',uid,body.other,body.kind);
    else run('DELETE FROM connections WHERE owner=? AND other=? AND kind=?',uid,body.other,body.kind);
   }else if(route==='score'){

@@ -35,6 +35,11 @@ const steps=[`
  FOREIGN KEY(season,candidate) REFERENCES entries(season,owner) ON DELETE CASCADE, CHECK(voter<>candidate));
  CREATE INDEX IF NOT EXISTS ballot_counts ON ballots(season,candidate);
  CREATE TABLE IF NOT EXISTS settled(season INTEGER PRIMARY KEY);
+`,`
+ CREATE TABLE mail(id TEXT PRIMARY KEY, owner TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+  ko TEXT NOT NULL, en TEXT NOT NULL, stars INTEGER NOT NULL CHECK(stars BETWEEN 1 AND 10),
+  sent INTEGER NOT NULL, claimed INTEGER);
+ CREATE INDEX mailbox ON mail(owner,claimed,sent DESC);
 `];
 export const schema=steps.length;
 export function transaction(db,fn){

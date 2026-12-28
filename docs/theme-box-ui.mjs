@@ -173,8 +173,10 @@ function display(result=null,message=''){
  }
  dialog.append(head,stage,meter,status);
  if(!result){
-  dialog.append(info,list,note);
-  if(pending.length)dialog.append(more);
+  const contents=el('div','bx-contents');
+  contents.append(info,list);
+  if(pending.length)contents.append(more);
+  dialog.append(contents,note);
  }else dialog.append(el('p','bx-rule',result.duplicate?t('이미 가진 아이템이에요. 리본으로 바꾸어 담았어요.','You own this piece. It became ribbons.'):t('옷장에 담았어요. 지금 입은 옷은 그대로예요.','In your closet. Your current look is unchanged.')));
  dialog.append(bottom);dialog.scrollTop=0;
  renderAvatar(model,{...who,equipped:outfit,dyes:undefined},{frame,decorative:true,onReady(){

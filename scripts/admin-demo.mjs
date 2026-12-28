@@ -14,8 +14,9 @@ const fixture={readOnly:true,stats:{
  countries:[{region:'KR',n:227},{region:'US',n:86},{region:'JP',n:53},{region:'',n:60}],
  cohort:[{sample:57,returned:21},{sample:48,returned:10},{sample:25,returned:4}],
  economy:[{unit:'star',issued:115,used:80}]},orders:[],players:[{id:'demo',stars:3,items:1}],ledger:[],
+ mail:[{owner:'demo',ko:'시즌 참여 선물 예시',stars:2,sent:today*86400000,claimed:null}],
  notices:[{ko:'출석 이벤트 예시',en:'Sample event',bonus:2}],reports:[],system:{freeMB:8460,availableMB:374,load1:0.42},backups:[],audit:[]};
-const ui=load('js').split('setInterval(')[0];
+const ui=load('js').split('const editor=')[0];
 if(ui.includes('fetch(')||!ui.includes('function render()'))throw Error('Review demo boundaries');
 const html=load('html').replace('<head>',`<head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'">`)
  .replace('<header>','<div style="padding:10px;background:#ffe0aa;margin-bottom:15px;font-weight:bold;text-align:center">체험용 · 모든 숫자와 계정은 가상 예시입니다</div><header>')

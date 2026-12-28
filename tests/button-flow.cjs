@@ -55,6 +55,7 @@ module.exports = async function buttonFlow(browser, base, out) {
    await page.tap('[data-pin=camera]');
    await page.waitForSelector('.photo-live canvas');
    await checkTargets('.photo-tools button');
+   await checkTargets('.photo-create button');
    await page.tap('[data-photo-tool=scene]');
    assert(await page.isDisabled('[data-photo-value=studioAurora]'));
    await page.tap('#fitting-sheet [data-dismiss]');

@@ -15,6 +15,30 @@ export function grant(db,owner,ref,sku){
  if(!['moon-frame','season-pass'].includes(sku)&&!itemById(sku))throw Error('Unknown item');
  return db.prepare('INSERT OR IGNORE INTO inventory VALUES(?,?,?,?)').run(owner,sku,ref,Date.now()).changes;
 }
+// A claim is a single transaction, including the ledger receipt. No client amount is trusted.
+export function claimMail(db,owner,id){
+ return transaction(db,()=>{
+  const mail=db.prepare('UPDATE mail SET claimed=? WHERE id=? AND owner=? AND claimed IS NULL RETURNING stars')
+   .get(Date.now(),id,owner);
+  if(!mail)return false;
+  if(!post(db,owner,'mail:'+id,mail.stars))throw Error('Duplicate mail receipt');
+  return true;
+ });
+}
+// Compute positions before viewer-specific filtering so the same score has the same global rank.
+export function scoreBoard(db,start,end,viewer){
+ return db.prepare(`WITH totals AS (
+  SELECT owner,sum(points) AS points FROM scores WHERE day>=? AND day<? AND owner NOT IN (SELECT owner FROM barred)
+  GROUP BY owner
+ ), ranked AS (SELECT owner,points,rank() OVER(ORDER BY points DESC) AS placement FROM totals)
+ , visible AS (SELECT *,row_number() OVER(ORDER BY points DESC,owner) AS pos FROM ranked r WHERE NOT EXISTS(SELECT 1 FROM connections WHERE kind='block'
+ AND ((owner=? AND other=r.owner) OR (owner=r.owner AND other=?))))
+ SELECT owner,points,placement FROM visible WHERE pos<=50 OR owner=? ORDER BY pos`).all(start,end,viewer,viewer,viewer);
+}
+export function weekBoard(db,week,viewer){
+ const start=week*7-3;
+ return {ends:(start+7)*86400000,rows:scoreBoard(db,start,start+7,viewer)};
+}
 export function recordScore(db,owner,day,score){
  transaction(db,()=>{
   db.prepare('INSERT INTO scores VALUES(?,?,?) ON CONFLICT(day,owner) DO UPDATE SET points=max(points,excluded.points)').run(day,owner,score);

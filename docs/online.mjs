@@ -25,12 +25,32 @@ intro.replaceChildren(about);
 document.querySelector('.record-storage p').textContent=t('이 기기에서 플레이하고 파일로 옮길 수 있습니다. 로그인 후 선택한 기록만 서버에 업로드됩니다.','Play on this device or transfer a file. Only saves you choose to upload after signing in go to the server.');
 const panel=document.createElement('div'),note=document.createElement('output');
 menu.append(panel,note);
+function reveal(){
+ requestAnimationFrame(()=>{if(menu.open&&menu.getClientRects().length)
+  menu.scrollIntoView({block:'start',behavior:'instant'});});
+}
+const painted=new Set();
+const thumbnails=new IntersectionObserver(items=>{
+ for(const {target,isIntersecting} of items){
+  if(!painted.has(target))continue;
+  if(isIntersecting)renderAvatar(target,decodeStyle(target.dataset.look),{decorative:true,thumbnail:true});
+  else releaseAvatar(target);
+ }
+});
+function modelButton(parent,code,label){
+ const b=btn(label,()=>inspectLook(parent,code),parent);
+ b.className='look-visit';
+ const art=document.createElement('span');
+ art.dataset.look=code;art.setAttribute('aria-hidden','true');
+ b.prepend(art);painted.add(art);thumbnails.observe(art);
+ return b;
+}
 const add=(tag,text,parent=panel)=>{
  const node=document.createElement(tag);node.textContent=text;parent.append(node);return node;
 };
 const message=msg=>{note.textContent=msg;};
 function failed(e){
- if(e.status===401){profile=null;set(syncKey,null);message(t('로그인이 만료됐어요. 다시 로그인해 주세요.','Session expired. Sign in again.'));return;}
+ if(e.status===401){profile=null;stopSync();message(t('로그인이 만료됐어요. 다시 로그인해 주세요.','Session expired. Sign in again.'));return;}
  if(e.status===503){message(t('서버 점검 중이에요. 잠시 후 다시 시도해 주세요.','Maintenance in progress. Please try later.'));return;}
  if(!navigator.onLine){message(t('오프라인이에요. 기기 기록은 유지됩니다.','Offline. Your device keeps its save.'));return;}
  message(e.status===409?t('다른 기기의 저장이 있어요. 먼저 비교해 주세요.','Another device saved. Compare before continuing.'):
@@ -59,6 +79,10 @@ const resetStats=observe(data=>{
  if(id&&allowStats)api('metrics',{id,...data}).catch(()=>{});
 },()=>Boolean(allowStats&&preference(analytics)));
 function clear(){
+ thumbnails.disconnect();
+ for(const art of painted)releaseAvatar(art);
+ painted.clear();
+ reveal();
  if(portrait)releaseAvatar(portrait);
  portrait=null;panel.replaceChildren();
 }
@@ -85,44 +109,37 @@ async function start(){
 }
 async function show(){
  const {login,user,price,community:communityEnabled,notices}=await start();
+ if(!menu.open)return;
  clear();
- for(const n of notices)add('p',n[language==='en'?'en':'ko']+(n.bonus&&communityEnabled?' · +'+n.bonus+' ★':''));
+ const trial=login.includes('triala');
+ if(trial)add('p',t('A·B는 시험 계정입니다. 개인정보는 입력하지 마세요.','Trial · sample accounts only · no personal information')).className='trial-note';
+ for(const n of notices)add('p',n[language==='en'?'en':'ko']+(n.bonus&&communityEnabled?t(' · 오늘의 퍼즐 완주 시 +',' · Finish a ranked daily puzzle for +')+n.bonus+' ★':'')).className='cloud-card';
+ if(!user){
+  if(!login.length)add('p',t('로그인 제공자가 설정되지 않았어요.','Sign-in providers are not configured.'));
+  for(const name of login){
+   const label=name.startsWith('trial')?t('시험 계정 ','Test player ')+name.slice(-1).toUpperCase():name==='apple'?'Apple':'Google';
+   btn(label+t(' 로그인',' sign-in'),()=>location.assign('/api/auth/'+name));
+  }
+ }else{
+  add('h3',t('나의 번호 ','Player ')+user.id.slice(0,8));
+  if(!user.suspended){
+   btn(t('기록 비교 · 기기 이전','Compare & transfer'),compare).className='cloud-main';
+   btn(t('선물함','Inbox')+' · '+user.unread,()=>mailbox()).className='cloud-mail';
+   if(sync()?.id===user.id)btn(t('자동 업로드 끄기','Stop auto upload'),()=>{stopSync();return show();});
+   add('p',t('선택한 백업에 닉네임·코디·진행 기록이 포함됩니다.','Backups include nickname, outfit and progress.'));
+  }
+ }
  if(preference('star-consent'))btn(t('이전 방문 통계 삭제','Delete old visit history'),async()=>{
   await api('metrics',{id:preference('star-consent'),event:'remove'});set('star-consent',null);await show();
  });
  if(preference('star-consent-v2'))btn(t('이전 플레이 통계 삭제','Delete previous game analytics'),async()=>{
   await api('metrics',{id:preference('star-consent-v2'),event:'remove'});set('star-consent-v2',null);await show();
  });
- if(allowStats||preference(analytics)){
-  add('p',t('동의하면 화면을 보고 있는 동안 1분마다 접속을 확인해요. UTC 시간대와 선택한 국가를 30일 보관합니다.','With consent, a visible tab reports presence each minute. UTC hours and optional region are kept for 30 days.'));
-  if(!preference(analytics)){
-   const label=add('label',t('국가 · 선택 사항 ','Region · optional '));
-   const select=add('select','',label);select.id='star-region';
-   select.add(new Option(t('선택 안 함','Skip'),''));
-   const names=new Intl.DisplayNames([language],{type:'region'});
-   for(const [code,name] of regions.map(c=>[c,names.of(c)]).sort((a,b)=>a[1].localeCompare(b[1],language)))select.add(new Option(name,code));
-  }
-  add('p',t('선택 통계는 무작위 기기 ID와 UTC 방문일을 최대 31일, 플레이 시간·스테이지 결과·이탈·포인트·옷 구매와 착용·오류 기기 유형을 30일 보관합니다. 언제든 끄고 삭제할 수 있어요.',
-   'Optional statistics keep a random device ID and UTC visits for up to 31 days. Play time, results, exits, points, outfit actions and device types on error stay for 30 days. Turn off to delete.'));
-  btn(preference(analytics)?t('통계 끄고 삭제','Remove analytics'):t('서버 통계 동의','Allow analytics'),async()=>{
-   if(preference(analytics)){await metric('remove');set(analytics,null);set('star-region',null);set('star-since',null);}
-   else{set('star-region',document.getElementById('star-region').value);set(analytics,crypto.randomUUID());set('star-since',String(Date.now()));}
-   resetStats();await show();
-  });
- }
- if(!user){
-  if(!login.length)add('p',t('로그인 제공자가 설정되지 않았어요.','Sign-in providers are not configured.'));
-  for(const name of login)btn((name==='apple'?'Apple':'Google')+t(' 로그인',' sign-in'),()=>location.assign('/api/auth/'+name));
-  return;
- }
- add('h3',t('나의 번호 ','Player ')+user.id.slice(0,8));
+ if(!user){statistics();return;}
  if(user.suspended){
-  set(syncKey,null);set(rank,null);
+  stopSync();set(rank,null);
   add('p',t('온라인 기능 이용이 제한됐어요. 기기 기록은 유지됩니다.','Online features are restricted. Device saves are unaffected.'));
  }else{
- add('p',t('기기 기록을 올리면 닉네임, 코디, 게임 기록을 포함한 백업이 서버에 저장됩니다.','Cloud saves include your nickname, outfit and game progress.'));
- btn(t('기록 비교 · 기기 이전','Compare & transfer'),compare);
- if(sync()?.id===user.id)btn(t('자동 업로드 끄기','Stop auto upload'),()=>{set(syncKey,null);return show();});
  if(communityEnabled){
   add('p',t('일일 랭킹에 참여해 완주하면 하루에 한 번 별 1개를 받아요. 기기 포인트와 따로 모아요.','Finish a ranked daily game for one star per day. Stars are separate from device points.'));
   add('strong',user.stars+' ★');
@@ -146,42 +163,113 @@ async function show(){
  });
  if(price)btn(t('구매 복구 확인','Refresh purchases'),async()=>{await show();message(profile?.frame?t('복구 완료','Restored'):t('구매 내역 없음','No purchases'));});
  }
+ statistics();
  for(const action of ['logout','delete'])btn(action==='logout'?t('로그아웃','Sign out'):t('서버 계정 삭제','Delete server account'),async()=>{
   if(action==='delete'&&!confirm(t('서버 기록과 계정이 삭제됩니다. 기기 기록은 유지됩니다.','Delete account and cloud progress? Local saves remain.')))return;
-  await api(action,{});set(rank,null);set(syncKey,null);await show();
+  stopSync();await api(action,{});set(rank,null);await show();
  });
 }
+function statistics(){
+ if(allowStats||preference(analytics)){
+  add('p',t('동의하면 화면을 보고 있는 동안 1분마다 접속을 확인해요. UTC 시간대와 선택한 국가를 30일 보관합니다.','With consent, a visible tab reports presence each minute. UTC hours and optional region are kept for 30 days.'));
+  if(!preference(analytics)){
+   const label=add('label',t('국가 · 선택 사항 ','Region · optional '));
+   const select=add('select','',label);select.id='star-region';
+   select.add(new Option(t('선택 안 함','Skip'),''));
+   const names=new Intl.DisplayNames([language],{type:'region'});
+   for(const [code,name] of regions.map(c=>[c,names.of(c)]).sort((a,b)=>a[1].localeCompare(b[1],language)))select.add(new Option(name,code));
+  }
+  add('p',t('선택 통계는 무작위 기기 ID와 UTC 방문일을 최대 31일, 플레이 시간·스테이지 결과·이탈·포인트·옷 구매와 착용·오류 기기 유형을 30일 보관합니다. 언제든 끄고 삭제할 수 있어요.',
+   'Optional statistics keep a random device ID and UTC visits for up to 31 days. Play time, results, exits, points, outfit actions and device types on error stay for 30 days. Turn off to delete.'));
+  btn(preference(analytics)?t('통계 끄고 삭제','Remove analytics'):t('서버 통계 동의','Allow analytics'),async()=>{
+   if(preference(analytics)){await metric('remove');set(analytics,null);set('star-region',null);set('star-since',null);}
+   else{set('star-region',document.getElementById('star-region').value);set(analytics,crypto.randomUUID());set('star-since',String(Date.now()));}
+   resetStats();await show();
+  });
+ }
+}
 function sync(){try{return JSON.parse(preference(syncKey));}catch{return null;}}
+let uploading=false,syncVersion=0;
+function stopSync(){
+ clearTimeout(changes);syncVersion++;set(syncKey,null);
+}
+function stale(){return Object.assign(Error(),{status:409});}
+function conflict(){
+ stopSync();
+ if(!menu.open){message(t('자동 저장이 멈췄어요. 기록을 다시 비교하세요.','Sync stopped. Compare again.'));return;}
+ clear();
+ add('p',t('기록이 바뀌어 저장을 멈췄어요. 양쪽 기록을 다시 확인하세요.','Save paused. Compare the latest records before continuing.')).className='cloud-card';
+ btn(t('최신 기록 다시 비교','Compare latest saves'),compare).className='cloud-main';
+ btn(t('뒤로','Back'),show);
+}
 async function upload(id,revision,auto){
- const before=readSlots(localStorage),copy=await pack(before);
- message(t('서버 저장 중…','Saving…'));
- const next=await api('save',{id,revision,copy});
- if(auto&&profile?.id===id)set(syncKey,JSON.stringify({id,revision:next.revision}));
- else set(syncKey,null);
- message(t('저장 완료','Saved'));
- if(auto&&!equalSlots(before,readSlots(localStorage)))schedule();
+ if(uploading)throw stale();
+ uploading=true;
+ const version=syncVersion;
+ try{
+  const before=readSlots(localStorage),copy=await pack(before);
+  if(version!==syncVersion||profile?.id!==id)throw stale();
+  message(t('서버 저장 중…','Saving…'));
+  const next=await api('save',{id,revision,copy});
+  if(version!==syncVersion||profile?.id!==id)return;
+  if(auto)set(syncKey,JSON.stringify({id,revision:next.revision}));
+  else stopSync();
+  message(t('저장 완료','Saved'));
+  if(auto&&!equalSlots(before,readSlots(localStorage)))schedule();
+ }finally{uploading=false;}
 }
 async function compare(){
  const before=readSlots(localStorage),previous=epoch(localStorage),id=profile.id;
- const {revision,copy}=await api('save');
- const fresh=()=>{if(epoch(localStorage)!==previous||!equalSlots(before,readSlots(localStorage)))throw Object.assign(Error(),{status:409});};
+ const {id:owner,revision,copy}=await api('save');
+ if(owner!==id){stopSync();await show();message(t('계정이 바뀌었어요.','Account changed.'));return;}
+ const fresh=()=>{if(epoch(localStorage)!==previous||!equalSlots(before,readSlots(localStorage))||profile?.id!==id)throw stale();};
  const here=await verify(await pack(before)),there=copy&&await verify(copy);
+ if(!menu.open)return;
  clear();
  const summary=s=>s?t('완료 ','Clears ')+s.clears+' · '+s.points+' P · '+s.owned+t('벌',' items'):t('기록 없음','Empty');
- add('p',t('이 기기 · ','Device · ')+summary(here));
- add('p',t('서버 · ','Cloud · ')+summary(there)+(copy?' · '+new Date(copy.at).toLocaleString():''));
- btn(t('서버에 덮어쓰기','Replace cloud'),async()=>{fresh();await upload(id,revision,false);await show();});
- btn(t('기기 기록으로 자동 업로드 시작','Upload device & enable auto upload'),async()=>{fresh();await upload(id,revision,true);await show();});
- if(copy)btn(t('기기에 덮어쓰기','Replace device'),async()=>{
-  const latest=await api('save');
-  if(latest.revision!==revision||latest.copy?.checksum!==copy.checksum)throw Object.assign(Error(),{status:409});
-  set(syncKey,null);
-  const apply=()=>restore(localStorage,{before,epoch:previous,copy});
-  await (navigator.locks?.request?navigator.locks.request('teum-game-restore',apply):apply());
-  for(const name of ['teum-game-restored','teum-avatar-changed'])window.dispatchEvent(new Event(name));
-  await show();
- });
+ add('p',t('이 기기 · ','Device · ')+summary(here)).className='cloud-card';
+ add('p',t('서버 · ','Cloud · ')+summary(there)+(copy?' · '+new Date(copy.at).toLocaleString():'')).className='cloud-card';
+ let working=false;
+ const transfer=mode=>async()=>{
+  if(working)return;
+  const download=mode==='device',auto=mode==='auto';
+  if(copy&&!confirm(download?t('서버 기록으로 이 기기의 진행과 코디를 바꿀까요?','Replace this device’s progress and outfit with the cloud save?'):
+   auto?t('기기 기록으로 서버 기록을 바꾼 뒤 자동 업로드할까요?','Replace the cloud save and turn on automatic uploads?'):
+   t('기기 기록으로 서버 기록을 바꿀까요?','Replace the cloud save with this device’s progress?')))return;
+  working=true;
+  try{
+   fresh();
+   if(download){
+    const latest=await api('save');
+    if(latest.id!==id||latest.revision!==revision||latest.copy?.checksum!==copy.checksum)throw stale();
+    fresh();stopSync();
+    const apply=()=>restore(localStorage,{before,epoch:previous,copy});
+    await (navigator.locks?.request?navigator.locks.request('teum-game-restore',apply):apply());
+    for(const name of ['teum-game-restored','teum-avatar-changed'])window.dispatchEvent(new Event(name));
+    message(t('기기 복원 완료','Restored on this device'));
+   }else await upload(id,revision,auto);
+   await show();
+  }catch(e){if(e.status===409)conflict();else throw e;}
+  finally{working=false;}
+ };
+ btn(t('기기 → 서버에 덮어쓰기','Replace cloud'),transfer('cloud')).className='cloud-main';
+ btn(t('기기 → 서버 자동 업로드 시작','Upload device & enable auto upload'),transfer('auto'));
+ if(copy)btn(t('서버 → 기기에 덮어쓰기','Replace device'),transfer('device'));
  btn(t('뒤로','Back'),show);
+}
+async function mailbox(id){
+ let data;
+ try{data=await api('mail',id?{id,owner:profile.id}:undefined);}
+ catch(e){if(e.status!==409)throw e;data=await api('mail');}
+ clear();btn(t('뒤로','Back'),show);
+ add('h3',t('선물함 · 서버 별 ','Inbox · Server stars ')+data.stars+' ★');
+ if(!data.letters.length)add('p',t('아직 받은 선물이 없어요.','No gifts yet.'));
+ for(const letter of data.letters){
+  const row=add('div','');row.className='cloud-card';
+  add('p',letter[language==='en'?'en':'ko'],row);
+  if(letter.claimed)add('strong',t('받음','Claimed')+' · +'+letter.stars+' ★',row);
+  else btn(t('받기','Claim')+' · +'+letter.stars+' ★',()=>mailbox(letter.id),row);
+ }
 }
 async function seasonDesk(request){
  let data;
@@ -216,9 +304,7 @@ async function seasonDesk(request){
    const box=add('div',''),mine=row.owner===profile.id;
    const name=row.rank+' · '+(mine?t('나','You'):row.owner.slice(0,8))+' · '+(row.style?'♥ ':'')+row.points;
    if(!row.style){add('p',name,box);continue;}
-   btn(name+' ▾',()=>{
-    inspectLook(box,row.style);
-   },box);
+   modelButton(box,row.style,name+' ▾');
    if(!mine)btn(row.voted?t('투표 취소','Undo vote'):t('투표','Vote'),action(row.voted?'undo':'vote',row.owner),box);
   }
  }
@@ -235,6 +321,7 @@ function inspectLook(box,code){
  portrait=add('div','',box);
  const model=add('div','',portrait);model.className='star-model';
  renderAvatar(model,outfit,{decorative:true});
+ requestAnimationFrame(()=>{if(portrait?.contains(model))model.scrollIntoView({block:'nearest',behavior:'instant'});});
  const owned=readAvatar().value.owned;
  const details=add('details','',portrait);
  add('summary',t('착용 아이템 보기','View pieces'),details);
@@ -246,17 +333,38 @@ function inspectLook(box,code){
  codeField.onclick=()=>codeField.select();
 }
 async function community(){
- const {list,board,blocked}=await api('community');
+ const {list,board,blocked,week}=await api('community');
  clear();btn(t('뒤로','Back'),show);
- add('h3',t('오늘의 퍼즐 · 세계 순위','Daily · Global ranking'));
- board.forEach(({owner,points},i)=>add('p',(i+1)+' · '+owner.slice(0,8)+' · '+points));
- add('h3',t('다른 사람의 코디','Player looks'));
+ const ranks=add('div','');
+ const daily=btn(t('오늘','Daily'),()=>ranking(false),ranks);
+ const weekly=btn(t('주간 순위','Weekly'),()=>ranking(true),ranks);
+ const standings=add('div','');standings.className='cloud-card rank-table';
+ function ranking(byWeek){
+  daily.setAttribute('aria-pressed',String(!byWeek));weekly.setAttribute('aria-pressed',String(byWeek));
+  standings.replaceChildren();
+  add('b',byWeek?t('일별 최고점 합계 · 월요일 00시 UTC 갱신','Daily bests · resets Mon 00:00 UTC'):t('오늘의 퍼즐 · 세계 순위','Daily · Global ranking'),standings);
+  const rows=byWeek?week.rows:board;
+  if(!rows.length)add('p',t('아직 순위가 없어요.','No scores yet.'),standings);
+  rows.forEach(({owner,points,placement},i)=>add('p',(placement||i+1)+' · '+(owner===profile.id?t('나','You'):owner.slice(0,8))+' · '+points,standings));
+ }
+ ranking(true);
+ add('h3',t('코디 광장','Outfit gallery'));
+ btn(t('인기순','Most votes'),()=>display(true));
+ btn(t('친구 우선','Friends first'),()=>display(false));
+ const gallery=add('div','');
+ function display(popular){
+  if(portrait){releaseAvatar(portrait);portrait=null;}
+  gallery.replaceChildren();
+  for(const art of painted)if(!art.isConnected){thumbnails.unobserve(art);releaseAvatar(art);painted.delete(art);}
+  const ordered=popular?[...list].sort((a,b)=>b.votes-a.votes):list;
+  for(const player of ordered)card(player);
+ }
+ display(true);
+
  if(!list.length)add('p',t('공개된 다른 코디가 없어요.','No other public outfits yet.'));
- for(const player of list){
-  const box=add('div','');
-  btn(player.id.slice(0,8)+' · ♥ '+player.votes,()=>{
-   inspectLook(box,player.style);
-  },box);
+ function card(player){
+  const box=add('div','',gallery);box.className='cloud-card';
+  modelButton(box,player.style,player.id.slice(0,8)+' · ♥ '+player.votes+' ▾');
   const connect=(kind,on)=>async()=>{await api('connect',{kind,other:player.id,on});await community();};
   btn(player.voted?t('취소','Unvote'):t('투표','Vote'),connect('vote',!player.voted),box);
   btn(player.sent?(player.received?t('친구 해제','Unfriend'):t('요청 취소','Cancel request')):player.received?t('수락','Accept'):t('친구 신청','Add friend'),connect('friend',!player.sent),box);
@@ -272,6 +380,7 @@ async function community(){
 window.addEventListener('offline',()=>failed({}));
 window.addEventListener('online',()=>{if(menu.open)show().catch(failed);});
 menu.ontoggle=()=>{if(menu.open)show().catch(failed);else clear();};
+if(new URLSearchParams(location.search).get('account')==='1'&&location.hash==='#read')menu.open=true;
 if(preference(syncKey)||preference(rank)||preference(analytics))start().then(()=>{
  resetStats();
  if(sync()&&!profile)failed({status:401});
@@ -283,7 +392,7 @@ function schedule(){
  changes=setTimeout(async()=>{
   if(sync()?.id!==pref.id||profile?.id!==pref.id||sync()?.revision!==pref.revision)return;
   try{await upload(pref.id,pref.revision,true);}
-  catch(e){set(syncKey,null);failed(e);}
+  catch(e){if(e.status===409)conflict();else{stopSync();failed(e);}}
  },1500);
 }
 for(const name of ['teum-avatar-changed','teum-journey-saved','teum-run-saved','teum-quest-saved','teum-profile-changed'])window.addEventListener(name,schedule);

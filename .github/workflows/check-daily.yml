@@ -67,6 +67,7 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/teum-qa/node_modules" node tests/tour-browser.cjs
           NODE_PATH="$RUNNER_TEMP/teum-qa/node_modules" node tests/fair-browser.cjs
           NODE_PATH="$RUNNER_TEMP/teum-qa/node_modules" node tests/online-browser.cjs
+          NODE_PATH="$RUNNER_TEMP/teum-qa/node_modules" node tests/first-visit-browser.cjs
           NODE_PATH="$RUNNER_TEMP/teum-qa/node_modules" node tests/site-review-browser.cjs
           NODE_PATH="$RUNNER_TEMP/teum-qa/node_modules" node tests/stage-flow-browser.cjs
           NODE_PATH="$RUNNER_TEMP/teum-qa/node_modules" node tests/daily-browser.cjs

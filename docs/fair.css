@@ -85,3 +85,22 @@ body.aurora-frame #read #pass-picture{border:4px double #6fbdce;box-shadow:0 0 0
 #policy li{font-size:13px;margin-bottom:9px}
 .festival-board .sealed::after{content:'×';position:absolute;inset:5%;font-weight:bold;font-size:26px;line-height:1.35;background:#372b5288;border-radius:10px;pointer-events:none}
 body.moon-frame #read #pass-picture{outline:3px double #8972a8;outline-offset:3px}
+
+/* Only the same-origin game server mounts these account panels. */
+#read .online{scroll-margin-top:104px;min-width:0}
+#read .online>summary{color:#842049;font-size:16px}
+#read .online h3{font-size:17px;margin:12px 0;color:#562042}
+#read .online button{color:#653053;border-radius:14px;background:#fff1e6;border:1px solid #e5b4a6;box-shadow:0 2px 0 #d9a09e;vertical-align:middle;max-width:100%;margin:2px 5px 10px 0;padding:8px 10px}
+#read .online button:is(.cloud-main,[aria-pressed=true]){color:white;background:linear-gradient(#c72e62,#97204d);border-color:#aa1a50;box-shadow:0 3px 0 #6a1539}
+#read .online .cloud-mail{background:#ffedb8;color:#773517}
+#read .online .trial-note{background:#442552;color:white;border-radius:10px;padding:9px}
+#read .online .cloud-card{padding:12px;border:1px solid #e9cbbe;border-radius:16px;background:#fff7ef;margin:8px 0 12px;font-size:14px;color:#532340}
+#read .online .cloud-card p{margin:4px 0 8px}
+#read .online .look-visit{display:flex;align-items:center;gap:12px;background:#fff;min-width:0;width:100%;text-align:left}
+#read .online [data-look]{display:block;width:64px;height:104px;background:radial-gradient(#fff8e5,#f6deda);border-radius:10px}
+#read .online [data-look] canvas{display:block;width:100%;height:100%;object-fit:contain}
+#read .online .rank-table{max-height:180px;overflow:auto;font-variant-numeric:tabular-nums}
+#read .online .rank-table p:first-of-type{color:#95254f;font-weight:bold}
+#read .online .star-model{height:min(300px,40dvh)}
+#read .online .star-model canvas{width:100%;height:100%;object-fit:contain}
+#read .online select{max-width:100%;min-height:44px}

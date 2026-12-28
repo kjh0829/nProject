@@ -87,6 +87,14 @@ function display(){
   if(count===2)copy.append(make('small',missing[0].name,'album-missing'));
   copy.append(make('small',detail));
   const progress=make('span',count===3?'✓ 3/3':count+'/3','album-ratio');
+  const track=make('span',null,'album-pieces');
+  track.setAttribute('aria-hidden','true');
+  for(const piece of set.pieces){
+   const mark=make('i');
+   if(wallet.owned.includes(piece.id))mark.className='owned';
+   track.append(mark);
+  }
+  copy.append(track);
   if(count===3)b.classList.add('complete');
   b.append(badge,copy,progress);
   b.onclick=()=>{

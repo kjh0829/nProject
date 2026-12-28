@@ -403,3 +403,61 @@ body:not(.phone) #puzzle-new-round:not([hidden]){display:flex;align-items:center
 }
 #outfit-export-preview .print-actions a{background:var(--berry-key);color:#fff}
 .print-actions svg{width:21px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* Give controls a real scroll viewport. Fixed decisions must never intercept a choice. */
+.debut-scroll{display:contents}
+@media(orientation:landscape) and (max-height:535px){
+ #first-dialog[open]{grid-template-rows:auto minmax(0,1fr) auto auto;overflow:hidden}
+ #first-dialog #first-model{grid-area:1/1}
+ #first-dialog .sheet-head{grid-area:1/2}
+ #first-dialog .debut-mirror{grid-area:2/1/5/2;min-height:0}
+ #first-dialog .debut-scroll{display:flex;flex-direction:column;min-height:0;gap:4px;overflow:auto;overscroll-behavior:contain}
+ #first-dialog .debut-scroll>*{flex:none}
+ #first-dialog .debut-actions{position:static}
+ #first-dialog .debut-options{min-height:max-content}
+ #first-dialog #first-sets .choice-art:has(canvas){height:42px}
+ #first-dialog #first-sets button{min-height:44px;padding-block:1px}
+ #first-dialog .debut-parts button{padding-block:2px;min-height:44px}
+}
+@media(orientation:landscape) and (max-height:480px){
+ #theme-box[open]:has(.bx-contents){
+  display:grid;grid-template-columns:minmax(0,39fr) minmax(0,61fr);
+  grid-template-rows:auto minmax(100px,1fr) auto auto auto;
+  grid-template-areas:"heading heading" "model items" "meter items" "notice rule" "action action";
+  width:min(97vw,800px);height:96dvh;max-height:96dvh;box-sizing:border-box;
+  padding:5px 12px 8px;column-gap:12px;overflow:auto
+ }
+ #theme-box .bx-head{grid-area:heading}
+ #theme-box .bx-stage{grid-area:model;grid-template-columns:39% minmax(0,1fr);margin:3px 0;overflow:auto}
+ #theme-box .bx-model{height:100%;min-height:90px;max-height:200px}
+ #theme-box .bx-caption{padding:3px;overflow-wrap:anywhere}
+ #theme-box .bx-caption strong{font-size:14px}
+ #theme-box .bx-meter{grid-area:meter;font-size:12px}
+ #theme-box .bx-contents{grid-area:items;overflow:auto;min-height:0;overscroll-behavior:contain}
+ #theme-box .bx-contents .bx-info{margin:0 0 3px;font-size:12px}
+ #theme-box .bx-contents .bx-list{gap:4px}
+ #theme-box .bx-item .bx-thumb{height:clamp(34px,11dvh,54px)}
+ #theme-box .bx-rule{grid-area:rule;text-align:center;margin:3px 0;font-size:12px}
+ #theme-box .bx-note{grid-area:notice}
+ #theme-box:has(.bx-contents) .bx-actions{grid-area:action;position:static;padding:3px 0 0}
+ #theme-box:has(.bx-note:not(:empty)) .bx-rule{display:none}
+ #theme-box:has(.bx-contents) .bx-note:not(:empty){grid-column:1/-1;padding:3px;margin:2px}
+}
+@media(max-height:700px) and (orientation:portrait){
+ #fitting-sheet .outfit-export .photo-create{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;padding-bottom:4px}
+ #fitting-sheet .photo-create input{height:45px;margin-bottom:0}
+ #fitting-sheet .outfit-export .photo-create #outfit-export-button{font-size:0;gap:0;padding:5px 10px;min-width:74px;margin:0;height:45px}
+ #fitting-sheet .photo-create #outfit-export-button::after{content:attr(data-short);font-size:13px;padding-left:4px}
+}
+#lookbook .album-row{grid-template-columns:clamp(78px,23vw,98px) minmax(0,1fr) auto;gap:9px}
+#lookbook .album-stamp{height:136px}
+#lookbook .album-pair .album-row{grid-template-columns:minmax(58px,29%) minmax(0,1fr);position:relative}
+#lookbook .album-pair .album-ratio{grid-area:1/1;align-self:end;justify-self:center;padding:2px 7px;border-radius:10px;background:#fffaf3;font-size:12px}
+#lookbook .album-pair .album-stamp{grid-area:1/1;padding-bottom:19px}
+.album-pieces{display:flex;gap:4px;margin-top:9px;max-width:114px}
+.album-pieces i{flex:1;height:7px;border-radius:7px;background:#eadeda}
+.album-pieces .owned{background:linear-gradient(#f0b042,#cd7028)}
+.complete .album-pieces .owned{background:#269976}
+#lookbook .album-progress summary{display:flex;align-items:center;min-height:44px}
+#lookbook .album-progress summary::after{content:"⌄";margin-left:auto;font-size:17px}
+#lookbook .album-progress details[open] summary::after{transform:rotate(180deg)}

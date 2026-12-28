@@ -1,3 +1,4 @@
+import {freemem,totalmem,loadavg} from 'node:os';
 import {existsSync,statfsSync,readFileSync} from 'node:fs';
 import {isAbsolute} from 'node:path';
 import {isIP} from 'node:net';
@@ -39,6 +40,11 @@ export function limitRequests(env){
 }
 export function sample(path){
  const {bavail,blocks,bsize}=statfsSync(path);
+ if(process.platform!=='linux'){
+  const memory=freemem(),cpu=loadavg()[0];
+  return {freeMB:Math.round(bavail*bsize/1048576),availableMB:Math.round(memory/1048576),load1:cpu,
+   warning:bavail/blocks<0.15||memory/totalmem()<0.1||cpu>3};
+ }
  const info=readFileSync('/proc/meminfo','utf8');
  const kb=key=>Number(info.match(new RegExp(key+':\\s+(\\d+)'))[1]);
  const memoryFree=kb('MemAvailable')/kb('MemTotal');

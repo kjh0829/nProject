@@ -26,6 +26,10 @@ export function change(db,actor,{action,target,reason,ref,amount,sku,ko,en,start
   }else{
    check(db.prepare('SELECT 1 FROM players WHERE id=?').get(target));
    switch(action){
+    case 'mail':
+     check([ko,en].every(s=>typeof s==='string'&&s.trim()&&s.length<=140));
+     check(Number.isInteger(amount)&&amount>=1&&amount<=10);
+     run('INSERT INTO mail(id,owner,ko,en,stars,sent) VALUES(?,?,?,?,?,?)',ref,target,ko,en,amount,Date.now());break;
     case 'bar':
      check(run('INSERT OR IGNORE INTO barred VALUES(?)',target));
      run('DELETE FROM sessions WHERE owner=?',target);break;
@@ -47,6 +51,7 @@ export function dashboard(db,path,dir,search=''){
   players:rows(`SELECT id,revision,EXISTS(SELECT 1 FROM barred WHERE owner=id) barred,
    coalesce((SELECT sum(delta) FROM ledger WHERE owner=id AND unit='star'),0) stars,
    (SELECT count(*) FROM inventory WHERE owner=id) items FROM players WHERE id LIKE ? ORDER BY rowid DESC LIMIT 50`,search+'%'),
+  mail:rows("SELECT id,owner,ko,stars,sent,claimed FROM mail WHERE owner LIKE ? ORDER BY sent DESC LIMIT 30",search+'%'),
   notices:rows('SELECT * FROM notices ORDER BY starts DESC LIMIT 20'),
   audit:rows('SELECT * FROM audit ORDER BY id DESC LIMIT 25'),
   ledger:rows("SELECT owner,ref,delta,unit,at FROM ledger WHERE owner LIKE ? ORDER BY at DESC LIMIT 25",search+'%'),

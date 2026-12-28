@@ -307,6 +307,14 @@ function revealRack({showSet=false}={}){
   if(start<top)shop.scrollTop+=start-top-2;
   const overflow=item.getBoundingClientRect().bottom-$('avatar-item-detail').getBoundingClientRect().top;
   if(overflow>0)shop.scrollTop+=overflow+2;
+  // When checkout takes a row, align the rack to a complete control row.
+  const header=shop.querySelector('.avatar-tabs').getBoundingClientRect();
+  const designs=shop.querySelector('.closet-tools')?.getBoundingClientRect();
+  for(const row of [header,designs]){
+   if(row&&row.top<top&&row.bottom>top&&row.bottom<=start+1){
+    shop.scrollTop+=row.bottom-top;
+   }
+  }
   return;
  }
  if(!matchMedia('(max-width:700px)').matches)return;

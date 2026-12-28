@@ -5,7 +5,7 @@ const {chromium}=require('playwright');
  const browser=await chromium.launch({headless:true});
  try{
   const male=await browser.newPage({viewport:{width:360,height:780},reducedMotion:'reduce'});
-  await male.goto('http://127.0.0.1:8000/#avatar');
+  await male.goto((process.env.AVATAR_BASE_URL||'http://127.0.0.1:8000/')+'#avatar');
   await male.click('#avatar .model-picker [data-body=male]');
   await male.waitForSelector('#avatar-stage canvas[data-body=male]');
   await male.click('nav a[href="#home"]');
@@ -32,7 +32,7 @@ const {chromium}=require('playwright');
    const errors=[];
    page.on('pageerror',err=>errors.push(err.message));
    const wallet=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('teum-avatar-v1')));
-   const url='http://127.0.0.1:8000/?lang='+lang;
+   const url=(process.env.AVATAR_BASE_URL||'http://127.0.0.1:8000/')+'?lang='+lang;
    await page.addInitScript(()=>{Date.now=()=>Date.parse('2026-12-31T22:59:59Z');});
    await page.goto(url+'#home');
    await page.click('#first-open');
@@ -42,6 +42,14 @@ const {chromium}=require('playwright');
     const r=document.querySelector(sel).getBoundingClientRect();
     return r.height>0&&r.top>=0&&r.bottom<=innerHeight;
    })),'Both first-look previews and save should fit without scrolling');
+   await page.setViewportSize({width:667,height:315});
+   await page.waitForFunction(()=>{
+    const options=[...document.querySelectorAll('#first-hair button')];
+    return options.length===3&&options.concat(document.querySelector('#first-save')).every(b=>{
+     const r=b.getBoundingClientRect();
+     return r.top>=0&&r.bottom<=innerHeight&&[.15,.85].every(k=>b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height*k)));
+    });
+   },null,{timeout:6000});
    await page.setViewportSize({width:lang==='en'?320:390,height:812});
    await page.click('#first-hair [value=hair-lilac]');
    await page.click('[aria-controls=first-skin]');

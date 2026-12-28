@@ -4,3 +4,6 @@
 *.sqlite-wal
 .env
 .env.*
+
+# Private rehearsal database and snapshots
+/trial-data/

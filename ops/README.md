@@ -80,3 +80,9 @@ sudo -u gameapp node /usr/local/lib/alchankki/snapshot.mjs restore /var/backups/
 ```
 
 원본과 WAL·SHM은 함께 별도 보관한다. 복구 사본은 로그인 세션과 미완료 로그인 요청을 지운다. 오프라인에서 확인한 뒤 서비스가 멈춘 동안 원본 파일 묶음을 안전한 새 폴더로 이동하고 복구 파일을 game.sqlite로 바꾼다. 기존 WAL을 섞지 않는다. `sudo systemctl start alchankki alchankki-daily.timer`로 다시 시작한다. healthz의 버전과 DB 상태를 확인하고 점검 파일을 제거한 뒤 테스트 계정으로 점검한다. 실패 시 즉시 점검 상태와 이전 원본 파일 묶음을 복구한다.
+
+## 온라인 기능 공개 전 점검
+
+운영 호스트의 검사 전용 셸에서 게임과 백업 설정을 읽을 권한이 있는 경우 `node --env-file=/etc/alchankki/game.env --env-file=/etc/alchankki/backup.env server/preflight.mjs`를 실행한다. 출력에는 설정값을 포함하지 않는다. 두 설정을 운영 게임 프로세스에 합치지 않는다. 대기가 있으면 종료값 1이다. 로컬 설정과 읽기 전용 SQLite 검사만 수행한다. DNS와 인증 콜백, 외부 버킷 복사 및 다른 경로로 복원은 직접 검증한다.
+
+우편 테이블을 추가한 DB 버전 4는 버전 3에서 자동 이전한다. 버전 3 실행 파일은 4를 열 수 없다. 업그레이드 직전 백업과 체크섬을 보관한다. 배포 중 이전 버전 자동 복귀가 실패하면 점검을 유지하고 서비스를 정지한 뒤 위 복원 절차로 직전 백업을 **새 파일**에 복구한다. 새 버전에 이미 입력된 기록이 있다면 별도 보존하고 대조한 후 전환한다. DB 버전 번호를 수동으로 낮추거나 원본을 덮어쓰지 않는다.
