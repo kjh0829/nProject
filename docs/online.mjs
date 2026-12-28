@@ -24,7 +24,7 @@ about.textContent=t('서비스 소개 · 문의','About & help');
 intro.replaceChildren(about);
 document.querySelector('.record-storage p').textContent=t('이 기기에서 플레이하고 파일로 옮길 수 있습니다. 로그인 후 선택한 기록만 서버에 업로드됩니다.','Play on this device or transfer a file. Only saves you choose to upload after signing in go to the server.');
 const panel=document.createElement('div'),note=document.createElement('output');
-menu.append(panel,note);
+menu.append(note,panel);
 function reveal(){
  requestAnimationFrame(()=>{if(menu.open&&menu.getClientRects().length)
   menu.scrollIntoView({block:'start',behavior:'instant'});});
@@ -195,7 +195,7 @@ function stopSync(){
 }
 function stale(){return Object.assign(Error(),{status:409});}
 function conflict(){
- stopSync();
+ stopSync();message('');
  if(!menu.open){message(t('자동 저장이 멈췄어요. 기록을 다시 비교하세요.','Sync stopped. Compare again.'));return;}
  clear();
  add('p',t('기록이 바뀌어 저장을 멈췄어요. 양쪽 기록을 다시 확인하세요.','Save paused. Compare the latest records before continuing.')).className='cloud-card';

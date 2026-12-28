@@ -43,6 +43,7 @@ const dir=mkdtempSync(join(require('node:os').tmpdir(),'runway-test-'));
   await a.action('서버에 덮어쓰기');await a.waitForSelector('.cloud-mail');
   await b.action('서버에 덮어쓰기');await b.waitForSelector('.online button:has-text("최신 기록")');
   await b.capture('stale');
+  assert.equal(await b.locator('.online output').textContent(),'');
   assert.equal(await b.locator('.online button:has-text("덮어쓰기")').count(),0);
   await b.action('최신 기록');await b.waitForSelector('.online button:has-text("기기에 덮어쓰기")');await b.capture('refreshed');
   b.once('dialog',d=>d.accept());await b.action('기기에 덮어쓰기');await b.waitForSelector('.cloud-mail');
