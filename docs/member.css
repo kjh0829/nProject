@@ -1,0 +1,124 @@
+/* Private member shell. Keep the playfield and modal controls independent of the dock. */
+:root{--rp-bottom:calc(64px + env(safe-area-inset-bottom));--rp-ink:#45213e;--rp-pink:#af1854;--rp-base:#fff8ef}
+body>header nav,#home #star-open{display:none!important}
+body>header .bar,body.phone.soft-theme>header .bar{display:flex;align-items:center;justify-content:space-between;min-height:50px;padding:0 14px;gap:5px}
+body>header .player-tools{display:flex;align-items:center;gap:5px}
+body>header .profile-link{display:none}
+#rp-level,#rp-gift{display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;font-weight:800;color:#8c2854;font-size:14px;text-decoration:none}
+#rp-gift{position:relative}
+#rp-gift svg{width:25px}
+em[data-ready]{display:inline-grid;place-items:center;min-width:19px;height:19px;background:#cf1b4c;border-radius:12px;color:white;font:800 12px/1 system-ui;padding:0 3px}
+#rp-gift em{position:absolute;top:2px;right:0}
+#rp-dock{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:50;gap:3px;justify-content:center;background:#fffaf3;border-top:1px solid #ecd5d0;box-shadow:0 -4px 16px #6c12360c;height:var(--rp-bottom);padding:5px max(5px,env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom)) max(5px,env(safe-area-inset-left));box-sizing:border-box}
+#rp-dock a{box-sizing:border-box;display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:3px;max-width:122px;min-width:0;font:700 12px/1.2 system-ui;text-decoration:none;padding:0;background:transparent;color:#80566b;border:0;border-radius:16px;box-shadow:none}
+#rp-dock a[aria-current]{background:#ffe4e8;color:#ac123e;font-weight:850}
+#rp-dock span{height:23px}
+#rp-dock svg{height:100%;width:24px}
+body[data-view=challenge] #rp-dock{display:none}
+body.phone:is([data-view=home],[data-view=avatar],[data-view=journey]){padding-bottom:var(--rp-bottom)}
+body:is([data-view=read],[data-view=hub]),body:not(.phone):not([data-view=challenge]){padding-bottom:var(--rp-bottom)}
+body:is([data-view=play],[data-view=hub])>header{position:relative;top:auto}
+body:is([data-view=play],[data-view=hub])>main{margin:0 auto;width:100%;padding:0;max-width:780px;box-sizing:border-box}
+body[data-view=play]{display:flex;flex-direction:column;height:100dvh;min-height:0;margin:0;box-sizing:border-box;padding:env(safe-area-inset-top) env(safe-area-inset-right) var(--rp-bottom) env(safe-area-inset-left)}
+body[data-view=play]>main{flex:1;min-height:0}
+body[data-view=play]>header{flex:none}
+body.phone #home:not([hidden]){gap:9px}
+body.phone #home .lobby-main{flex:1 1 0;min-height:0;max-height:none;grid-template-rows:minmax(0,1fr) auto;gap:9px}
+body.phone #home .catwalk,body.phone #home .lobby-main .avatar-entry{min-height:0;height:100%}
+body.phone #home .play-mode-card{min-height:66px}
+body.phone #home .play-mode-card>span{display:none}
+#play:not([hidden]){display:flex;flex-direction:column;box-sizing:border-box;height:100%;max-height:850px;max-width:560px;margin:auto;padding:8px 14px 14px;gap:12px}
+.rp-heading,#hub .reward-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.rp-heading h1{font:900 25px/1.15 system-ui;color:var(--rp-ink);margin:0}
+.rp-heading a{background:#ffe6e8;color:#a91a46;border-radius:16px;padding:0 14px;font-size:15px;font-weight:800;text-decoration:none;line-height:44px}
+.rp-games,.rp-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.rp-games{flex:1;grid-template-rows:repeat(4,1fr);min-height:0}
+#home .rp-shortcuts{gap:8px;flex:none}
+:is(.rp-games,.rp-shortcuts)>:is(a,button){--tint:#ffe5df;--accent:#b72747;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:44px;box-sizing:border-box;padding:6px;color:var(--rp-ink);text-decoration:none;font:inherit;cursor:pointer;border:1px solid color-mix(in srgb,var(--accent) 22%,white);box-shadow:0 3px 0 color-mix(in srgb,var(--accent) 17%,white);border-radius:20px;background:linear-gradient(155deg,white,var(--tint))}
+:is(.rp-games,.rp-shortcuts)>:is([data-art=dice],[data-art=quest],[data-art=season]){--tint:#d5f5ed;--accent:#007978}
+:is(.rp-games,.rp-shortcuts)>:is([data-art=boss],[data-art=hanger]){--tint:#f0e4ff;--accent:#7536a8}
+:is(.rp-games,.rp-shortcuts)>:is([data-art=day],[data-art=cup]){--tint:#ffefcb;--accent:#ab540b}
+:is(.rp-games,.rp-shortcuts)>*>span{height:clamp(34px,6dvh,56px);aspect-ratio:1;display:grid;place-items:center;background:var(--accent);color:white;border-radius:32%;box-shadow:inset 0 2px 1px #ffffff60,0 3px 0 #531d3925;transform:rotate(-6deg)}
+:is(.rp-games,.rp-shortcuts) svg{width:65%;height:65%;display:block}
+:is(.rp-games,.rp-shortcuts)>:is([data-art=day],[data-art=boss]) span{background:none;box-shadow:none}
+:is(.rp-games,.rp-shortcuts)>:is([data-art=day],[data-art=boss]) svg{width:100%;height:100%}
+:is(.rp-games,.rp-shortcuts) b{font-size:clamp(16px,4.5vw,19px);line-height:1.3}
+:is(.rp-games,.rp-shortcuts) small{font-size:13px;color:#70495f;line-height:1.25}
+#home .rp-shortcuts>[data-art],.rp-games>[data-art]:active{border-radius:16px}
+#home .rp-shortcuts>[data-art]{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr 1fr;gap:1px 10px;text-align:left;padding:9px 12px;min-height:60px}
+#home .rp-shortcuts span{grid-row:1/-1;height:36px}
+#home .rp-shortcuts b{font-size:16px}
+#home .rp-shortcuts small{font-size:13px;white-space:nowrap}
+#home #sale-link{grid-column:1/-1;min-height:44px;color:#fff5db;background:linear-gradient(105deg,#522046,#962758);font-size:14px;font-weight:750;border:0;border-radius:14px;box-shadow:none}
+#quest-dialog{padding:16px;width:min(94vw,490px)}
+#quest-dialog .lobby-tasks{display:block;min-height:0;overflow:auto}
+#quest-dialog .quest-panel{margin:0}
+#quest-dialog .quest-heading h2{font-size:16px}
+#quest-dialog .quest-row{padding:6px 5px;min-height:48px}
+#rp-profile:not([hidden]){display:flex;gap:6px;margin:8px auto;max-width:680px}
+#rp-profile a,#rp-sets{flex:1;text-align:center;text-decoration:none;font-weight:750;background:#fbe4e8;color:#851942;display:grid;place-items:center;border-radius:12px;min-height:44px;font-size:14px}
+#avatar #rp-sets{font-size:12px;flex:none;padding:0 7px;min-height:36px}
+#avatar .garment.on-sale small{color:#a61343;background:#ffedb6}
+#hub{padding:12px 12px 36px;background:transparent}
+#hub article{margin:0;padding:0;background:none;border:0;box-shadow:none}
+#hub article>nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(38px,1fr));gap:3px;white-space:nowrap}
+#hub article>nav a{font-size:14px;padding:0;min-width:0;border:0;box-shadow:none;border-radius:12px}
+#hub article>nav a[aria-current]{color:white}
+#hub dialog footer{display:flex;padding:0;margin:0}
+#hub .row{display:flex;align-items:center}
+#hub details>summary{padding-block:10px}
+#hub [hidden],#rp-notice[hidden],[data-ready][hidden]{display:none!important}
+#hub article h1{font-size:22px}
+#hub .reward-top button{min-width:108px}
+#star-banner{bottom:calc(var(--rp-bottom) + 12px)}
+@media(max-width:360px),(max-height:690px){
+ body.phone #home:not([hidden]),body.phone #home .lobby-main,#home .rp-shortcuts{gap:6px}
+ body.phone #home .play-mode-card{min-height:52px;padding-block:5px}
+ #home .rp-shortcuts>[data-art]{min-height:48px;padding:5px 7px;gap:0 6px}
+ #home .rp-shortcuts b{font-size:14px}
+ #home .rp-shortcuts small{font-size:12px}
+ #home .rp-shortcuts span{height:30px}
+ #home #sale-link{font-size:13px}
+ #hub article>nav a{font-size:12px}
+ #play:not([hidden]){padding:4px 9px 10px;gap:6px}
+ .rp-games{gap:7px}
+ .rp-games>[data-art]{gap:2px;padding:4px}
+ .rp-games small{font-size:12px}
+}
+@media(orientation:landscape) and (max-height:570px){
+ :root{--rp-bottom:calc(50px + env(safe-area-inset-bottom))}
+ #rp-dock{padding-block:2px calc(2px + env(safe-area-inset-bottom))}
+ #rp-dock a{flex-direction:row;font-size:13px;gap:7px}
+ #rp-dock span{height:20px}
+ body.phone #home:not([hidden]){grid-template-rows:auto 1fr;gap:5px 10px}
+ body.phone #home .lobby-main{grid-area:1/1/-1/2}
+ #home .rp-shortcuts{grid-area:2/2;align-content:center}
+ #home .rp-shortcuts>[data-art]{min-height:44px;padding:4px 6px}
+ #home .rp-shortcuts span{height:26px}
+ #home .rp-shortcuts small{font-size:11px}
+ #home .rp-shortcuts b{font-size:13px}
+ #home #sale-link{min-height:44px}
+ #play:not([hidden]){max-width:100%;padding:7px}
+ .rp-heading{display:none}
+ .rp-games{grid-template-columns:repeat(4,1fr);grid-template-rows:1fr 1fr}
+}
+@media(min-width:850px){body:not(.phone) #home .rp-shortcuts{grid-area:2/2/5/3;align-content:center}}
+#hub article>section,#hub article>details{margin:0;max-width:100%}
+#hub .line>.art{flex:none;width:94px;min-width:0}
+#hub .line>.art+div{flex:1;min-width:110px}
+#hub nav a[aria-current]{background:#b42354}
+body.phone.soft-theme>header .bar .logo{display:flex}
+@media(max-width:360px){
+ body.phone.soft-theme>header .bar{padding-inline:8px}
+ body.phone.soft-theme>header .bar .logo{font-size:15px;gap:4px}
+ body.phone.soft-theme>header .bar .logo img{width:26px;height:26px}
+}
+@media(orientation:landscape) and (max-height:400px){
+ body.phone[data-view=avatar]>header{display:none}
+ body.phone[data-view=avatar] #avatar .avatar-title-row{top:0}
+}
+#rp-stars{min-height:44px;min-width:36px;display:grid;place-items:center;text-decoration:none;color:#993e16;font-size:13px;font-weight:800;white-space:nowrap}
+body>header .bar .player-tools{margin-left:auto;min-width:0;gap:3px}
+body>header .player-coins{white-space:nowrap}
+@media(max-width:370px){body.phone.soft-theme>header .bar .logo{font-size:0}}
+#hub .actions+.row,#hub .actions+div{margin-top:6px}

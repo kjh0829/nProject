@@ -2,16 +2,16 @@ import {randomUUID,randomBytes,createHash,timingSafeEqual} from 'node:crypto';
 import {transaction} from './database.mjs';
 import {summarize} from '../docs/profile-core.mjs';
 import {validNickname} from '../docs/profile-store.mjs';
-import {avatarBalance,validAvatar,emptyAvatar} from '../docs/avatar-core.mjs';
+import {avatarBalance,validAvatar,emptyAvatar,dressAvatar} from '../docs/avatar-core.mjs';
 import {emptyJourney} from '../docs/journey-saves.mjs';
-import {period,updateWeek,routinePoints} from '../docs/week-core.mjs';
+import {period,updateWeek,routinePoints,currentWeek,goals,goalPoints} from '../docs/week-core.mjs';
 import {stageNumber,order} from '../docs/campaign.mjs';
 import {itemById,regularId,avatarThemes} from '../docs/avatar-data.mjs';
 import {catalog} from '../docs/wardrobe-core.mjs';
 import {isFor} from '../docs/menswear.mjs';
 import {styleCode} from '../docs/style-code.mjs';
-import {calendar} from '../docs/fair-core.mjs';
-import {balance} from './account.mjs';
+import {calendar,targets,passRewards,currentFair,updateFair} from '../docs/fair-core.mjs';
+import {balance,redeemMail} from './account.mjs';
 
 const dayMs=86400000;
 const hash=x=>createHash('sha256').update(x).digest('hex');
@@ -69,8 +69,14 @@ export function createClub(db,find,derive){
   const browser=/Edg/.test(agent)?'Edge':/Chrome|CriOS/.test(agent)?'Chrome':/Firefox/.test(agent)?'Firefox':/Safari/.test(agent)?'Safari':'브라우저';
   run('INSERT INTO logins VALUES(?,?,?,?,?)',randomUUID(),id,sid,Date.now(),os+' · '+browser);
  }
- function record(id,action,before,after,game,result){
+ function record(id,action,before,after,game,result,event){
   sync(id,after,null,action,Date.now(),before);
+  if(action==='saveFair'&&after.fair.serial!==(before.fair?.serial||0)){
+   // updateFair validated this specific path and incremented the serial once.
+   const {mode,key}=event;
+   if(mode==='daily'||after.fair.clears>(before.fair?.clears||0))
+    run('INSERT INTO rounds VALUES(NULL,?,?,?,?,?,?,?,?,?)',id,'fair-'+mode,null,String(key),0,0,1,Date.now(),result.pay);
+  }
   if(!game)return;
   const s=game.state;
   if(game.kind==='journey')syncProgress(id,s.level);
@@ -121,8 +127,9 @@ export function createClub(db,find,derive){
   add('day:'+day,'오늘 퍼즐 완주',total(fromDay),1,15);
   add('week:'+week,'주간 퍼즐 완주',total(fromWeek),5,60);
   add('stars:3','별 세 개로 첫 클리어',summary.stats.triples,1,20);
-  const next=Array.from({length:49},(_,i)=>i+2).find(n=>!prizes.has('level:'+n));
-  if(next)add('level:'+next,'레벨 '+next+' 달성',summary.level,next,20);
+  for(let n=2;n<=Math.min(50,summary.level+1);n++){
+   if(!prizes.has('level:'+n))add('level:'+n,'레벨 '+n+' 달성',summary.level,n,20);
+  }
   for(const f of all('SELECT * FROM festivals WHERE starts<=? AND ends>?',now,now))
    add('event:'+f.id,f.label,total(f.starts),1,f.points);
   const owned=JSON.parse(find(id).wallet).owned;
@@ -132,21 +139,76 @@ export function createClub(db,find,derive){
   }
   return list;
  }
- function shop(id,now){
-  const v=JSON.parse(find(id).wallet),week=calendar(now).week;
-  const theme=avatarThemes[week%avatarThemes.length];
-  const prices=new Map(all('SELECT * FROM offers WHERE untilAt>?',now).map(x=>[x.sku,x]));
-  return items.filter(i=>isFor(i,v.body)&&prices.get(i.id)?.enabled!==0).map(i=>{
-   const promo=prices.get(i.id),featured=i.id.endsWith('-'+theme.id);
-   return {id:i.id,name:i.name,slot:i.slot,price:promo?.price??(featured?Math.floor(i.price*.8):i.price),
-    original:i.price,featured,until:promo?.untilAt??(featured?(week*7+4)*dayMs:null),owned:v.owned.includes(i.id)};
-  }).sort((a,b)=>Number(b.featured)-Number(a.featured));
+ function prices(now=Date.now()){
+  const theme=avatarThemes[calendar(now).week%avatarThemes.length];
+  const list={};
+  for(const i of items)if(i.id.endsWith('-'+theme.id))list[i.id]=Math.floor(i.price*.8);
+  for(const row of all('SELECT * FROM offers WHERE untilAt>?',now))list[row.sku]=row.enabled?row.price:null;
+  return {list,theme:theme.name,themeId:theme.id};
+ }
+ function purchase(before,action,input,quote){
+  const wear=action==='purchaseAndWearAvatar';
+  check(!wear||input&&typeof input==='object'&&!Array.isArray(input));
+  const v=structuredClone(before),rates=prices().list;
+  let total=0,changed=false;
+  for(const id of new Set((wear?Object.values(input):[input]).filter(x=>x!==null).map(regularId))){
+   if(v.owned.includes(id)){
+    if(!wear)return {ok:false,reason:'owned'};
+    continue;
+   }
+   const item=items.find(i=>i.id===id);
+   if(!item||!isFor(item,v.body)||rates[id]===null)return {ok:false,reason:'locked'};
+   const price=rates[id]??item.price;
+   total+=price;changed||=price!==item.price;
+   if(avatarBalance(v)<price)return {ok:false,reason:'funds'};
+   grant(v,id,price);
+  }
+  if(!wear&&typeof input!=='string')return {ok:false,reason:'invalid'};
+  if((changed||quote!==undefined)&&total!==quote)return {ok:false,reason:'price'};
+  return wear?dressAvatar(v,input):{ok:true,value:v};
+ }
+ function rewards(id,summary,now){
+  const v=JSON.parse(find(id).wallet),routine=currentWeek(v,now),fair=currentFair(v,now);
+  const list=missions(id,summary,now);
+  for(const [i,g] of goals.entries())list.push({
+   ref:'routine:'+routine.week+':'+g.key,name:['3일 출석','시간별 퀘스트','자유 플레이'][i],
+   n:routine.counts[i],goal:g.target,amount:goalPoints,claimed:!!(routine.paid&(1<<i)),routine:g.key
+  });
+  for(const [i,goal] of targets.entries())list.push({
+   ref:'pass:'+fair.season+':'+i,name:'시즌 보상 '+(i+1)+'단계',n:fair.xp,goal,amount:passRewards[i],claimed:i<fair.pass,step:i
+  });
+  for(const m of all('SELECT * FROM mail WHERE owner=? AND claimed IS NULL ORDER BY sent DESC',id))
+   list.push({ref:'mail:'+m.id,name:m.ko,n:1,goal:1,amount:m.stars,mail:m.id,claimed:false});
+  return list;
+ }
+ function collect(id,refs,now){
+  check(Array.isArray(refs)&&refs.length>0&&new Set(refs).size===refs.length);
+  const selected=new Set(refs);
+  const batch=rewards(id,stats(id),now).filter(q=>selected.has(q.ref)&&!q.claimed&&q.n>=q.goal);
+  check(batch.length===refs.length,409);
+  let points=0,stars=0;
+  for(const q of batch){
+   if(q.mail){check(redeemMail(db,id,q.mail),409);stars+=q.amount;continue;}
+   change(id,'mission',q.name,v=>{
+    if(q.routine||q.step!==undefined){
+     const res=q.routine?updateWeek(v,{...period(now),key:q.routine},now):
+      updateFair(v,{type:'pass',step:q.step},JSON.parse(find(id).journey).records,now);
+     check(res.ok,409);
+     Object.assign(v,res.value);
+    }else{
+     run('INSERT INTO prizes VALUES(?,?,?,?)',id,q.ref,now,q.amount);
+     adjust(v,q.amount);
+    }
+   });
+   points+=q.amount;
+  }
+  return {ok:true,points,stars};
  }
  function home(id,sid){
   const p=profile(id),summary=stats(id),now=Date.now(),m=find(id),{week}=calendar(now);
   const logins=all(`SELECT l.id,l.at,l.device,l.session=? current,s.expires FROM logins l LEFT JOIN sessions s ON s.hash=l.session AND s.expires>? WHERE l.owner=? ORDER BY l.at DESC LIMIT 30`,sid,now,id);
   const history=all(`SELECT at,action,detail,delta,balance FROM activity WHERE owner=? AND (delta<>0 OR detail<>'') ORDER BY id DESC LIMIT 80`,id);
-  return {nick:p.nick,display:label(id),title:p.title,summary,missions:missions(id,summary,now),shop:shop(id,now),
+  return {owner:id,frame:!!one("SELECT 1 FROM inventory WHERE owner=? AND sku='moon-frame'",id),nick:p.nick,display:label(id),title:p.title,summary,missions:rewards(id,summary,now),pricing:prices(now),rev:m.rev,starHistory:all('SELECT ref,at,delta FROM ledger WHERE owner=? AND unit=? ORDER BY at DESC LIMIT 80',id,'star'),
    theme:avatarThemes[week%avatarThemes.length].name,week,stars:balance(db,id),history,logins,
    style:one('SELECT style FROM players WHERE id=?',id).style,currentStyle:styleCode(JSON.parse(m.wallet)),
    recovery:!!p.recovery,joined:p.joined,testing:!!p.test,wardrobe:all('SELECT sku,acquired,source FROM closet WHERE owner=? ORDER BY acquired DESC',id)};
@@ -347,15 +409,20 @@ export function createClub(db,find,derive){
    }else if(action==='others'||action==='logoutall'){
     if(action==='others')run('DELETE FROM sessions WHERE owner=? AND hash<>?',id,sid);
     else run('DELETE FROM sessions WHERE owner=?',id);
+   }else if(action==='collect'){
+    return {body:collect(id,b.refs,now)};
    }else if(action==='claim'){
     const mission=missions(id,stats(id),now).find(m=>m.ref===b.ref);
     check(mission&&mission.n>=mission.goal&&!mission.claimed,409);
     run('INSERT INTO prizes VALUES(?,?,?,?)',id,b.ref,now,mission.amount);
     change(id,'mission',mission.name,v=>adjust(v,mission.amount));
    }else if(action==='buy'){
-    const offer=shop(id,now).find(i=>i.id===b.sku);
-    check(offer&&!offer.owned&&offer.price===b.price,409);
-    change(id,'boutique',offer.id,v=>grant(v,offer.id,offer.price));
+    change(id,'boutique',b.sku,v=>{
+     check(Number.isInteger(b.price));
+     const result=purchase(v,'purchaseAvatar',b.sku,b.price);
+     check(result.ok,409);
+     Object.assign(v,result.value);
+    });
    }else if(['entry','withdraw','vote','unvote'].includes(action))weekly(id,b);
    else{
     admin(id);
@@ -373,5 +440,5 @@ export function createClub(db,find,derive){
   run('UPDATE members SET salt=?,verifier=? WHERE owner=?',salt,verifier,id);
   run('DELETE FROM sessions WHERE owner=?',id);
  }
- return {init,profile,record,call,manage,show,login,label,purge,reset};
+ return {init,prices,purchase,profile,record,call,manage,show,login,label,purge,reset};
 }

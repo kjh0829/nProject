@@ -150,8 +150,8 @@ const assert=require('node:assert/strict');
   await p.waitForFunction(()=>window.runway?.value.claims['stage:1']&&!localStorage.keys().some(k=>k.startsWith('reward:')));
   const grants=await p.evaluate(async()=> (await (await fetch('/api/admin')).json()).history.filter(h=>h.action==='claimAvatarGame'&&h.detail==='stage:1').length);
   assert.equal(grants,1);
-  await p.tap('#star-open');
-  await p.tap('.star-entry[data-mode=daily]');
+  await p.tap('#rp-dock [href="#play"]');
+  await p.tap('#play [data-fair=daily]');
   for(let i=0;i<10;i++){
    await p.tap('#star-body .gold-btn');
    const pair=await p.locator('.festival-board .suggest').evaluateAll(els=>els.map(e=>e.dataset.puzzleIndex));
@@ -166,6 +166,15 @@ const assert=require('node:assert/strict');
    assert.equal(overflow,0,'daily '+width);
   }
   await p.setViewportSize({width:375,height:812});
+  await p.tap('.fair-finished .gold-btn');
+  await p.tap('#rp-gift');
+  const all=p.locator('.reward-top button:not(:disabled)');
+  await all.waitFor();
+  const beforeBatch=await p.evaluate(()=>runway.value.earned);
+  await all.tap();
+  await p.waitForFunction(n=>runway.value.earned>n,beforeBatch);
+  await p.waitForSelector('.reward-top button:disabled');
+  await p.reload();await p.waitForSelector('.reward-top button:disabled');
   await p.goto(opts.origin+'/admin');
   await p.waitForSelector('#history .row');
   await p.waitForSelector('#files .row');

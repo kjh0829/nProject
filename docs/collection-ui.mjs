@@ -1,3 +1,4 @@
+import {salePrice} from './collection-core.mjs';
 import {targetFor} from './debut.mjs';
 import {language} from './locale.mjs';
 import {isFor} from './menswear.mjs';
@@ -62,9 +63,10 @@ function render() {
  const url=goal?'#avatar?goal=1':'#avatar?item='+wish?.id;
  for(const target of document.querySelectorAll('[data-wish-target]')) {
   releaseAvatar(target);target.hidden=!wish;
+  if(wish&&(!goal&&salePrice(wish)===null||goal&&goal.cost===null)){target.textContent='목표 의상 판매가 일시 중지됐어요.';continue;}
   target.classList.toggle('outfit-target',!!goal);
   if(!wish)continue;
-  const owned=goal?!goal.cost:owns(value.owned,wish.id),needed=goal?goal.need:Math.max(0,wish.price-avatarBalance(value));
+  const owned=goal?!goal.cost:owns(value.owned,wish.id),needed=goal?goal.need:Math.max(0,salePrice(wish)-avatarBalance(value));
   const copy=element('div','collection-wish-copy');
   copy.append(element('small','','🎯 '+msg('내 목표 의상')),element('strong','',wish.name),
    element('p','',!avatar.writable?msg('저장 상태를 확인해 주세요.'):owned?msg('구매 완료! 다음 코디를 골라보세요.'):needed?needed+msg(' P 더 모으면 구매할 수 있어요.'):msg('지금 구매할 수 있어요!')));
@@ -79,7 +81,7 @@ function render() {
   remove.onclick=async()=>{const result=await setAvatarWish(null);if(!result.ok){remove.textContent=msg('저장 실패 · 다시 시도');}};
   if(target.closest('#home')){
    const art=element('span','goal-portrait'),status=element('span','goal-status');
-   const total=goal?goal.cost:wish.price;
+   const total=goal?goal.cost:salePrice(wish);
    const track=element('progress');
    track.max=total||1;track.value=owned?track.max:total-needed;
    track.setAttribute('aria-label',wish.name);

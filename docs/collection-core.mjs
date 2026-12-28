@@ -2,7 +2,7 @@ import {matchingOutfit} from './menswear.mjs';
 import {validDyes} from './atelier-color.mjs';
 import {regions} from './journey-content/expansion.mjs';
 import {msg} from './locale.mjs';
-import {owns,avatarSlots,itemById,studioSkins as skins,faces} from './avatar-data.mjs';
+import {regularId,owns,avatarSlots,itemById,studioSkins as skins,faces} from './avatar-data.mjs';
 import {journeyCatalog} from './campaign.mjs';
 
 export const collectionDefaults = () => ({wish:null,looks:Array(6).fill(null),background:'studio'});
@@ -38,8 +38,19 @@ export function validCollection(collection,owned) {
    look && validDyes(look.dyes) && (look.fabric===undefined||[0,1,2,3].includes(look.fabric)) && typeof look.name === 'string' && look.name.trim().length > 0 && look.name.length <= 30 &&
    skins.some(s => s.id === look.skin) && faces.some(f => f.id === look.face) && validOutfit(look.equipped,owned));
 }
+// Base catalog prices remain immutable for historical receipts and offline saves.
+export function salePrice(item){
+ const id=regularId(item.id),list=globalThis.runway?.pricing?.list;
+ return list&&Object.hasOwn(list,id)?list[id]:item.price;
+}
 export function outfitPrice(value,patch) {
  const outfit = {...value.equipped,...patch};
  if (!matchingOutfit(outfit,value.body)||!validOutfit(outfit, Object.values(outfit).filter(Boolean))) return null;
- return Object.values(outfit).reduce((total,id) => total + (id && !owns(value.owned,id) ? itemById(id).price : 0),0);
+ let total=0;
+ for(const id of Object.values(outfit))if(id&&!owns(value.owned,id)){
+  const price=salePrice(itemById(id));
+  if(price===null)return null;
+  total+=price;
+ }
+ return total;
 }

@@ -1,3 +1,5 @@
+import {salePrice,outfitPrice} from './collection-core.mjs';
+import {itemById} from './avatar-data.mjs';
 import {validAvatar,emptyAvatar} from './avatar-core.mjs';
 // Same API as avatar-store.mjs, served only in the private member environment.
 export const AVATAR_KEY='teum-avatar-v1';
@@ -15,12 +17,13 @@ function enqueue(fn){
  tail=run.catch(()=>{});
  return run;
 }
-async function request(action,args,retry=true){
+async function request(action,args,retry=true,displayedPrice){
  const fail=reason=>({ok:false,value:m.value,reason});
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
  try{
   const r=await fetch('/api/wallet',{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,
-   body:JSON.stringify({owner:m.owner,rev:m.rev,action,args})});
+   body:JSON.stringify({owner:m.owner,rev:m.rev,action,args,
+    quote:displayedPrice??(action==='purchaseAvatar'?salePrice(itemById(args[0])):undefined)})});
   if(r.status===401){m.signOut();return fail('pending');}
   if(r.status===403){
    const profile=await (await fetch('/api/profile',{signal:controller.signal})).json();
@@ -28,6 +31,8 @@ async function request(action,args,retry=true){
   }
   if(!r.ok)return fail(r.status>=500||[408,409,429].includes(r.status)?'pending':'invalid');
   const result=await r.json();
+  if(result.pricing)m.pricing=result.pricing;
+  if(result.reason==='price')window.dispatchEvent(new Event('teum-avatar-changed'));
   if(result.rev!==m.rev){
    Object.assign(m,{value:result.value,rev:result.rev,seed:result.seed,records:result.records});
    try{localStorage.setItem(AVATAR_KEY,JSON.stringify(result.value));}catch{}
@@ -111,7 +116,8 @@ export const equipAvatar=send('equipAvatar',2);
 export const setDyes=send('setDyes',1);
 export const setAvatarLook=send('setAvatarLook',2);
 export const claimWardrobeRewards=send('claimWardrobeRewards',1);
-export const purchaseAndWearAvatar=send('purchaseAndWearAvatar',1);
+export const purchaseAndWearAvatar=(patch,displayedPrice=outfitPrice(m.value,patch))=>
+ enqueue(()=>request('purchaseAndWearAvatar',[patch],false,displayedPrice));
 export const toggleFavorite=send('toggleFavorite',1);
 export const setAvatarWish=send('setAvatarWish',1);
 export const setOutfitTarget=send('setOutfitTarget',1);

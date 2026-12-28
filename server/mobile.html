@@ -1,0 +1,27 @@
+<section id="play" aria-label="플레이" hidden>
+ <div class="rp-heading"><h1>플레이</h1><a href="#hub?tab=rewards">보상함 <b data-ready></b></a></div>
+ <div class="rp-games">
+  <a href="#journey" data-art="flag"><b>스테이지</b><small id="play-stage"></small></a>
+  <a href="#challenge?mode=score" data-menu-score-action data-art="dice"><b>자유 플레이</b><small>20수 · 40~80 P</small></a>
+  <a href="#play?quests=1" data-art="quest"><b>퀘스트</b><small data-quest-count></small></a>
+  <button data-fair="daily" data-art="day"><b>오늘의 퍼즐</b><small id="daily-note"></small></button>
+  <button data-fair="boss" data-art="boss"><b>주간 보스</b><small data-boss-note></small></button>
+  <button data-fair="season" data-art="season"><b>계절 스테이지</b><small id="season-note"></small></button>
+  <a href="#avatar?daily=1" data-art="hanger"><b>오늘의 코디</b><small>컬러 챌린지</small></a>
+  <a href="#hub?tab=rewards&view=season" data-art="gift"><b>이벤트</b><small>기간 미션 · 시즌</small></a>
+ </div>
+</section>
+<section id="hub" hidden>
+ <article aria-live="polite"></article>
+ <dialog><form><h2></h2><div id="fields"></div><p role="alert"></p><footer><button type="button" id="cancel">취소</button><button class="solid">확인</button></footer></form></dialog>
+</section>
+</main>
+<output id="rp-notice" role="status" hidden></output>
+<dialog id="quest-dialog" class="action-sheet" aria-label="퀘스트"><div class="sheet-head"><b>시간별 도전</b><button type="button">닫기</button></div></dialog>
+<nav id="rp-dock" aria-label="메인 메뉴">
+ <a href="#home" data-art="home">홈</a>
+ <a href="#play" data-art="play">플레이</a>
+ <a href="#avatar" data-art="hanger">꾸미기</a>
+ <a href="#hub?tab=social" data-art="cup">광장</a>
+ <a href="#read?profile=1" data-art="me">마이</a>
+</nav>

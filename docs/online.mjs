@@ -12,6 +12,7 @@ import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wra
 const t=(ko,en)=>language==='en'?en:ko;
 const menu=document.createElement('details'),summary=document.createElement('summary');
 menu.className='device online';summary.textContent=t('계정과 온라인 광장','Account & community');
+if(window.runway)summary.textContent=t('기록 비교와 기기 이전','Compare & transfer');
 menu.append(summary);
 document.querySelector('.profile-options').prepend(menu);
 document.querySelector('#policy li:nth-child(2)').textContent=t(
@@ -124,7 +125,7 @@ async function show(){
   add('h3',t('나의 번호 ','Player ')+user.id.slice(0,8));
   if(!user.suspended){
    btn(t('기록 비교 · 기기 이전','Compare & transfer'),compare).className='cloud-main';
-   btn(t('선물함','Inbox')+' · '+user.unread,()=>mailbox()).className='cloud-mail';
+   if(!window.runway)btn(t('선물함','Inbox')+' · '+user.unread,()=>mailbox()).className='cloud-mail';
    if(sync()?.id===user.id)btn(t('자동 업로드 끄기','Stop auto upload'),()=>{stopSync();return show();});
    add('p',t('선택한 백업에 닉네임·코디·진행 기록이 포함됩니다.','Backups include nickname, outfit and progress.'));
   }
@@ -140,7 +141,7 @@ async function show(){
   stopSync();set(rank,null);
   add('p',t('온라인 기능 이용이 제한됐어요. 기기 기록은 유지됩니다.','Online features are restricted. Device saves are unaffected.'));
  }else{
- if(communityEnabled){
+ if(communityEnabled&&!window.runway){
   add('p',t('일일 랭킹에 참여해 완주하면 하루에 한 번 별 1개를 받아요. 기기 포인트와 따로 모아요.','Finish a ranked daily game for one star per day. Stars are separate from device points.'));
   add('strong',user.stars+' ★');
   if(user.items.includes('moon-frame'))add('p',t('달빛 테두리 장착 중','Moon frame equipped'));
@@ -164,7 +165,7 @@ async function show(){
  if(price)btn(t('구매 복구 확인','Refresh purchases'),async()=>{await show();message(profile?.frame?t('복구 완료','Restored'):t('구매 내역 없음','No purchases'));});
  }
  statistics();
- for(const action of (window.runway?['logout']:['logout','delete']))btn(action==='logout'?t('로그아웃','Sign out'):t('서버 계정 삭제','Delete server account'),async()=>{
+ for(const action of (window.runway?[]:['logout','delete']))btn(action==='logout'?t('로그아웃','Sign out'):t('서버 계정 삭제','Delete server account'),async()=>{
   if(action==='delete'&&!confirm(t('서버 기록과 계정이 삭제됩니다. 기기 기록은 유지됩니다.','Delete account and cloud progress? Local saves remain.')))return;
   stopSync();await api(action,{});set(rank,null);if(window.runway)return window.runway.signOut();await show();
  });

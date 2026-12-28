@@ -15,7 +15,7 @@ function display(){
  const heading=route.key==='#read?profile=1'?msg('내 프로필'):viewNames[route.view];
  document.title=heading+msg(' · 런웨이팝');
  const announcement=document.getElementById('view-announcement');if(announcement)announcement.textContent=heading+msg(' 화면');
- const y=route.view==='journey'||route.view==='challenge'||route.key==='#read?profile=1'?0:positions.get(route.key)||0;
+ const y=route.view==='journey'||route.view==='play'||route.view==='hub'||route.view==='challenge'||route.key==='#read?profile=1'?0:positions.get(route.key)||0;
  const restore=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{if(token!==generation)return;window.scrollTo({top:y,behavior:'instant'});transitioning=false;remember();
  if(route.view==='avatar'&&location.hash.includes('item='))window.dispatchEvent(new Event('teum-linked-garment'));
  }));

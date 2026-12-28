@@ -83,7 +83,7 @@ function display(){
   if(featured)copy.append(make('small',seasonNames[season]+t(' 추천',' picks'),'album-season'));
   copy.append(make('strong',set.name));
   const detail=count===3?t('입어보기','Try on'):set.chapter?rewardStatus(missing[0],journey,wallet)?.label:
-   t('남은 의상 ','Remaining · ')+cost+' P';
+   cost===null?t('판매 중지 상품 포함','Unavailable item'):t('남은 의상 ','Remaining · ')+cost+' P';
   if(count===2)copy.append(make('small',missing[0].name,'album-missing'));
   copy.append(make('small',detail));
   const progress=make('span',count===3?'✓ 3/3':count+'/3','album-ratio');

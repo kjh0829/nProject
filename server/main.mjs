@@ -53,8 +53,8 @@ export function createApp(options){
      member=(await api.call({path:'profile',method:'GET',headers:req.headers})).body.member;
      const admin=url.pathname.startsWith('/admin');
      if(member&&url.pathname.startsWith('/club')){
-      res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
-      res.end(await readFile(new URL('./club.html',import.meta.url)));return;
+      // Browsers carry the old section fragment across the redirect.
+      res.writeHead(302,{Location:'/?club=1'}).end();return;
      }
      if(!member||admin){
       if(member&&!member.admin){res.writeHead(403).end('Forbidden');return;}
@@ -74,7 +74,10 @@ export function createApp(options){
     data=data.toString().replace('https://kjh0829.github.io/nProject/icons/',options.origin+'/icons/').replace('</body>','<script type="module" src="./online.mjs"></script></body>');
    }
    if(member){
-    data=data.replace('</head>','<link rel="stylesheet" href="/round-sheet.css"></head>');
+    const shell=await readFile(new URL('./mobile.html',import.meta.url),'utf8');
+    data=data.replace('</head>','<link rel="stylesheet" href="/round-sheet.css"><link rel="stylesheet" href="/club.css"><link rel="stylesheet" href="/member.css"></head>')
+     .replace('</main>',()=>shell)
+     .replace('</body>','<script type="module" src="/member-ui.mjs"></script></body>');
     const json=JSON.stringify(member).replaceAll('<','\\u003c');
     data=data.replace('<meta charset="utf-8">',()=>'<meta charset="utf-8"><script>window.runway='+json+'</script><script src="/member-init.js"></script>');
    }

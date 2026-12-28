@@ -53,6 +53,15 @@ async function commit(action,after){
  }finally{locked=false;}
 }
 export function show(tab){
+ if(window.runway){
+  if(['daily','boss','season'].includes(tab)){
+   if(!dialog.open)dialog.showModal();
+   play(tab);
+  }else{
+   dialog.close();location.hash=tab==='pass'?'hub?tab=rewards':'play';
+  }
+  return;
+ }
  if(!dialog.open)dialog.showModal();
  page(t('이벤트 및 보상','Events & rewards'));
  const tabs=make('div','','star-tabs');

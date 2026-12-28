@@ -1,3 +1,4 @@
+import {salePrice} from './collection-core.mjs';
 import {themePieces} from './theme-pieces.mjs';
 import {themedItems,designId,regularId,owns,avatarItems,longHair,avatarThemes,nocturne,runwayHair,mensItems,itemById} from './avatar-data.mjs';
 import {editions,editionItems} from './editions.mjs';
@@ -53,17 +54,17 @@ export function visibleItems({value,tab,slot,filter,group,favoritesOnly,query,so
   ?group?catalog.filter(i=>i.edition===group||i.theme===group).map(i=>itemById(designId(i.id,true))):themedItems
   :catalog;
  const items=source.filter(i=>{
-  if(tab==='shop'&&i.box)return false;
+  if(tab==='shop'&&(i.box||salePrice(i)===null))return false;
   if(!isFor(i,value.body)||i.slot!==slot||owns(value.owned,i.id)!==(tab==='wardrobe'))return false;
   if(group&&(i.edition||i.theme||'classic')!==group)return false;
   if(favoritesOnly&&!favorites.includes(i.id))return false;
-  if(tab==='shop'&&filter==='affordable'&&(i.reward||i.price>balance))return false;
+  if(tab==='shop'&&filter==='affordable'&&(i.reward||salePrice(i)>balance))return false;
   if(tab==='shop'&&filter==='rewards'&&!i.reward)return false;
   return i.name.toLowerCase().includes(query.trim().toLowerCase());
  });
- const order={'price-up':(a,b)=>a.price-b.price,'price-down':(a,b)=>b.price-a.price,
+ const order={'price-up':(a,b)=>salePrice(a)-salePrice(b),'price-down':(a,b)=>salePrice(b)-salePrice(a),
   name:(a,b)=>a.name.localeCompare(b.name)};
- const rank=i=>favorites.includes(i.id)?1:2;
+ const rank=i=>tab==='shop'&&salePrice(i)<i.price?0:favorites.includes(i.id)?1:2;
  return items.sort((a,b)=>Number(value.equipped[slot]===b.id)-Number(value.equipped[slot]===a.id)||
   (order[sort]?.(a,b)??rank(a)-rank(b)));
 }

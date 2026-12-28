@@ -1,6 +1,10 @@
 // Run before game modules. Never mix member saves or the previous A/B trial.
 (()=>{
  const m=window.runway,storage=window.localStorage,prefix='rp:'+m.owner+':'+(m.testEpoch?'trial-'+m.testEpoch+':':'');
+ if(new URLSearchParams(location.search).has('club')){
+  const aliases={growth:'#hub?tab=rewards',shop:'#avatar?view=shop',social:'#hub?tab=social',account:'#hub?tab=account',manage:'#hub?tab=manage'};
+  history.replaceState(null,'','/'+(aliases[location.hash.slice(1)]||'#hub?tab=rewards'));
+ }
  const scope=area=>({
   getItem:key=>area.getItem(prefix+key),
   setItem:(key,value)=>area.setItem(prefix+key,value),
@@ -43,20 +47,16 @@
  }
  window.addEventListener('DOMContentLoaded',()=>{
   document.getElementById('offline').hidden=true;
-  const club=document.createElement('a'),events=document.getElementById('star-open');
-  const links=document.createElement('div');links.className='member-links';
-  club.href='/club';club.textContent='런웨이 클럽';club.id='open-club';
-  events.before(links);links.append(events,club);
   const panel=document.createElement('div');
   panel.className='device';
   panel.textContent=m.name+' · '+(m.admin?'운영자':'회원')+'   ';
   if(m.admin){
    const link=document.createElement('a');
-   link.href='/admin';link.textContent='운영실';
+   link.href='#hub?tab=manage';link.textContent='운영실';
    panel.append(link);
   }
   const account=document.createElement('a');
-  account.href='/club#account';account.textContent='계정 관리';panel.append(' · ',account);
+  account.href='#hub?tab=account';account.textContent='계정 관리';panel.append(' · ',account);
   const logout=document.createElement('button');
   logout.textContent='로그아웃';
   logout.onclick=async()=>{

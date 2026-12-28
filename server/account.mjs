@@ -17,13 +17,15 @@ export function grant(db,owner,ref,sku){
 }
 // A claim is a single transaction, including the ledger receipt. No client amount is trusted.
 export function claimMail(db,owner,id){
- return transaction(db,()=>{
+ return transaction(db,()=>redeemMail(db,owner,id));
+}
+// Caller already owns the transaction when collecting a batch.
+export function redeemMail(db,owner,id){
   const mail=db.prepare('UPDATE mail SET claimed=? WHERE id=? AND owner=? AND claimed IS NULL RETURNING stars')
    .get(Date.now(),id,owner);
   if(!mail)return false;
   if(!post(db,owner,'mail:'+id,mail.stars))throw Error('Duplicate mail receipt');
   return true;
- });
 }
 // Compute positions before viewer-specific filtering so the same score has the same global rank.
 export function scoreBoard(db,start,end,viewer){

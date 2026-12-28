@@ -1,3 +1,4 @@
+import {salePrice} from './collection-core.mjs';
 import {setsFor,collectionCount} from './wardrobe-core.mjs';
 
 // Both the permanent frame and the seasonal decoration are derived from
@@ -7,7 +8,8 @@ export function albumFor(wallet,month=new Date().getMonth()){
  const featured=['cafe','blossom','coast','forest'][season];
  const rows=setsFor(wallet).map(set=>{
   const count=collectionCount(set,wallet.owned);
-  const cost=set.pieces.reduce((sum,p)=>sum+(wallet.owned.includes(p.id)?0:p.price),0);
+  const prices=set.pieces.filter(p=>!wallet.owned.includes(p.id)).map(salePrice);
+  const cost=prices.includes(null)?null:prices.reduce((sum,price)=>sum+price,0);
   return {set,count,cost,featured:set.id===featured};
  });
  const total=rows.filter(r=>r.count===3).length;

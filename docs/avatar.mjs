@@ -16,7 +16,8 @@ import {runwayTrim} from './runway-motifs.mjs';
 import {outfitEffect} from './editions.mjs';
 import {catalog,designPatch,wardrobeSets,setsFor,activeItem,setSlots,collectionCount,rewardStatus,visibleItems} from './wardrobe-core.mjs';
 import {language,msg, formatLocale} from './locale.mjs';
-import {collectionOf,outfitPrice,regionPrizes,unlockedPrizes} from './collection-core.mjs';
+import {grade} from './style-code.mjs';
+import {collectionOf,salePrice,outfitPrice,regionPrizes,unlockedPrizes} from './collection-core.mjs';
 import {readJourney} from './journey-saves.mjs';
 import {owns,regularId,designId,avatarSlots,itemById,studioSkins as skins,faces} from './avatar-data.mjs';
 import {avatarBalance} from './avatar-core.mjs';
@@ -399,8 +400,10 @@ function renderItems(v,outfit,progress,enabled){
    card.classList.add(reward.ready?'claimable':'locked');
   }else{
    card.classList.add('priced');
-   label.textContent=it.price+' P';
-   if(it.price>balance)card.classList.add('short');
+   const price=salePrice(it);
+   label.textContent=(price<it.price?'특가 ':'')+price+' P';
+   if(price<it.price)card.classList.add('on-sale');
+   if(price>balance)card.classList.add('short');
   }
   b.setAttribute('aria-label',[it.name,fit,card.classList.contains('locked')?msg('잠김'):'',label.textContent,msg('미리보기')].filter(Boolean).join(' · '));
   b.disabled=true;
@@ -505,7 +508,7 @@ function renderCheckout(v,outfit,progress,enabled){
   const chip=document.createElement('button');
   chip.type='button';
   const name=piece?.name||(part==='hat'?msg('모자 벗기'):msg('소품 빼기'));
-  chip.textContent=name+((shortage>0||pending.length>1)&&piece?.price&&!owns(v.owned,piece.id)?' '+piece.price+' P':'')+' ×';
+  chip.textContent=name+((shortage>0||pending.length>1)&&piece?.price&&!owns(v.owned,piece.id)?' '+salePrice(piece)+' P':'')+' ×';
   chip.setAttribute('aria-label',msg('{0} 선택 취소',name));
   chip.disabled=busy;
   chip.onclick=()=>{
@@ -547,11 +550,11 @@ function renderCheckout(v,outfit,progress,enabled){
  action.hidden=false;
  action.disabled=!enabled||cost===null;
  action.dataset.action=exclusive||locked||claimable.length?'gift':cost?'buy':'wear';
- action.textContent=cost?msg('{0} P로 구매하고 입기',cost):msg('코디 적용');
+ action.textContent=cost===null&&globalThis.runway?'구매 불가':cost?msg('{0} P로 구매하고 입기',cost):msg('코디 적용');
  const patch={...draft};
  action.disabled ||= !!locked||shortage>0;
  action.onclick=async()=>{
-  const result=await mutate(()=>purchaseAndWearAvatar(patch),cost?msg('코디 구매·착용을 저장했어요.'):msg('코디를 적용했어요.'),true);
+  const result=await mutate(()=>purchaseAndWearAvatar(patch,globalThis.runway?cost:undefined),cost?msg('코디 구매·착용을 저장했어요.'):msg('코디를 적용했어요.'),true);
   if(cost&&result?.ok)showPrizeLook(result.value,pending);
  };
  if(exclusive){
@@ -619,6 +622,11 @@ function renderCheckout(v,outfit,progress,enabled){
    const info=document.createElement('span');
    info.className='bundle-info';info.textContent=extra.join(' · ');title.append(info);
   }else note=[note,...extra].filter(Boolean).join(' · ');
+ }
+ if(globalThis.runway&&item&&tab==='shop'&&!item.reward&&!item.box){
+  const price=salePrice(item);
+  const info=price===null?'판매 중지':[['기본','레어','스페셜'][grade(item)],price<item.price?item.price+' → '+price+' P':''].filter(Boolean).join(' · ');
+  note=[info,note].filter(Boolean).join(' · ');
  }
  $('avatar-item-description').textContent=note;
 }
@@ -749,6 +757,7 @@ async function mutate(action,success,resetDraft=false){
   say(success);
  }else{
   const reasons={
+   price:'가격이 변경됐어요. 표시된 가격을 확인한 뒤 다시 선택해 주세요.',
    funds:msg('포인트가 부족해요. 게임을 완료하고 다시 골라주세요.'),
    owned:msg('이미 보유한 아이템이에요. 추가 포인트는 쓰지 않았어요.'),
    'not-owned':msg('미리 입은 옷을 구매한 뒤 코디를 저장해 주세요.'),
@@ -952,9 +961,10 @@ function loadLinkedItem(){
  slot=item?.slot||'top';
  selected=item?.id??null;
  draft=item?{[item.slot]:item.id}:{};
- picker.value=item?.edition||item?.theme||'';
+ picker.value=item?.edition||item?.theme||(query.has('sale')?globalThis.runway?.pricing?.themeId:query.get('theme')||'')||'';
  const goal=query.has('goal')&&targetFor(readAvatar().value);
  const previous=goal?{origin:location.hash,patch:goal.outfit}:recalledPreview(readAvatar().value);
+ if(query.has('book'))requestAnimationFrame(()=>$('lookbook-open').click());
  if(query.has('gifts')){showGifts();return;}
  if(query.has('reward'))requestAnimationFrame(()=>{if(document.body.dataset.view==='avatar')openPanel('collection-prizes');});
  if(previous&&(previous.origin===location.hash||query.has('resume')||(!query.has('view')&&!query.has('reward')&&!item))){
@@ -980,8 +990,9 @@ function alignRack(returning=false){
  // On a short screen the optional free-gift banner may cost a whole row.
  // Bring the tabs up to the top if a price would fall below the viewport.
  const card=grid.querySelector('.avatar-item');
- if(returning&&card&&document.body.classList.contains('phone')&&card.getBoundingClientRect().bottom>shop.getBoundingClientRect().bottom){
-  shop.scrollTop=shop.querySelector('.avatar-tabs').getBoundingClientRect().top-shop.getBoundingClientRect().top;
+ if((returning||globalThis.runway)&&card&&document.body.classList.contains('phone')&&card.getBoundingClientRect().bottom>shop.getBoundingClientRect().bottom){
+  shop.scrollTop=globalThis.runway?card.getBoundingClientRect().bottom-shop.getBoundingClientRect().bottom+6:
+   shop.querySelector('.avatar-tabs').getBoundingClientRect().top-shop.getBoundingClientRect().top;
  }
 }
 if(document.body.dataset.view==='avatar')loadLinkedItem();

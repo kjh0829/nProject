@@ -93,6 +93,7 @@ async function navigate(){
  }
  refresh();
 }
+window.addEventListener('runway-profile',refresh);
 settings.onclick=()=>{location.hash='read';};
 window.addEventListener('teum-played-turn',async({detail})=>{
  if(detail.chain<=model.profile.chain&&detail.points<=model.profile.turnBest)return;

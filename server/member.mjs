@@ -5,7 +5,7 @@ import {cloudBackups} from './cloud-backups.mjs';
 import {transaction} from './database.mjs';
 
 import * as store from '../docs/avatar-store.mjs';
-import {emptyAvatar,avatarBalance} from '../docs/avatar-core.mjs';
+import {emptyAvatar,avatarBalance,validAvatar} from '../docs/avatar-core.mjs';
 import {emptyJourney,saveJourney,JOURNEY_KEY} from '../docs/journey-saves.mjs';
 import {createPuzzle,createCampaignPuzzle,createQuestPuzzle,createScorePuzzle,applyMove,dailySeed} from '../docs/puzzle-core.mjs';
 import {questHour} from '../docs/quest-data.mjs';
@@ -74,7 +74,7 @@ export function members(db,path,cookie){
  const timer=setInterval(tick,300000);
  timer.unref();
  function find(id){return one('SELECT owner,name,admin,wallet,journey,seed,rev FROM members WHERE owner=?',id);}
- const view=(m,p=club.profile(m.owner))=>({nick:p.nick,title:p.title,testing:!!p.test,testEpoch:p.epoch,owner:m.owner,name:m.name,admin:!!m.admin,value:JSON.parse(m.wallet),records:JSON.parse(m.journey).records,seed:m.seed,rev:m.rev});
+ const view=(m,p=club.profile(m.owner))=>({pricing:club.prices(),nick:p.nick,title:p.title,testing:!!p.test,testEpoch:p.epoch,owner:m.owner,name:m.name,admin:!!m.admin,value:JSON.parse(m.wallet),records:JSON.parse(m.journey).records,seed:m.seed,rev:m.rev});
  const seed=()=>'score-'+randomUUID();
  let busy=0,until=0,count=0,backing=false;
  async function auth(route,{name,password,code},sid,agent){
@@ -119,7 +119,7 @@ export function members(db,path,cookie){
    return result;
   }finally{busy--;}
  }
- async function mutate(uid,sid,{action,args,rev,owner}){
+ async function mutate(uid,sid,{action,args,rev,owner,quote}){
   check(owner===uid,403);
   check(typeof action==='string'&&Object.hasOwn(actions,action)&&Array.isArray(args)&&args.length===actions[action]);
   const m=find(uid),before=JSON.parse(m.wallet);
@@ -134,7 +134,12 @@ export function members(db,path,cookie){
    if(game.kind==='journey')check(saveJourney({state:game.state},storage),403);
    args=[game];
   }
-  const result=await store[action](...args,storage);
+  const shopping=['purchaseAvatar','purchaseAndWearAvatar'].includes(action);
+  const result=shopping?club.purchase(before,action,args[0],quote):await store[action](...args,storage);
+  if(shopping&&result.ok){
+   check(validAvatar(result.value));
+   storage.setItem(store.AVATAR_KEY,JSON.stringify(result.value));
+  }
   if(!result.ok)return {body:{...view(m),ok:false,reason:result.reason}};
   const next=data.get(store.AVATAR_KEY);
   const journey=JSON.stringify({...JSON.parse(data.get(JOURNEY_KEY)),slots:{}});
@@ -146,7 +151,9 @@ export function members(db,path,cookie){
    transaction(db,()=>{
     check(one('SELECT 1 FROM sessions WHERE hash=? AND owner=? AND expires>?',sid,uid,Date.now()),401);
     check(run('UPDATE members SET wallet=?,journey=?,seed=?,rev=rev+1 WHERE owner=? AND rev=?',next,journey,nextSeed,uid,rev).changes,409);
-    club.record(uid,action,before,after,action==='claimAvatarGame'?args[0]:null,result);
+    const game=action==='claimAvatarGame'?args[0]:null;
+    const event=action==='saveFair'?args[0]:null;
+    club.record(uid,action,before,after,game,result,event);
     run('INSERT INTO activity VALUES(NULL,?,?,?,?,?,?,?)',uid,Date.now(),action,detail,bal-avatarBalance(before),bal,rev+1);
    });
   }

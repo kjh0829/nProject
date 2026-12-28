@@ -59,11 +59,12 @@ async function open(page){
  try{
   pending??=import('./fair-view.mjs');
   const view=await pending;
-  if(!btn.closest('[hidden]'))view.show(page);
+  if(window.runway?['home','play'].includes(document.body.dataset.view):!btn.closest('[hidden]'))view.show(page);
  }catch(e){pending=null;flash(t('다시 열어 주세요.','Please try again.'));}
  finally{btn.disabled=false;}
 }
 $('star-open').onclick=()=>open($('star-open').dataset.tab);
+if(window.runway)window.runway.openEvent=open;
 
 $('star-close').onclick=()=>dialog.close();
 window.addEventListener('hashchange',()=>{$('star-banner').hidden=true;if(dialog.open)dialog.close();});

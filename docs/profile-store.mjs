@@ -25,8 +25,11 @@ function read(storage){
 }
 export function snapshot(storage){
  const p=read(storage),j=readJourney(storage),s=readScore(storage),w=readAvatar(storage);
- return {profile:p.value,wallet:w.value,writable:p.writable,complete:j.writable&&s.writable&&w.writable,
-  ...summarize(p.value,j.value,s.value,w.value)};
+ const m=!storage&&globalThis.runway;
+ const profile=m?{...p.value,nickname:m.nick||p.value.nickname||'모델 '+m.owner.slice(0,6),title:m.title}:p.value;
+ const summary=m?.summary||summarize(profile,j.value,s.value,w.value);
+ return {profile,wallet:w.value,writable:p.writable,complete:j.writable&&s.writable&&w.writable,
+  ...summary,stats:{...summary.stats,turnBest:p.value.turnBest}};
 }
 
 // Re-read under the lock so a peak saved by another tab survives a name edit.

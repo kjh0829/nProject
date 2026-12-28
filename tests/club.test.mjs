@@ -52,6 +52,19 @@ try{
  await adjust('mail',{amount:2,message:'선물'});
  const letter=(await b.call('mail')).letters[0];
  assert.equal((await b.call('mail',{owner:target,id:letter.id})).stars,2);
+ // Both checkout routes use one price, even with a stale browser quote.
+ const purchase=async quote=>b.call('wallet',{action:'purchaseAndWearAvatar',args:[{top:'top-mint'}],quote,owner:target,rev:(await b.profile()).rev});
+ const offer=enabled=>a.act('offer',{sku:'top-mint',amount:5,days:1,enabled,reason:'가격 검증'});
+ await offer(false);
+ assert.equal((await purchase(5)).ok,false);
+ await assert.rejects(b.act('buy',{sku:'top-mint',price:5}),{status:409});
+ await offer(true);
+ assert.equal((await purchase(1)).reason,'price');
+ const previous=avatarBalance((await b.profile()).value);
+ const shopping=await purchase(5);
+ assert(shopping.ok&&validAvatar(shopping.value));
+ assert.equal(shopping.value.equipped.top,'top-mint');
+ assert.equal(avatarBalance(shopping.value),previous-5);
  await a.act('event',{amount:30,days:1,message:'완주 테스트',reason:'등록'});
  const initial=await b.call('club');
  const state=createCampaignPuzzle(currentLevel({records:{}}));
@@ -83,6 +96,26 @@ try{
  let daily=startRound('daily',day);
  while(daily.status==='playing')daily=advance(daily,...pairs(daily)[0]).next;
  await b.call('score',{key:day,path:daily.path});
+ // A verified event advances missions. Reusing the serial cannot earn twice.
+ const play=serial=>a.wallet('saveFair',{type:'round',mode:'daily',key:day,path:daily.path,serial});
+ assert((await play(0)).ok);
+ assert(!(await play(0)).ok);
+ assert((await play(1)).ok);
+ await a.act('mail',{target:admin.owner,amount:3,message:'통합 선물',reason:'묶음 수령'});
+ const pending=await a.call('club');
+ const batch=pending.missions.filter(q=>q.n>=q.goal&&!q.claimed);
+ assert.equal(batch.find(q=>q.ref.startsWith('day:')).n,2);
+ assert(batch.some(q=>q.step===0)&&batch.some(q=>q.mail));
+ const refs=batch.map(q=>q.ref);
+ const prior=avatarBalance((await a.profile()).value);
+ await assert.rejects(a.act('collect',{refs:[...refs,'expired']}),{status:409});
+ assert.equal(avatarBalance((await a.profile()).value),prior);
+ const result=await a.act('collect',{refs});
+ assert.equal(result.stars,3);
+ assert.equal(result.points,batch.reduce((n,q)=>n+(q.mail?0:q.amount),0));
+ assert.equal(avatarBalance((await a.profile()).value),prior+result.points);
+ await assert.rejects(a.act('collect',{refs}),{status:409});
+ assert.equal((await a.call('club')).stars,3);
  assert.equal((await a.call('community')).week.rows[0].nick,'새싹');
  await a.call('connect',{kind:'block',other:target,on:true});
  assert.equal((await a.call('show')).rows.length,1);

@@ -50,7 +50,7 @@ let timer;
 function refresh() {
   clearTimeout(timer);
   if (document.hidden) return;
-  const panel = document.querySelector('#home:not([hidden]) [data-quests]');
+  const panel = document.querySelector(globalThis.runway?'[data-quests]':'#home:not([hidden]) [data-quests]');
   if (!panel) return;
   const now = Date.now();
   const slots = questIds.map(id => readQuest(id, now));
@@ -107,6 +107,6 @@ export function questResult(state, completedAt, finale, saved) {
   if (!saved) el('puzzle-result-copy').textContent = el('puzzle-save-status').textContent;
   const next = el('puzzle-next');
   next.hidden = false;
-  next.href = '#home';
+  next.href = globalThis.runway?'#play?quests=1':'#home';
   next.textContent = msg('퀘스트 목록 →');
 }

@@ -1,3 +1,4 @@
+import {salePrice} from './collection-core.mjs';
 import {targetFor} from './debut.mjs';
 import {chosenPiece} from './outfit-choices.mjs';
 import {activeItem} from './wardrobe-core.mjs';
@@ -30,12 +31,12 @@ export function refreshAvatarBadges() {
 }
 
 function suggestedItems(value) {
-  const affordable = avatarItems.map(item=>activeItem(item,value)).filter(item => item && !item.box && !item.reward && !owns(value.owned,item.id) && item.price <= avatarBalance(value));
+  const affordable = avatarItems.map(item=>activeItem(item,value)).filter(item => item && !item.box && !item.reward && !owns(value.owned,item.id) && salePrice(item)!==null && salePrice(item) <= avatarBalance(value));
   const wished = collectionOf(value).wish;
   const wish = affordable.some(item => item.id === regularId(wished)) && itemById(wished);
   const target=targetFor(value);
   const suggestions = target?Object.values(target.outfit).map(itemById)
-   .filter(item=>item&&!owns(value.owned,item.id)&&item.price<=avatarBalance(value)).slice(0,3):wish ? [wish] : [];
+   .filter(item=>item&&!owns(value.owned,item.id)&&salePrice(item)!==null&&salePrice(item)<=avatarBalance(value)).slice(0,3):wish ? [wish] : [];
   if(suggestions.length===3)return suggestions;
   for (const slot of ['top', 'bottom', 'hat', 'shoes', 'hair', 'accessory']) {
     if (suggestions.some(item => item.slot === slot)) continue;
@@ -67,7 +68,7 @@ function offerCard(item) {
   const name = document.createElement('strong');
   name.textContent = item.name;
   const price = document.createElement('small');
-  price.textContent = item.reward?(language==='en'?'Choose reward':'보상 선택'):item.price.toLocaleString(formatLocale) + ' P';
+  price.textContent = item.reward?(language==='en'?'Choose reward':'보상 선택'):salePrice(item).toLocaleString(formatLocale) + ' P';
   link.append(art, name, price);
   return link;
 }
