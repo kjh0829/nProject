@@ -181,6 +181,7 @@ export function applyMove(original,a,b){
   s.missionCount=terrainProgress(s.board,config.mission);
   frames.at(-1).missionCount=s.missionCount;
  }
+ if(globalThis.runway)s.swaps=[...(original.swaps||[]),[a,b]];
  s.turns.push(combo);if(s.mode==='score'){if(s.moves===0)s.status='won';}else if(s.collected>=config.target&&s.cleared>=config.ice.length&&missionComplete(s,config))s.status='won';else if(s.moves===0)s.status='lost';
  let reshuffled=false;if(s.status==='playing'&&!legalMoves(s.board).length){resetBoard(s,config);reshuffled=true;}
  return {valid:true,state:s,frames,reshuffled};

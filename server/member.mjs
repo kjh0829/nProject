@@ -1,0 +1,149 @@
+import {randomBytes,randomUUID,scrypt,timingSafeEqual,createHash} from 'node:crypto';
+import {promisify} from 'node:util';
+import {basename,join,dirname} from 'node:path';
+import {readdirSync} from 'node:fs';
+import {transaction} from './database.mjs';
+import {snapshot} from './snapshot.mjs';
+import * as store from '../docs/avatar-store.mjs';
+import {emptyAvatar,avatarBalance} from '../docs/avatar-core.mjs';
+import {emptyJourney,saveJourney,JOURNEY_KEY} from '../docs/journey-saves.mjs';
+import {createPuzzle,createCampaignPuzzle,createQuestPuzzle,createScorePuzzle,applyMove,dailySeed} from '../docs/puzzle-core.mjs';
+import {questHour} from '../docs/quest-data.mjs';
+import {styleCode} from '../docs/style-code.mjs';
+
+const hash=s=>createHash('sha256').update(s).digest('hex');
+const derive=(password,salt)=>promisify(scrypt)(password,salt,64,{N:32768,r:8,p:3,maxmem:64*1024*1024});
+function check(ok,status=400){if(!ok)throw Object.assign(Error('Invalid request'),{status});}
+const actions={
+ ensureAvatar:0,openThemeBox:1,purchaseAvatar:1,equipAvatar:2,setDyes:1,setAvatarLook:2,
+ claimAvatarGame:1,claimWardrobeRewards:1,purchaseAndWearAvatar:1,toggleFavorite:1,
+ setAvatarWish:1,setOutfitTarget:1,saveLook:3,loadLook:1,setAvatarBackground:1,
+ saveFirstLook:1,skipFirstLook:0,claimWeek:1,saveFair:1,claimVisit:0,switchModel:1,earnStamp:1
+};
+
+// Only initial board parameters and ordered swaps cross the trust boundary.
+function replayGame(game,seed){
+ const {kind,state:s,date}=game,now=Date.now();
+ check(Array.isArray(s?.swaps)&&s.swaps.length>0&&s.swaps.length<=100);
+ let board;
+ if(kind==='journey'){
+  check(Number.isInteger(s.level)&&s.level>0);
+  board=createCampaignPuzzle(s.level);
+ }else if(kind==='stage'){
+  check(Number.isInteger(s.stage)&&s.stage>=1&&s.stage<=5);
+  board=createPuzzle(s.stage);
+ }else if(kind==='score'){
+  check(s.seed===seed,409);
+  board=createScorePuzzle(seed,'free-v2');
+ }else if(kind==='daily'){
+  check(date===new Date(now+9*3600000).toISOString().slice(0,10));
+  board=createPuzzle(3,dailySeed(date));
+ }else if(kind==='quest'){
+  check(Number.isInteger(s.hour)&&s.hour<=questHour(now)&&Number.isInteger(s.variant)&&s.variant>=0&&s.variant<=32);
+  board=createQuestPuzzle(s.quest,s.hour,s.variant);
+ }else check(false);
+ for(const pair of s.swaps){
+  check(Array.isArray(pair)&&pair.length===2&&pair.every(Number.isInteger));
+  const move=applyMove(board,...pair);
+  check(move.valid);
+  board=move.state;
+ }
+ check(board.status==='won'&&board.seed===s.seed&&board.score===s.score);
+ return {kind,state:board,date,completedAt:now};
+}
+
+export function members(db,path,cookie){
+ db.exec(`CREATE TABLE IF NOT EXISTS members(
+  owner TEXT PRIMARY KEY REFERENCES players(id) ON DELETE CASCADE,
+  name TEXT UNIQUE NOT NULL,salt TEXT NOT NULL,verifier BLOB NOT NULL,
+  admin INTEGER NOT NULL, wallet TEXT NOT NULL,journey TEXT NOT NULL,seed TEXT NOT NULL,rev INTEGER DEFAULT 0);
+ CREATE TABLE IF NOT EXISTS activity(
+  id INTEGER PRIMARY KEY,owner TEXT REFERENCES members(owner) ON DELETE CASCADE,
+  at INTEGER,action TEXT,detail TEXT,delta INTEGER,balance INTEGER,rev INTEGER,UNIQUE(owner,rev));`);
+ const one=(sql,...args)=>db.prepare(sql).get(...args);
+ const run=(sql,...args)=>db.prepare(sql).run(...args);
+ const dir=join(dirname(path),'backups');
+ const find=id=>one('SELECT owner,name,admin,wallet,journey,seed,rev FROM members WHERE owner=?',id);
+ const view=m=>({owner:m.owner,name:m.name,admin:!!m.admin,value:JSON.parse(m.wallet),records:JSON.parse(m.journey).records,seed:m.seed,rev:m.rev});
+ const seed=()=>'score-'+randomUUID();
+ let busy=0,until=0,count=0,backing=false;
+ async function auth(route,{name,password},sid){
+  check(typeof name==='string'&&typeof password==='string');
+  name=name.trim().toLowerCase();
+  check(/^[a-z0-9가-힣_]{3,24}$/.test(name)&&password.length>=8&&password.length<=128);
+  if(Date.now()>until){count=0;until=Date.now()+60000;}
+  check(++count<=16&&busy<2,429);
+  busy++;
+  try{
+   const old=one('SELECT owner,salt,verifier FROM members WHERE name=?',name);
+   const salt=old?.salt||randomBytes(16).toString('hex');
+   const verifier=await derive(password,salt);
+   return transaction(db,()=>{
+    let id=old?.owner;
+    if(route==='register'){
+     check(!one('SELECT 1 FROM members WHERE name=?',name),409);
+     id=randomBytes(8).toString('hex');
+     const admin=Number(!one('SELECT 1 FROM members'));
+     const wallet={...emptyAvatar(),welcomeLook:true};
+     run('INSERT INTO players(id,identity) VALUES(?,?)',id,hash('member|'+id));
+     run('INSERT INTO members VALUES(?,?,?,?,?,?,?,?,0)',id,name,salt,verifier,admin,JSON.stringify(wallet),JSON.stringify(emptyJourney()),seed());
+     run("INSERT INTO activity VALUES(NULL,?,?,'register','',?,?,0)",id,Date.now(),avatarBalance(wallet),avatarBalance(wallet));
+    }else check(old&&timingSafeEqual(verifier,old.verifier)&&find(id),401);
+    const token=randomBytes(32).toString('hex');
+    run('DELETE FROM sessions WHERE hash=? OR expires<=?',sid,Date.now());
+    run('INSERT INTO sessions VALUES(?,?,?)',hash(token),id,Date.now()+604800000);
+    return {body:{ok:true},headers:{'Set-Cookie':cookie('session',token,604800)}};
+   });
+  }finally{busy--;}
+ }
+ async function mutate(uid,sid,{action,args,rev,owner}){
+  check(owner===uid,403);
+  check(typeof action==='string'&&Object.hasOwn(actions,action)&&Array.isArray(args)&&args.length===actions[action]);
+  const m=find(uid),before=JSON.parse(m.wallet);
+  if(rev!==m.rev)return {body:{...view(m),ok:false,reason:'stale'}};
+  const data=new Map([[store.AVATAR_KEY,m.wallet],[JOURNEY_KEY,m.journey]]);
+  const storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
+  if(action==='claimAvatarGame'){
+   const s=args[0]?.state;
+   if(args[0]?.kind==='score'&&s?.seed!==m.seed&&Object.hasOwn(before.claims,'score:'+s?.seed))
+    return {body:{...view(m),ok:true,duplicate:true,receipt:before.claims['score:'+s.seed]}};
+   const game=replayGame(args[0],m.seed);
+   if(game.kind==='journey')check(saveJourney({state:game.state},storage),403);
+   args=[game];
+  }
+  const result=await store[action](...args,storage);
+  if(!result.ok)return {body:{...view(m),ok:false,reason:result.reason}};
+  const next=data.get(store.AVATAR_KEY);
+  const journey=JSON.stringify({...JSON.parse(data.get(JOURNEY_KEY)),slots:{}});
+  if(next!==m.wallet||journey!==m.journey){
+   const after=JSON.parse(next),bal=avatarBalance(after);
+   const added=after.owned.filter(id=>!before.owned.includes(id));
+   const detail=[result.receipt?.id||(action==='claimAvatarGame'?args[0].kind:''),...added].filter(Boolean).join(', ');
+   const nextSeed=action==='claimAvatarGame'&&args[0].kind==='score'?seed():m.seed;
+   transaction(db,()=>{
+    check(one('SELECT 1 FROM sessions WHERE hash=? AND owner=? AND expires>?',sid,uid,Date.now()),401);
+    check(run('UPDATE members SET wallet=?,journey=?,seed=?,rev=rev+1 WHERE owner=? AND rev=?',next,journey,nextSeed,uid,rev).changes,409);
+    run('INSERT INTO activity VALUES(NULL,?,?,?,?,?,?,?)',uid,Date.now(),action,detail,bal-avatarBalance(before),bal,rev+1);
+   });
+  }
+  return {body:{...result,...view(find(uid))}};
+ }
+ async function admin(uid,body){
+  check(find(uid)?.admin,403);
+  if(body){
+   check(body.action==='backup'&&body.owner===uid);
+   check(!backing,409);backing=true;
+   try{return {body:{file:basename(await snapshot(path,dir,'release'))}};}finally{backing=false;}
+  }
+  const users=db.prepare('SELECT name,admin,wallet FROM members ORDER BY rowid DESC').all().map(({name,admin,wallet})=>{
+   const v=JSON.parse(wallet);
+   return {name,admin,points:avatarBalance(v),owned:v.owned.length};
+  });
+  const history=db.prepare(`SELECT at,name,action,detail,delta,balance,'P' unit FROM activity JOIN members USING(owner)
+   UNION ALL SELECT at,name,ref,'',delta,NULL,unit FROM ledger JOIN members USING(owner)
+   ORDER BY at DESC LIMIT 300`).all();
+  return {body:{users,history,backups:readdirSync(dir).filter(f=>f.endsWith('.sqlite')).sort().reverse()}};
+ }
+ return {auth,mutate,admin,profile:uid=>uid?view(find(uid)):null,
+  publish:(uid,style)=>check(!style||style===styleCode(JSON.parse(find(uid).wallet)),403)};
+}

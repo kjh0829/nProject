@@ -1,3 +1,4 @@
+import {members} from './member.mjs';
 import {seasonView,participate,settle} from './season.mjs';
 import {recordScore,balance,exchangeFrame,weekBoard,scoreBoard,claimMail} from './account.mjs';
 import {metric} from './analytics.mjs';
@@ -10,7 +11,7 @@ import {providers,shop,signedEvent} from './providers.mjs';
 export const random=()=>randomBytes(24).toString('hex');
 const digest=value=>createHash('sha256').update(value).digest('hex');
 const requireOk=(ok,status=400)=>{if(!ok)throw Object.assign(Error('Rejected'),{status});};
-export function service({path,origin,env=process.env,login=providers(env,origin),store=shop(env,origin)}){
+export function service({path,origin,cloud=false,env=process.env,login=providers(env,origin),store=shop(env,origin)}){
  const db=openDatabase(path);
  const one=(sql,...args)=>db.prepare(sql).get(...args);
  const rows=(sql,...args)=>db.prepare(sql).all(...args);
@@ -27,7 +28,8 @@ export function service({path,origin,env=process.env,login=providers(env,origin)
  const cleanup=setInterval(clean,3600000);
  cleanup.unref();
  const secure=origin.startsWith('https:');
- const cookie=(name,val,age)=>name+'='+val+'; Path=/api; HttpOnly; Max-Age='+age+(secure?'; Secure':'')+'; SameSite='+(secure&&name==='oidc'?'None':'Lax');
+ const cookie=(name,val,age)=>(cloud&&name==='session'?'rp_session':name)+'='+val+'; Path='+(cloud?'/':'/api')+'; HttpOnly; Max-Age='+age+(secure?'; Secure':'')+'; SameSite='+(secure&&name==='oidc'?'None':'Lax');
+ const member=cloud?members(db,path,cookie):null;
  const redirect=(url,cookies)=>({status:303,headers:{Location:url,'Set-Cookie':cookies}});
  const hasFrame=id=>!!one('SELECT 1 FROM orders WHERE owner=? AND refunded=0',id);
  async function call({path,method,headers,raw=Buffer.alloc(0),query=new URLSearchParams()}){
@@ -37,7 +39,7 @@ export function service({path,origin,env=process.env,login=providers(env,origin)
 
   const now=Date.now(),{day,week,season}=calendar(now);
   const cookies=Object.fromEntries((headers.cookie||'').split(';').map(k=>k.trim().split('=')));
-  const sid=digest(cookies.session||'');
+  const sid=digest((cloud?cookies.rp_session:cookies.session)||'');
   const user=one('SELECT p.id,p.style,p.revision FROM sessions s JOIN players p ON p.id=s.owner WHERE s.hash=? AND s.expires>?',sid,now);
   const uid=user?.id;
   const suspended=!!uid&&!!one('SELECT 1 FROM barred WHERE owner=?',uid);
@@ -86,6 +88,9 @@ export function service({path,origin,env=process.env,login=providers(env,origin)
   if(method==='POST')requireOk(headers.origin===origin&&headers['content-type']==='application/json',403);
   const body=method==='POST'?JSON.parse(raw.toString()):null;
   if(method==='POST')requireOk(body&&typeof body==='object'&&!Array.isArray(body));
+  if(member&&body&&['register','login'].includes(route))return member.auth(route,body,sid);
+  if(member&&route==='profile'&&!body)return {body:{member:member.profile(uid)}};
+  if(member&&body&&headers['x-player'])requireOk(headers['x-player']===uid,403);
   if(route==='metrics'&&body){
    requireOk(typeof body.id==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(body.id));
    requireOk(env.ANALYTICS!=='off'||body.event==='remove',404);
@@ -93,6 +98,9 @@ export function service({path,origin,env=process.env,login=providers(env,origin)
    return {body:{ok:true}};
   }
   requireOk(user,401);
+  if(member&&route==='wallet'&&body)return member.mutate(uid,sid,body);
+  if(member&&route==='admin')return member.admin(uid,body);
+  if(member&&route==='delete')requireOk(!member.profile(uid).admin,403);
   if(route==='mail'){
    if(body){
     requireOk(body.owner===uid,403);
@@ -135,6 +143,7 @@ export function service({path,origin,env=process.env,login=providers(env,origin)
   }
   if(route==='publish'){
    requireOk(body.style===null||decodeStyle(body.style));
+   member?.publish(uid,body.style);
    run('UPDATE players SET style=? WHERE id=?',body.style,uid);
    if(!body.style)run('DELETE FROM entries WHERE style IS NOT NULL AND owner=?',uid);
    if(!body.style)run("DELETE FROM connections WHERE other=? AND kind='vote'",uid);

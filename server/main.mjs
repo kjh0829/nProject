@@ -46,16 +46,35 @@ export function createApp(options){
     res.end(JSON.stringify(result.body||{}));return;
    }
    if(!['GET','HEAD'].includes(req.method)){res.writeHead(405).end();return;}
+   let member=null;
+   if(options.cloud){
+    if(url.pathname==='/sw.js'){res.writeHead(404).end();return;}
+    if(['/','/index.html','/admin','/admin/'].includes(url.pathname)){
+     member=(await api.call({path:'profile',method:'GET',headers:req.headers})).body.member;
+     const admin=url.pathname.startsWith('/admin');
+     if(!member||admin){
+      if(member&&!member.admin){res.writeHead(403).end('Forbidden');return;}
+      res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
+      res.end(await readFile(new URL('./member.html',import.meta.url)));return;
+     }
+    }
+    if(url.pathname==='/avatar-store.mjs')url.pathname='/member-store.mjs';
+   }
    const path=resolve(publicDir,'.'+decodeURIComponent(url.pathname.endsWith('/')?url.pathname+'index.html':url.pathname));
    const type=types[extname(path)];
    if(!path.startsWith(publicDir)||!type||path.split(sep).some(part=>part.startsWith('.'))){res.writeHead(404).end();return;}
    let data=await readFile(path).catch(()=>null);
    if(!data){res.writeHead(404).end();return;}
+   if(options.cloud&&path===publicDir+'index.html'&&!member){res.writeHead(404).end();return;}
    if(path===publicDir+'index.html'){
     data=data.toString().replace('https://kjh0829.github.io/nProject/icons/',options.origin+'/icons/').replace('</body>','<script type="module" src="./online.mjs"></script></body>');
    }
+   if(member){
+    const json=JSON.stringify(member).replaceAll('<','\\u003c');
+    data=data.replace('<meta charset="utf-8">',()=>'<meta charset="utf-8"><script>window.runway='+json+'</script><script src="/member-init.js"></script>');
+   }
    const immutable=/-[0-9a-f]{10,}\.webp$/.test(path);
-   res.writeHead(200,{'Content-Type':type,'Cache-Control':immutable?'public, max-age=31536000, immutable':'no-cache'});res.end(data);
+   res.writeHead(200,{'Content-Type':type,'Cache-Control':member?'private, no-store':immutable?'public, max-age=31536000, immutable':'no-cache'});res.end(data);
   }catch(e){
    const status=e.status||(e.code?.startsWith('ERR_SQLITE')?503:400);
    if(status>=500)console.error(JSON.stringify({status,at:Date.now()}));

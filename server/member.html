@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>런웨이팝 · 개인 클라우드</title>
+<link rel="icon" href="/icons/runway-64.png">
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#ffdfeb,transparent 58%),#f6f1ff;font:16px/1.55 system-ui,sans-serif;color:#42173f;min-height:100svh;display:grid;align-items:center;padding:24px 16px;word-break:keep-all}
+main{width:min(100%,390px);margin:auto;min-width:0}img{display:block;margin:0 auto 18px;width:165px;max-height:120px;object-fit:contain}section{background:#fff;border-radius:26px;box-shadow:0 12px 44px #58265f14;padding:clamp(18px,6vw,30px)}h1,h2,p{margin:0 0 12px}h1{font-size:24px}h2{font-size:18px;margin-top:24px}p,small,output{font-size:14px;color:#72536e}label{font-weight:650;font-size:14px}button,input{display:block;margin:6px 0 16px;width:100%;border:1px solid #ddd1e2;background:#fcf9fc;border-radius:14px;font:inherit;padding:13px;color:inherit}
+button{background:#81215f;color:white;cursor:pointer;font-weight:750;border:0;margin:8px 0}button+button{background:#f8eafa;color:#70215b}button:disabled{opacity:.6}output{display:block;color:#a42246;overflow-wrap:anywhere}a{color:#7e2360}main.wide{width:min(100%,800px)}.row{padding:12px 0;border-bottom:1px solid #eee;font-size:14px;overflow-wrap:anywhere}b{display:block}small{font-size:12px}
+</style>
+<main>
+<img src="/icons/runway-logo.webp" alt="런웨이팝">
+<section id="access">
+<h1>런웨이팝 로그인</h1>
+<p>개인 클라우드 시험판 · 포인트와 의상은 계정에 저장돼요.</p>
+<form>
+<label>아이디<input id="user" required minlength="3" maxlength="24" autocomplete="username" autocapitalize="none" placeholder="한글, 영문, 숫자, 밑줄 3~24자"></label>
+<label>비밀번호<input id="pass" type="password" required minlength="8" maxlength="128" autocomplete="current-password" placeholder="8자 이상"></label>
+<button value="login">로그인</button>
+<button value="register">이 정보로 회원가입</button>
+</form>
+<output role="status"></output>
+</section>
+<section hidden id="desk">
+<a href="/#read">← 게임으로</a>
+<h1>운영실</h1>
+<h2>회원별 잔액과 의상</h2><div id="users"></div>
+<h2>DB 백업</h2>
+<button id="backup">현재 상태 백업하기</button>
+<output id="result"></output>
+<div id="files"></div>
+<h2>최근 거래와 활동 · 최대 300건</h2><div id="history"></div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const post=(path,data)=>fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+document.querySelector('form').onsubmit=async e=>{
+ e.preventDefault();
+ const action=e.submitter?.value||'login',out=document.querySelector('output');
+ const data={name:$('user').value,password:$('pass').value};
+ if(!/^[가-힣A-Za-z0-9_]{3,24}$/.test(data.name)){out.textContent='아이디는 한글, 영문, 숫자, 밑줄로 3~24자를 입력하세요.';return;}
+ if(action==='register'&&!confirm(data.name+' 계정을 만들까요? 다른 서비스와 다른 비밀번호를 사용하세요.'))return;
+ const buttons=e.target.querySelectorAll('button');
+ buttons.forEach(b=>b.disabled=true);
+ out.textContent='확인 중…';
+ try{
+  const r=await post(action,data);
+  if(r.ok){location.replace('/');return;}
+  out.textContent=({401:'아이디와 비밀번호를 확인하세요.',409:'이미 가입된 아이디입니다.',429:'1분 뒤 다시 시도해 주세요.'})[r.status]||'입력 내용과 접속 주소를 확인하세요.';
+ }catch{out.textContent='연결이 끊겼습니다. 다시 시도하세요.';}
+ finally{buttons.forEach(b=>b.disabled=false);}
+};
+function row(id,title,note){
+ const div=document.createElement('div'),b=document.createElement('b');
+ b.textContent=title;div.className='row';div.append(b,note);$(id).append(div);
+}
+async function desk(){
+ const {member}=await (await fetch('/api/profile')).json();
+ if(!member?.admin)return;
+ document.querySelector('main').className='wide';
+ $('access').hidden=true;$('desk').hidden=false;
+ const {users,history,backups}=await (await fetch('/api/admin')).json();
+ for(const u of users)row('users',u.name+(u.admin?' · 운영자':''),u.points+' P · 보유 '+u.owned+'개');
+ for(const f of backups)row('files',f,'');
+ const labels={claimVisit:'출석',register:'가입',purchaseAvatar:'구매',purchaseAndWearAvatar:'코디 적용',claimAvatarGame:'게임 보상',saveFirstLook:'첫 코디',openThemeBox:'상자',equipAvatar:'착용',claimWardrobeRewards:'의상 보상',saveFair:'이벤트',claimWeek:'주간 보상'};
+ for(const h of history)row('history',h.name+' · '+(labels[h.action]||h.action)+' · '+(h.delta>0?'+':'')+h.delta+' '+h.unit+(h.balance===null?'':' → '+h.balance+' P'),new Date(h.at).toLocaleString('ko-KR')+' '+h.detail);
+ $('backup').onclick=async()=>{
+  $('backup').disabled=true;
+  try{
+   const r=await post('admin',{action:'backup',owner:member.owner});
+   if(!r.ok)throw Error();
+   location.reload();
+  }catch{$('result').textContent='백업을 완료하지 못했습니다.';$('backup').disabled=false;}
+ };
+}
+if(location.pathname.startsWith('/admin'))desk();
+</script>
+</html>

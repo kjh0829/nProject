@@ -58,7 +58,7 @@ function failed(e){
 }
 async function api(path,data){
  const options={credentials:'same-origin',cache:'no-store'};
- if(data)Object.assign(options,{keepalive:path==='metrics',method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+ if(data)Object.assign(options,{keepalive:path==='metrics',method:'POST',headers:{'Content-Type':'application/json',...(window.runway?{'X-Player':window.runway.owner}:{})},body:JSON.stringify(data)});
  const response=await fetch('/api/'+path,options);
  if(!response.ok)throw Object.assign(Error(),{status:response.status});
  return response.json();
@@ -164,9 +164,9 @@ async function show(){
  if(price)btn(t('구매 복구 확인','Refresh purchases'),async()=>{await show();message(profile?.frame?t('복구 완료','Restored'):t('구매 내역 없음','No purchases'));});
  }
  statistics();
- for(const action of ['logout','delete'])btn(action==='logout'?t('로그아웃','Sign out'):t('서버 계정 삭제','Delete server account'),async()=>{
+ for(const action of (window.runway?.admin?['logout']:['logout','delete']))btn(action==='logout'?t('로그아웃','Sign out'):t('서버 계정 삭제','Delete server account'),async()=>{
   if(action==='delete'&&!confirm(t('서버 기록과 계정이 삭제됩니다. 기기 기록은 유지됩니다.','Delete account and cloud progress? Local saves remain.')))return;
-  stopSync();await api(action,{});set(rank,null);await show();
+  stopSync();await api(action,{});set(rank,null);if(window.runway)return location.replace('/');await show();
  });
 }
 function statistics(){
