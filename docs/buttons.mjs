@@ -56,3 +56,7 @@ function enableIllustrations() {
   window.addEventListener('pagehide', finishIntroduction);
   root.classList.add('illustrated');
 }
+
+const tools = new Image();
+tools.onload=()=>document.documentElement.classList.add('tool-art');
+tools.src=new URL('./icons/tools.svg',import.meta.url).href;

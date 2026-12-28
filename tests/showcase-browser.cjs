@@ -6,6 +6,17 @@ const base=process.env.AVATAR_BASE_URL||'http://127.0.0.1:8000/';
  try{
   for(const [lang,width] of [['ko',360],['en',390]]){
    const p=await browser.newPage({viewport:{width,height:780},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+   // Both live proofs and the saved print must respect the fitted sprite size.
+   await p.addInitScript(()=>{
+    const original=CanvasRenderingContext2D.prototype.drawImage;
+    window.printRatios=[];
+    CanvasRenderingContext2D.prototype.drawImage=function(source,...args){
+     if(source.dataset?.avatarRenderer&&args.length===4){
+      window.printRatios.push([this.canvas.width,source.width/source.height,args[2]/args[3]]);
+     }
+     return original.call(this,source,...args);
+    };
+   });
    const errors=[];
    p.on('pageerror',e=>errors.push(e.message));
    const shot=async id=>{
@@ -28,16 +39,22 @@ const base=process.env.AVATAR_BASE_URL||'http://127.0.0.1:8000/';
    await shot('runway');
    await p.click('#dress-code .mix-head button');
    await p.click('[data-sheet=outfit-export]');
+   const pick=async(tool,value)=>{
+    await p.click('[data-photo-tool="'+tool+'"]');
+    await p.click('[data-photo-value="'+value+'"]');
+    assert.equal(await p.inputValue('#photo-'+tool),value);
+   };
    await p.click('#duo-toggle');
-   await p.selectOption('#photo-format','cover');
-   await p.selectOption('#photo-light','warm');
-   await p.selectOption('#photo-face','sparkle');
+   await p.waitForSelector('.photo-live canvas');
+   await pick('format','cover');
+   await pick('light','warm');
+   await pick('face','sparkle');
    await p.fill('#outfit-card-name','After Hours');
    await shot('studio');
    for(const format of ['cover','phone','card']){
-    await p.selectOption('#photo-format',format);
+    await pick('format',format);
     if(format==='phone')await p.click('#duo-toggle');
-    if(format==='card')await p.selectOption('#photo-camera','portrait');
+    if(format==='card')await pick('camera','portrait');
     await p.click('#outfit-export-button');
     await p.waitForSelector('#outfit-export-preview img');
     const img=p.locator('#outfit-export-preview img');
@@ -47,6 +64,11 @@ const base=process.env.AVATAR_BASE_URL||'http://127.0.0.1:8000/';
      await p.click('#outfit-export-preview a[download]');
      await (await save).saveAs(process.env.SHOTS+'/'+format+'.png');
     }
+   }
+   const ratios=await p.evaluate(()=>window.printRatios);
+   for(const width of [288,900]){
+    const proofs=ratios.filter(r=>r[0]===width);
+    assert(proofs.length>0&&proofs.every(([,source,dest])=>Math.abs(source-dest)<.001));
    }
    await p.click('#fitting-sheet [data-dismiss]');
    await p.click('#avatar .model-picker [data-body=female]');

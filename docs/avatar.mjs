@@ -1,3 +1,5 @@
+import {scenery} from './landscape.mjs';
+import {confirmAction} from './confirm-action.mjs';
 import {targetFor} from './debut.mjs';
 import {setOutfitTarget} from './avatar-store.mjs';
 import {chooseRewards,showPrizeLook} from './reward-choice.mjs';
@@ -136,7 +138,7 @@ $('unclaimed').onclick=showGifts;
 $('rack-toggle').onclick=()=>{
  const open=grid.classList.toggle('expanded');
  $('rack-toggle').setAttribute('aria-pressed',String(open));
- $('rack-toggle').textContent=open?msg('한 줄 보기'):msg('전체 보기');
+ $('rack-toggle').title=$('rack-toggle').textContent=open?msg('한 줄 보기'):msg('전체 보기');
  grid.scrollLeft=grid.scrollTop=0;
 };
 const currentSet=()=>setsFor(readAvatar().value).find(s=>s.id===picker.value);
@@ -631,6 +633,7 @@ function render(){
  label.setAttribute('aria-label',label.textContent+' · '+label.dataset.mode);
  if($('avatar-zoom-dialog').open){
   $('zoom-part').textContent=part;
+  $('zoom-part').dataset.part=slot;
   for(const b of zoomModes.children)b.setAttribute('aria-pressed',String(b.dataset.zoom===zoomView));
   renderAvatar($('avatar-zoom-stage'),v,{outfit:displayed,pose,zoom:true,floor:zoomView==='full'||zoomView==='part'&&slot==='shoes',
    frame:zoomView==='full'?undefined:detailFrame(zoomView==='hair'?'closeup':slot,displayed)});
@@ -657,6 +660,9 @@ function render(){
  $('avatar-remove').disabled=!enabled;
  for(const b of document.querySelectorAll('[data-avatar-look]')){
   const [key,id]=b.dataset.avatarLook.split(':');
+  if(key==='face'&&$('fitting-sheet').open&&!b.closest('[hidden]')){
+   renderAvatar(b.firstElementChild,{...v,face:id},{framing:'portrait',thumbnail:true,decorative:true,outfit:v.equipped});
+  }
   b.setAttribute('aria-pressed',String(v[key]===id));b.disabled=!enabled;
  }
  refreshAvatarBadges();
@@ -728,6 +734,9 @@ for(const {id,name}of avatarSlots){
 }
 for(const [key,values]of [['skin',skins],['face',faces]])for(const value of values){const b=document.createElement('button');b.type='button';b.dataset.avatarLook=key+':'+value.id;b.textContent=value.name;if(value.color){
  b.setAttribute('aria-label',value.name);b.title=value.name;b.textContent='';b.style.setProperty('--swatch',value.color);
+}else if(key==='face'){
+ const thumb=document.createElement('span');thumb.className='choice-art';thumb.setAttribute('aria-hidden','true');
+ b.setAttribute('aria-label',value.name);b.title=value.name;b.prepend(thumb);
 }b.onclick=()=>mutate(()=>setAvatarLook(key,value.id),msg('기본 모습을 저장했어요.'));$(key==='skin'?'avatar-skins':'avatar-faces').append(b);}
 $('avatar-wish').onclick=()=>{
  const item=itemById(selected);if(!item)return;
@@ -737,7 +746,12 @@ $('avatar-wish').onclick=()=>{
 $('avatar-preview-cancel').onclick=()=>{checkpoint();rememberPreview(null);selected=null;draft={};detail=false;render();say(msg('저장된 코디를 보여드려요.'));};
 $('avatar-remove').onclick=()=>{checkpoint();draft[slot]=null;selected=null;render();};
 window.addEventListener('teum-looks-open',render);
-$('fitting-sheet').addEventListener('close',()=>releaseAvatar($('collection-looks')));
+$('fitting-sheet').addEventListener('close',()=>{
+ releaseAvatar($('collection-looks'));
+ for(const thumb of $('avatar-faces').querySelectorAll('.choice-art'))releaseAvatar(thumb);
+ $('collection-backgrounds').replaceChildren();
+ sceneryLoader.disconnect();
+});
 function renderLooks(value,enabled){
  if(!$('fitting-sheet').open||document.querySelector('.collection-looks').hidden)return;
  const container=$('collection-looks');releaseAvatar(container);
@@ -763,8 +777,8 @@ function renderLooks(value,enabled){
   const name=document.createElement('strong');name.textContent=look?.name||msg('코디 ')+(index+1);
   const save=document.createElement('button');save.type='button';save.textContent=look?msg('덮어 저장'):msg('이 칸에 저장');save.disabled=!enabled||unpaid||comparing;
   save.dataset.saveLook=index;
-  save.onclick=()=>{
-   if(look&&!confirm(msg('“{0}” 코디를 현재 미리보기로 덮어 저장할까요?', look.name)))return;
+  save.onclick=async()=>{
+   if(look&&!await confirmAction(msg('“{0}” 코디를 현재 미리보기로 덮어 저장할까요?', look.name),msg('덮어 저장')))return;
    const name=$('collection-look-name').value.trim()||look?.name||msg('코디 ')+(index+1);
    void mutate(()=>saveLook(index,name,{...draft}),msg('코디를 저장했어요.')).then(r=>{if(r?.ok)$('collection-look-name').value='';});
   };
@@ -773,16 +787,43 @@ function renderLooks(value,enabled){
   const stamp=document.createElement('span');stamp.className='look-stamp';
   row.append(stamp,name,save,load);container.append(row);
   if(look)renderAvatar(stamp,{...value,...look,dyes:look.dyes,fair:{style:look.fabric??value.fair?.style}},{mini:true,decorative:true});
-  else stamp.textContent=String(index+1).padStart(2,'0');
+  else{
+   save.setAttribute('aria-label',name.textContent+' · '+save.textContent);
+   save.title=save.textContent;
+   save.textContent='＋  '+String(index+1).padStart(2,'0');
+   row.classList.add('empty-look');row.replaceChildren(save);
+  }
  });
 }
+// Only paint visible chapter art. Prefix every SVG's local definitions separately.
+const sceneryLoader=new IntersectionObserver(entries=>{
+ for(const {target,isIntersecting} of entries){
+  if(!isIntersecting||!target.isConnected)continue;
+  const id=target.dataset.scene;
+  target.innerHTML=scenery(id,'picker-'+id);
+  sceneryLoader.unobserve(target);
+ }
+});
 function renderBackgrounds(value,enabled){
- const container=$('collection-backgrounds');container.replaceChildren();
+ const container=$('collection-backgrounds');
+ if(!$('fitting-sheet').open||container.closest('[hidden]'))return;
+ sceneryLoader.disconnect();container.replaceChildren();
  const unlocked=unlockedPrizes(readJourney().value);
  for(const prize of [{id:'studio',background:msg('기본 피팅룸'),name:msg('기본'),symbol:'○'},...regionPrizes]){
   const available=prize.id==='studio'||unlocked.some(p=>p.id===prize.id);
   const button=document.createElement('button');button.type='button';button.dataset.background=prize.id;
-  button.textContent=prize.symbol+' '+prize.background+(available?(prize.badge?' · '+prize.badge:''):' · '+prize.name+msg(' 완주로 해금'));
+  const preview=document.createElement('span');
+  preview.className='scene-art';preview.setAttribute('aria-hidden','true');
+  preview.dataset.scene=prize.id;
+  if(prize.id!=='studio')sceneryLoader.observe(preview);
+  button.append(preview,prize.background);
+  if(!available){
+   button.classList.add('locked-scene');
+   const requirement=document.createElement('small');
+   requirement.textContent=prize.name===prize.background?(language==='en'?'Clear region':'지역 완주'):
+    prize.name+msg(' 완주로 해금');
+   button.append(requirement);
+  }else if(prize.badge)button.title=prize.badge;
   button.disabled=!enabled||!available;
   const selectedBackground=unlocked.some(p=>p.id===collectionOf(value).background)?collectionOf(value).background:'studio';
   button.setAttribute('aria-pressed',String(selectedBackground===prize.id));
@@ -810,6 +851,7 @@ for(const b of document.querySelectorAll('[data-availability]'))b.onclick=()=>{
  browse();
 };
 $('favorite-filter').onclick=()=>{favoritesOnly=!favoritesOnly;browse();};
+$('filter-toggle').title=$('filter-toggle').getAttribute('aria-label');
 $('filter-toggle').onclick=()=>filters($('avatar-shop-filters').hidden);
 $('avatar-search').oninput=browse;
 $('avatar-sort').onchange=browse;
@@ -885,7 +927,7 @@ zoomModes.setAttribute('role','group');
 zoomModes.setAttribute('aria-label',msg('확대 부위'));
 for(const [mode,title] of [['full',msg('전신')],['part',''],['hair',msg('헤어 확대')]]){
  const b=document.createElement('button');
- b.type='button';b.id='zoom-'+mode;b.dataset.zoom=mode;b.textContent=title;
+ b.type='button';b.classList.add('panel-icon');b.id='zoom-'+mode;b.dataset.zoom=mode;b.textContent=title;
  b.onclick=()=>{zoomView=mode;render();};
  zoomModes.append(b);
 }

@@ -77,13 +77,14 @@ export function openMix(mode,initial,part,accept){
   if(result.ok)dialog.close();
   else{note.textContent=t('색상을 저장하지 못했어요.','Could not save colors.');apply.disabled=false;}
  },'mix-primary');
- const compare=button(t('원래 모습','Before'),()=>{original=!original;draw();},'mix-compare');
- const focus=button('',()=>{full=!full;draw();},'mix-focus');
+ const compare=button(t('원래 모습','Before'),()=>{original=!original;draw();},'mix-compare panel-icon');
+ const focus=button('',()=>{full=!full;draw();},'mix-focus panel-icon');
  preview.append(model,compare);
  if(coloring)preview.append(focus);
  function draw(){
   compare.textContent=original?t('다시 보기','After'):t('원래 모습','Before');
   compare.setAttribute('aria-pressed',String(original));
+  focus.dataset.full=String(full);
   focus.textContent=full?t('자세히','Detail'):t('전신','Full');
   apply.disabled=true;
   const look=original?initial:outfit;
@@ -117,6 +118,7 @@ export function openMix(mode,initial,part,accept){
   };
   for(const id of channels){
    const b=button(labels[id],()=>{channel=id;full=false;update();});
+   b.dataset.part=id;b.title=labels[id];
    b.value=id;parts.append(b);
   }
   for(const [index,color] of (signature(v).level>=2?[...palette,roseGold]:palette).entries()){
@@ -139,6 +141,7 @@ export function openMix(mode,initial,part,accept){
    b.textContent=(locked.has(id)?'✓ ':'')+name;
    shuffle.disabled=locked.size===avatarSlots.length;
   });
+  b.dataset.part=id;b.title=name;b.setAttribute('aria-label',name);
   b.dataset.lock=id;b.setAttribute('aria-pressed','false');locks.append(b);
  }
  const shop=make('input');shop.type='checkbox';shop.id='mix-shop';
@@ -153,7 +156,7 @@ export function openMix(mode,initial,part,accept){
    if(options.length)outfit[id]=options[Math.floor(Math.random()*options.length)];
   }
   original=false;draw();
- },'mix-shuffle');
+ },'mix-shuffle panel-icon');
  shop.checked=withShop=Object.values(initial).some(id=>id&&!owns(v.owned,id))||
   !v.owned.some(id=>!Object.values(initial).includes(id));
  shop.onchange=()=>{
@@ -167,12 +170,12 @@ export function openMix(mode,initial,part,accept){
  };
  const sets=setsFor(v).filter(s=>!s.chapter);
  const today=sets[Math.floor(Date.now()/86400000)%sets.length];
- const daily=button(t('오늘의 테마','Today’s theme')+' · '+today.name+'  ↗',()=>{
+ const daily=button(t('오늘의 테마','Today’s theme')+' · '+today.name,()=>{
   for(const [id,piece] of Object.entries(today.patch))if(!locked.has(id))outfit[id]=piece;
   if(Object.values(outfit).some(id=>id&&!owns(v.owned,id)))shop.checked=withShop=true;
   original=false;draw();
- },'mix-daily');
- tools.append(daily,make('p',t('유지할 부위를 선택한 뒤 섞어 보세요.','Select parts to keep, then shuffle.')),locks,include);
- foot.append(shuffle,apply);
+ },'mix-daily panel-icon');
+ tools.append(daily,make('p',t('고정할 부위','Lock to keep')),locks,include);
+ apply.classList.add('panel-icon');foot.append(shuffle,apply);
  dialog.replaceChildren(head,preview,tools,note,foot);dialog.showModal();draw();
 }

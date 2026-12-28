@@ -1,4 +1,5 @@
 // The board and its event handlers stay mounted when switching between layouts.
+import {illustrateHelp} from './match-guide.mjs';
 import {stageMapLink} from './stage-entry.mjs';
 import {language,msg} from './locale.mjs';
 const byId=id=>document.getElementById(id);
@@ -21,8 +22,11 @@ const settings=byId('puzzle-settings'), summary=settings.querySelector('summary'
 const actions=settings.querySelector('.puzzle-setting-actions');
 const context=challenge.querySelector('.puzzle-context');
 const newRound=byId('puzzle-new-round');
-// The hint label may include the current star limit. Never reset it on resize.
-const newRoundLabel=newRound.textContent;
+// Keep replay distinct from starting a new random board.
+newRound.textContent=language==='en'?'New board':'새 판';
+byId('puzzle-restart').textContent=language==='en'?'Replay':'같은 판 다시';
+byId('puzzle-restart').classList.add('panel-icon');
+newRound.classList.add('panel-icon');
 const menu=document.createElement('dialog');
 menu.id='play-menu';
 menu.setAttribute('aria-labelledby','play-menu-title');
@@ -35,6 +39,7 @@ const close=document.createElement('button');
 close.type='button';
 close.textContent=msg('닫기');
 heading.append(title,close);
+illustrateHelp(byId('profile-help'));
 const help=byId('profile-help').cloneNode(true);
 help.id='play-help';
 const profile=document.createElement('a');
@@ -42,6 +47,9 @@ profile.href='#read?profile=1';
 profile.textContent=msg('내 프로필');
 const full=document.createElement('button');
 full.type='button';
+full.className='panel-icon extra-art full-toggle';
+profile.className='panel-icon profile-shortcut';
+help.querySelector('summary').className='panel-icon extra-art help-shortcut';
 full.hidden=!document.fullscreenEnabled||!challenge.requestFullscreen;
 function exit(){
  if(document.fullscreenElement===challenge)document.exitFullscreen().catch(()=>{});
@@ -118,7 +126,6 @@ function layout(){
  if(challenge.classList.contains('is-game-focused'))challenge.querySelector('.focus-exit').click();
  dismiss();
  document.body.classList.toggle('phone',mobile.matches);
- newRound.textContent=mobile.matches?newRoundLabel.replace(/ ↗$/u,''):newRoundLabel;
  if(mobile.matches){
   top.prepend(back);
   stage.before(frame);

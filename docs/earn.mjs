@@ -1,3 +1,4 @@
+import {pieceArt} from './soft-graphics.mjs';
 import {language,msg} from './locale.mjs';
 import {avatarBalance} from './avatar-core.mjs';
 import {readAvatar} from './avatar-store.mjs';
@@ -31,7 +32,7 @@ export function earningOptions(value,progress,run,slots,need=0){
  const choices=slots.filter(s=>s.writable&&!s.paid).map(s=>{
   const c=questConfig(s.id,s.hour);
   const action=s.completedAt?msg('보상 받기'):s.run?.state.status==='lost'?msg('재도전'):s.run?.state.turns.length?msg('이어하기'):c.name;
-  return {label:msg('퀘스트 {0}',s.id),detail:action,amount:c.points,
+  return {piece:c.color,label:msg('퀘스트 {0}',s.id),detail:action,amount:c.points,
    href:'#challenge?quest='+s.id+(s.run?.state.status==='lost'?'&retry=1':'')};
  });
  const next=unlockedLevel(progress);
@@ -111,6 +112,8 @@ export function openEarnings(patch=null){
   const link=document.createElement('a');
   link.className='earn-option';
   link.href=option.href;
+  if(option.piece!==undefined)link.innerHTML=pieceArt(option.piece);
+  else link.style.setProperty('--at',option.repeat?'var(--rp-dice)':'var(--rp-flag)');
   const copy=document.createElement('span'),sub=document.createElement('small'),amount=document.createElement('b');
   copy.textContent=option.label;
   sub.textContent=option.repeat&&need&&!first?.repeat?
@@ -133,6 +136,7 @@ export function openEarnings(patch=null){
  }
  if(!patch){
   const shop=document.createElement('a');shop.href='#avatar?view=shop';shop.textContent=msg('상점 열기 →');
+  shop.className='panel-icon earn-shop';
   shop.onclick=()=>modal.close();body.append(shop);
  }
  if(!modal.open)modal.showModal();

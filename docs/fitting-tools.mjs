@@ -29,9 +29,12 @@ export function openPanel(key){
  $('fitting-message').textContent='';
  if(!sheet.open)sheet.showModal();
  sheet.scrollTop=0;
- if(key==='collection-looks')window.dispatchEvent(new Event('teum-looks-open'));
+ if(key!=='outfit-export')window.dispatchEvent(new Event('teum-looks-open'));
  if(key==='outfit-export'){
-  void import('./outfit-export.mjs').then(()=>$('outfit-export-button').disabled=false)
+  void import('./outfit-export.mjs').then(({openPhoto})=>{
+    $('outfit-export-button').disabled=false;
+    if(sheet.open&&!sections.get(key).panel.hidden)openPhoto();
+   })
    .catch(()=>{$('fitting-message').textContent=msg('다시 시도해 주세요.');});
  }
  if(['avatar-base-look','outfit-export'].includes(key)){
@@ -72,6 +75,13 @@ function drawFirst(){
  }});
  renderAvatar($('first-portrait'),model,{outfit,framing:'portrait',thumbnail:true,decorative:true});
  drawCuts(model,outfit);
+ for(const b of $('first-sets').children){
+  renderAvatar(b.firstElementChild,model,{outfit:{...outfit,...starterPatch(look.body,b.value)},
+   mini:true,decorative:true});
+ }
+ if(!$('first-face').hidden)for(const b of $('first-face').children){
+  renderAvatar(b.firstElementChild,{...model,face:b.value},{outfit,framing:'portrait',thumbnail:true,decorative:true});
+ }
  for(const b of first.querySelectorAll('[data-choice]'))b.setAttribute('aria-pressed',String(look[b.dataset.choice]===b.value));
 }
 function choices(group,items,key=group){
@@ -80,6 +90,10 @@ function choices(group,items,key=group){
  for(const it of items){
   const b=document.createElement('button');
   b.type='button';b.dataset.choice=key;b.value=it.id;b.textContent=it.name;
+  if(key==='face'||key==='set'){
+   const thumb=document.createElement('span');thumb.className='choice-art';thumb.setAttribute('aria-hidden','true');
+   b.title=it.name;b.setAttribute('aria-label',it.name);b.prepend(thumb);
+  }
   if(key==='hair'||key==='skin'){
    b.title=it.name;
    b.setAttribute('aria-label',it.name);
@@ -100,6 +114,9 @@ function choices(group,items,key=group){
 }
 const parts=first.querySelectorAll('.debut-parts button');
 function showPart(active){
+ if(active.getAttribute('aria-controls')!=='first-face'){
+  for(const b of $('first-face').children)releaseAvatar(b.firstElementChild);
+ }
  if(active.getAttribute('aria-controls')!=='first-hair'){
   for(const b of $('first-hair').children)releaseAvatar(b.firstElementChild);
  }
@@ -110,7 +127,7 @@ function showPart(active){
 }
 parts.forEach((b,index)=>{
  b.textContent=[tr('헤어','Hair'),tr('피부 톤','Skin tone'),tr('표정','Expression')][index];
- b.onclick=()=>{showPart(b);if(!$('first-hair').hidden)drawFirst();};
+ b.onclick=()=>{showPart(b);if(!$('first-hair').hidden||!$('first-face').hidden)drawFirst();};
 });
 choices('model',[{id:'female',name:tr('여성','Woman')},{id:'male',name:tr('남성','Man')}],'body');
 choices('sets',[{id:'berry',name:tr('베리','Berry')},{id:'lagoon',name:tr('라군','Lagoon')},{id:'dusk',name:tr('별빛','Starlight')}],'set');
@@ -143,7 +160,9 @@ async function finishFirst(play){
 }
 $('first-play').onclick=()=>finishFirst(true);
 $('first-save').onclick=()=>finishFirst(false);
-first.onclose=()=>{releaseAvatar($('first-hair'));releaseAvatar($('first-art'));releaseAvatar($('first-portrait'));};
+first.onclose=()=>{
+ for(const n of first.querySelectorAll('.choice-art'))releaseAvatar(n);
+ releaseAvatar($('first-hair'));releaseAvatar($('first-art'));releaseAvatar($('first-portrait'));};
 window.addEventListener('teum-avatar-art-ready',e=>{if(!e.detail?.target)drawFirst();});
 export {availableGifts};
 function refresh(){

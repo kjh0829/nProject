@@ -48,14 +48,19 @@ function setDesign(c,h,id,dark,light){
  c.restore();
 }
 export async function createOutfitCard(value,name,prize,pair,options={}) {
+ const canvas=await paintCard(value,name,prize,pair,options);
+ return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error(msg('PNG를 저장하지 못했어요.'))),'image/png'));
+}
+async function paintCard(value,name,prize,pair,options,scale=1,isCurrent=()=>true){
  const {format,scene,light,face,camera,filter}=options;
  const cover=format==='cover',phone=format==='phone',close=camera==='portrait';
- const canvas=document.createElement('canvas');canvas.width=900;canvas.height=phone?1600:1200;
- const c=canvas.getContext('2d'),h=canvas.height;
+ const canvas=document.createElement('canvas'),h=phone?1600:1200;canvas.width=900*scale;canvas.height=h*scale;
+ const c=canvas.getContext('2d');
  if(!c)throw Error(msg('이미지 저장을 지원하지 않는 브라우저입니다.'));
  const id=scene&&scene!=='current'?scene:prize?.id||'studio';
  const dark=['night','studioAurora','starlight-station'].includes(id);
  const ink=dark?'#fff4dc':'#4d304a',accent=dark?'#ffe39b':'#851344';
+ c.scale(scale,scale);
  setDesign(c,h,id,dark,light);
  c.fillStyle=accent;
  c.font='bold 32px sans-serif';
@@ -71,17 +76,22 @@ export async function createOutfitCard(value,name,prize,pair,options={}) {
  for(const [i,cx] of positions.entries()){
   const model=pair?pair[i]:value;
   const actor=face&&face!=='current'?{...model,face}:model;
-  const character=await createAvatarImage(actor,{width:pair?404:760,height:bottom-start,highResolution:true,framing:close?'portrait':'full'});
+  const character=await createAvatarImage(actor,{width:Math.round((pair?404:760)*scale),height:Math.round((bottom-start)*scale),
+   isCurrent,highResolution:scale===1,framing:close?'portrait':'full'});
+  // The renderer returns the fitted sprite, often narrower than its bounds.
+  const w=character.width/scale,height=character.height/scale;
+  const y=close?(start+bottom-height)/2:bottom-height;
   c.save();
   if(!close){
    c.fillStyle='#39254238';c.beginPath();c.ellipse(cx,bottom-35,pair?132:180,23,0,0,Math.PI*2);c.fill();
   }else{
-   c.beginPath();c.roundRect(cx-character.width/2,(start+bottom-character.height)/2,character.width,character.height,character.width*.44);c.clip();
+   c.beginPath();c.roundRect(cx-w/2,y,w,height,w*.44);c.clip();
   }
   if((camera==='mirror')!==!!i){c.translate(cx*2,0);c.scale(-1,1);}
   c.shadowBlur=!light||light==='natural'?9:24;c.shadowOffsetY=5;
   c.shadowColor=light==='warm'?'#ffc572':light==='cool'?'#9edfff':'#321a4536';
-  c.drawImage(character,cx-character.width/2,close?(start+bottom-character.height)/2:bottom-character.height);
+  c.shadowBlur*=scale;c.shadowOffsetY*=scale;
+  c.drawImage(character,cx-w/2,y,w,height);
   c.restore();character.width=character.height=0;
  }
  c.textAlign='center';
@@ -94,14 +104,14 @@ export async function createOutfitCard(value,name,prize,pair,options={}) {
  }
  // Apply to the complete print, including text. Canvas filter isn't universal on mobile.
  if(filter==='mono'||filter==='film'){
-  const pixels=c.getImageData(0,0,900,h),d=pixels.data;
+  const pixels=c.getImageData(0,0,canvas.width,canvas.height),d=pixels.data;
   for(let i=0;i<d.length;i+=4){
    if(filter==='mono'){d[i]=d[i+1]=d[i+2]=d[i]*.299+d[i+1]*.587+d[i+2]*.114;}
    else{d[i]=d[i]*.92+23;d[i+1]=d[i+1]*.91+13;d[i+2]=d[i+2]*.83+15;}
   }
   c.putImageData(pixels,0,0);
  }
- return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error(msg('PNG를 저장하지 못했어요.'))),'image/png'));
+ return canvas;
 }
 
 const controls=document.createElement('div');
@@ -130,10 +140,107 @@ function refreshSets(){
  }
 }
 refreshSets();
-window.addEventListener('teum-avatar-changed',refreshSets);
+
 const button=document.getElementById('outfit-export-button');
+button.classList.add('panel-icon');
 const status=document.getElementById('outfit-export-status');
 const preview=document.getElementById('outfit-export-preview');
+// The six selectors remain the data model and the fallback when artwork is
+// unavailable. Only the current strip is rendered, even for a two-model shoot.
+const live=document.createElement('div'),bar=document.createElement('div'),strip=document.createElement('div');
+const sheet=document.getElementById('fitting-sheet'),duo=document.getElementById('duo-studio');
+const caption=document.getElementById('outfit-card-name');
+live.className='photo-live';bar.className='photo-tools';strip.className='photo-strip';
+live.setAttribute('role','img');live.setAttribute('aria-label',t('촬영 미리보기','Photo preview'));
+duo.before(live);
+controls.before(bar,strip);
+
+let active='format',ticket=0,timer;
+const values=()=>Object.fromEntries(Object.entries(options).map(([key,el])=>[key,el.value]));
+function clearCanvas(host){
+ for(const c of host.querySelectorAll('canvas'))c.width=c.height=0;
+ host.replaceChildren();
+}
+function clearPhoto(){
+ clearTimeout(timer);ticket++;
+ clearCanvas(live);clearCanvas(strip);
+}
+function visible(){return sheet.open&&!document.hidden&&!controls.closest('[hidden]');}
+function updatePhoto(){
+ if(!visible())return;
+ refreshSets();
+ for(const b of bar.children)b.setAttribute('aria-pressed',String(b.dataset.photoTool===active));
+ const select=options[active];
+ const group=document.createElement('span');
+ group.className='photo-label';
+ group.textContent=select.parentNode.firstChild.textContent+' · '+select.selectedOptions[0].textContent;
+ const choices=document.createElement('div');choices.className='photo-choices';
+ for(const option of select.options){
+  const b=document.createElement('button');b.type='button';
+  b.dataset.photoValue=option.value;b.disabled=option.disabled;
+  b.setAttribute('aria-pressed',String(option.selected));
+  b.textContent=option.textContent;
+  b.onclick=()=>{
+   const offset=choices.scrollLeft;
+   select.value=option.value;
+   select.dispatchEvent(new Event('change',{bubbles:true}));
+   strip.querySelector('.photo-choices').scrollLeft=offset;
+   strip.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
+  };
+  choices.append(b);
+ }
+ clearCanvas(strip);strip.append(group,choices);
+ schedulePhoto();
+}
+function schedulePhoto(){
+ clearTimeout(timer);
+ if(!visible())return;
+ const id=++ticket;
+ live.setAttribute('aria-busy','true');
+ timer=setTimeout(async()=>{
+  const avatar=readAvatar().value,pair=duo.getPair?.(),settings=values();
+  const prize=unlockedPrizes(readJourney().value).find(p=>p.id===collectionOf(avatar).background);
+  const current=()=>id===ticket&&visible();
+  const draft=(opts,size)=>paintCard(avatar,caption.value,prize,pair,opts,size,current);
+  try{
+   const frame=await draft(settings,.32);
+   if(!current()){frame.width=0;return;}
+   clearCanvas(live);live.append(frame);
+   live.setAttribute('aria-busy','false');
+   if(getComputedStyle(strip).display==='none')return;
+   for(const b of strip.querySelectorAll('button')){
+    if(!current())return;
+    const thumb=await draft({...settings,[active]:b.dataset.photoValue},.12);
+    if(!current()){thumb.width=0;return;}
+    thumb.setAttribute('aria-hidden','true');
+    b.querySelector('canvas')?.remove();
+    b.prepend(thumb);
+   }
+  }catch{
+   if(!current())return;
+   live.setAttribute('aria-busy','false');
+   clearCanvas(live);live.textContent=t('미리보기를 불러오지 못했어요.','Preview unavailable.');
+  }
+ },80);
+}
+for(const [key,select] of Object.entries(options)){
+ const b=document.createElement('button');
+ b.type='button';b.dataset.photoTool=key;
+ b.title=b.textContent=select.parentNode.firstChild.textContent;
+ b.className='panel-icon'+(['format','light','filter'].includes(key)?' extra-art':'');
+ b.style.setProperty('--at',({format:'66.666% 100%',light:'0% 100%',filter:'33.333% 100%'})[key]||'var(--rp-'+key+')');
+ b.onclick=()=>{active=key;updatePhoto();};
+ bar.append(b);
+}
+controls.addEventListener('change',updatePhoto);
+caption.addEventListener('input',schedulePhoto);
+duo.addEventListener('change',schedulePhoto);
+duo.addEventListener('click',e=>{if(e.target.closest('#duo-toggle'))schedulePhoto();});
+sheet.addEventListener('close',clearPhoto);
+window.addEventListener('teum-avatar-changed',()=>{discard();updatePhoto();});
+document.addEventListener('visibilitychange',()=>document.hidden?clearPhoto():updatePhoto());
+export function openPhoto(){active='format';updatePhoto();}
+
 let imageURL=null,revision=0;
 function discard(){
  revision++;
@@ -141,10 +248,10 @@ function discard(){
  imageURL=null;preview.hidden=true;preview.replaceChildren();status.textContent='';
 }
 controls.addEventListener('change',discard);
-document.getElementById('outfit-card-name').addEventListener('input',discard);
-document.getElementById('duo-studio').addEventListener('change',discard);
-document.getElementById('duo-studio').addEventListener('click',e=>{if(e.target.closest('#duo-toggle'))discard();});
-document.getElementById('fitting-sheet').addEventListener('close',discard);
+caption.addEventListener('input',discard);
+duo.addEventListener('change',discard);
+duo.addEventListener('click',e=>{if(e.target.closest('#duo-toggle'))discard();});
+sheet.addEventListener('close',discard);
 button.addEventListener('click',async()=>{
  if(button.disabled)return;
  discard();refreshSets();const snapshot=revision;
@@ -155,13 +262,14 @@ button.addEventListener('click',async()=>{
   const prize=unlockedPrizes(readJourney().value).find(p=>p.id===collectionOf(avatar.value).background);
   const name=document.getElementById('outfit-card-name').value;
   const blob=await createOutfitCard(avatar.value,name,prize,document.getElementById('duo-studio').getPair?.(),
-   Object.fromEntries(Object.entries(options).map(([key,select])=>[key,select.value])));
+   values());
   if(snapshot!==revision)return;
   if(imageURL)URL.revokeObjectURL(imageURL);
   imageURL=URL.createObjectURL(blob);
   const image=new Image();image.src=imageURL;image.alt=(name.trim()||msg('나의 별빛 코디'))+msg(' · 저장할 코디 카드');
   const save=document.createElement('a');save.href=imageURL;save.download='runway-pop-outfit.png';save.textContent=msg('PNG 이미지 저장');
   preview.replaceChildren(image,save);preview.hidden=false;
+  preview.scrollIntoView({block:'nearest'});
   const file=new File([blob],'runway-pop-outfit.png',{type:'image/png'});
   let shareable=false;
   try{shareable=!!navigator.canShare?.({files:[file]});}catch{}

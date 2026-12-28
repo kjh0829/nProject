@@ -20,6 +20,7 @@ export function createPuzzleFinale(section) {
   skip.textContent = msg('연출 건너뛰기');
   const close = document.createElement('button');
   close.type = 'button';
+  close.classList.add('result-dismiss');
   close.textContent = msg('닫기');
   tools.append(skip, close);
 

@@ -30,6 +30,9 @@ export function prizeLinks(region,progress,wallet){
   const id=region+'-'+key;
   const picked=wallet&&chosenPiece(wallet,{id});
   const choose=rewards[key]&&!picked;
+  link.classList.add('stage-loot');
+  link.dataset.sample=picked||((wallet?.body==='male'?'m-':'')+id);
+  link.dataset.part=key==='shoe'?'shoes':['skirt','runway'].includes(key)?'bottom':'top';
   link.href='#avatar?item='+id+(choose?'&choose=1':'');
   const tag=picked?(picked===id?(language==='en'?'Women':'여성복'):(language==='en'?'Men':'남성복')):'';
   link.textContent=(picked?'✓ ':'')+copy+(choose?(language==='en'?' · Choose':' · 선택'):tag?' · '+tag:'');

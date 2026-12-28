@@ -1,3 +1,4 @@
+import {otherModel} from './runway-core.mjs';
 import {dressSample,movePin} from './atelier.mjs';
 import {prizeLinks,prizeLabels,milestones} from './stage-prizes.mjs';
 import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v20';
@@ -155,7 +156,20 @@ $('journey-current').addEventListener('click',event=>{
 
 // Reveal rewards in the scrollable dock, keeping the map itself in place.
 const rewards=$('journey-region-prize').parentElement;
+function paintRewards(){
+ const value=readAvatar().value;
+ for(const link of rewards.querySelectorAll('.stage-loot')){
+  const sample=link.querySelector('.sewn-sample');
+  if(sample){releaseAvatar(sample);sample.remove();}
+  if(rewards.open&&document.body.dataset.view==='journey'){
+   const male=link.dataset.sample.startsWith('m-');
+   const model=male===(value.body==='male')?value:otherModel(value);
+   dressSample(link,{...model,dyes:undefined});
+  }
+ }
+}
 rewards.addEventListener('toggle',()=>{
+ paintRewards();
  const info=rewards.closest('.map-info');
  if(!info.clientHeight)return;
  if(rewards.open)info.scrollTop+=rewards.getBoundingClientRect().top-info.getBoundingClientRect().top;
@@ -179,6 +193,10 @@ function render(){
  $('journey-progress').textContent=msg('{0}~{1} 스테이지 · ★ {2}/{3}',stageNumber(chapter.firstLevel),stageNumber(chapter.lastLevel),stars,chapter.levelIds.length*3);
  setLink($('journey-region-prev'),chapterIndex>0?mapURL(chapters[chapterIndex-1].id):null);
  setLink($('journey-region-next'),chapterIndex<chapters.length-1?mapURL(chapters[chapterIndex+1].id):null);
+ for(const [side,index] of [['prev',chapterIndex-1],['next',chapterIndex+1]]){
+  const link=$('journey-region-'+side);
+  link.style.setProperty('--region-color',chapters[index]?.color||'#d5bbc5');
+ }
  $('journey-current').href=stageMapLink(current);
  selection={id:selected.id,m,v};
  const locate=$('journey-current');
@@ -199,6 +217,7 @@ function render(){
   const keys=Object.keys(prizeLabels(chapter)),prizes=milestones(chapter.id,v);
   box.parentElement.querySelector('summary').textContent=msg('의상 보상 {0}/{1}',keys.filter(k=>prizes[k]).length,keys.length);
   box.replaceChildren(prizeCopy(gift,earned),prizeLinks(gift.id,v,readAvatar().value));
+  if(rewards.open)paintRewards();
  }
  showSelection(true);
  $('journey-save-status').textContent=writable?'':msg('저장 기록을 확인해 주세요.');

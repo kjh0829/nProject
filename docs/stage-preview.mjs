@@ -169,11 +169,20 @@ export function createStagePreview(step){
   if(focused)miniature.focus({preventScroll:true});
   for(const bar of [dock,large]){
    bar.prev.disabled=!previousLevel(id);
+   for(const [control,target,arrow] of [[bar.prev,previousLevel(id),'‹'],[bar.next,nextJourneyLevel(id),'›']]){
+    control.textContent=arrow;
+    if(target){
+     const number=node('small','',String(stageNumber(target)));
+     number.setAttribute('aria-hidden','true');
+     if(control===bar.prev)control.append(number);
+     else control.prepend(number);
+    }
+   }
    bar.next.disabled=!nextJourneyLevel(id);
    if(locked){
     bar.action.replaceChildren(node('p','journey-locked-note',msg('{0}번 스테이지를 통과하면 열려요.',stageNumber(previousLevel(id)))));
    }else{
-    const play=node('a',bar===dock?'journey-play':'zoom-play',entry.label+' →');
+    const play=node('a',bar===dock?'journey-play':'zoom-play',entry.label);
     play.href=entry.href;
     if(bar===dock)play.id='journey-continue';
     bar.action.replaceChildren(play);

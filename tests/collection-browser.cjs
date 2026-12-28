@@ -130,8 +130,19 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   await page.click('[data-save-look="'+i+'"]');
   await page.waitForFunction(index=>!!JSON.parse(localStorage.getItem('teum-avatar-v1')).collection.looks[index],i);
  }
+ const nameOfFirst=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('teum-avatar-v1')).collection.looks[0].name);
+ const savedName=await nameOfFirst();
+ await page.waitForFunction(()=>document.getElementById('collection-look-name').value==='');
+ await page.fill('#collection-look-name','A & B');
+ await page.click('[data-save-look="0"]');
+ await page.click('.action-confirm [value=cancel]');
+ assert.equal(await nameOfFirst(),savedName);
+ await page.click('[data-save-look="0"]');
+ await page.click('.action-confirm [value=ok]');
+ await page.waitForFunction(()=>JSON.parse(localStorage.getItem('teum-avatar-v1')).collection.looks[0].name==='A & B');
  await page.reload();
  assert.equal(await page.innerText('#looks-count'),'3/6');
+ assert.equal(await nameOfFirst(),'A & B');
  console.log('Owned regional tops, passive browsing, favorite persistence, sticky action, free reward and all three slots PASS');
  await page.locator('[data-sheet=collection-prizes]').click();
  for(const id of ['citrus-lane','glass-garden','starlight-station','prism-workshop']){

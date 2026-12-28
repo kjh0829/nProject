@@ -116,12 +116,16 @@ function display(result=null,message=''){
  meter.append(el('b','',t('리본 ','Ribbons ')+ribbons),dots,
   el('span','',ribbons>=ribbonPrice?t('선택 가능','Pick ready'):t('선택까지 '+(ribbonPrice-ribbons)+'개',(ribbonPrice-ribbons)+' to pick')));
  const list=el('div','bx-list');
+ const thumbnails=[];
  for(const it of pool){
   const picked=v.owned.includes(it.id),chance=draw.includes(it)?'1/'+draw.length:'—';
   const b=button('bx-item','',()=>{selected=it.id;display();});
   b.dataset.boxItem=it.id;
   b.setAttribute('aria-pressed',String(it.id===item.id));
-  b.append(el('span','',(favorites.includes(it.id)?'♥ ':'')+it.name),
+  const art=el('span','bx-thumb');art.setAttribute('aria-hidden','true');
+  thumbnails.push([art,it]);
+  b.title=it.name;
+  b.append(art,el('span','bx-name',(favorites.includes(it.id)?'♥ ':'')+it.name),
    el('small','',(picked?'✓ ':it.box?'✦ ':'')+(chance==='1/1'?'100%':chance)));
   list.append(b);
  }
@@ -138,6 +142,7 @@ function display(result=null,message=''){
  const pick=button('bx-pick',t('리본 5개로 선택','Pick · 5 ribbons'),()=>confirm('pick'));
  pick.disabled=!safe||owns;
  const back=button('bx-back',t('도감 보기','View collection'),()=>{selected=null;display();});
+ main.classList.add('panel-icon');back.classList.add('panel-icon');
  if(result)bottom.append(back);
  else if(!unlocked){
   const route=el('a','bx-route',t('스테이지로 이동','Go to region'));
@@ -175,6 +180,11 @@ function display(result=null,message=''){
  renderAvatar(model,{...who,equipped:outfit,dyes:undefined},{frame,decorative:true,onReady(){
   if(result&&!result.duplicate)prizeLight(model,[item.slot],880);
  }});
+ if(!result)for(const [target,piece] of thumbnails){
+  const wearer=isFor(piece,v.body)?currentModel(v):otherModel(v);
+  renderAvatar(target,{...wearer,dyes:undefined},{outfit:{...wearer.equipped,hat:null,accessory:null,[piece.slot]:piece.id},
+   thumbnail:true,decorative:true,framing:'slot',focusSlot:piece.slot});
+ }
  function confirm(kind){
   const choice=kind==='pick';
   const question=choice?t('‘'+item.name+'’ 선택에 리본 5개를 쓸까요?', 'Spend 5 ribbons on '+item.name+'?'):

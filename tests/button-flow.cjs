@@ -46,6 +46,18 @@ module.exports = async function buttonFlow(browser, base, out) {
    }
    reference ??= await positions();
    assert.deepEqual(await positions(),reference);
+   await page.tap('[data-pin=shuffle]');
+   await page.waitForSelector('html.tool-art .mix-locks');
+   await checkTargets('.mix-locks button,.mix-compare');
+   await page.tap('[data-lock=hair]');
+   assert.match(await page.locator('[data-lock=hair]').evaluate(el=>getComputedStyle(el,'::after').backgroundImage),/controls\.svg/);
+   await page.tap('#mix-room .mix-head button');
+   await page.tap('[data-pin=camera]');
+   await page.waitForSelector('.photo-live canvas');
+   await checkTargets('.photo-tools button');
+   await page.tap('[data-photo-tool=scene]');
+   assert(await page.isDisabled('[data-photo-value=studioAurora]'));
+   await page.tap('#fitting-sheet [data-dismiss]');
    await page.tap('[data-sheet=collection-looks]');
    await page.waitForSelector('#fitting-sheet[open] .collection-looks');
    await page.tap('#fitting-sheet [data-dismiss]');
@@ -86,6 +98,8 @@ module.exports = async function buttonFlow(browser, base, out) {
     getComputedStyle(button,'::after').content.includes(button.dataset.mode))));
   await fallback.tap('[data-sheet=outfit-export]');
   await fallback.waitForSelector('#fitting-sheet[open] .outfit-export');
+  await fallback.waitForSelector('.photo-controls select');
+  assert.equal(await fallback.locator('.photo-controls select:visible').count(),6);
  } finally { await fallback.close(); }
  console.log('Localized pins, first visit, persistence, landscape fitting and text fallback PASS');
 };
