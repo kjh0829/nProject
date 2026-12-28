@@ -133,20 +133,20 @@ export function mountDuo(sheet){
   for(const picker of people){
    const v=looks[picker.selectedIndex],target=el('div');
    figures.append(target);
-   renderAvatar(target,{...v,fair:{style:v.fabric}},{mini:true,outfit:v.equipped});
+   renderAvatar(target,{...v,fair:{style:v.fabric}},{framing:'portrait',thumbnail:true,outfit:v.equipped});
   }
  }
  for(const side of [0,1]){
   const sel=el('select');
   sel.setAttribute('aria-label',side?t('오른쪽 인물','Right model'):t('왼쪽 인물','Left model'));
   for(const [i,v] of looks.entries()){
-   const txt=label(v.body)+' · '+(v.slot?v.name:t('현재 코디','Current'));
+   const txt=label(v.body)+' · '+(v.slot?v.name:t('현재','Now'));
    sel.add(new Option(txt,String(i)));
   }
   sel.selectedIndex=side?looks.findIndex(v=>v.body!==looks[0].body):0;
   sel.onchange=draw;people.push(sel);pickers.append(sel);
  }
- settings.append(figures,pickers,el('p',t('두 사람의 현재 코디와 저장한 코디를 자유롭게 조합하세요.','Pair current and saved looks in any combination.')));
+ settings.append(figures,pickers);
  host.append(toggle,settings);
  toggle.onclick=()=>{
   settings.hidden=!settings.hidden;

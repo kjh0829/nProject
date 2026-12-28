@@ -11,6 +11,9 @@ import {readJourney} from './journey-saves.mjs';
 
 const $=id=>document.getElementById(id);
 const first=$('first-dialog'),sheet=$('fitting-sheet');
+// The shared studio crop covers the eyebrows through the chin on both models.
+// Use it only for expression swatches. Hair thumbnails retain the silhouette.
+export const expressionFrame=[456,88,150,150];
 const sections=new Map();
 for(const b of document.querySelectorAll('[data-sheet]')){
  const key=b.dataset.sheet,panel=document.querySelector('.'+key);
@@ -33,7 +36,7 @@ export function openPanel(key){
  if(key==='outfit-export'){
   void import('./outfit-export.mjs').then(({openPhoto})=>{
     $('outfit-export-button').disabled=false;
-    if(sheet.open&&!sections.get(key).panel.hidden)openPhoto();
+    if(sheet.open&&!sections.get(key).panel.hidden)openPhoto(closet?.currentSelection());
    })
    .catch(()=>{$('fitting-message').textContent=msg('다시 시도해 주세요.');});
  }
@@ -80,7 +83,7 @@ function drawFirst(){
    mini:true,decorative:true});
  }
  if(!$('first-face').hidden)for(const b of $('first-face').children){
-  renderAvatar(b.firstElementChild,{...model,face:b.value},{outfit,framing:'portrait',thumbnail:true,decorative:true});
+  renderAvatar(b.firstElementChild,{...model,face:b.value},{outfit,frame:expressionFrame,thumbnail:true,decorative:true});
  }
  for(const b of first.querySelectorAll('[data-choice]'))b.setAttribute('aria-pressed',String(look[b.dataset.choice]===b.value));
 }

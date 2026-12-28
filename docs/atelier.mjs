@@ -1,5 +1,6 @@
 import {itemById} from './avatar-data.mjs';
-import {renderAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v20';
+import {activeItem} from './wardrobe-core.mjs';
+import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v20';
 import {scenery} from './landscape.mjs';
 import {fabric} from './atelier-art.mjs';
 
@@ -61,21 +62,51 @@ export function stageDrape(section,id,boss){
 
 // On tall phones only, use the unused space above the board. The swatch
 // measures saved progress, never provisional stars or a second currency.
-export function stitchGoal(stage,next){
- stage.querySelector('.stitch-goal')?.remove();
+let stopGoal;
+export function stitchGoal(stage,next,wallet){
+ stopGoal?.();
+ stopGoal=null;
  if(!next)return;
- const shape=next.item.slot==='shoes'?'M6 11H23Q24 24 40 25L44 34 42 38H6Z':
-  next.item.slot==='bottom'?'M13 6H35L43 40Q24 46 5 40Z':
+ const item=activeItem(next.item,wallet);
+ const shape=item.slot==='shoes'?'M6 11H23Q24 24 40 25L44 34 42 38H6Z':
+  item.slot==='bottom'?'M13 6H35L43 40Q24 46 5 40Z':
   'M15 6Q24 17 33 6L45 15 38 24 35 21V42H13V21L10 24 3 15Z';
  const goal=document.createElement('div');
  goal.className='stitch-goal';
  const fill=Math.min(100,Math.round(100*next.done/next.target));
+ goal.style.setProperty('--stitched',fill+'%');
+ goal.dataset.sample=item.id;
  goal.innerHTML=`<svg viewBox="0 0 48 48" aria-hidden="true">
   <path d="${shape}" fill="#86678b" stroke="#fff0cd" stroke-width="2" stroke-dasharray="4 2"/>
   <path d="${shape}" fill="#ffce64" style="clip-path:inset(${100-fill}% 0 0 0)"/></svg>`;
  const name=document.createElement('span'),count=document.createElement('b');
- name.textContent=next.item.name;
+ name.textContent=item.name;
  count.textContent=next.unit+' '+next.done+'/'+next.target;
  goal.append(name,count);
  stage.append(goal);
+
+ // Container queries decide if there is space. A compact board incurs no
+ // texture loads. Keep the vector as a fallback if the renderer is offline.
+ function clearSample(){
+  const art=goal.querySelector('.sewn-sample');
+  if(art){releaseAvatar(art);art.remove();}
+ }
+ function refresh(){
+  if(!goal.offsetHeight||document.hidden){clearSample();return;}
+  if(!goal.querySelector('.sewn-sample'))dressSample(goal,{...wallet,dyes:undefined});
+ }
+ function resume(event){
+  if(!event.detail?.target){
+   if(!goal.querySelector('canvas'))clearSample();
+   refresh();
+  }
+ }
+ const size=new ResizeObserver(refresh);
+ size.observe(goal);
+ window.addEventListener('teum-avatar-art-ready',resume);
+ stopGoal=()=>{
+  size.disconnect();
+  window.removeEventListener('teum-avatar-art-ready',resume);
+  clearSample();goal.remove();
+ };
 }

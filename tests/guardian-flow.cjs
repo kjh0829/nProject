@@ -49,7 +49,17 @@ module.exports=async function guardianFlow(browser,url,out){
    if(turn.frames.some(f=>f.bossDown)){hit=s;break;}
    s=turn.state;
   }
+  await p.setViewportSize({width:390,height:844});
   await load(hit);
+  await p.waitForSelector('.stitch-goal .sewn-sample canvas');
+  assert(await p.locator('.stitch-goal').evaluate(el=>{
+   const r=el.getBoundingClientRect();
+   return el.dataset.sample==='citrus-lane-top'&&el.style.getPropertyValue('--stitched')==='80%'&&
+    r.top>=document.querySelector('#puzzle-mission').getBoundingClientRect().bottom&&
+    r.bottom<=document.querySelector('#puzzle-board').getBoundingClientRect().top;
+  }),'Four of five stages saved, above the board');
+  await p.setViewportSize({width:360,height:640});
+  await p.waitForSelector('.stitch-goal canvas',{state:'detached'});
   await p.evaluate(()=>{
    const stage=document.querySelector('.puzzle-fx');
    new MutationObserver(()=>{if(stage.querySelector('.guardian-finish'))window.finishSeen=true;}).observe(stage,{childList:true});

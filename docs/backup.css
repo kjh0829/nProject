@@ -22,7 +22,7 @@
  padding:9px;color:#573574;font:inherit;font-size:14px;font-weight:750;box-shadow:none;
 }
 #backup-dialog button:disabled{opacity:.5;cursor:default}
-#backup-dialog #backup-close{background:none;border:0;width:44px;height:44px;font:normal 24px/1 sans-serif;margin-right:-9px}
+.backup-heading #backup-close{background:none;border:0;width:44px;height:44px;font:normal 24px/1 sans-serif;margin-right:-9px}
 #backup-dialog .backup-status{display:grid;gap:4px;background:#e7f3eb;color:#225b47;border-radius:14px;padding:14px;font-size:14px}
 #backup-dialog .backup-status strong{font-size:16px}
 #backup-dialog .backup-status[data-state=saved] strong::before{content:'✓';margin-right:6px}

@@ -21,7 +21,7 @@
 #star-fair p,.fair-alert{font-size:13px;line-height:1.48;color:#655377;margin:8px 0}
 #star-fair button,#star-fair input{background:#f2eafa;box-shadow:none;color:#4a3463;cursor:pointer;min-height:44px;border-radius:12px;border:0;padding:8px;font:inherit;font-size:14px;font-weight:650;line-height:1.22}
 #star-fair button:disabled{cursor:default;opacity:.74}
-#star-fair #star-close{font-size:26px;min-width:44px;background:none;padding:0}
+.star-head #star-close{font-size:26px;min-width:44px;background:none;padding:0}
 .star-tabs,.star-choices,.star-tools{display:grid;gap:5px;grid-template-columns:1fr 1.5fr 1fr;margin-bottom:12px}
 #star-fair button[aria-pressed=true],#star-fair button.gold-btn{color:white;background:var(--iris)}
 #star-fair button.gold-btn{width:100%;margin-top:5px}

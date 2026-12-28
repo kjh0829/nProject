@@ -297,12 +297,21 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
           guardian.querySelector('svg').outerHTML=guardianPortrait(Number(guardian.dataset.chapter),true,true);
         }
         const hp=guardian.querySelector('b');
+        const critical=frame.bossHit>1;
         hp.textContent='−'+frame.bossHit;
+        // Keep the hit inside the guardian's footprint on dense boards.
+        // The meter survives tile repaints and never changes the touch grid.
+        const meter=get('puzzle-mission');
+        if(meter)animate(meter,[
+          {backgroundColor:critical?'#9d4225':'#b72d58',boxShadow:'inset 0 0 0 2px #ffdf92',color:'#fff'},
+          {boxShadow:'inset 0 0 0 0 transparent'}
+        ],{duration:critical?340:245,easing:'ease-out'});
         animate(guardian,[
           {transform:'scale(1)'},
-          {transform:'scale(.86) rotate(-8deg)',filter:'brightness(1.8)',offset:.42},
-          {transform:'scale(1.05)'}
-        ],{duration:150});
+          {transform:'scale(.82,.9) rotate(-7deg)',filter:'brightness(1.75)',offset:.32},
+          {transform:'scale(1,.96) rotate(3deg)',offset:.7},
+          {transform:'scale(1)'}
+        ],{duration:165,easing:'ease-out'});
       }
     }
     if(reduced()){later(()=>{if(epoch===bannerEpoch)banner.classList.remove('show');},650);return;}
@@ -333,14 +342,16 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
         hit.dataset.kind=frame.bossDown?'break':frame.bossHit?'hit':'chain';
         hit.style.left=p.x+(frame.bossHit?p.w/2:0)+'px';
         hit.style.top=p.y+(frame.bossHit?p.h/2:0)+'px';
-        hit.style.width=(frame.bossHit?2.8:2)*p.w+'px';
+        const dense=frame.bossHit&&p.w<43;
+        hit.style.width=(dense?1.55:frame.bossHit?2.8:2)*p.w+'px';
+        if(dense)hit.style.fontSize='20px';
         if(frame.bossHit)hit.textContent=frame.bossDown?'★':'−'+frame.bossHit;
         layer.append(hit);
         animate(hit,[{opacity:0,transform:'translate(-50%,-50%) scale(.3) rotate(-15deg)'},
           {opacity:1,transform:'translate(-50%,-50%) scale(1.05)',offset:.18},
           {opacity:0,transform:'translate(-50%,-65%) scale(1.32) rotate(6deg)'}],
-          {duration:390,easing:'ease-out',fill:'forwards'});
-        later(()=>hit.remove(),410);
+          {duration:dense?210:390,easing:'ease-out',fill:'forwards'});
+        later(()=>hit.remove(),dense?230:410);
       }
       if(frame.clear.length&&(frame.combination||frame.combo===5||look?.full&&frame.combo===3)){
         const p=center(frame.clear[Math.floor(frame.clear.length/2)]);

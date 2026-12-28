@@ -47,7 +47,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
    const ids=await page.locator('.avatar-item').evaluateAll(els=>els.map(el=>el.dataset.avatarItem));
    const expectedIds=await page.evaluate(async()=>{const{catalog}=await import('./wardrobe-core.mjs');const v=JSON.parse(localStorage.getItem('teum-avatar-v1'));const balance=v.welcome+v.earned-v.spent;return catalog.filter(i=>i.slot==='top'&&!i.box&&(i.body||'female')===(v.body||'female')&&!i.reward&&!v.owned.includes(i.id)&&i.price<=balance).map(i=>i.id);});
    assert.deepEqual(ids,expectedIds);
-   await page.click('[data-availability=all]');await page.locator('#avatar-sort').selectOption('price-up');
+   await page.click('[data-availability=all]');await page.locator('#avatar-sort').selectOption('price-up');await page.click('#rack-apply');
    const prices=await page.locator('.garment:not(.locked):not(.claimable) .avatar-item small').allTextContents();const numbers=prices.map(t=>parseInt(t));assert.deepEqual(numbers,[...numbers].sort((a,b)=>a-b));
    await page.click('[data-sheet=outfit-export]');await page.locator('#outfit-card-name').fill('나의 별빛');await page.locator('#outfit-export-button').click();
    await page.waitForSelector('#outfit-export-preview img');

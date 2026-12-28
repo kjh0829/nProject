@@ -316,8 +316,9 @@ function render(){
  offerHelp(state,config,requestRestart);
  if(state.status==='won')refreshAvatarBadges();$('puzzle-hint').disabled=busy||state.status!=='playing';$('puzzle-undo').disabled=busy||state.status==='won'||!undoState;guide.update(state);}
 function initialize(force=false,freshScore=false){newClear=false;drag?.cancel();guide.clear();const route=routeConfig();
-if(route)stitchGoal($('puzzle-board').parentElement,route.mode==='journey'?nextOutfit(readJourney().value,route.id):null);
-if(route)fx.setLook(outfitEffect(readAvatar().value.equipped));
+const wallet=route&&readAvatar().value;
+stitchGoal($('puzzle-board').parentElement,route?.mode==='journey'?nextOutfit(readJourney().value,route.id):null,wallet);
+if(route)fx.setLook(outfitEffect(wallet.equipped));
 if(route?.mode==='journey'&&route.retry){
  force=true;
  restartBackup=null;
@@ -428,6 +429,7 @@ async function choose(i) {
  const beforeWin=mode==='journey'&&state.status==='won'?readJourney().value:null;
  newClear=!!beforeWin&&!beforeWin.records[config.id];
  storeRun(beforeWin);
+ if(beforeWin)stitchGoal($('puzzle-board').parentElement,nextOutfit(readJourney().value,config.id),readAvatar().value);
  if(newClear)rememberStop(config.id);
  if(['journey','score','quest'].includes(mode)){
   window.dispatchEvent(new CustomEvent('teum-played-turn',{detail:{

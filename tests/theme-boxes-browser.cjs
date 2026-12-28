@@ -40,6 +40,15 @@ const engines=require('playwright');
    await fits();
    const before=await wallet();
    assert.equal(await page.locator('.bx-item').count(),7);
+   const initial=page.viewportSize();
+   await page.setViewportSize({width:320,height:568});
+   await page.waitForSelector('.bx-item:nth-child(7) canvas');
+   await page.waitForFunction(()=>{
+    const box=document.querySelector('#theme-box');
+    return box.scrollTop===0&&box.querySelector('.bx-rule').getBoundingClientRect().bottom<=
+     box.querySelector('.bx-actions').getBoundingClientRect().top+1;
+   });
+   await page.setViewportSize(initial);
    await page.click('[data-box-item=m-citrus-lane-top]');
    await page.waitForSelector('#theme-box canvas[data-body=male]');
    await page.click('.bx-star');

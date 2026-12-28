@@ -10,7 +10,7 @@ import {switchModel} from './avatar-store.mjs';
 import {openMix,detailFrame} from './mix-room.mjs';
 import {trouserFitLabel} from './avatar-garment-fit.mjs?v=2';
 import {earningLabel,openEarnings,rememberPreview,recalledPreview} from './earn.mjs';
-import {openPanel,availableGifts,initialWallet} from './fitting-tools.mjs';
+import {openPanel,availableGifts,initialWallet,expressionFrame} from './fitting-tools.mjs';
 import {guardianPortrait} from './guardian.mjs';
 import {runwayTrim} from './runway-motifs.mjs';
 import {outfitEffect} from './editions.mjs';
@@ -59,6 +59,7 @@ for(const mode of [false,true]){
  designs.append(b);
 }
 const undo=[];
+let expandedOrigin=null;
 let currentBody,linkedChoice,shelf;
 const previewKey=()=>currentBody==='male'?'runway-fitting-shelf-men-v1':'runway-fitting-shelf-v1';
 function readPreview(){
@@ -161,21 +162,62 @@ for(const [title,sets] of [
 function clearPreview(){
  for(const id of ['avatar-stage','avatar-zoom-stage','avatar-items'])releaseAvatar($(id));
 }
+// Keep one set of live controls. The collection picker returns to its row
+// once the sheet closes, and the claim shortcut stays available in the rack.
+const filterSheet=document.createElement('dialog'),availability=$('avatar-availability');
+const filterPanel=$('avatar-shop-filters'),filterButton=$('filter-toggle');
+const labels=(ko,en)=>language==='en'?en:ko;
+filterSheet.id='rack-filters';
+filterSheet.setAttribute('aria-labelledby','rack-filter-title');
+filterSheet.innerHTML=`<div class="sheet-head"><h2 id="rack-filter-title">${msg('검색·필터')}</h2>
+ <button type="button" aria-label="${labels('닫기','Close')}" autofocus>×</button></div>
+ <div class="filter-actions"><button type="button" id="rack-reset">${msg('필터 초기화')}</button>
+ <button type="button" id="rack-apply" class="panel-icon"></button></div>`;
+$('avatar').append(filterSheet);
+filterButton.setAttribute('aria-controls',filterSheet.id);
+filterButton.setAttribute('aria-haspopup','dialog');
+const filterTag=document.createElement('span');
+filterTag.className='filter-tag';
+filterButton.before(filterTag);
 function showFilterState(){
- const open=!$('avatar-shop-filters').hidden;
- const toggle=$('filter-toggle');
+ const open=!filterPanel.hidden;
+ const toggle=filterButton;
  const active=filter!=='all'||picker.value||$('avatar-search').value.trim()||$('avatar-sort').value!=='catalog';
- $('avatar-availability').hidden=tab!=='shop'||(!open&&filter!=='claim');
+ availability.hidden=tab!=='shop'||(!open&&filter!=='claim');
  toggle.classList.toggle('filtered',!!active);
  toggle.textContent=filter==='affordable'?msg('구매 가능'):filter==='rewards'?(language==='en'?'Rewards':msg('도전 보상')):msg('필터');
- toggle.setAttribute('aria-label',msg('검색·필터')+(active?' · '+msg('적용 중')+' · '+toggle.textContent:''));
+ const applied=[filter!=='all'&&availability.querySelector('[data-availability="'+filter+'"]').textContent,
+  $('avatar-search').value.trim(),picker.value&&picker.selectedOptions[0]?.textContent,
+  $('avatar-sort').value!=='catalog'&&$('avatar-sort').selectedOptions[0].textContent].filter(Boolean).join(' · ');
+ filterTag.hidden=!active||filter==='claim';
+ filterTag.textContent=applied;
+ toggle.title=msg('검색·필터')+(applied?' · '+applied:'');
+ toggle.setAttribute('aria-label',toggle.title);
 }
 function filters(open){
- $('avatar-shop-filters').hidden=!open;
+ filterPanel.hidden=!open;
  picker.hidden=!open&&!currentSet();
- $('filter-toggle').setAttribute('aria-expanded',String(open));
+ filterButton.setAttribute('aria-expanded',String(open));
+ if(open){
+  filterSheet.querySelector('.filter-actions').before(availability,picker,filterPanel);
+  filterSheet.showModal();
+ }else if(filterPanel.parentElement===filterSheet){
+  filterSheet.close();
+  $('edition-set').before(picker);
+  filterButton.parentElement.after(availability,filterPanel);
+  alignRack(true);
+ }
  showFilterState();
 }
+filterSheet.querySelector('.sheet-head button').onclick=$('rack-apply').onclick=()=>filters(false);
+filterSheet.oncancel=e=>{e.preventDefault();filters(false);};
+filterSheet.onclick=e=>{
+ if(e.target!==filterSheet)return;
+ const r=filterSheet.getBoundingClientRect();
+ if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)filters(false);
+};
+$('rack-reset').onclick=()=>{resetFilters();browse();};
+window.addEventListener('hashchange',()=>{if(filterSheet.open)filters(false);});
 function resetFilters(){
  picker.value='';
  favoritesOnly=false;
@@ -185,6 +227,7 @@ function resetFilters(){
  filters(false);
 }
 function browse(){
+ expandedOrigin=null;
  grid.scrollLeft=grid.scrollTop=0;
  say('');
  render();
@@ -283,6 +326,7 @@ matchMedia('(orientation:landscape)').addEventListener('change',()=>{
 });
 function tryItem(it){
  if(busy)return;
+ expandedOrigin=grid.classList.contains('expanded')?grid.closest('.avatar-shopping').scrollTop:null;
  checkpoint();
  if(slot!==it.slot){slot=it.slot;detail=false;manualCamera=null;}
  // Trousers and skirts need the whole silhouette, including the shoes.
@@ -313,6 +357,7 @@ function renderItems(v,outfit,progress,enabled){
  const control=focus?.dataset.favorite?'data-favorite':'data-avatar-item';
  const part=filter==='claim'?msg('무료로 받기'):avatarSlots.find(s=>s.id===slot).name;
  $('avatar-list-title').textContent=part+' · '+items.length;
+ $('rack-apply').textContent=labels('보기','Show')+' · '+items.length;
  designs.hidden=filter==='claim'||!setSlots.includes(slot)||picker.value==='classic';
  $('avatar-list-title').classList.toggle('design-label',!designs.hidden);
  for(const button of designs.children){
@@ -647,10 +692,10 @@ function render(){
   const attr=key.replace(/[A-Z]/g,c=>'-'+c.toLowerCase());
   for(const b of document.querySelectorAll('[data-'+attr+']'))b.setAttribute('aria-pressed',String(value===b.dataset[key]));
  }
- showFilterState();
  $('favorite-filter').setAttribute('aria-pressed',String(favoritesOnly));
  $('looks-count').textContent=collectionOf(v).looks.filter(Boolean).length+'/6';
  renderSets(v,outfit);
+ showFilterState();
  renderItems(v,outfit,progress,enabled);
  renderCheckout(v,outfit,progress,enabled&&!comparing);
  renderLooks(v,enabled);
@@ -661,7 +706,7 @@ function render(){
  for(const b of document.querySelectorAll('[data-avatar-look]')){
   const [key,id]=b.dataset.avatarLook.split(':');
   if(key==='face'&&$('fitting-sheet').open&&!b.closest('[hidden]')){
-   renderAvatar(b.firstElementChild,{...v,face:id},{framing:'portrait',thumbnail:true,decorative:true,outfit:v.equipped});
+   renderAvatar(b.firstElementChild,{...v,face:id},{frame:expressionFrame,thumbnail:true,decorative:true,outfit:v.equipped});
   }
   b.setAttribute('aria-pressed',String(v[key]===id));b.disabled=!enabled;
  }
@@ -743,7 +788,15 @@ $('avatar-wish').onclick=()=>{
  const next=collectionOf(readAvatar().value).wish===item.id?null:item.id;
  void mutate(()=>setAvatarWish(next),next?msg('구매 목표로 정했어요. 홈과 게임 결과에서 확인해 보세요.'):msg('구매 목표를 해제했어요.'));
 };
-$('avatar-preview-cancel').onclick=()=>{checkpoint();rememberPreview(null);selected=null;draft={};detail=false;render();say(msg('저장된 코디를 보여드려요.'));};
+$('avatar-preview-cancel').onclick=()=>{
+ checkpoint();rememberPreview(null);selected=null;draft={};detail=false;
+ render();say(msg('저장된 코디를 보여드려요.'));
+ // A horizontally scrolled rack already restores its own offset in renderItems.
+ // Do not jump to row one if a later row in the expanded rack was selected.
+ if(grid.classList.contains('expanded')&&expandedOrigin!==null)grid.closest('.avatar-shopping').scrollTop=expandedOrigin;
+ else alignRack(true);
+ expandedOrigin=null;
+};
 $('avatar-remove').onclick=()=>{checkpoint();draft[slot]=null;selected=null;render();};
 window.addEventListener('teum-looks-open',render);
 $('fitting-sheet').addEventListener('close',()=>{
@@ -851,8 +904,7 @@ for(const b of document.querySelectorAll('[data-availability]'))b.onclick=()=>{
  browse();
 };
 $('favorite-filter').onclick=()=>{favoritesOnly=!favoritesOnly;browse();};
-$('filter-toggle').title=$('filter-toggle').getAttribute('aria-label');
-$('filter-toggle').onclick=()=>filters($('avatar-shop-filters').hidden);
+filterButton.onclick=()=>filters(true);
 $('avatar-search').oninput=browse;
 $('avatar-sort').onchange=browse;
 picker.onchange=()=>{
@@ -912,13 +964,20 @@ function loadLinkedItem(){
  reveal=!!selected;
  grid.scrollLeft=grid.scrollTop=0;
 }
-function alignRack(){
- if(document.body.dataset.view!=='avatar'||new URLSearchParams(location.hash.split('?')[1]).has('gifts'))return;
- grid.closest('.avatar-shopping').scrollTop=0;
- if(selected)revealRack();
+function alignRack(returning=false){
+ if(document.body.dataset.view!=='avatar'||filter==='claim')return;
+ const shop=grid.closest('.avatar-shopping');
+ shop.scrollTop=0;
+ if(selected){revealRack();return;}
+ // On a short screen the optional free-gift banner may cost a whole row.
+ // Bring the tabs up to the top if a price would fall below the viewport.
+ const card=grid.querySelector('.avatar-item');
+ if(returning&&card&&document.body.classList.contains('phone')&&card.getBoundingClientRect().bottom>shop.getBoundingClientRect().bottom){
+  shop.scrollTop=shop.querySelector('.avatar-tabs').getBoundingClientRect().top-shop.getBoundingClientRect().top;
+ }
 }
 if(document.body.dataset.view==='avatar')loadLinkedItem();
-render();requestAnimationFrame(alignRack);initialWallet.then(r=>{ready=true;render();if(!r.ok)say(msg('저장 기능을 사용할 수 없어 구매와 착장 변경을 저장하지 못할 수 있어요.'));});
+render();requestAnimationFrame(()=>alignRack());initialWallet.then(r=>{ready=true;render();if(!r.ok)say(msg('저장 기능을 사용할 수 없어 구매와 착장 변경을 저장하지 못할 수 있어요.'));});
 
 for(const button of document.querySelectorAll('[data-avatar-pose]'))button.onclick=()=>{pose=button.dataset.avatarPose;render();};
 const zoomModes=document.createElement('div');

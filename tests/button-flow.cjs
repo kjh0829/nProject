@@ -63,6 +63,20 @@ module.exports = async function buttonFlow(browser, base, out) {
    await page.tap('#fitting-sheet [data-dismiss]');
    await page.click('nav a[href="#home"]');
    await page.waitForSelector('#home .quest-row');
+   const oneClose = async selector => {
+    const b=page.locator(selector);
+    await b.waitFor();
+    await checkTargets(selector);
+    assert(await b.evaluate(el=>getComputedStyle(el).fontSize==='0px'&&
+     getComputedStyle(el,'::before').backgroundImage.includes('controls.svg')));
+    await b.tap();
+   };
+   await page.tap('#star-open');
+   await oneClose('#star-close');
+   await page.tap('header .profile-link');
+   await page.tap('#open-settings');
+   await page.tap('#backup-open');
+   await oneClose('#backup-close');
    await page.goto(url.href);
    await page.waitForSelector('html.illustrated:not(.tool-names) #avatar-stage canvas');
    assert.deepEqual(await positions(),reference);
@@ -75,6 +89,46 @@ module.exports = async function buttonFlow(browser, base, out) {
    assert.equal(await page.getAttribute('#avatar-preview-label','data-pin'),'full');
    await page.tap('#avatar-zoom');
    await page.tap('#avatar-zoom-dialog[open] #avatar-zoom-close');
+   await page.tap('#filter-toggle');
+   await page.tap('[data-availability=affordable]');
+   await page.tap('#rack-apply');
+   await checkTargets('.avatar-tabs [data-avatar-tab], #avatar-slots button, .garment:first-child .avatar-item');
+   await page.tap('#filter-toggle');
+   await page.tap('#rack-reset');
+   await page.tap('[data-avatar-item=top-night]:enabled');
+   await page.waitForSelector('#avatar-go');
+   const before=await page.evaluate(()=>localStorage.getItem('teum-avatar-v1'));
+   await page.tap('[data-pin=camera]');
+   await page.waitForSelector('.try-proof canvas [data-item=top-night]',{state:'attached'});
+   await page.waitForSelector('.saved-proof canvas');
+   // The temporary coat can be compared, but never enters the print.
+   await page.evaluate(()=>{
+    const draw=CanvasRenderingContext2D.prototype.drawImage;
+    CanvasRenderingContext2D.prototype.drawImage=function(source,...args){
+     if(this.canvas.width===900&&source.dataset?.avatarRenderer)
+      window.printItems=Array.from(source.querySelectorAll('[data-item]'),e=>e.dataset.item);
+     return draw.call(this,source,...args);
+    };
+   });
+   await page.tap('#outfit-export-button');
+   await page.waitForSelector('#outfit-export-preview img');
+   const printed=await page.evaluate(()=>window.printItems);
+   assert(printed.includes(JSON.parse(before).equipped.top)&&!printed.includes('top-night'));
+   await page.tap('#duo-toggle');
+   await page.tap('[data-photo-tool=filter]');
+   await page.tap('[data-photo-value=mono]');
+   await page.waitForSelector('.photo-live[aria-busy=false] canvas');
+   assert(await page.isHidden('.try-proof'));
+   assert(await page.locator('.photo-live').evaluate(el=>{
+    const r=el.getBoundingClientRect();
+    return r.y>=document.querySelector('#fitting-sheet .sheet-head').getBoundingClientRect().bottom-1&&
+     r.height>90&&r.bottom<innerHeight;
+   }));
+   await page.tap('#fitting-sheet [data-dismiss]');
+   assert.equal(await page.evaluate(()=>localStorage.getItem('teum-avatar-v1')),before);
+   await page.waitForSelector('#avatar-stage [data-item=top-night]',{state:'attached'});
+   await page.tap('#avatar-preview-cancel');
+   await checkTargets('.avatar-tabs [data-avatar-tab], #avatar-undo, .garment:first-child .avatar-item');
    await page.tap('[data-avatar-item=top-night]:enabled');
    await page.waitForSelector('#avatar-go');
    await page.setViewportSize({width:667,height:315});

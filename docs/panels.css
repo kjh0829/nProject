@@ -299,3 +299,107 @@ body:not(.phone) #puzzle-new-round:not([hidden]){display:flex;align-items:center
   scale:.97;filter:brightness(.95)
  }
 }
+
+/* Lists that share the small screen with a fixed preview. */
+#avatar #rack-filters{
+ width:min(100%,440px);max-width:none;max-height:92dvh;box-sizing:border-box;margin:auto;
+ border:1px solid #eabcae;border-radius:24px;padding:14px 16px;background:#fff9f2;
+ color:#521d3e;box-shadow:0 6px 32px #41193440;overflow:auto;overscroll-behavior:contain
+}
+.phone #avatar #rack-filters{margin:auto auto 0;border-radius:24px 24px 0 0;padding-bottom:calc(14px + var(--edge-b))}
+#rack-filters::backdrop{background:#28122d91;backdrop-filter:blur(3px)}
+#rack-filters .sheet-head,#rack-filters .filter-actions{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#rack-filters h2{margin:0;font-size:17px}
+#rack-filters #avatar-availability{gap:4px;margin:10px 0}
+#rack-filters #avatar-availability button{background:#f8ece5;border-radius:14px;padding:4px 8px}
+#rack-filters #avatar-availability button[aria-pressed=true]{background:#68234f;color:white;box-shadow:inset 0 -3px #481232}
+#rack-filters #edition-picker{width:100%;min-width:0;min-height:44px;border:1px solid #cdbbd8;border-radius:11px;padding:6px;background:#fffaf1;color:#51405b;margin:9px 0}
+#avatar #rack-filters :is(input,select){font-size:16px}
+#rack-filters .filter-actions button{flex:1;min-height:46px;border:1px solid #eab7a5;border-radius:16px;background:var(--cream-key);color:#802b47;font-weight:700;box-shadow:var(--key-edge)}
+#rack-filters #rack-apply{--at:var(--rp-check);--sz:22px;background:var(--berry-key);color:#fff}
+#rack-filters #rack-apply::before{margin-right:6px}
+#avatar .filter-tag{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+ color:#85224a;background:#ffe6df;border-radius:10px;padding:4px;font-weight:700;font-size:11px}
+#avatar .filter-tag:not([hidden])~#filter-toggle,#avatar .closet-tools .rack-designs,#avatar #rack-toggle{flex-shrink:0}
+.illustrated.tool-art #avatar #filter-toggle.filtered::before{content:""}
+.phone #journey .region-gift[open] #journey-region-prize{
+ position:fixed;left:var(--map-left);top:var(--map-top);width:var(--map-width);height:var(--map-height);
+ margin:0;box-sizing:border-box;border:1px solid #edcdbf;border-radius:18px;padding:10px;
+ overflow:auto;overscroll-behavior:contain;z-index:4;background:linear-gradient(#fffaf3,#ffede1);
+ box-shadow:0 2px 6px #64204024
+}
+.phone #journey .region-gift[open] summary{background:#ffe5db;color:#851845;border-radius:12px}
+.phone #journey .region-gift[open] summary::after{content:"  ×"}
+@media(max-height:620px){
+ #theme-box .bx-model{height:109px}
+ #theme-box .bx-stage{margin:5px 0}
+ #theme-box .bx-info{margin-top:7px}
+ #theme-box .bx-caption{padding-block:4px}
+ #theme-box .bx-actions{padding-top:6px}
+}
+
+/* Keep the proof in view while changing the camera or a duo model. The
+   controls scroll below the proof; the full print can use the whole sheet. */
+#fitting-sheet #avatar-faces .choice-art:has(canvas){width:clamp(60px,20vw,76px);height:auto;aspect-ratio:1}
+#fitting-sheet[open]:has(.outfit-export:not([hidden])){
+ display:flex;flex-direction:column;overflow:hidden;--proof:clamp(132px,29dvh,260px);padding-bottom:env(safe-area-inset-bottom,0px)
+}
+#fitting-sheet:has(.outfit-export:not([hidden])) .sheet-content{
+ overflow:auto;min-height:0;overscroll-behavior:contain;scroll-padding-top:calc(var(--proof) + 12px)
+}
+#fitting-sheet .sheet-content .outfit-export{margin:0;padding-block:0 18px}
+.photo-proof{
+ display:flex;gap:8px;position:sticky;top:0;z-index:2;padding:4px 0;background:#fffaf3;
+ height:var(--proof);box-sizing:border-box
+}
+.photo-proof>div:not([hidden]){display:flex;flex:1;min-width:0;flex-direction:column;text-align:center;gap:2px}
+.photo-proof .photo-live,.photo-proof .try-proof>div{
+ display:grid;place-items:center;min-height:0;flex:1;overflow:hidden;
+ grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr);border-radius:15px
+}
+.try-proof>div{background:#ffefe3;border:1px dashed #cd9a89}
+.photo-proof canvas{width:auto;height:100%;max-width:100%;object-fit:contain;min-height:0}
+.photo-proof span{font-size:12px;font-weight:bold;color:#85224a;line-height:18px}
+.try-proof span{color:#765f68}
+.try-proof[hidden]+.saved-proof>span{display:none}
+.saved-proof>span::before{content:"✓ "}
+#fitting-sheet #duo-studio .duo-settings:not([hidden]){position:relative;margin-top:5px}
+#fitting-sheet .duo-figures{
+ position:absolute;inset:0;pointer-events:none;background:none;margin:0
+}
+#fitting-sheet .duo-figures>div{height:44px;justify-content:flex-start;padding-left:5px}
+#fitting-sheet .duo-figures canvas{width:25px;object-fit:contain}
+#fitting-sheet #duo-studio .duo-pickers select{padding-inline:29px 0;font-size:14px;text-overflow:ellipsis}
+#fitting-sheet #duo-studio .duo-toggle{padding:4px}
+#fitting-sheet .photo-strip:has([data-photo-value=calm]) canvas{border-radius:50%;background:#fff5eb}
+#fitting-sheet .photo-strip:has([data-photo-value=calm]) button{min-width:0}
+#fitting-sheet .outfit-export:has(#outfit-export-preview:not([hidden])) .photo-proof{position:static}
+@media(max-height:620px){
+ #fitting-sheet[open]:has(.outfit-export:not([hidden])){--proof:clamp(98px,25dvh,145px)}
+ #fitting-sheet .photo-strip{margin:6px 0}
+ #fitting-sheet .photo-label{margin-bottom:2px}
+ #fitting-sheet #duo-studio{margin:2px 0 6px}
+}
+@media(max-height:420px) and (orientation:landscape){
+ #fitting-sheet[open]:has(.outfit-export:not([hidden])){width:min(100%,680px);--proof:0px}
+ #fitting-sheet .sheet-content .outfit-export{position:relative;padding-left:35%}
+ #fitting-sheet .outfit-export .photo-proof{position:sticky;top:0;float:left;width:50%;height:60dvh;margin-left:-53%;gap:3px}
+}
+#fitting-sheet .sheet-content:has(#outfit-export-preview:not([hidden])){scroll-padding-top:0}
+#fitting-sheet #outfit-export-preview img{max-height:52dvh;width:auto;max-width:100%;margin:10px auto}
+@media(orientation:portrait) and (max-height:600px) and (min-width:320px){
+ /* When only Undo remains after cancelling, use the gap between the
+    bottom-left mirror tool and the model instead of a whole action row. */
+ .illustrated .phone #avatar .avatar-stage-actions:has(#avatar-undo:not([hidden])):not(:has(button:not(#avatar-undo,[hidden]))){
+  position:absolute;inset:auto auto 3px 21%;width:44px;margin:0;z-index:6;padding:0
+ }
+ .illustrated .phone #avatar .avatar-stage-actions #avatar-undo{width:44px}
+}
+#outfit-export-preview .print-actions{display:flex;gap:8px;padding:0 1px calc(8px + env(safe-area-inset-bottom,0px))}
+#outfit-export-preview .print-actions>*{
+ flex:1;display:flex;gap:5px;align-items:center;justify-content:center;padding:5px;min-height:46px;
+ border:1px solid #eab7a5;border-radius:15px;background:var(--cream-key);color:#882553;
+ font-size:13px;font-weight:bold;box-shadow:var(--key-edge);text-decoration:none
+}
+#outfit-export-preview .print-actions a{background:var(--berry-key);color:#fff}
+.print-actions svg{width:21px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}

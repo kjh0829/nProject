@@ -199,11 +199,17 @@ const base=new URL(process.env.AVATAR_BASE_URL||'http://127.0.0.1:8000/');
     await check(['.board-preview','#journey-continue','#journey-current']);
     await p.tap('.region-gift summary');
     await p.waitForFunction(()=>{
-     const info=document.querySelector('.map-info');
-     return document.querySelector('#journey-region-prize').getBoundingClientRect().top<info.getBoundingClientRect().bottom-10;
+     const map=document.querySelector('#journey-map'),a=map.getBoundingClientRect();
+     const b=document.querySelector('#journey-region-prize').getBoundingClientRect();
+     return map.inert&&['left','top','bottom','right'].every(k=>Math.abs(a[k]-b[k])<1);
     });
+    await check(['.board-preview','#journey-continue','#journey-current']);
+    assert(await p.locator('#journey-continue').evaluate(b=>{
+     const r=b.getBoundingClientRect();
+     return b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+    }),'Start is operable while inspecting prizes');
     await p.tap('.region-gift summary');
-    await p.waitForFunction(()=>document.querySelector('.map-info').scrollTop===0);
+    await p.waitForFunction(()=>!document.querySelector('#journey-map').inert&&document.querySelector('.map-info').scrollTop===0);
     const save=()=>p.evaluate(()=>localStorage.getItem('teum-journey-v1'));
     const beforePreview=await save();
     await p.tap('.board-preview');

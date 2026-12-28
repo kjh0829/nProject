@@ -134,7 +134,7 @@ function display(result=null,message=''){
  const note=el('p','bx-rule',t('새 옷은 리본 1개, 중복은 리본 3개를 받아요. 리본 5개로 미보유 의상 하나를 고르세요.','New items give 1 ribbon, duplicates give 3. Pick an unowned piece for 5 ribbons.'));
  if(!unlocked)note.textContent=t('지역을 완주하면 첫 상자는 무료예요.','Complete this region for your free first box.');
  else if(!missing.length)note.textContent=pending.length?t('남은 클리어 보상을 선택하면 반대편 의상이 추가돼요.','Claim the remaining stage prizes to add their other styles.'):t('이 테마의 모든 아이템을 모았어요!','Collection complete!');
- else if(free)note.textContent=t('첫 상자는 전용 3종 중 무작위 1개와 리본 1개가 무료예요.','Your first box gives one random exclusive and 1 ribbon for free.');
+ else if(free)note.textContent=t('전용 3종 중 무작위 1개 + 리본 1개','1 of 3 exclusives at random + 1 ribbon');
  else if(missing.length===1)note.textContent=t('마지막 한 벌은 확정으로 받아요.','Your last available item is guaranteed.');
  const bottom=el('div','bx-actions');
  const main=button('bx-open',free?t('무료로 열기','Open free'):t(boxPrice+'P로 열기','Open · '+boxPrice+' P'),()=>free?commit('free'):confirm('points'));

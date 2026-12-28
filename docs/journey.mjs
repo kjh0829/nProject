@@ -131,6 +131,7 @@ function selectStage(id){
  // Browsing does not fill the Back stack with every inspected stage.
  history.replaceState(history.state,'',stageMapLink(id));
  if(chapter!==m.chapter||page!==m.page){render();return;}
+ rewards.open=false;
  selection.id=id;
  for(const node of $('journey-map').querySelectorAll('.journey-node')){
   const selected=Number(node.dataset.level)===id;
@@ -154,7 +155,8 @@ $('journey-current').addEventListener('click',event=>{
  revealSelection(true);
 });
 
-// Reveal rewards in the scrollable dock, keeping the map itself in place.
+// On phones the prize list borrows the map's exact rectangle. Both the
+// selected stage and its play button stay in the same place, even in landscape.
 const rewards=$('journey-region-prize').parentElement;
 function paintRewards(){
  const value=readAvatar().value;
@@ -168,21 +170,41 @@ function paintRewards(){
   }
  }
 }
+const map=$('journey-map'),prizePanel=$('journey-region-prize');
+function fitRewards(){
+ const overlay=rewards.open&&document.body.classList.contains('phone')&&!$('journey').hidden;
+ map.inert=overlay;
+ if(!overlay)return;
+ const r=map.getBoundingClientRect();
+ for(const key of ['left','top','width','height'])prizePanel.style.setProperty('--map-'+key,r[key]+'px');
+}
+const rewardSize=new ResizeObserver(fitRewards);
 rewards.addEventListener('toggle',()=>{
  paintRewards();
- const info=rewards.closest('.map-info');
- if(!info.clientHeight)return;
- if(rewards.open)info.scrollTop+=rewards.getBoundingClientRect().top-info.getBoundingClientRect().top;
- else info.scrollTop=0;
+ rewardSize.disconnect();
+ if(rewards.open){
+  prizePanel.scrollTop=0;
+  rewardSize.observe(map);
+  rewardSize.observe($('journey'));
+ }
+ fitRewards();
+});
+window.addEventListener('resize',fitRewards);
+$('journey').addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&rewards.open&&!e.target.closest('dialog')){
+  rewards.open=false;
+  rewards.querySelector('summary').focus({preventScroll:true});
+ }
 });
 
 function render(){
  const previous=$('journey-map').querySelector('.map-player');
  if(previous)releaseAvatar(previous);
- if(document.body.dataset.view!=='journey'){preview.close();selection=null;return;}
+ if(document.body.dataset.view!=='journey'){rewards.open=false;preview.close();selection=null;return;}
  const {value:v,writable}=readJourney();
  const m=journeyMapState(journeyCatalog,v,location.hash.split('?')[1]||'');
  const {chapter,chapterIndex,selected,current}=m;
+ if(selection?.m.chapter!==chapter)rewards.open=false;
  const select=$('journey-region-select');
  if(select.options.length!==chapters.length)select.replaceChildren(...chapters.map(c=>{
   const option=document.createElement('option');option.value=c.id;return option;

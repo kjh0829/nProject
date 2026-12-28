@@ -1,7 +1,8 @@
 import {regions} from './journey-content/expansion.mjs';
 import {msg} from './locale.mjs';
 import {readAvatar} from './avatar-store.mjs';
-import {createAvatarImage} from './avatar-runtime.mjs?canvas=studio-wrap-v20';
+import {expressionFrame} from './fitting-tools.mjs';
+import {createAvatarImage,renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v20';
 import {collectionOf,unlockedPrizes} from './collection-core.mjs';
 import {readJourney} from './journey-saves.mjs';
 
@@ -152,7 +153,21 @@ const sheet=document.getElementById('fitting-sheet'),duo=document.getElementById
 const caption=document.getElementById('outfit-card-name');
 live.className='photo-live';bar.className='photo-tools';strip.className='photo-strip';
 live.setAttribute('role','img');live.setAttribute('aria-label',t('촬영 미리보기','Photo preview'));
-duo.before(live);
+// Never merge temporary items into the print source or the duo models.
+const proof=document.createElement('div');
+proof.className='photo-proof';
+proof.innerHTML=`<div class="try-proof" hidden><div></div><span>${t('입어 보기','Try-on')}</span></div>
+ <div class="saved-proof"><span>${t('저장 코디','Saved look')}</span></div>`;
+const trial=proof.querySelector('.try-proof'),trialArt=trial.firstElementChild;
+proof.querySelector('.saved-proof').prepend(live);
+duo.before(proof);
+let selection=null;
+function comparePhoto(avatar,pair){
+ const compare=!pair&&selection&&Object.keys(selection).some(k=>selection[k]!==avatar.equipped[k]);
+ trial.hidden=!compare;
+ if(compare)renderAvatar(trialArt,avatar,{outfit:{...avatar.equipped,...selection},mini:true,decorative:true});
+ else releaseAvatar(trialArt);
+}
 controls.before(bar,strip);
 
 let active='format',ticket=0,timer;
@@ -163,7 +178,7 @@ function clearCanvas(host){
 }
 function clearPhoto(){
  clearTimeout(timer);ticket++;
- clearCanvas(live);clearCanvas(strip);
+ clearCanvas(live);clearCanvas(strip);releaseAvatar(trialArt);
 }
 function visible(){return sheet.open&&!document.hidden&&!controls.closest('[hidden]');}
 function updatePhoto(){
@@ -199,6 +214,7 @@ function schedulePhoto(){
  live.setAttribute('aria-busy','true');
  timer=setTimeout(async()=>{
   const avatar=readAvatar().value,pair=duo.getPair?.(),settings=values();
+  comparePhoto(avatar,pair);
   const prize=unlockedPrizes(readJourney().value).find(p=>p.id===collectionOf(avatar).background);
   const current=()=>id===ticket&&visible();
   const draft=(opts,size)=>paintCard(avatar,caption.value,prize,pair,opts,size,current);
@@ -210,7 +226,12 @@ function schedulePhoto(){
    if(getComputedStyle(strip).display==='none')return;
    for(const b of strip.querySelectorAll('button')){
     if(!current())return;
-    const thumb=await draft({...settings,[active]:b.dataset.photoValue},.12);
+    const value=b.dataset.photoValue;
+    const subject=pair?.[0]||avatar;
+    const thumb=active==='face'
+     ?await createAvatarImage(value==='current'?subject:{...subject,face:value},
+       {frame:expressionFrame,width:132,height:132,thumbnail:true,isCurrent:current})
+     :await draft({...settings,[active]:value},.12);
     if(!current()){thumb.width=0;return;}
     thumb.setAttribute('aria-hidden','true');
     b.querySelector('canvas')?.remove();
@@ -236,10 +257,14 @@ controls.addEventListener('change',updatePhoto);
 caption.addEventListener('input',schedulePhoto);
 duo.addEventListener('change',schedulePhoto);
 duo.addEventListener('click',e=>{if(e.target.closest('#duo-toggle'))schedulePhoto();});
-sheet.addEventListener('close',clearPhoto);
+sheet.addEventListener('close',()=>{selection=null;clearPhoto();});
 window.addEventListener('teum-avatar-changed',()=>{discard();updatePhoto();});
 document.addEventListener('visibilitychange',()=>document.hidden?clearPhoto():updatePhoto());
-export function openPhoto(){active='format';updatePhoto();}
+export function openPhoto(tryOn=null){
+ selection=tryOn;active='format';trial.hidden=true;
+ sheet.querySelector('.sheet-content').scrollTop=0;
+ updatePhoto();
+}
 
 let imageURL=null,revision=0;
 function discard(){
@@ -268,17 +293,22 @@ button.addEventListener('click',async()=>{
   imageURL=URL.createObjectURL(blob);
   const image=new Image();image.src=imageURL;image.alt=(name.trim()||msg('나의 별빛 코디'))+msg(' · 저장할 코디 카드');
   const save=document.createElement('a');save.href=imageURL;save.download='runway-pop-outfit.png';save.textContent=msg('PNG 이미지 저장');
-  preview.replaceChildren(image,save);preview.hidden=false;
-  preview.scrollIntoView({block:'nearest'});
+  const actions=document.createElement('div');actions.className='print-actions';
+  save.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>');
+  actions.append(save);preview.replaceChildren(image,actions);preview.hidden=false;
   const file=new File([blob],'runway-pop-outfit.png',{type:'image/png'});
   let shareable=false;
   try{shareable=!!navigator.canShare?.({files:[file]});}catch{}
   if(shareable){
    const share=document.createElement('button');share.type='button';share.textContent=msg('코디 카드 공유');
    share.onclick=async()=>{try{await navigator.share({files:[file],title:msg('런웨이팝 · 내 코디')});}catch(error){status.textContent=error.name==='AbortError'?msg('공유를 취소했어요.'):msg('PNG 이미지 저장을 이용해 주세요.');}};
-   preview.append(share);
+   share.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 11 8-5M8 13l8 5"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/></svg>');
+   actions.append(share);
   }
   status.textContent=msg('카드를 만들었어요. 휴대폰에서는 이미지를 길게 눌러 저장할 수도 있어요.');
+  // Wait for intrinsic image dimensions so the download action is on screen.
+  await image.decode();
+  if(snapshot===revision)preview.scrollIntoView({block:'end'});
  }catch(error){if(snapshot===revision)status.textContent=error.message||msg('카드를 만들지 못했어요. 다시 시도해 주세요.');}
  finally{button.disabled=false;}
 });
