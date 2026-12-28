@@ -88,7 +88,7 @@ export function service({path,origin,cloud=false,env=process.env,login=providers
   if(method==='POST')requireOk(headers.origin===origin&&headers['content-type']==='application/json',403);
   const body=method==='POST'?JSON.parse(raw.toString()):null;
   if(method==='POST')requireOk(body&&typeof body==='object'&&!Array.isArray(body));
-  if(member&&body&&['register','login'].includes(route))return member.auth(route,body,sid);
+  if(member&&body&&['register','login','reset'].includes(route))return member.auth(route,body,sid,headers['user-agent']);
   if(member&&route==='profile'&&!body)return {body:{member:member.profile(uid)}};
   if(member&&body&&headers['x-player'])requireOk(headers['x-player']===uid,403);
   if(route==='metrics'&&body){
@@ -100,7 +100,14 @@ export function service({path,origin,cloud=false,env=process.env,login=providers
   requireOk(user,401);
   if(member&&route==='wallet'&&body)return member.mutate(uid,sid,body);
   if(member&&route==='admin')return member.admin(uid,body);
-  if(member&&route==='delete')requireOk(!member.profile(uid).admin,403);
+  if(member){
+   if(route==='delete')requireOk(false,403);
+   if(route==='club')return member.club.call(uid,sid,body);
+   if(route==='show'&&!body)return {body:member.club.show(uid)};
+   if(route==='manage'&&!body)return {body:member.club.manage(uid)};
+   if(route==='loss'&&body)return member.loss(uid,body);
+   if(body&&['score','season','publish','connect','report'].includes(route))requireOk(!member.club.profile(uid).test,403);
+  }
   if(route==='mail'){
    if(body){
     requireOk(body.owner===uid,403);
@@ -113,7 +120,9 @@ export function service({path,origin,cloud=false,env=process.env,login=providers
   if(route==='season'){
    settle(db,season);
    if(body)participate(db,user,season,body,requireOk);
-   return {body:seasonView(db,uid,season)};
+   const result=seasonView(db,uid,season);
+   if(member)for(const row of [...result.score,...result.style])row.nick=member.club.label(row.owner);
+   return {body:result};
   }
   if(route==='save'&&!body){
    const row=one('SELECT revision,save FROM players WHERE id=?',uid);
@@ -130,7 +139,9 @@ export function service({path,origin,cloud=false,env=process.env,login=providers
     ORDER BY (sent AND received) DESC,received DESC,votes DESC,p.id LIMIT 50`,uid,uid,uid,uid,uid,uid);
    const board=scoreBoard(db,day,day+1,uid);
    const blocked=rows("SELECT other FROM connections WHERE owner=? AND kind='block'",uid);
-   return {body:{list,board,blocked,week:weekBoard(db,week,uid)}};
+   const ranks=weekBoard(db,week,uid);
+   if(member)for(const row of [...list,...board,...ranks.rows])row.nick=member.club.label(row.id||row.owner);
+   return {body:{list,board,blocked,week:ranks}};
   }
   requireOk(body,404);
   if(route==='save'){
@@ -145,6 +156,7 @@ export function service({path,origin,cloud=false,env=process.env,login=providers
    requireOk(body.style===null||decodeStyle(body.style));
    member?.publish(uid,body.style);
    run('UPDATE players SET style=? WHERE id=?',body.style,uid);
+   if(member&&!body.style)run('DELETE FROM shows WHERE owner=?',uid);
    if(!body.style)run('DELETE FROM entries WHERE style IS NOT NULL AND owner=?',uid);
    if(!body.style)run("DELETE FROM connections WHERE other=? AND kind='vote'",uid);
   }else if(route==='connect'){
@@ -152,6 +164,7 @@ export function service({path,origin,cloud=false,env=process.env,login=providers
    requireOk(one('SELECT 1 FROM players WHERE id=? AND (style IS NOT NULL OR ?)',body.other,Number(body.kind==='block'&&!body.on)));
    if(body.kind!=='block')requireOk(!one("SELECT 1 FROM connections WHERE kind='block' AND ((owner=? AND other=?) OR (owner=? AND other=?))",uid,body.other,body.other,uid),403);
    if(body.kind==='block'&&body.on){
+    if(member)run('DELETE FROM likes WHERE (voter=? AND candidate=?) OR (candidate=? AND voter=?)',uid,body.other,uid,body.other);
     run('DELETE FROM ballots WHERE (voter=? AND candidate=?) OR (candidate=? AND voter=?)',uid,body.other,uid,body.other);
     run("DELETE FROM connections WHERE kind IN ('friend','vote') AND ((owner=? AND other=?) OR (owner=? AND other=?))",uid,body.other,body.other,uid);
    }

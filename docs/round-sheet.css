@@ -77,3 +77,16 @@
  #star-fair:has(.fair-finished) .star-head {min-height:44px}
  #star-fair:has(.fair-finished) #star-status {margin:5px 0;padding:4px}
 }
+#home .member-links{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-column:1/-1;gap:8px;flex:none;align-items:stretch;margin-top:auto}
+#home .member-links #star-open{margin:0;grid-area:1/1;min-width:0;align-self:stretch;padding-inline:8px}
+#home #open-club{display:grid;place-items:center;background:linear-gradient(#d9366b,#a71650);color:#fff;text-decoration:none;font-weight:800;font-size:15px;min-height:46px;padding:6px 14px;border-radius:15px;box-shadow:0 3px #811645;white-space:nowrap}
+#home .member-links #star-note{overflow-wrap:anywhere;min-width:0}
+@media(max-width:400px){#home .member-links #star-open{gap:4px;font-size:13px}#home .member-links #star-open b::before{display:none}#home #open-club{padding-inline:10px}}
+@media(min-width:850px){body:not(.phone) #home .member-links{grid-area:3/2}}
+@media(orientation:landscape) and (max-height:570px){.phone #home .member-links{grid-area:4/2}#home .member-links #star-note{display:none}}
+@media(max-width:780px){
+ .profile-options input,.action-sheet input,.profile-options select{font-size:16px}
+ dialog.action-sheet{max-height:calc(96dvh - env(safe-area-inset-bottom));overscroll-behavior:contain}
+ .action-sheet .sheet-content,.action-sheet .debut-scroll{min-height:0;overscroll-behavior:contain}
+ .profile-options .device a{display:inline-flex;align-items:center;min-height:44px;padding-inline:5px}
+}

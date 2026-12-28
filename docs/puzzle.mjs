@@ -501,6 +501,11 @@ async function choose(i) {
  const won = state.status === 'won';
  if (won) fx.win(mode === 'score' ? msg('20번 교환 완료') : msg('클리어!'));
  $('puzzle-live').textContent = mode === 'score' ? msg('자유 플레이를 마쳤어요.') : won ? msg('목표 달성!') : msg('이동을 모두 썼어요.');
+ if(!won&&mode==='journey'&&window.runway&&state.swaps?.length){
+  const {swaps,score,level,seed}=state;
+  fetch('/api/loss',{method:'POST',headers:{'Content-Type':'application/json'},keepalive:true,
+   body:JSON.stringify({owner:runway.owner,kind:mode,run:crypto.randomUUID(),state:{swaps,score,level,seed}})}).catch(()=>{});
+ }
  finale.open(won);
  if(won&&mode==='journey'){
   const gained=recordedStarGain(beforeWin,readJourney().value,config.id);

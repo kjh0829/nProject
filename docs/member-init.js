@@ -1,6 +1,6 @@
 // Run before game modules. Never mix member saves or the previous A/B trial.
 (()=>{
- const m=window.runway,storage=window.localStorage,prefix='rp:'+m.owner+':';
+ const m=window.runway,storage=window.localStorage,prefix='rp:'+m.owner+':'+(m.testEpoch?'trial-'+m.testEpoch+':':'');
  const scope=area=>({
   getItem:key=>area.getItem(prefix+key),
   setItem:(key,value)=>area.setItem(prefix+key,value),
@@ -35,8 +35,18 @@
  }
  proxy.setItem(key,JSON.stringify(journey));
  proxy.setItem('teum-avatar-v1',JSON.stringify(m.value));
+ if(m.nick||m.title||proxy.getItem('teum-profile-v1')){
+  try{
+   const profile=JSON.parse(proxy.getItem('teum-profile-v1'))||{version:1,title:null,chain:0,turnBest:0};
+   proxy.setItem('teum-profile-v1',JSON.stringify({...profile,nickname:m.nick||profile.nickname||'',title:m.title}));
+  }catch{}
+ }
  window.addEventListener('DOMContentLoaded',()=>{
   document.getElementById('offline').hidden=true;
+  const club=document.createElement('a'),events=document.getElementById('star-open');
+  const links=document.createElement('div');links.className='member-links';
+  club.href='/club';club.textContent='런웨이 클럽';club.id='open-club';
+  events.before(links);links.append(events,club);
   const panel=document.createElement('div');
   panel.className='device';
   panel.textContent=m.name+' · '+(m.admin?'운영자':'회원')+'   ';
@@ -45,6 +55,8 @@
    link.href='/admin';link.textContent='운영실';
    panel.append(link);
   }
+  const account=document.createElement('a');
+  account.href='/club#account';account.textContent='계정 관리';panel.append(' · ',account);
   const logout=document.createElement('button');
   logout.textContent='로그아웃';
   logout.onclick=async()=>{
@@ -52,6 +64,16 @@
    if(r.ok||r.status===401||r.status===403)m.signOut();
   };
   panel.append(' ',logout);
+  const status=document.createElement('button');
+  status.type='button';status.className='sync-state';status.hidden=true;
+  status.onclick=()=>m.retryRewards?.();
+  const refresh=()=>{
+   const count=m.rewardCount?.()||0;
+   status.hidden=!count&&navigator.onLine;
+   status.textContent=(!navigator.onLine?'연결 대기 중 · ':'')+(count?'미지급 보상 '+count+'건 · 다시 시도':'온라인 복귀 시 자동 동기화');
+  };
+  panel.append(status);refresh();
+  for(const name of ['online','offline','runway-pending'])window.addEventListener(name,refresh);
   document.querySelector('.profile-options').prepend(panel);
   document.querySelector('#policy li:nth-child(2)').textContent='개인 시험판은 로그인 후 이용합니다. 포인트, 의상, 보상과 거래 내역은 회원별로 서버에 저장합니다.';
   document.querySelector('.record-storage p').textContent='포인트와 의상은 서버 기준입니다. 기기 백업을 복원해도 회원 잔액과 소유권은 바뀌지 않습니다.';

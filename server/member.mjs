@@ -1,5 +1,6 @@
 import {randomBytes,randomUUID,scrypt,timingSafeEqual,createHash} from 'node:crypto';
 import {promisify} from 'node:util';
+import {createClub} from './club.mjs';
 import {cloudBackups} from './cloud-backups.mjs';
 import {transaction} from './database.mjs';
 
@@ -21,7 +22,7 @@ const actions={
 };
 
 // Only initial board parameters and ordered swaps cross the trust boundary.
-function replayGame(game,seed){
+function replayGame(game,seed,lost=false){
  const {kind,state:s,date}=game,now=Date.now();
  check(Array.isArray(s?.swaps)&&s.swaps.length>0&&s.swaps.length<=100);
  let board;
@@ -47,7 +48,7 @@ function replayGame(game,seed){
   check(move.valid);
   board=move.state;
  }
- check(board.status==='won'&&board.seed===s.seed&&board.score===s.score);
+ check(board.status===(lost?'lost':'won')&&board.seed===s.seed&&board.score===s.score);
  return {kind,state:board,date,completedAt:now};
 }
 
@@ -61,16 +62,23 @@ export function members(db,path,cookie){
   at INTEGER,action TEXT,detail TEXT,delta INTEGER,balance INTEGER,rev INTEGER,UNIQUE(owner,rev));`);
  const one=(sql,...args)=>db.prepare(sql).get(...args);
  const run=(sql,...args)=>db.prepare(sql).run(...args);
+ let deriving=0;
+ const club=createClub(db,find,async(password,salt)=>{
+  check(deriving<2,429);
+  deriving++;
+  try{return await derive(password,salt);}finally{deriving--;}
+ });
  const backups=cloudBackups(path);
- const tick=()=>{if(one('SELECT 1 FROM members'))backups.automatic().catch(()=>{});};
+ const tick=()=>{club.purge();if(one('SELECT 1 FROM members'))backups.automatic().catch(()=>{});};
  tick();
  const timer=setInterval(tick,300000);
  timer.unref();
- const find=id=>one('SELECT owner,name,admin,wallet,journey,seed,rev FROM members WHERE owner=?',id);
- const view=m=>({owner:m.owner,name:m.name,admin:!!m.admin,value:JSON.parse(m.wallet),records:JSON.parse(m.journey).records,seed:m.seed,rev:m.rev});
+ function find(id){return one('SELECT owner,name,admin,wallet,journey,seed,rev FROM members WHERE owner=?',id);}
+ const view=(m,p=club.profile(m.owner))=>({nick:p.nick,title:p.title,testing:!!p.test,testEpoch:p.epoch,owner:m.owner,name:m.name,admin:!!m.admin,value:JSON.parse(m.wallet),records:JSON.parse(m.journey).records,seed:m.seed,rev:m.rev});
  const seed=()=>'score-'+randomUUID();
  let busy=0,until=0,count=0,backing=false;
- async function auth(route,{name,password},sid){
+ async function auth(route,{name,password,code},sid,agent){
+  club.purge();
   check(typeof name==='string'&&typeof password==='string');
   name=name.trim().toLowerCase();
   check(/^[a-z0-9가-힣_]{3,24}$/.test(name)&&password.length>=8&&password.length<=128);
@@ -79,10 +87,14 @@ export function members(db,path,cookie){
   busy++;
   try{
    const old=one('SELECT owner,salt,verifier FROM members WHERE name=?',name);
-   const salt=old?.salt||randomBytes(16).toString('hex');
+   const salt=(route!=='reset'&&old?.salt)||randomBytes(16).toString('hex');
    const verifier=await derive(password,salt);
    const result=transaction(db,()=>{
     let id=old?.owner;
+    if(route==='reset'){
+     club.reset(name,code,salt,verifier);
+     return {body:{ok:true},headers:{'Set-Cookie':cookie('session','',0)}};
+    }
     if(route==='register'){
      check(!one('SELECT 1 FROM members WHERE name=?',name),409);
      id=randomBytes(8).toString('hex');
@@ -91,10 +103,16 @@ export function members(db,path,cookie){
      run('INSERT INTO players(id,identity) VALUES(?,?)',id,hash('member|'+id));
      run('INSERT INTO members VALUES(?,?,?,?,?,?,?,?,0)',id,name,salt,verifier,admin,JSON.stringify(wallet),JSON.stringify(emptyJourney()),seed());
      run("INSERT INTO activity VALUES(NULL,?,?,'register','',?,?,0)",id,Date.now(),avatarBalance(wallet),avatarBalance(wallet));
-    }else check(old&&timingSafeEqual(verifier,old.verifier)&&find(id),401);
+     club.init(id,Date.now());
+    }else{
+     check(old&&timingSafeEqual(verifier,old.verifier)&&one('SELECT 1 FROM members WHERE owner=? AND salt=?',id,salt),401);
+     check(!one('SELECT 1 FROM barred WHERE owner=?',id),403);
+     run('UPDATE profiles SET leaveAt=NULL WHERE owner=?',id);
+    }
     const token=randomBytes(32).toString('hex');
     run('DELETE FROM sessions WHERE hash=? OR expires<=?',sid,Date.now());
     run('INSERT INTO sessions VALUES(?,?,?)',hash(token),id,Date.now()+604800000);
+    club.login(id,hash(token),agent);
     return {body:{ok:true},headers:{'Set-Cookie':cookie('session',token,604800)}};
    });
    if(route==='register')await backups.automatic(new Date(),true).catch(()=>{});
@@ -128,6 +146,7 @@ export function members(db,path,cookie){
    transaction(db,()=>{
     check(one('SELECT 1 FROM sessions WHERE hash=? AND owner=? AND expires>?',sid,uid,Date.now()),401);
     check(run('UPDATE members SET wallet=?,journey=?,seed=?,rev=rev+1 WHERE owner=? AND rev=?',next,journey,nextSeed,uid,rev).changes,409);
+    club.record(uid,action,before,after,action==='claimAvatarGame'?args[0]:null,result);
     run('INSERT INTO activity VALUES(NULL,?,?,?,?,?,?,?)',uid,Date.now(),action,detail,bal-avatarBalance(before),bal,rev+1);
    });
   }
@@ -149,6 +168,15 @@ export function members(db,path,cookie){
    ORDER BY at DESC LIMIT 300`).all();
   return {body:{users,history,backups:await backups.list(),backupFailure:backups.failure}};
  }
- return {auth,mutate,admin,close:()=>clearInterval(timer),profile:uid=>uid?view(find(uid)):null,
+ function loss(id,b){
+  check(b.owner===id&&b.kind==='journey'&&typeof b.run==='string'&&b.run.length===36);
+  const {state:s}=replayGame(b,null,true);
+  transaction(db,()=>{
+   if(run('INSERT OR IGNORE INTO club_actions VALUES(?,?,?)',b.run,id,Date.now()).changes)
+   run('INSERT INTO rounds VALUES(NULL,?,?,?,?,?,?,?,?,?)',id,b.kind,s.level,s.seed,s.score,Math.max(0,...s.turns),0,Date.now(),0);
+  });
+  return {body:{ok:true}};
+ }
+ return {club,loss,auth,mutate,admin,close:()=>clearInterval(timer),profile:uid=>uid?view(find(uid)):null,
   publish:(uid,style)=>check(!style||style===styleCode(JSON.parse(find(uid).wallet)),403)};
 }

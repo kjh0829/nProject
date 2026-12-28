@@ -5,7 +5,7 @@
 <title>런웨이팝 · 개인 클라우드</title>
 <link rel="icon" href="/icons/runway-64.png">
 <style>
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#ffdfeb,transparent 58%),#f6f1ff;font:16px/1.55 system-ui,sans-serif;color:#42173f;min-height:100svh;display:grid;align-items:center;padding:24px 16px;word-break:keep-all}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:radial-gradient(ellipse at top,#ffdfeb,transparent 58%),#f6f1ff;font:16px/1.55 system-ui,sans-serif;color:#42173f;min-height:100svh;display:grid;align-items:center;padding:24px 16px;word-break:keep-all}
 main{width:min(100%,390px);margin:auto;min-width:0}img{display:block;margin:0 auto 18px;width:165px;max-height:120px;object-fit:contain}section{background:#fff;border-radius:26px;box-shadow:0 12px 44px #58265f14;padding:clamp(18px,6vw,30px)}h1,h2,p{margin:0 0 12px}h1{font-size:24px}h2{font-size:18px;margin-top:24px}p,small,output{font-size:14px;color:#72536e}label{font-weight:650;font-size:14px}button,input{display:block;margin:6px 0 16px;width:100%;border:1px solid #ddd1e2;background:#fcf9fc;border-radius:14px;font:inherit;padding:13px;color:inherit}
 button{background:#81215f;color:white;cursor:pointer;font-weight:750;border:0;margin:8px 0}button+button{background:#f8eafa;color:#70215b}button:disabled{opacity:.6}output{display:block;color:#a42246;overflow-wrap:anywhere}a{color:#7e2360}main.wide{width:min(100%,800px)}.row{padding:12px 0;border-bottom:1px solid #eee;font-size:14px;overflow-wrap:anywhere}b{display:block}small{font-size:12px}
 </style>
@@ -17,14 +17,17 @@ button{background:#81215f;color:white;cursor:pointer;font-weight:750;border:0;ma
 <form>
 <label>아이디<input id="user" required minlength="3" maxlength="24" autocomplete="username" autocapitalize="none" placeholder="한글, 영문, 숫자, 밑줄 3~24자"></label>
 <label>비밀번호<input id="pass" type="password" required minlength="8" maxlength="128" autocomplete="current-password" placeholder="8자 이상"></label>
+<label id="recover" hidden>일회용 복구 코드<input id="code" autocomplete="off" maxlength="36" autocapitalize="none"></label>
 <button value="login">로그인</button>
 <button value="register">이 정보로 회원가입</button>
 </form>
+<button type="button" id="switch" style="background:#fff;color:#70215b">비밀번호 재설정</button>
 <output role="status"></output>
 </section>
 <section hidden id="desk">
 <a href="/#read">← 게임으로</a>
 <h1>운영실</h1>
+<a href="/club#manage">회원 · 포인트 · 의상 · 이벤트 관리 →</a>
 <h2>회원별 잔액과 의상</h2><div id="users"></div>
 <h2>DB 백업</h2>
 <button id="backup">현재 상태 백업하기</button>
@@ -36,10 +39,21 @@ button{background:#81215f;color:white;cursor:pointer;font-weight:750;border:0;ma
 <script>
 const $=id=>document.getElementById(id);
 const post=(path,data)=>fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+$('switch').onclick=()=>{
+ const reset=$('recover').hidden;
+ $('recover').hidden=!reset;$('code').required=reset;$('pass').value='';
+ $('pass').placeholder=reset?'새 비밀번호 8자 이상':'8자 이상';
+ $('pass').autocomplete=reset?'new-password':'current-password';
+ const btn=document.querySelector('form button');btn.value=reset?'reset':'login';btn.textContent=reset?'새 비밀번호 저장':'로그인';
+ document.querySelector('[value=register]').hidden=reset;
+ $('switch').textContent=reset?'로그인으로 돌아가기':'비밀번호 재설정';
+ document.querySelector('output').textContent=reset?'클럽 계정 메뉴에서 발급한 코드를 입력하세요. 모든 기기에서 로그아웃됩니다.':'';
+};
 document.querySelector('form').onsubmit=async e=>{
  e.preventDefault();
  const action=e.submitter?.value||'login',out=document.querySelector('output');
  const data={name:$('user').value,password:$('pass').value};
+ if(action==='reset')data.code=$('code').value.trim();
  if(!/^[가-힣A-Za-z0-9_]{3,24}$/.test(data.name)){out.textContent='아이디는 한글, 영문, 숫자, 밑줄로 3~24자를 입력하세요.';return;}
  if(action==='register'&&!confirm(data.name+' 계정을 만들까요? 다른 서비스와 다른 비밀번호를 사용하세요.'))return;
  const buttons=e.target.querySelectorAll('button');
@@ -47,8 +61,11 @@ document.querySelector('form').onsubmit=async e=>{
  out.textContent='확인 중…';
  try{
   const r=await post(action,data);
-  if(r.ok){location.replace('/');return;}
-  out.textContent=({401:'아이디와 비밀번호를 확인하세요.',409:'이미 가입된 아이디입니다.',429:'1분 뒤 다시 시도해 주세요.'})[r.status]||'입력 내용과 접속 주소를 확인하세요.';
+  if(r.ok){
+   if(action==='reset'){$('switch').click();$('code').value='';out.textContent='새 비밀번호로 로그인하세요.';return;}
+   if(location.pathname.startsWith('/club'))location.reload();else location.replace('/');return;
+  }
+  out.textContent=({403:'이용이 제한된 계정입니다.',401:action==='reset'?'아이디와 복구 코드를 확인하세요.':'아이디와 비밀번호를 확인하세요.',409:'이미 가입된 아이디입니다.',429:'1분 뒤 다시 시도해 주세요.'})[r.status]||'입력 내용과 접속 주소를 확인하세요.';
  }catch{out.textContent='연결이 끊겼습니다. 다시 시도하세요.';}
  finally{buttons.forEach(b=>b.disabled=false);}
 };

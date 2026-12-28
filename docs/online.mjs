@@ -164,7 +164,7 @@ async function show(){
  if(price)btn(t('구매 복구 확인','Refresh purchases'),async()=>{await show();message(profile?.frame?t('복구 완료','Restored'):t('구매 내역 없음','No purchases'));});
  }
  statistics();
- for(const action of (window.runway?.admin?['logout']:['logout','delete']))btn(action==='logout'?t('로그아웃','Sign out'):t('서버 계정 삭제','Delete server account'),async()=>{
+ for(const action of (window.runway?['logout']:['logout','delete']))btn(action==='logout'?t('로그아웃','Sign out'):t('서버 계정 삭제','Delete server account'),async()=>{
   if(action==='delete'&&!confirm(t('서버 기록과 계정이 삭제됩니다. 기기 기록은 유지됩니다.','Delete account and cloud progress? Local saves remain.')))return;
   stopSync();await api(action,{});set(rank,null);if(window.runway)return window.runway.signOut();await show();
  });
@@ -304,7 +304,7 @@ async function seasonDesk(request){
   if(!data[kind].length)add('p',t('아직 순위가 없어요.','No entries yet.'));
   for(const row of data[kind]){
    const box=add('div',''),mine=row.owner===profile.id;
-   const name=row.rank+' · '+(mine?t('나','You'):row.owner.slice(0,8))+' · '+(row.style?'♥ ':'')+row.points;
+   const name=row.rank+' · '+(mine?t('나','You'):row.nick||row.owner.slice(0,8))+' · '+(row.style?'♥ ':'')+row.points;
    if(!row.style){add('p',name,box);continue;}
    modelButton(box,row.style,name+' ▾');
    if(!mine)btn(row.voted?t('투표 취소','Undo vote'):t('투표','Vote'),action(row.voted?'undo':'vote',row.owner),box);
@@ -347,7 +347,7 @@ async function community(){
   add('b',byWeek?t('일별 최고점 합계 · 월요일 00시 UTC 갱신','Daily bests · resets Mon 00:00 UTC'):t('오늘의 퍼즐 · 세계 순위','Daily · Global ranking'),standings);
   const rows=byWeek?week.rows:board;
   if(!rows.length)add('p',t('아직 순위가 없어요.','No scores yet.'),standings);
-  rows.forEach(({owner,points,placement},i)=>add('p',(placement||i+1)+' · '+(owner===profile.id?t('나','You'):owner.slice(0,8))+' · '+points,standings));
+  rows.forEach(({owner,points,placement,nick},i)=>add('p',(placement||i+1)+' · '+(owner===profile.id?t('나','You'):nick||owner.slice(0,8))+' · '+points,standings));
  }
  ranking(true);
  add('h3',t('코디 광장','Outfit gallery'));
@@ -366,7 +366,7 @@ async function community(){
  if(!list.length)add('p',t('공개된 다른 코디가 없어요.','No other public outfits yet.'));
  function card(player){
   const box=add('div','',gallery);box.className='cloud-card';
-  modelButton(box,player.style,player.id.slice(0,8)+' · ♥ '+player.votes+' ▾');
+  modelButton(box,player.style,(player.nick||player.id.slice(0,8))+' · ♥ '+player.votes+' ▾');
   const connect=(kind,on)=>async()=>{await api('connect',{kind,other:player.id,on});await community();};
   btn(player.voted?t('취소','Unvote'):t('투표','Vote'),connect('vote',!player.voted),box);
   btn(player.sent?(player.received?t('친구 해제','Unfriend'):t('요청 취소','Cancel request')):player.received?t('수락','Accept'):t('친구 신청','Add friend'),connect('friend',!player.sent),box);

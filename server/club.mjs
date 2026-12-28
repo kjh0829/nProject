@@ -1,0 +1,377 @@
+import {randomUUID,randomBytes,createHash,timingSafeEqual} from 'node:crypto';
+import {transaction} from './database.mjs';
+import {summarize} from '../docs/profile-core.mjs';
+import {validNickname} from '../docs/profile-store.mjs';
+import {avatarBalance,validAvatar,emptyAvatar} from '../docs/avatar-core.mjs';
+import {emptyJourney} from '../docs/journey-saves.mjs';
+import {period,updateWeek,routinePoints} from '../docs/week-core.mjs';
+import {stageNumber,order} from '../docs/campaign.mjs';
+import {itemById,regularId,avatarThemes} from '../docs/avatar-data.mjs';
+import {catalog} from '../docs/wardrobe-core.mjs';
+import {isFor} from '../docs/menswear.mjs';
+import {styleCode} from '../docs/style-code.mjs';
+import {calendar} from '../docs/fair-core.mjs';
+import {balance} from './account.mjs';
+
+const dayMs=86400000;
+const hash=x=>createHash('sha256').update(x).digest('hex');
+const passwordOK=x=>typeof x==='string'&&x.length>=8&&x.length<=128;
+const items=catalog.filter(i=>i.price&&!i.reward&&!i.box&&i.id===regularId(i.id));
+function check(ok,status=400){if(!ok)throw Object.assign(Error('Rejected'),{status});}
+const text=(v,max=80)=>typeof v==='string'&&v.trim()&&v.length<=max&&!/[\x00-\x1f]/.test(v);
+const memberRef='TEXT REFERENCES members(owner) ON DELETE CASCADE';
+const schema=`
+ CREATE TABLE IF NOT EXISTS profiles(owner ${memberRef} PRIMARY KEY,nick TEXT UNIQUE,title TEXT,recovery TEXT,leaveAt INTEGER,test INTEGER DEFAULT 0,joined INTEGER,epoch INTEGER DEFAULT 0);
+ CREATE TABLE IF NOT EXISTS logins(id TEXT PRIMARY KEY,owner ${memberRef},session TEXT,at INTEGER,device TEXT);
+ CREATE INDEX IF NOT EXISTS login_owner ON logins(owner,at);
+ CREATE TABLE IF NOT EXISTS closet(owner ${memberRef},sku TEXT,acquired INTEGER,source TEXT,PRIMARY KEY(owner,sku));
+ CREATE TABLE IF NOT EXISTS progress(owner ${memberRef},level INTEGER,stars INTEGER,points INTEGER,moves INTEGER,PRIMARY KEY(owner,level));
+ CREATE TABLE IF NOT EXISTS rounds(id INTEGER PRIMARY KEY,owner ${memberRef},kind TEXT,level INTEGER,seed TEXT,points INTEGER,chain INTEGER,won INTEGER,at INTEGER,paid INTEGER);
+ CREATE INDEX IF NOT EXISTS rounds_time ON rounds(owner,at);
+ CREATE TABLE IF NOT EXISTS prizes(owner ${memberRef},ref TEXT,at INTEGER,delta INTEGER,PRIMARY KEY(owner,ref));
+ CREATE TABLE IF NOT EXISTS offers(sku TEXT PRIMARY KEY,price INTEGER,enabled INTEGER,untilAt INTEGER);
+ CREATE TABLE IF NOT EXISTS festivals(id TEXT PRIMARY KEY,label TEXT,points INTEGER,starts INTEGER,ends INTEGER);
+ CREATE TABLE IF NOT EXISTS shows(week INTEGER,owner ${memberRef},style TEXT,entered INTEGER,PRIMARY KEY(week,owner));
+ CREATE TABLE IF NOT EXISTS likes(week INTEGER,voter ${memberRef},candidate TEXT,PRIMARY KEY(week,voter),
+   FOREIGN KEY(week,candidate) REFERENCES shows(week,owner) ON DELETE CASCADE);
+ CREATE TABLE IF NOT EXISTS club_actions(id TEXT PRIMARY KEY,actor ${memberRef},at INTEGER);
+ CREATE INDEX IF NOT EXISTS activity_owner_time ON activity(owner,at);
+`;
+export function createClub(db,find,derive){
+ const run=(sql,...p)=>db.prepare(sql).run(...p);
+ const one=(sql,...p)=>db.prepare(sql).get(...p);
+ const all=(sql,...p)=>db.prepare(sql).all(...p);
+ function init(id,at){
+  run('INSERT INTO profiles(owner,joined) VALUES(?,?)',id,at);
+  const m=find(id);
+  sync(id,JSON.parse(m.wallet),JSON.parse(m.journey),'initial',at);
+ }
+ function sync(id,v,j,source,at=Date.now(),before){
+  for(const sku of v.owned)if(!before?.owned.includes(sku))run('INSERT OR IGNORE INTO closet VALUES(?,?,?,?)',id,sku,at,source);
+  for(const sku of before?.owned||[])if(!v.owned.includes(sku))run('DELETE FROM closet WHERE owner=? AND sku=?',id,sku);
+  if(j)for(const [level,r] of Object.entries(j.records))run('INSERT OR REPLACE INTO progress VALUES(?,?,?,?,?)',id,+level,r.stars,r.score,r.moves);
+ }
+ transaction(db,()=>{
+  db.exec(schema);
+  run(`INSERT INTO logins SELECT lower(hex(randomblob(16))),s.owner,s.hash,s.expires-604800000,'기존 로그인'
+    FROM sessions s JOIN members USING(owner) WHERE s.expires>? AND NOT EXISTS(SELECT 1 FROM logins WHERE session=s.hash)`,Date.now());
+  for(const m of all('SELECT owner FROM members WHERE owner NOT IN (SELECT owner FROM profiles)'))init(m.owner,one('SELECT min(at) at FROM activity WHERE owner=?',m.owner).at);
+ });
+ const profile=id=>one('SELECT * FROM profiles WHERE owner=?',id);
+ function purge(){
+  transaction(db,()=>{
+   run('DELETE FROM players WHERE id IN (SELECT owner FROM profiles WHERE leaveAt<=?)',Date.now());
+   run('DELETE FROM logins WHERE at<?',Date.now()-90*dayMs);
+  });
+ }
+ function login(id,sid,agent=''){
+  const os=/iPhone|iPad/.test(agent)?'iOS':/Android/.test(agent)?'Android':/Windows/.test(agent)?'Windows':/Macintosh/.test(agent)?'Mac':'기타';
+  const browser=/Edg/.test(agent)?'Edge':/Chrome|CriOS/.test(agent)?'Chrome':/Firefox/.test(agent)?'Firefox':/Safari/.test(agent)?'Safari':'브라우저';
+  run('INSERT INTO logins VALUES(?,?,?,?,?)',randomUUID(),id,sid,Date.now(),os+' · '+browser);
+ }
+ function record(id,action,before,after,game,result){
+  sync(id,after,null,action,Date.now(),before);
+  if(!game)return;
+  const s=game.state;
+  if(game.kind==='journey')syncProgress(id,s.level);
+  if(result.duplicate)return;
+  run('INSERT INTO rounds VALUES(NULL,?,?,?,?,?,?,?,?,?)',id,game.kind,s.level??null,s.seed,s.score,Math.max(0,...s.turns),1,Date.now(),result.receipt.amount);
+ }
+ function syncProgress(id,level){
+  const r=JSON.parse(find(id).journey).records[level];
+  if(r)run('INSERT OR REPLACE INTO progress VALUES(?,?,?,?,?)',id,level,r.stars,r.score,r.moves);
+ }
+ function change(id,action,detail,update){
+  const m=find(id);
+  check(m,404);
+  const prev=JSON.parse(m.wallet),v=structuredClone(prev);
+  update(v);
+  check(validAvatar(v),409);
+  const bal=avatarBalance(v);
+  run('UPDATE members SET wallet=?,rev=rev+1 WHERE owner=?',JSON.stringify(v),id);
+  run('INSERT INTO activity VALUES(NULL,?,?,?,?,?,?,?)',id,Date.now(),action,detail,bal-avatarBalance(prev),bal,m.rev+1);
+  sync(id,v,null,action,Date.now(),prev);
+ }
+ function adjust(v,delta){
+  v.club??={credit:0,debit:0,items:[]};
+  check(Number.isSafeInteger(delta)&&Math.abs(delta)<=100000&&avatarBalance(v)+delta>=0,409);
+  if(delta>=0){v.club.credit+=delta;v.earned+=delta;}
+  else{v.club.debit-=delta;v.spent-=delta;}
+ }
+ function grant(v,sku,cost=0){
+  check(items.some(i=>i.id===sku)&&!v.owned.includes(sku),409);
+  adjust(v,-cost);v.club.items.push(sku);v.owned.push(sku);
+ }
+ const label=id=>profile(id)?.nick||'모델 '+id.slice(0,6);
+ const admin=id=>check(find(id)?.admin,403);
+ const audit=(id,action,target,reason)=>run('INSERT INTO audit VALUES(NULL,?,?,?,?,?)',Date.now(),id,action,target,reason);
+ const active=(id,sid)=>check(one('SELECT 1 FROM sessions WHERE hash=? AND owner=? AND expires>?',sid,id,Date.now()),401);
+ function stats(id){
+  const m=find(id),p=profile(id);
+  const {best,chain}=one("SELECT coalesce(max(CASE WHEN kind='score' THEN points END),0) best,coalesce(max(chain),0) chain FROM rounds WHERE owner=? AND won=1",id);
+  return summarize({title:p.title,chain},JSON.parse(m.journey),{best},JSON.parse(m.wallet));
+ }
+ function missions(id,summary,now){
+  const {week}=calendar(now),day=Math.floor((now+32400000)/dayMs);
+  const fromDay=day*dayMs-32400000,fromWeek=(week*7-3)*dayMs;
+  const total=from=>one('SELECT count(*) n FROM rounds WHERE owner=? AND won=1 AND at>=?',id,from).n;
+  const prizes=new Set(all('SELECT ref FROM prizes WHERE owner=?',id).map(r=>r.ref));
+  const list=[];
+  const add=(ref,name,n,goal,amount)=>list.push({ref,name,n,goal,amount,claimed:prizes.has(ref)});
+  add('day:'+day,'오늘 퍼즐 완주',total(fromDay),1,15);
+  add('week:'+week,'주간 퍼즐 완주',total(fromWeek),5,60);
+  add('stars:3','별 세 개로 첫 클리어',summary.stats.triples,1,20);
+  const next=Array.from({length:49},(_,i)=>i+2).find(n=>!prizes.has('level:'+n));
+  if(next)add('level:'+next,'레벨 '+next+' 달성',summary.level,next,20);
+  for(const f of all('SELECT * FROM festivals WHERE starts<=? AND ends>?',now,now))
+   add('event:'+f.id,f.label,total(f.starts),1,f.points);
+  const owned=JSON.parse(find(id).wallet).owned;
+  for(const theme of avatarThemes){
+   const parts=items.filter(i=>i.id.endsWith('-'+theme.id)&&!i.body);
+   if(parts.length)add('set:'+theme.id,theme.name+' 컬렉션',parts.filter(i=>owned.includes(i.id)||owned.includes('m-'+i.id)).length,parts.length,50);
+  }
+  return list;
+ }
+ function shop(id,now){
+  const v=JSON.parse(find(id).wallet),week=calendar(now).week;
+  const theme=avatarThemes[week%avatarThemes.length];
+  const prices=new Map(all('SELECT * FROM offers WHERE untilAt>?',now).map(x=>[x.sku,x]));
+  return items.filter(i=>isFor(i,v.body)&&prices.get(i.id)?.enabled!==0).map(i=>{
+   const promo=prices.get(i.id),featured=i.id.endsWith('-'+theme.id);
+   return {id:i.id,name:i.name,slot:i.slot,price:promo?.price??(featured?Math.floor(i.price*.8):i.price),
+    original:i.price,featured,until:promo?.untilAt??(featured?(week*7+4)*dayMs:null),owned:v.owned.includes(i.id)};
+  }).sort((a,b)=>Number(b.featured)-Number(a.featured));
+ }
+ function home(id,sid){
+  const p=profile(id),summary=stats(id),now=Date.now(),m=find(id),{week}=calendar(now);
+  const logins=all(`SELECT l.id,l.at,l.device,l.session=? current,s.expires FROM logins l LEFT JOIN sessions s ON s.hash=l.session AND s.expires>? WHERE l.owner=? ORDER BY l.at DESC LIMIT 30`,sid,now,id);
+  const history=all(`SELECT at,action,detail,delta,balance FROM activity WHERE owner=? AND (delta<>0 OR detail<>'') ORDER BY id DESC LIMIT 80`,id);
+  return {nick:p.nick,display:label(id),title:p.title,summary,missions:missions(id,summary,now),shop:shop(id,now),
+   theme:avatarThemes[week%avatarThemes.length].name,week,stars:balance(db,id),history,logins,
+   style:one('SELECT style FROM players WHERE id=?',id).style,currentStyle:styleCode(JSON.parse(m.wallet)),
+   recovery:!!p.recovery,joined:p.joined,testing:!!p.test,wardrobe:all('SELECT sku,acquired,source FROM closet WHERE owner=? ORDER BY acquired DESC',id)};
+ }
+ function show(id){
+  const {week}=calendar(),rows=all(`SELECT s.owner,s.style,count(l.voter) votes,max(l.voter=?) voted FROM shows s
+   LEFT JOIN likes l ON l.week=s.week AND l.candidate=s.owner AND l.voter NOT IN (SELECT owner FROM barred)
+   WHERE s.week=? AND s.owner NOT IN (SELECT owner FROM barred)
+   AND s.owner NOT IN (SELECT owner FROM profiles WHERE test=1)
+   AND NOT EXISTS(SELECT 1 FROM connections WHERE kind='block' AND ((owner=? AND other=s.owner) OR (other=? AND owner=s.owner)))
+   GROUP BY s.owner ORDER BY votes DESC,s.entered,s.owner`,id,week,id,id);
+  return {week,ends:(week*7+4)*dayMs,theme:avatarThemes[week%avatarThemes.length].name,rows:rows.map(r=>({...r,nick:label(r.owner)}))};
+ }
+ function erasePublic(id){
+  run('UPDATE players SET style=NULL WHERE id=?',id);
+  for(const table of ['entries','shows'])run('DELETE FROM '+table+' WHERE owner=?',id);
+  run("DELETE FROM connections WHERE other=? AND kind='vote'",id);
+ }
+ function weekly(id,b){
+  const {week}=calendar();
+  check(week===b.week&&!profile(id).test,409);
+  if(b.action==='entry'){
+   const style=one('SELECT style FROM players WHERE id=?',id).style;
+   check(style&&style===styleCode(JSON.parse(find(id).wallet)),409);
+   run('INSERT INTO shows VALUES(?,?,?,?) ON CONFLICT(week,owner) DO UPDATE SET style=excluded.style,entered=excluded.entered',week,id,style,Date.now());
+   run('DELETE FROM likes WHERE week=? AND candidate=?',week,id);
+  }else if(b.action==='withdraw')run('DELETE FROM shows WHERE week=? AND owner=?',week,id);
+  else if(b.action==='unvote')run('DELETE FROM likes WHERE week=? AND voter=?',week,id);
+  else{
+   check(id!==b.target&&show(id).rows.some(row=>row.owner===b.target),403);
+   run('INSERT INTO likes VALUES(?,?,?) ON CONFLICT(week,voter) DO UPDATE SET candidate=excluded.candidate',week,id,b.target);
+  }
+ }
+ function manage(id){
+  admin(id);
+  const members=all(`SELECT m.owner,m.name,m.admin,m.rev,m.wallet,p.test,p.nick,p.leaveAt,
+    EXISTS(SELECT 1 FROM barred WHERE owner=m.owner) blocked,
+    (SELECT max(at) FROM logins WHERE owner=m.owner) last,
+    (SELECT count(*) FROM sessions WHERE owner=m.owner AND expires>?) sessions
+    FROM members m JOIN profiles p USING(owner) ORDER BY m.rowid DESC`,Date.now()).map(({wallet,...row})=>{
+    const v=JSON.parse(wallet);
+    return {...row,points:avatarBalance(v),owned:v.owned,gifts:all("SELECT sku FROM closet WHERE owner=? AND source='give'",row.owner).map(i=>i.sku).filter(s=>!Object.values(v.equipped).includes(s)&&!Object.values(v.partner?.equipped||{}).includes(s))};
+   });
+  return {members,items:items.map(({id,name,price})=>({id,name,price})),
+   offers:all('SELECT * FROM offers WHERE untilAt>?',Date.now()),events:all('SELECT * FROM festivals ORDER BY starts DESC LIMIT 30'),
+   audit:all('SELECT * FROM audit ORDER BY id DESC LIMIT 100'),
+   reports:all('SELECT * FROM reports WHERE resolved=0 ORDER BY at DESC LIMIT 100'),
+   stages:all(`SELECT level,count(*) attempts,sum(won) wins,round(avg(points)) score
+    FROM rounds JOIN profiles USING(owner) WHERE kind='journey' AND test=0 GROUP BY level ORDER BY attempts DESC`)
+    .map(r=>({...r,level:stageNumber(r.level)})),
+   transactions:all('SELECT * FROM activity ORDER BY id DESC LIMIT 500'),
+   failures:all('SELECT owner, sum(delta) total FROM activity GROUP BY owner').filter(r=>avatarBalance(JSON.parse(find(r.owner).wallet))!==r.total),
+   max:order.length};
+ }
+ function operate(id,b){
+  admin(id);
+  const {action,target,reason,amount,sku}=b,now=Date.now();
+  check(text(reason));
+  check(!target||typeof target==='string');
+  const targetMember=target?find(target):null;
+  if(['points','give','take','bar','allow','reset','unlock','attendance','allitems'].includes(action)){
+   check(targetMember&&targetMember.rev===b.rev,409);
+  }
+  if(action==='points'){
+   check(Number.isSafeInteger(amount)&&amount&&Math.abs(amount)<=10000);
+   change(target,action,reason,v=>adjust(v,amount));
+  }else if(action==='give')change(target,action,sku+' · '+reason,v=>grant(v,sku));
+  else if(action==='take'){
+   change(target,action,sku+' · '+reason,v=>{
+    check(v.club?.items.includes(sku)&&one('SELECT source FROM closet WHERE owner=? AND sku=?',target,sku)?.source==='give',409);
+    check(!Object.values(v.equipped).includes(sku)&&!Object.values(v.partner?.equipped||{}).includes(sku),409);
+    v.club.items=v.club.items.filter(x=>x!==sku);v.owned=v.owned.filter(x=>x!==sku);
+   });
+   erasePublic(target);
+  }else if(action==='bar'||action==='allow'){
+   check(!targetMember.admin,403);
+   if(action==='bar'){
+    run('INSERT OR IGNORE INTO barred VALUES(?)',target);
+    run('DELETE FROM sessions WHERE owner=?',target);
+   }else run('DELETE FROM barred WHERE owner=?',target);
+  }else if(action==='mail'){
+   check(Number.isInteger(amount)&&amount>=1&&amount<=10&&text(b.message,120));
+   const recipients=target==='all'?all('SELECT owner FROM profiles WHERE leaveAt IS NULL AND test=0'):targetMember?[targetMember]:[];
+   check(recipients.length);
+   for(const r of recipients)run('INSERT INTO mail VALUES(?,?,?,?,?,?,NULL)',randomUUID(),r.owner,b.message,b.message,amount,now);
+  }else if(action==='offer'){
+   const item=items.find(i=>i.id===sku);
+   check(item&&Number.isInteger(amount)&&amount>=0&&amount<=item.price&&typeof b.enabled==='boolean');
+   check(Number.isInteger(b.days)&&b.days>=1&&b.days<=90);
+   run('INSERT OR REPLACE INTO offers VALUES(?,?,?,?)',sku,amount,+b.enabled,now+b.days*dayMs);
+  }else if(action==='endoffer'){
+   run('DELETE FROM offers WHERE sku=?',sku);
+  }else if(action==='event'){
+   check(text(b.message,40)&&Number.isInteger(amount)&&amount>0&&amount<=1000);
+   check(Number.isInteger(b.days)&&b.days>=1&&b.days<=90);
+   run('INSERT INTO festivals VALUES(?,?,?,?,?)',randomUUID(),b.message,amount,now,now+b.days*dayMs);
+  }else if(action==='end')run('UPDATE festivals SET ends=? WHERE id=? AND ends>?',now,target,now);
+  else if(action==='resolve')check(run('UPDATE reports SET resolved=1 WHERE id=? AND resolved=0',target).changes,409);
+  else if(['reset','unlock','attendance','allitems'].includes(action)){
+   check(profile(target).test&&!targetMember.admin,403);
+   if(action==='reset'){
+    for(const table of ['sessions','prizes','closet','progress','rounds','mail','scores','ledger','inventory','entries','shows'])run('DELETE FROM '+table+' WHERE owner=?',target);
+    run('DELETE FROM connections WHERE owner=? OR other=?',target,target);
+    run('UPDATE players SET style=NULL,save=NULL,revision=revision+1 WHERE id=?',target);
+    run('UPDATE members SET journey=?,seed=? WHERE owner=?',JSON.stringify(emptyJourney()),'score-'+randomUUID(),target);
+    run('UPDATE profiles SET title=NULL,nick=NULL,epoch=epoch+1 WHERE owner=?',target);
+    change(target,action,reason,v=>{for(const k of Object.keys(v))delete v[k];Object.assign(v,emptyAvatar(),{welcomeLook:true});});
+   }else if(action==='attendance'){
+    change(target,action,reason,v=>{
+     check((v.routine?.total||0)<=1,409);
+     const past={...v,routine:undefined,earned:v.earned-(v.routine?routinePoints(v.routine):0)};
+     for(let i=6;i>=0;i--){
+      const at=now-i*dayMs;
+      const day=updateWeek(past,{key:'checkin',...period(at)},at);
+      check(day.ok,409);
+      Object.assign(past,day.value);
+     }
+     Object.assign(v,past);
+    });
+   }else if(action==='unlock'){
+    check(Number.isInteger(amount)&&amount>=1&&amount<=order.length);
+    const journey=emptyJourney();
+    for(const level of order.slice(0,amount-1))journey.records[level]={score:100,stars:1,moves:1};
+    run('UPDATE members SET journey=?,rev=rev+1 WHERE owner=?',JSON.stringify(journey),target);
+    run('DELETE FROM progress WHERE owner=?',target);
+    sync(target,JSON.parse(targetMember.wallet),journey,'test');
+    run('INSERT INTO activity VALUES(NULL,?,?,?,?,?,?,?)',target,now,action,String(amount),0,avatarBalance(JSON.parse(targetMember.wallet)),b.rev+1);
+   }else change(target,action,reason,v=>{for(const i of items)if(!v.owned.includes(i.id))grant(v,i.id);});
+  }else check(false);
+  audit(id,action,String(target||sku||'club'),JSON.stringify({reason,amount,sku,days:b.days,enabled:b.enabled,message:b.message}));
+ }
+ async function security(id,sid,b){
+  const {action,password,next}=b;
+  check(passwordOK(password));
+  const saved=one('SELECT salt,verifier FROM members WHERE owner=?',id);
+  check(timingSafeEqual(await derive(password,saved.salt),saved.verifier),403);
+  const salt=randomBytes(16).toString('hex');
+  let verifier;
+  if(action==='password'){check(passwordOK(next)&&next!==password);verifier=await derive(next,salt);}
+  return transaction(db,()=>{
+   active(id,sid);
+   check(one('SELECT 1 FROM members WHERE owner=? AND salt=?',id,saved.salt),409);
+   if(action==='recovery'){
+    const code=randomBytes(18).toString('hex');
+    run('UPDATE profiles SET recovery=? WHERE owner=?',hash(code),id);
+    return {code};
+   }
+   if(action==='leave'){
+    check(!find(id).admin,403);
+    run('UPDATE profiles SET leaveAt=? WHERE owner=?',Date.now()+7*dayMs,id);
+    erasePublic(id);
+    run('DELETE FROM sessions WHERE owner=?',id);
+   }else{
+    check(action==='password');
+    run('UPDATE members SET salt=?,verifier=? WHERE owner=?',salt,verifier,id);
+    run('UPDATE profiles SET recovery=NULL WHERE owner=?',id);
+    run('DELETE FROM sessions WHERE owner=? AND hash<>?',id,sid);
+   }
+   return {ok:true};
+  });
+ }
+ async function createTest(id,sid,b){
+  admin(id);check(text(b.reason));
+  const target=randomBytes(8).toString('hex'),name='test_'+target.slice(0,10),password=randomBytes(12).toString('hex');
+  const salt=randomBytes(16).toString('hex'),verifier=await derive(password,salt);
+  return transaction(db,()=>{
+   active(id,sid);
+   run('INSERT INTO players(id,identity) VALUES(?,?)',target,hash('member|'+target));
+   const v={...emptyAvatar(),welcomeLook:true};
+   run('INSERT INTO members VALUES(?,?,?,?,0,?,?,?,0)',target,name,salt,verifier,JSON.stringify(v),JSON.stringify(emptyJourney()),'score-'+randomUUID());
+   run("INSERT INTO activity VALUES(NULL,?,?,'register','',?,?,0)",target,Date.now(),v.welcome,v.welcome);
+   init(target,Date.now());
+   run('UPDATE profiles SET test=1 WHERE owner=?',target);
+   audit(id,'tester',target,b.reason);
+   return {name,password};
+  });
+ }
+ async function call(id,sid,b){
+  if(!b)return {body:home(id,sid)};
+  check(b.owner===id,403);
+  const {action}=b;
+  if(['recovery','password','leave'].includes(action))return {body:await security(id,sid,b)};
+  if(action==='tester')return {body:await createTest(id,sid,b)};
+  const now=Date.now();
+  return transaction(db,()=>{
+   active(id,sid);
+   if(action==='nick'){
+    check(validNickname(b.nick));
+    check(!one('SELECT 1 FROM profiles WHERE nick=? AND owner<>?',b.nick,id),409);
+    run('UPDATE profiles SET nick=? WHERE owner=?',b.nick,id);
+   }else if(action==='title'){
+    check(b.title===null||stats(id).earned.some(a=>a.title&&a.id===b.title));
+    run('UPDATE profiles SET title=? WHERE owner=?',b.title,id);
+   }else if(action==='revoke'){
+    const row=one('SELECT session FROM logins WHERE owner=? AND id=?',id,b.target);
+    check(row&&row.session!==sid);
+    run('DELETE FROM sessions WHERE owner=? AND hash=?',id,row.session);
+   }else if(action==='others'||action==='logoutall'){
+    if(action==='others')run('DELETE FROM sessions WHERE owner=? AND hash<>?',id,sid);
+    else run('DELETE FROM sessions WHERE owner=?',id);
+   }else if(action==='claim'){
+    const mission=missions(id,stats(id),now).find(m=>m.ref===b.ref);
+    check(mission&&mission.n>=mission.goal&&!mission.claimed,409);
+    run('INSERT INTO prizes VALUES(?,?,?,?)',id,b.ref,now,mission.amount);
+    change(id,'mission',mission.name,v=>adjust(v,mission.amount));
+   }else if(action==='buy'){
+    const offer=shop(id,now).find(i=>i.id===b.sku);
+    check(offer&&!offer.owned&&offer.price===b.price,409);
+    change(id,'boutique',offer.id,v=>grant(v,offer.id,offer.price));
+   }else if(['entry','withdraw','vote','unvote'].includes(action))weekly(id,b);
+   else{
+    admin(id);
+    check(typeof b.request==='string'&&b.request.length===36);
+    check(run('INSERT OR IGNORE INTO club_actions VALUES(?,?,?)',b.request,id,now).changes,409);
+    operate(id,b);
+   }
+   return {body:{ok:true}};
+  });
+ }
+ function reset(name,code,salt,verifier){
+  check(typeof code==='string'&&code.length===36);
+  const id=one('SELECT owner FROM members WHERE name=?',name)?.owner;
+  check(id&&run('UPDATE profiles SET recovery=NULL WHERE owner=? AND recovery=?',id,hash(code)).changes,401);
+  run('UPDATE members SET salt=?,verifier=? WHERE owner=?',salt,verifier,id);
+  run('DELETE FROM sessions WHERE owner=?',id);
+ }
+ return {init,profile,record,call,manage,show,login,label,purge,reset};
+}

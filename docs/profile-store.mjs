@@ -31,6 +31,17 @@ export function snapshot(storage){
 
 // Re-read under the lock so a peak saved by another tab survives a name edit.
 export async function updateProfile(action,storage){
+ if(globalThis.runway&&['nickname','title'].includes(action.type)&&!storage){
+  const key=action.type==='nickname'?'nick':'title';
+  if(key==='nick'&&!validNickname(action.value))return false;
+  if(key==='title'&&action.value!==null&&!snapshot().earned.some(a=>a.title&&a.id===action.value))return false;
+  try{
+   const r=await fetch('/api/club',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({action:key,[key]:action.value,owner:runway.owner})});
+   if(!r.ok)return false;
+   runway[key]=action.value;
+  }catch{return false;}
+ }
  function apply(){
   const old=read(storage);
   if(!old.writable||!allowSave(storage??globalThis.localStorage))return false;

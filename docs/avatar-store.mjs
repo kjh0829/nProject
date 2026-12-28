@@ -105,7 +105,7 @@ export const saveFirstLook=({body,hair,face,skin,set='berry'},storage)=>transact
  body??=current.body||'female';
  const switched=changeModel(current,body),v=switched.value;
  const patch=starterPatch(body,set);
- if(!switched.ok||!patch||!v.welcomeLook||v.firstHair||v.spent||!firstCuts(body).includes(hair))
+ if(!switched.ok||!patch||!v.welcomeLook||v.firstHair||v.spent>(v.club?.debit||0)||!firstCuts(body).includes(hair))
   return {ok:false,value:current,reason:'invalid'};
  const owned=[...new Set([...v.owned,hair,...Object.values(patch)])];
  return {ok:true,value:{...v,owned,skin,face,firstHair:hair,debut:{body,set},welcomeLook:false,

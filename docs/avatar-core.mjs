@@ -31,6 +31,12 @@ export function validAvatar(v){
  if(v.fair!==undefined&&!validFair(v.fair))return false;
  const ledger=boxLedger(v);if(!ledger)return false;
  let earned=(v.stamps?.credit||0)+(v.routine?routinePoints(v.routine):0)+(v.fair?.credit||0),spent=ledger.spend;
+ if(v.club!==undefined){
+  const c=v.club;
+  if(!c||![c.credit,c.debit].every(n=>Number.isSafeInteger(n)&&n>=0)||!Array.isArray(c.items)||
+    new Set(c.items).size!==c.items.length||!c.items.every(id=>itemById(id)?.price&&v.owned.includes(id)&&!Object.hasOwn(v.purchases,id)))return false;
+  earned+=c.credit;spent+=c.debit;
+ }
  for(const [id,r]of Object.entries(v.claims)){
   if(r?.kind==='quest'){
    if(!validQuestClaim(id,r))return false;
@@ -39,7 +45,7 @@ export function validAvatar(v){
   }
   if(!object(r)||!['journey','stage','daily','score','lab'].includes(r.kind)||!id.startsWith(r.kind+':')||id.length>130||!Number.isInteger(r.amount)||!(r.kind==='journey'?r.amount===80:r.kind==='score'?r.amount>=40&&r.amount<=80&&r.amount%5===0:r.amount===50))return false;earned+=r.amount;}
  for(const [id,r]of Object.entries(v.purchases)){const item=itemById(id);if(!item?.price||!object(r)||r.price!==item.price||!v.owned.includes(id))return false;spent+=r.price;}
- return earned===v.earned&&spent===v.spent&&v.owned.every(id=>!itemById(id).price||v.firstHair===id||gifts.includes(id)||(Object.hasOwn(v.purchases,id)||v.tailored?.includes(id)));
+ return earned===v.earned&&spent===v.spent&&v.owned.every(id=>!itemById(id).price||v.firstHair===id||gifts.includes(id)||v.club?.items.includes(id)||(Object.hasOwn(v.purchases,id)||v.tailored?.includes(id)));
 }
 const fail=(value,reason)=>({ok:false,value,reason});
 export function buyAvatarItem(value,id){id=regularId(id);const item=itemById(id);if(!validAvatar(value)||!item)return fail(value,'invalid');if(item.reward||item.box)return fail(value,'locked');if(!isFor(item,value.body))return fail(value,'invalid');if(!item.price&&!value.owned.includes(id))return {ok:true,value:{...value,owned:[...value.owned,id]}};if(value.owned.includes(id))return fail(value,'owned');if(avatarBalance(value)<item.price)return fail(value,'funds');const next={...value,owned:[...value.owned,id],spent:value.spent+item.price,purchases:{...value.purchases,[id]:{price:item.price}}};return {ok:true,value:next};}

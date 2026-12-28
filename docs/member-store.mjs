@@ -73,6 +73,7 @@ function attempt(key,entry){
    delay=3000;
    window.dispatchEvent(new CustomEvent('runway-reward',{detail:{key,result}}));
   }
+  window.dispatchEvent(new Event('runway-pending'));
   return result;
  });
  return entry.running;
@@ -96,6 +97,8 @@ const fair=send('saveFair',1);
 export function saveFair(action){
  return action.type==='round'?submit('reward:fair:'+action.serial,'saveFair',action):fair(action);
 }
+m.rewardCount=()=>pending.size;
+m.retryRewards=flush;
 m.pendingScore=()=>pending.has('reward:score:'+m.seed);
 window.addEventListener('online',flush);
 window.addEventListener('pageshow',flush);

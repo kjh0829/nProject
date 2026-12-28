@@ -49,9 +49,13 @@ export function createApp(options){
    let member=null;
    if(options.cloud){
     if(url.pathname==='/sw.js'){res.writeHead(404).end();return;}
-    if(['/','/index.html','/admin','/admin/'].includes(url.pathname)){
+    if(['/','/index.html','/admin','/admin/','/club','/club/'].includes(url.pathname)){
      member=(await api.call({path:'profile',method:'GET',headers:req.headers})).body.member;
      const admin=url.pathname.startsWith('/admin');
+     if(member&&url.pathname.startsWith('/club')){
+      res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
+      res.end(await readFile(new URL('./club.html',import.meta.url)));return;
+     }
      if(!member||admin){
       if(member&&!member.admin){res.writeHead(403).end('Forbidden');return;}
       res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});

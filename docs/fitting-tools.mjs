@@ -170,7 +170,7 @@ window.addEventListener('teum-avatar-art-ready',e=>{if(!e.detail?.target)drawFir
 export {availableGifts};
 function refresh(){
  const {value,writable}=readAvatar();
- $('welcome-look').hidden=!writable||!value.welcomeLook||!!value.spent;
+ $('welcome-look').hidden=!writable||!value.welcomeLook||value.spent>(value.club?.debit||0);
  const count=writable?availableGifts(value,readJourney().value).length:0;
  const dot=$('gift-dot'),button=$('unclaimed');
  button.hidden=dot.hidden=!count;
