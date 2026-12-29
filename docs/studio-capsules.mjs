@@ -1,0 +1,63 @@
+// Tailored parts use absolute coordinates in the same 680 × 1060 camera as
+// the studio plates. No paths, colours or choices are stored in the wallet.
+import {mensCapsule} from './mens-capsule.mjs';
+import {womensCapsule} from './womens-capsule.mjs';
+import {rewardTrim} from './reward-tailoring.mjs';
+
+export function tailoredParts(items,male){
+ const parts={};
+ for(const [slot,item] of Object.entries(items)){
+  const pattern=(male?mensCapsule:womensCapsule)(item)||rewardTrim(item);
+  if(pattern)parts[slot]=pattern;
+ }
+ return parts;
+}
+
+export function partFrame(part){
+ const [x,y,w,h]=part.bounds;
+ const edge=Math.max(w,h)*.065;
+ return [x-edge,y-edge,w+2*edge,h+2*edge];
+}
+
+// Resolve the front and back independently. Keep the studio sleeves and
+// waistband for embroidered trims, replace them only for complete new cuts.
+export function tailorOrder(order,{parts,outfit,cuts,front,card,focus,rim}){
+ const joint=outfit.top+'_'+outfit.bottom;
+ const custom={};
+ for(const [slot,part] of Object.entries(parts)){
+  if(card&&focus!==slot)continue;
+  const base=outfit[slot];
+  const layer=slot==='top'?front||cuts.top?.part:cuts[slot]?.part;
+  let i=order.indexOf(layer||base);
+  if(i<0&&slot!=='shoes')i=order.indexOf(joint);
+  if(i<0)continue;
+  const key='pattern-'+slot;
+  if(part.draw)order.splice(i,1,key);
+  else order.splice(i+1,0,key);
+  custom[key]=[slot,part.draw||part.adorn];
+  if(part.back){
+   order.unshift(key+'-back');
+   custom[key+'-back']=[slot,part.back];
+  }
+ }
+ if(parts.bottom?.overShoe&&!rim&&!card){
+  // Move the complete shoe behind the hem, keeping waist below the jacket.
+  const footwear=new Set([outfit.shoes,cuts.shoes?.part,'pattern-shoes']);
+  const group=order.filter(k=>footwear.has(k));
+  for(const key of group)order.splice(order.indexOf(key),1);
+  order.splice(order.indexOf('pattern-bottom'),0,...group);
+ }
+ return custom;
+}
+
+export function drawPart(ctx,[slot,paint],fabric,skin,card,rim){
+ const dye=fabric[slot];
+ const color=dye?.custom||dye?.fair?dye.color:undefined;
+ const [y,near,far=386]=rim||[];
+ ctx.save();
+ try{
+  ctx.lineJoin='round';
+  ctx.lineCap='round';
+  paint(ctx,color,skin,card,!card&&rim?{rim:y,near,far}:undefined);
+ }finally{ctx.restore()}
+}

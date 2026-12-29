@@ -1,3 +1,4 @@
+import {openComparison} from './garment-compare.mjs';
 import {pageItems} from './pager.mjs';
 import {signature} from './showcase-core.mjs';
 import {boxState,boxLedger} from './theme-boxes.mjs';
@@ -115,17 +116,17 @@ function display(){
   const box=set.chapter&&boxState(wallet,journey,set.id,ledger);
   if(compact){
    if(!selected){
-    b.setAttribute('aria-label',set.name+' · '+count+'/3'+(box?.unlocked&&box.free&&box.draw.length?' · 무료 상자':''));
+    b.setAttribute('aria-label',set.name+' · '+count+'/3'+(box?.unlocked&&box.free&&box.draw.length?t(' · 무료 상자',' · Free box'):''));
     b.title=set.name;
     copy.replaceChildren(make('strong',set.name));
-    if(box?.unlocked&&box.free&&box.draw.length)copy.append(make('em','무료'));
-    else if(featured)copy.append(make('em','추천'));
+    if(box?.unlocked&&box.free&&box.draw.length)copy.append(make('em',t('무료','Free')));
+    else if(featured)copy.append(make('em',t('추천','Pick')));
     b.onclick=()=>{selectedSet=set.id;display();dialog.querySelector('.album-back').focus();};
     list.append(b);continue;
    }
-   const apply=make('button',filter===3?'마지막 의상 보기':'세트 입어보기','album-apply');
+   const apply=make('button',filter===3?t('마지막 의상 보기','Last piece'):t('세트 입어보기','Try set'),'album-apply');
    apply.onclick=b.onclick;
-   const back=make('button','‹ 목록','album-back');
+   const back=make('button',t('‹ 목록','‹ List'),'album-back');
    back.onclick=()=>{
     selectedSet=null;display();
     [...dialog.querySelectorAll('[data-set]')].find(b=>b.dataset.set===set.id)?.focus({preventScroll:true});
@@ -134,7 +135,11 @@ function display(){
    const card=make('div',null,'album-info');
    card.append(badge,copy,progress);
    for(const piece of set.pieces)copy.append(make('small',(wallet.owned.includes(piece.id)?'✓ ':'○ ')+piece.name));
-   controls.replaceChildren(apply);controls.hidden=false;controls.className='album-choice';
+   const compare=make('button',t('내 옷 비교','Compare'),'album-compare');
+   compare.type='button';
+   compare.setAttribute('aria-haspopup','dialog');
+   compare.onclick=()=>openComparison({value:wallet,items:set.pieces,themed,switchModel:true});
+   controls.replaceChildren(apply,compare);controls.hidden=false;controls.className='album-choice';
    list.append(card);
    if(!box)continue;
   }
@@ -165,9 +170,10 @@ function display(){
  const hint=make('p',t('한 부위를 얻으면 일반과 테마 디자인을 함께 입을 수 있어요.','Unlock a piece once to wear both designs.'));
  if(compact){
   const progress=make('details',null,'album-stats');
-  progress.append(make('summary','완성 '+total+' / '+rows.length+' · '+tiers[tier]+' 테두리'),summary,hint);
+  progress.append(make('summary',t('완성 ','Completed ')+total+' / '+rows.length+' · '+tiers[tier]+t(' 테두리',' frame')),summary,hint);
   const body=make('div',null,'album-body');
   if(!selected)body.append(progress,designs,tabs);
+  else body.append(designs);
   body.append(list);
   dialog.replaceChildren(header,body,controls);
   dialog.classList.toggle('album-detail',!!selected);
@@ -176,7 +182,15 @@ function display(){
  dialog.scrollTop=0;
 }
 if(compact)window.addEventListener('resize',()=>{if(dialog.open)display();});
-button.onclick=()=>{if(!compact)filter=0;selectedSet=null;themed=document.querySelector('[data-design=theme]')?.getAttribute('aria-pressed')==='true';display();dialog.showModal();};
+function openAlbum(setId){
+ if(!compact||setId)filter=0;
+ selectedSet=compact&&setId||null;
+ themed=!setId&&document.querySelector('[data-design=theme]')?.getAttribute('aria-pressed')==='true';
+ display();
+ dialog.showModal();
+}
+button.onclick=()=>openAlbum();
+button.addEventListener('teum-open-album',event=>openAlbum(event.detail));
 window.addEventListener('hashchange',()=>{if(dialog.open)dialog.close();});
 function decorate(){
  const wallet=readAvatar().value;

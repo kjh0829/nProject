@@ -11,6 +11,6 @@ const folder=fileURLToPath(new URL('../trial-data/cloud/',import.meta.url));
 const path=join(folder,'members.sqlite'),dir=join(folder,'backups');
 mkdirSync(dir,{recursive:true,mode:0o700});
 const app=createApp({path,origin:'https://'+host,login:{},cloud:true,
- env:{ANALYTICS:'off',COMMUNITY:'on',RELEASE_ID:'runway-looks-v9'}});
+ env:{ANALYTICS:'off',COMMUNITY:'on',RELEASE_ID:'runway-capsule-v10'}});
 app.listen(3000,'0.0.0.0');
 process.once('SIGTERM',()=>app.close());

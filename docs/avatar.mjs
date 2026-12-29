@@ -588,7 +588,8 @@ function renderCheckout(v,outfit,progress,enabled){
   const focus=favoriteSelection();
   pages.heart(focus,!!collectionOf(v).favorites?.includes(focus?.id),!enabled,changes.length>0);
  }
- pages?.update({cost,count:changes.length,shortage:locked||exclusive||claimable.length?0:shortage});
+ pages?.update({cost,count:changes.length,shortage:locked||exclusive||claimable.length?0:shortage,
+  comparison:pending.length?{value:v,items:pending}:null});
  $('avatar-preview-cancel').hidden=detail.hidden;
  if(detail.hidden)return;
  const title=$('avatar-item-name');
@@ -784,7 +785,7 @@ function render(){
  $('avatar-undo').hidden=!undo.length;
  $('avatar-before').hidden=!preview;
  $('avatar-undo').disabled=$('avatar-before').disabled=$('avatar-resume').disabled=busy;
- $('avatar-before').textContent=comparing?msg('미리보기로'):msg('비교');
+ $('avatar-before').textContent=comparing?msg('미리보기로'):pages?(language==='en'?'Saved':'입던 옷'):msg('비교');
  $('avatar-before').setAttribute('aria-pressed',String(comparing));
  $('avatar-resume').hidden=preview||!shelf||!avatarSlots.some(({id})=>shelf[id]!==v.equipped[id]);
  const part=avatarSlots.find(s=>s.id===slot).name;
@@ -1090,7 +1091,12 @@ function loadLinkedItem(){
  picker.value=item?.edition||item?.theme||(query.has('sale')?globalThis.runway?.pricing?.themeId:query.get('theme')||'')||'';
  const goal=query.has('goal')&&targetFor(readAvatar().value);
  const previous=goal?{origin:location.hash,patch:goal.outfit}:recalledPreview(readAvatar().value);
- if(query.has('book'))requestAnimationFrame(()=>$('lookbook-open').click());
+ if(query.has('book')){
+  const id=query.get('book'),origin=location.hash;
+  requestAnimationFrame(()=>{
+   if(location.hash===origin)$('lookbook-open').dispatchEvent(new CustomEvent('teum-open-album',{detail:id}));
+  });
+ }
  if(query.has('gifts')){showGifts();return;}
  if(query.has('reward'))requestAnimationFrame(()=>{if(document.body.dataset.view==='avatar')openPanel('collection-prizes');});
  if(previous&&(previous.origin===location.hash||query.has('resume')||(!query.has('view')&&!query.has('reward')&&!item))){

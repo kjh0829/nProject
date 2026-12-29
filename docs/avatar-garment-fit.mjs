@@ -1,3 +1,4 @@
+import {capsuleFit} from './capsule-fit.mjs';
 // Fit is registered by the photographed block, never by a translated name,
 // reward ID or colour. All measurements use the 680 x 1060 studio camera.
 import {language} from './locale.mjs';
@@ -43,6 +44,11 @@ const labels=language==='en'
   : {slim:'슬림핏',tapered:'테이퍼드핏',regular:'레귤러핏',wide:'와이드핏'};
 export function trouserFitLabel(item){
   const fit=lowerFit(item),en=language==='en';
+  const pattern=capsuleFit(item);
+  if(pattern&&item.slot==='bottom'){
+    if(pattern.family==='shorts')return en?'Knee length':'무릎 길이';
+    return labels[pattern.family]||'';
+  }
   if(fit?.crop)return en?'Tapered · Crop':'크롭 테이퍼드핏';
   if(fit?.flare)return en?'Wide fit · Flare':'와이드핏 · 부츠컷';
   if(fit?.gusset)return en?'Cargo · '+labels[fit.silhouette]:'카고 · '+labels[fit.silhouette];
@@ -118,10 +124,16 @@ export function outfitFit(items,cuts){
 // Keep the same framing when changing a dye or switching between a
 // regular item and a decorated version of the same length.
 export function garmentFrame(item){
+  const pattern=capsuleFit(item);
   if(item?.slot==='top'){
+    if(pattern?.cut==='coat'||item.reward==='gold'||item.box)return [102,20,456,844];
     // Include hat crowns, cuffs and the seam below the jacket.
     if(item.body==='male')return [116,20,426,608];
     return upperFit(item)?.opening?[136,20,386,668]:[136,20,386,610];
+  }
+  if(item?.slot==='bottom'&&pattern){
+    if(item.body!=='male'&&(pattern.family==='shorts'||pattern.family==='midi-skirt'))return [110,310,444,480];
+    return [110,310,444,750];
   }
   switch(lowerFit(item)?.type){
     // Keep both soles and enough torso to judge the waist on full-length pieces.

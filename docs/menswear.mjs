@@ -1,3 +1,4 @@
+import {capsuleFit} from './capsule-fit.mjs';
 // Permanent item IDs are paired by source, never by the translated name.
 import {language,msg} from './locale.mjs';
 const t=(ko,en)=>language==='en'?en:ko;
@@ -8,6 +9,18 @@ const cuts={
  shoes:['kicks',t(['로우탑','레이스업 부츠','로퍼'],['Low tops','Lace-up boots','Loafers'])]
 };
 const trouserNames={
+ 'look-trouser-watch':t('시계 장식 팬츠','Watch trousers'),
+ 'look-trouser-hakama':t('와이드 플리츠','Wide pleats'),
+ 'look-trouser-frost':t('방한 팬츠','Winter trousers'),
+ 'look-trouser-safari':t('사파리 카고','Safari cargo pants'),
+ 'look-trouser-field':t('필드 팬츠','Field trousers'),
+ 'look-trouser-dive':t('슬림 팬츠','Slim trousers'),
+ 'look-trouser-skate':t('스케이트 팬츠','Skater pants'),
+ 'look-trouser-dress':t('드레스 팬츠','Dress trousers'),
+ 'look-trouser-messenger':t('절개 팬츠','Panel trousers'),
+ 'look-trouser-rider':t('라이딩 팬츠','Riding trousers'),
+ 'look-trouser-deck':t('와이드 팬츠','Wide trousers'),
+ 'look-trouser-race':t('레이싱 팬츠','Racing trousers'),
  'look-trouser-breeze':t('롤업 크롭 진','Cuffed crop jeans'),
  'look-trouser-sprint':t('크롭 트랙 팬츠','Cropped track pants'),
  'look-trouser-porter':t('포켓 크롭 진','Pocket crop jeans'),
@@ -19,9 +32,12 @@ const trouserNames={
 };
 // Retain the original motif and award prefix, even when a theme changes the cut.
 export function themeGarmentName(item,part){
- const name=trouserNames[part];
+ if(!item.plate)return item.name;
+ const fit=capsuleFit(item);
+ if(fit&&capsuleFit({regular:item.id}))return item.name;
+ const name=trouserNames[part]||(fit&&cuts[item.slot][1][Number(item.plate.at(-1))]);
  if(!name)return item.name;
- const suffix=cuts.bottom[1][Number(item.plate.at(-1))];
+ const suffix=fit?t(fit.ko,fit.en):cuts.bottom[1][Number(item.plate.at(-1))];
  return item.name.slice(0,-suffix.length)+name;
 }
 const themes={
@@ -52,8 +68,9 @@ export function tailor(items,sets){
   const cut=reward==='gold'?4:reward==='spotlight'?(index+2)%4:reward==='runway'?(index+2)%4:index;
   const motif=basic?t(basic[2],basic[3]):set?.motif||set?.name||msg('밤의 왈츠');
   const accent=reward==='spotlight'?t('무대 ','Show '):reward==='runway'?t('런웨이 ','Runway '):'';
+  const fit=capsuleFit({id:'m-'+id});
   return {id:'m-'+id,source:id,body:'male',slot,price,theme,edition,reward,effect,
-   name:motif+' '+accent+names[cut],style:slot==='bottom'?'pants':slot==='shoes'&&cut===1?'boots':prefix,
+   name:motif+' '+accent+(fit?t(fit.ko,fit.en):names[cut]),style:slot==='bottom'?'pants':slot==='shoes'&&cut===1?'boots':prefix,
    plate:'mens-'+prefix+cut,color:basic?.[1]||set?.color||it.color,
    pattern:basic?null:it.pattern??n%5};
  });

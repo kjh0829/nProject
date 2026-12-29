@@ -241,3 +241,96 @@
  #reward-choice .choice-cards button{margin-top:0}
  #reward-choice.single-choice .choice-figure{height:min(40dvh,190px)}
 }
+
+/* One shared comparison for the rack, the album and the reward selector. */
+#reward-choice header .choice-compare{
+ order:-1;margin-left:auto;margin-right:6px;width:auto;padding:2px 10px;border-radius:13px;
+ color:#006156;background:#d8f7ef;font-size:14px;font-weight:750;white-space:normal
+}
+#reward-choice header h2{order:-2;line-height:1.2}
+#reward-choice header .choice-compare:focus-visible{outline:3px solid #644499}
+#garment-compare{
+ width:min(94vw,465px);box-sizing:border-box;max-height:calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+ border:0;padding:12px;border-radius:22px;background:white;color:#352542;
+ overflow:auto;overscroll-behavior:contain
+}
+#garment-compare::backdrop{background:#29163380;backdrop-filter:blur(3px)}
+#garment-compare header{
+ display:flex;align-items:center;justify-content:space-between;position:static;padding:0;
+ background:none;border:0;box-shadow:none;margin:0 0 8px
+}
+#garment-compare h2{margin:0;color:#352542;font-size:20px;line-height:1.2}
+#garment-compare header button{
+ width:44px;height:44px;min-height:44px;padding:0;box-shadow:none;border:0;border-radius:50%;
+ background:#f4edff;color:#53376a;font-size:25px
+}
+:is(#rack-detail,#garment-compare) .garment-comparison:not([hidden]){
+ display:grid;grid-template-columns:minmax(0,1fr);gap:8px;text-align:center;min-width:0;
+ --art-height:clamp(153px,34dvh,315px)
+}
+#rack-detail .garment-comparison:not([hidden]){--art-height:clamp(120px,25dvh,232px);margin:6px 0 12px}
+#garment-compare .compare-pair.compare-detail{--art-height:min(34dvh,55vw,260px)}
+:is(#rack-detail,#garment-compare) .compare-tools{display:flex;flex-wrap:wrap;gap:5px}
+:is(#rack-detail,#garment-compare) .compare-source{display:flex;gap:5px;flex-basis:100%}
+:is(#rack-detail,#garment-compare) .compare-source select{
+ flex:1;width:100%;min-width:0;min-height:44px;font-size:16px;padding:3px 7px;
+ border:1px solid #ddd2ee;border-radius:13px;color:#513967;background:white;text-align:center
+}
+:is(#rack-detail,#garment-compare) .compare-switch:not([hidden]){
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));flex:1;min-width:0;
+ border-radius:14px;background:#f6f1fb;padding:3px
+}
+#avatar #rack-detail .compare-switch button,#garment-compare .compare-switch button{
+ display:block;border:none;background:none;box-shadow:none;margin:0;padding:3px 1px;
+ border-radius:11px;min-width:0;min-height:44px;font:650 14px/1.2 system-ui;color:#644e75;
+ text-align:center;white-space:normal;overflow-wrap:anywhere
+}
+#avatar #rack-detail .compare-switch [aria-pressed=true],#garment-compare .compare-switch [aria-pressed=true]{
+ color:#ac174d;background:white;box-shadow:0 1px 4px #4326521f
+}
+#avatar #rack-detail .compare-switch button:focus-visible,#garment-compare button:focus-visible{outline:3px solid #654977}
+:is(#rack-detail,#garment-compare) .compare-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+:is(#rack-detail,#garment-compare) .compare-side{
+ min-width:0;padding:6px;line-height:1.3;border-radius:17px;background:#fff0f5;color:#a31c51
+}
+:is(#rack-detail,#garment-compare) .compare-side+.compare-side{color:#146258;background:#e4f8f3}
+:is(#rack-detail,#garment-compare) .compare-side strong{font-size:14px}
+:is(#rack-detail,#garment-compare) .compare-art{
+ display:grid;place-items:center;grid-template-rows:100%;height:var(--art-height);margin:3px 0
+}
+:is(#rack-detail,#garment-compare) .compare-art canvas{width:100%;height:100%;min-width:0;min-height:0;object-fit:contain}
+:is(#rack-detail,#garment-compare) .compare-name{
+ display:block;font-size:13px;line-height:1.3;color:#362543;font-weight:650;overflow-wrap:anywhere;word-break:keep-all
+}
+:is(#rack-detail,#garment-compare) .compare-note{
+ font-size:13px;line-height:1.35;color:#65496f;word-break:keep-all
+}
+@media(max-width:360px){
+ #garment-compare{padding:10px}
+ #avatar #rack-detail .compare-switch button,#garment-compare .compare-switch button{font-size:13px}
+ #reward-choice header .choice-compare{padding:2px 6px;font-size:13px}
+}
+@media(orientation:landscape) and (max-height:520px) and (min-width:520px){
+ #garment-compare[open]{
+  width:min(95vw,740px);display:grid;grid-template-columns:minmax(174px,33%) minmax(0,1fr);
+  grid-template-rows:auto minmax(0,1fr) auto;gap:4px 10px;padding:9px
+ }
+ #garment-compare .garment-comparison:not([hidden]){display:contents}
+ #garment-compare header{grid-area:1/1;margin:0}
+ #garment-compare .compare-tools{grid-area:2/1;align-content:center}
+ #garment-compare .compare-switch:not([hidden]){flex-basis:100%}
+ #garment-compare .compare-pair{grid-area:1/2/4/3}
+ #garment-compare .compare-pair,#garment-compare .compare-pair.compare-detail{--art-height:min(51dvh,202px)}
+ #garment-compare .compare-note{grid-area:3/1}
+ #avatar #rack-detail[open]{width:min(95vw,750px)}
+ #avatar #rack-detail .rack-content:has(.garment-comparison:not([hidden])){
+  display:grid;grid-template-columns:36% minmax(0,1fr);gap:6px 12px;align-items:start
+ }
+ #avatar #rack-detail .garment-comparison:not([hidden]){display:contents}
+ #avatar #rack-detail .compare-tools{grid-area:1/2}
+ #avatar #rack-detail .compare-pair{grid-area:1/2/5/3;margin-top:56px;--art-height:clamp(74px,26dvh,135px)}
+ #avatar #rack-detail .compare-tools{z-index:1}
+ #avatar #rack-detail .compare-tools:has(.compare-source){flex-wrap:nowrap}
+ #avatar #rack-detail .compare-source{flex-basis:32%}
+ #avatar #rack-detail .compare-note{grid-column:1}
+}

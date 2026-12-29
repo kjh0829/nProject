@@ -1,3 +1,4 @@
+import {openComparison} from './garment-compare.mjs';
 import {prizeLight} from './prize-light.mjs';
 import {language} from './locale.mjs';
 import {currentModel,otherModel} from './runway-core.mjs';
@@ -96,6 +97,15 @@ export function chooseRewards(v,items,region,save){
  dialog.classList.toggle('single-choice',single);
  dialog.replaceChildren(intro,preview);
  let focused=items[0],themed=false,whole=!single,waiting=false;
+ const compare=el('button',t('내 옷 비교','Compare'),'choice-compare');
+ compare.setAttribute('aria-haspopup','dialog');
+ compare.onclick=()=>{
+  if(waiting)return;
+  const chosen=selected.get(choiceKey(focused));
+  openComparison({value:v,items,themed,switchModel:true,focus:focused.slot,
+   body:chosen?itemById(chosen).body||'female':v.body||'female'});
+ };
+ head.append(compare);
  // The switches change only the illustration. They never change a claim.
  function options(name,label,labels,index,change){
   const group=el('div','','choice-switch');

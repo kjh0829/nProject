@@ -1,3 +1,4 @@
+import {tailoredParts,partFrame,tailorOrder,drawPart} from './studio-capsules.mjs';
 import {accessoryDetails,drawSmallAccessory} from './accessory-details.mjs';
 import {outfitFit,upperFit} from './avatar-garment-fit.mjs?v=2';
 import {collectionCut} from './collection-cuts.mjs';
@@ -259,7 +260,7 @@ function fitCollection(items,outfit,layers,tailored,fabric,male){
   return cuts;
 }
 
-function dressCollection(order,cuts,outfit,male,fit){
+function dressCollection(order,cuts,outfit,male,fit,rim){
   const pair=outfit.top+'_'+outfit.bottom;
   const upper=male||!order.includes(pair)?outfit.top:pair;
   const lower=male||!order.includes(pair)?outfit.bottom:pair;
@@ -274,7 +275,7 @@ function dressCollection(order,cuts,outfit,male,fit){
   if(!male)after(lower,cuts.bottom?.part);
   // Flares break over low shoes and ankle boots. Taller shafts take
   // precedence and receive the same tucked cuff as straight trousers.
-  if(fit.lower.flare && !bootRims[cuts.shoes?.part] && order.includes(lower) && order.includes(outfit.shoes)){
+  if(fit.lower.flare && !rim && order.includes(lower) && order.includes(outfit.shoes)){
     order.splice(order.indexOf(outfit.shoes),1);
     order.splice(order.indexOf(lower),0,outfit.shoes);
   }
@@ -445,7 +446,11 @@ async function paint(value, options) {
     const color=slot==='top'&&value.dyes?.top===12?roseGold:ink[value.dyes?.[slot]];
     if(color)fabric[slot]={...fabric[slot],slot,color,custom:true};
   }
+  const parts=tailoredParts(items,male);
   const cuts=fitCollection(items,outfit,layers,tailored,fabric,male);
+  // Replacements own the whole layer, including any shaft or trim.
+  for(const [slot,part] of Object.entries(parts))if(part.draw)delete cuts[slot];
+  const rim=parts.shoes?.rim||bootRims[cuts.shoes?.part];
   const skin = skins.some(s => s.id === value.skin) ? value.skin : 'peach';
   const face = faces.some(f => f.id === value.face) ? value.face : 'smile';
   // A box item keeps its published base and trim for older catalogs.
@@ -455,7 +460,12 @@ async function paint(value, options) {
   const train=cut && layers[cut] && layers[cut+'-back'] ? cut+'-back' : null;
   if(train && male)outfit.top=cut;
   const fit=outfitFit(items,cuts);
-  let [x,y,w,h] = framing(options, outfit, layers, train, cuts, fit);
+  const card=options.framing==='slot'&&garmentSlots.includes(options.focusSlot);
+  const isolated=card&&parts[options.focusSlot];
+  if(!male&&parts.top?.draw)fit.upper={type:'blouse',arms:true,hem:480};
+  if(!male&&parts.bottom?.draw)fit.lower={type:parts.bottom.pants?'pants':'skirt',legs:!parts.bottom.pants};
+  if(parts.bottom?.draw)fit.lower={...fit.lower,flare:false};
+  let [x,y,w,h] = isolated&&!options.frame?partFrame(isolated):framing(options,outfit,layers,train,cuts,fit);
   const sourceSkin=['ivory','porcelain','rosy'].includes(skin)?'peach':skin;
   const scale = Math.min((options.width || 700)/w, (options.height || 1200)/h,
     limits.dimension/Math.max(w,h), Math.sqrt(limits.surfacePixels/(w*h)));
@@ -473,9 +483,9 @@ async function paint(value, options) {
     if (!ctx) throw Error(msg('캐릭터를 그릴 수 없어요.'));
     ctx.setTransform(canvas.width/w,0,0,canvas.height/h,-x*canvas.width/w,-y*canvas.height/h);
     if(options.floor)groundShoes(ctx,male);
-    const topCard=(train || cuts.top || fit.upper.opening && layers['top-night-wool']) &&
+    const topCard=(parts.top || train || cuts.top || fit.upper.opening && layers['top-night-wool']) &&
       options.framing==='slot' && options.focusSlot==='top';
-    const shoeCard=cuts.shoes && options.framing==='slot' && options.focusSlot==='shoes';
+    const shoeCard=(parts.shoes || cuts.shoes) && options.framing==='slot' && options.focusSlot==='shoes';
     const order=topCard ? [outfit.top] : shoeCard ? [outfit.shoes] : costume(outfit,sourceSkin,face,options,male,fit);
     // The open Blender front carries its real hem and empty slit. Dress the
     // skirt in the same coordinates as the picker, including any hip trim,
@@ -483,8 +493,10 @@ async function paint(value, options) {
     const joint=outfit.top+'_'+outfit.bottom;
     const pairIndex=order.indexOf(joint);
     const drape=pairIndex>=0 && fit.coatFront && layers[fit.coatFront] && fit.coatFront;
-    if(drape)order.splice(pairIndex,1,outfit.bottom,outfit.top);
-    dressCollection(order,cuts,outfit,male,fit);
+    const split=pairIndex>=0&&(parts.top?.draw||parts.bottom?.draw);
+    if(drape||split)order.splice(pairIndex,1,outfit.bottom,outfit.top);
+    dressCollection(order,cuts,outfit,male,fit,rim);
+    if(split&&fit.lower.bib)order.splice(order.indexOf(outfit.top)+1,0,fit.lower.bib);
     if(top.trim){
       const body=order.indexOf(order.includes(joint)?joint:outfit.top);
       if(body>=0){
@@ -498,6 +510,8 @@ async function paint(value, options) {
         }
       }
     }
+    const custom=tailorOrder(order,{parts,outfit,cuts,front:train?cut:top.trim,card,focus:options.focusSlot,rim});
+    const skinColor=skins.find(s=>s.id===skin).color;
     if(pin?.box)tailored[pin.id]=pin;
     const base=ctx;
     const fittedDenim=outfit.bottom==='bottom-denim' && ['tee','knit'].includes(fit.upper.type);
@@ -514,6 +528,11 @@ async function paint(value, options) {
     const paired=!male && order.includes(joint);
     let shoulderHD;
     for (const key of order) {
+      if(custom[key]){
+        current();
+        drawPart(base,custom[key],fabric,skinColor,card,rim);
+        continue;
+      }
       const portrait=key.includes('-face-');
       // Old cached catalogs can still use the original wrist sockets.
       const hands=male && key===sourceSkin+'-hands' && !!layers['mens-hands-'+sourceSkin];
@@ -541,12 +560,11 @@ async function paint(value, options) {
         // Keep the fitted waistband on the card and under open coat fronts.
         finish=(c,x,y,density)=>c.clearRect(0,(fit.join-y)*density,c.canvas.width,c.canvas.height);
       }
-      const rim=bootRims[cuts.shoes?.part];
-      if(rim && order.includes(outfit.shoes)){
+      if(rim && !card){
         // Women's legs are part of the paired photo; rolled cuffs can also
         // have their own layer beneath a tall boot on a low shoe base.
         const leg=male?key===outfit.bottom:
-          (dressed && !fit.lower.legs) || key===fit.lower.cuff;
+          ((dressed || split && key===outfit.bottom) && !fit.lower.legs) || key===fit.lower.cuff;
         if(leg)finish=tuckTrouser(rim,finish);
         if(!male && key===outfit.shoes)finish=underBootShaft(finish);
       }
@@ -571,7 +589,7 @@ async function paint(value, options) {
       bitmap??=await texture(sheet);
       current();
       if(high && (dressed || key===outfit.top))shoulderHD=hd;
-      if(male && key===outfit.bottom && order.includes(outfit.top)){
+      if(male && !parts.top?.draw && key===outfit.bottom && order.includes(outfit.top)){
         // Resolve after special uniforms, lining replacements and HD fallback.
         const pair=layers['wear-'+outfit.top+'_'+key+(high?'@2':'')];
         if(pair && y<pair[2]+pair[6]/(high?2:1) && y+h>pair[2]){
@@ -642,7 +660,7 @@ async function paint(value, options) {
           waist:slit && fit.cropSides?slit:waist,density:high?2:1
         });
         current();
-      }else if((topCard || openFront) && key===outfit.top){
+      }else if((split || topCard || openFront) && key===outfit.top){
         await drawFabric(ctx,bitmap,high?hd:plate,fabric.top,finish,{
           texture,upperBlock:outfit.top,density:high?2:1,wool:coat && layers[id+'-wool'+(high?'@2':'')]
         });
@@ -664,7 +682,7 @@ async function paint(value, options) {
       }
     }
     if(crop)return canvas;
-    Object.assign(canvas.dataset, {avatarRenderer:'studio-canvas-v1', avatarStyle:'studio-v39',body:value.body||'female',
+    Object.assign(canvas.dataset, {avatarRenderer:'studio-canvas-v1', avatarStyle:'studio-v40',body:value.body||'female',
       avatarFrame:(options.frame || (!['portrait','slot'].includes(options.framing) ? fullFrame :
         [528+(x-340)/.6183, 1508+(y-1015)/.6183, w/.6183, h/.6183])).join(' '), pose:'idle', framing:options.framing || 'full', skin, face});
     for (const [slot,id] of Object.entries(equipped)) {

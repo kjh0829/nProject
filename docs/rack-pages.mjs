@@ -1,3 +1,4 @@
+import {comparePanel} from './garment-compare.mjs';
 import {pageItems} from './pager.mjs';
 import {language} from './locale.mjs';
 const t=(ko,en)=>language==='en'?en:ko;
@@ -42,13 +43,30 @@ export function mountRack(render,{clearFilter,toggleColor,toggleHeart}){
  tabs.append($('filter-toggle'));
  tabs.querySelector('[data-avatar-tab=wardrobe]').textContent=t('옷장','Closet');
  const actions=$('avatar-item-detail');
+ const comparison=document.createElement('div');
+ comparison.className='garment-comparison';
+ comparison.hidden=true;
+ let offer,previousOffer,dispose;
+ function paintComparison(){
+  const key=offer&&JSON.stringify([offer.value.body,offer.items.map(i=>i.id),offer.value.equipped,offer.value.owned]);
+  if(key===previousOffer)return;
+  dispose?.();dispose=null;
+  previousOffer=key;
+  comparison.hidden=!offer;
+  if(offer)dispose=comparePanel(comparison,offer);
+ }
+ detail.addEventListener('close',()=>{dispose?.();dispose=null;previousOffer=undefined;});
  const info=button(actions,t('상세','Info'),()=>{
-  if(!$('avatar-bundle').hidden&&$('avatar-bundle').getAttribute('aria-expanded')!=='true')$('avatar-bundle').click();
+  // A whole set can have several long sale labels. Leave its itemized
+  // prices on the existing disclosure so the pair is visible on opening.
+  const bundle=$('avatar-bundle');
+  if(!bundle.hidden&&!(offer?.items.length>=3)&&bundle.getAttribute('aria-expanded')!=='true')bundle.click();
   detail.showModal();
+  paintComparison();summary.scrollTop=0;
  });
  info.setAttribute('aria-haspopup','dialog');
  actions.prepend($('avatar-preview-cancel'),info);
- summary.append(actions.querySelector('.outfit-summary'),$('avatar-wish'),$('outfit-goal'));
+ summary.append(actions.querySelector('.outfit-summary'),comparison,$('avatar-wish'),$('outfit-goal'));
  bar.append($('avatar-undo'),$('avatar-before'),$('avatar-resume'),$('avatar-remove'));
  const clear=button(bar,'',clearFilter);
  clear.id='rack-clear';
@@ -131,14 +149,16 @@ export function mountRack(render,{clearFilter,toggleColor,toggleHeart}){
    heart.title=item.name+' · '+t('즐겨찾기','Favorite');
    heart.setAttribute('aria-label',heart.title);
   },
-  update({cost,count,shortage}){
+  update({cost,count,shortage,comparison}){
+   offer=comparison;
    if(actions.hidden)detail.close();
+   else if(detail.open)paintComparison();
    const short=shortage>0;
-   const total=count>1||short?t(count+'벌 ',count+' · ')+(cost?cost+'P':''):'';
+   const total=cost?t(count+'벌 ',count+' · ')+cost+'P':t(count+'개',String(count));
    const deficit=short?t(shortage+'P 부족',shortage+'P short'):'';
-   info.textContent=(total||t('상세','Info'))+(short?' · '+deficit:'')+' ⌄';
-   if(count>1&&!cost)info.textContent=t(count+'개 · 상세',count+' · Info')+' ⌄';
-   info.setAttribute('aria-label',t('선택 내역 · '+count+'개','Selection · '+count+(count===1?' item':' items'))+(cost?' · '+cost+' P':'')+(short?' · '+deficit:''));
+   const label=offer?t('비교','Compare'):t('상세','Info');
+   info.textContent=((count>1||short)?total+(short?' · '+deficit:'')+' ':'')+label+' ⌄';
+   info.setAttribute('aria-label',(offer?t('내 옷 비교 · ','Compare looks · '):'')+t('선택 내역 · '+count+'개','Selection · '+count+(count===1?' item':' items'))+(cost?' · '+cost+' P':'')+(short?' · '+deficit:''));
    actions.classList.toggle('rack-short',short);
    launch.classList.toggle('has-gift',!$('unclaimed').hidden);
    $('lookbook-open').textContent=t('도감','Sets');
