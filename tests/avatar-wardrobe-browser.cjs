@@ -4,14 +4,18 @@ const assert = require('node:assert/strict');
 
 (async () => {
   const engine = process.env.AVATAR_BROWSER || 'chromium';
-  const browser = await ({chromium, webkit}[engine]).launch({headless:true});
+  const browser = await ({chromium, webkit}[engine]).launch({headless:true,...(process.env.BROWSER_PATH?{executablePath:process.env.BROWSER_PATH}:{})});
   try {
     const page = await browser.newPage();
     await page.goto((process.env.AVATAR_BASE_URL || 'http://127.0.0.1:8000/')+'#read');
     const report = await page.evaluate(async () => {
       const {buildAvatarQaPlan} = await import('./avatar-qa.mjs');
       const {avatarItems, runwayHair, skins, studioSkins, longHair, faces, starterOutfit} = await import('./avatar-data.mjs');
-      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=38');
+      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=40');
+      const {drawHat}=await import('./studio-hats.mjs');
+      const recut=hair=>['hair-blossom','hair-starlit','hair-coast','hair-forest','hair-cafe','hair-bob',
+        'hair-ribbon','hair-aurora','hair-plait','hair-princess','hair-part','hair-comma','hair-frost','hair-cloud'].includes(hair);
+      const independent=(hair,hat)=>recut(hair)||['hat-starlit','hat-blossom','hat-coast'].includes(hat);
       const {finishHat}=await import('./hat-details.mjs');
       const assets=new URL('./assets/studio-wardrobe/',location.href);
       const atlas=await (await fetch(new URL('manifest.json?v=38',assets))).json();
@@ -301,9 +305,9 @@ const assert = require('node:assert/strict');
           if(patch.some((v,i)=>i%4===3 && v<220))throw Error('Gap at part or temple: '+id);
         }
         if(body==='male'){
-          const box=[313,109,35,11];
+          const box=[313,recut(hair)?98:109,35,11];
           const actual=await renderAvatarCanvas({body},{outfit:{...starterOutfit,hair},
-            frame:[528-27/.6183,1508-906/.6183,35/.6183,11/.6183],width:35,height:11});
+            frame:[528-27/.6183,1508+(box[1]-1015)/.6183,35/.6183,11/.6183],width:35,height:11});
           const pixels=actual.getContext('2d').getImageData(0,0,35,11).data;
           if(distance(pixels,await layerPatch(box,[id]))>3)throw Error('Shared cut on male head '+hair);
           actual.width=actual.height=0;
@@ -319,6 +323,32 @@ const assert = require('node:assert/strict');
             finally{c.width=c.height=0;}
           };
           const plain=await render(), dyed=await render({hair:9,tips:4});
+          // Recut styles have no baked fringe in the crown. Compare their
+          // opaque fabric against the standalone crown at exactly 2x, and
+          // require a real dye response in the opening below the band.
+          if(independent(hair,hat)){
+            const cap=document.createElement('canvas');
+            cap.width=w;cap.height=h;
+            const c=cap.getContext('2d');
+            c.setTransform(2,0,0,2,-2*x,-2*y);
+            const layers=Object.create(atlas);
+            for(const suffix of ['','@2','-dye','-dye@2'])layers[hair+'_'+hat+suffix]=atlas[key+suffix];
+            await drawHat(c,hat,hair,body==='male',layers,async file=>{
+              const image=new Image();image.src=new URL(file,assets);await image.decode();return image;
+            },true);
+            const reference=c.getImageData(0,0,w,h).data;
+            let cloth=0,locks=0;
+            for(let i=0;i<plain.length;i+=4){
+              const delta=Math.abs(plain[i]-dyed[i])+Math.abs(plain[i+1]-dyed[i+1])+Math.abs(plain[i+2]-dyed[i+2]);
+              if(reference[i+3]>=250){
+                cloth++;
+                if(delta>3*(256-reference[i+3])||Math.abs(plain[i]-reference[i])>256-reference[i+3])throw Error('Dyed crown '+key);
+              }else if(delta>40)locks++;
+            }
+            if(cloth<3000||locks<650)throw Error('Missing fabric or fringe '+[key,cloth,locks]);
+            cap.width=cap.height=0;
+            continue;
+          }
           const img=new Image();
           img.src=new URL(file,assets);
           await img.decode();
@@ -418,6 +448,20 @@ const assert = require('node:assert/strict');
         }
         if(visible<300||behind<400)throw Error('Missing shoulder overlap '+hair);
       }
+      // A new hat can occupy space outside the original cap. Test the
+      // actual boundary for this cut rather than a different hat's alpha.
+      async function crown(hair,hat,[x,y,w,h]){
+        const tile=document.createElement('canvas');
+        tile.width=w;tile.height=h;
+        const c=tile.getContext('2d');
+        c.translate(-x,-y);
+        await drawHat(c,hat,hair,false,atlas,async file=>{
+          const image=new Image();image.src=new URL(file,assets);await image.decode();return image;
+        },false);
+        const pixels=c.getImageData(0,0,w,h).data;
+        tile.width=tile.height=0;
+        return pixels;
+      }
       const cheek=[365,173,9,22], fringe=[314,132,9,9];
       const forehead=await layerPatch(fringe,['peach-face-smile']);
       const band=[307,121,32,19];
@@ -430,15 +474,28 @@ const assert = require('node:assert/strict');
           const outfit={...starterOutfit,hair,hat};
           const error=distance(exposed,await patch(outfit,cheek,false,skin));
           if(error>5) throw Error(hair+'/'+hat+'/'+skin+' covered the far eye or cheek: '+error);
-          if(!hat && skin==='peach' && (male
+          if(!hat && skin==='peach' && recut(hair)){
+            const temple=[298,116,24,19];
+            const plain=await patch(outfit,temple);
+            const tint=await patch(outfit,temple,false,skin,'smile',false,{hair:9});
+            if(distance(plain,tint)<10)throw Error(hair+' lost the dyeable temple');
+          }else if(!hat && skin==='peach' && (male
             ? distance(await layerPatch([298,139,6,10],['male-'+hair]),await patch(outfit,[298,139,6,10]))>5
             : distance(forehead,await patch(outfit,fringe))<15))
             throw Error(hair+' lost the foreground fringe');
           if(hat && skin==='peach') {
             // The decorated crown and fringe meet here. A hole exposes skin
             // and a loose hat drawn over a generic capped cut has different pixels.
-            const reference=await layerPatch(band,male?['peach-face-smile-male','male-'+hair+'_'+hat]:[hair+'_'+hat]);
-            if(distance(reference,await patch(outfit,band))>3) throw Error(hair+'/'+hat+' lost its fitted band');
+            const actualBand=await patch(outfit,band);
+            if(independent(hair,hat)){
+              if(actualBand.some((v,i)=>i%4===3&&v<240))throw Error('Gap below band '+hair+'/'+hat);
+              const bandSkin=await patch(outfit,band,false,'cocoa');
+              const exposed=actualBand.filter((v,i)=>i%4===0&&Math.abs(v-bandSkin[i])>40).length;
+              if(exposed>band[2]*band[3]*.15)throw Error('Exposed scalp under '+hair+'/'+hat);
+            }else{
+              const reference=await layerPatch(band,male?['peach-face-smile-male','male-'+hair+'_'+hat]:[hair+'_'+hat]);
+              if(distance(reference,actualBand)>3)throw Error(hair+'/'+hat+' lost its fitted band');
+            }
             if(hat==='hat-starlit'){
               const pupil=[323,169,8,5];
               const eye=await layerPatch(pupil,['peach-face-smile'+(male?'-male':'')]);
@@ -452,13 +509,14 @@ const assert = require('node:assert/strict');
             }
             if(hair==='hair-ribbon'||hair==='hair-moon'){
               const knot=[231,106,53,32];
-              const cover=await layerPatch(knot,[hair+'_'+hat]);
+              const cover=independent(hair,hat)?await crown(hair,hat,knot):await layerPatch(knot,[hair+'_'+hat]);
               const actual=await patch(outfit,knot);
               if(actual.some((v,i)=>i%4===3 && v>=120 && cover[i]<=16))throw Error('Exposed knot '+hair+'/'+hat);
             }
             if(hair==='hair-silver' && ['hat-sprout','hat-coast','hat-wizard','hat-cafe'].includes(hat)) {
               const air=await patch(outfit,[256,106,14,12]);
-              if(air.some((v,i)=>i%4===3 && v>12)) throw Error('Ponytail protrudes above '+hat);
+              const cap=independent(hair,hat)?await crown(hair,hat,[256,106,14,12]):null;
+              if(air.some((v,i)=>i%4===3 && v>12 && (!cap||cap[i]<12))) throw Error('Ponytail protrudes above '+hat);
             }
             hatFits++;
           }
@@ -812,7 +870,9 @@ const assert = require('node:assert/strict');
         }
         const rib=await materialSample(look,male?[289,455,106,9]:[310,461,54,13]);
         const rivet=await materialSample(look,male?[287,493,11,11]:[293,492,11,11]);
-        const toe=await materialSample(look,male?[213,982,36,16]:[205,982,36,16]);
+        // The men's lace-up toe is centered at x=225. Its short reflection
+        // curves from x=203 toward x=234 above the stitched edge of the toe.
+        const toe=await materialSample(look,male?[207,975,17,7]:[205,982,36,16]);
         const silk={...look,bottom:male?'rose-silk-skirt':'bottom-nocturne'};
         const bright=await materialSample(silk,male?[276,570,23,37]:[339,575,36,60]);
         const dim=await materialSample(silk,male?[310,570,8,37]:[336,575,8,60]);
@@ -1088,8 +1148,8 @@ const assert = require('node:assert/strict');
         collectionCut(item)?.part?.startsWith('look-hip-')).map(item=>item.id);
       // Render each hem once per density. Check the fronts, the centre
       // opening and the transparent exterior on that same composite.
-      async function hemSample(bottom,hd,dyes){
-        const pixels=await patch({...coat,bottom},[210,510,260,106],false,'peach','smile',hd,dyes);
+      async function hemSample(bottom,hd,dyes,picker=false){
+        const pixels=await patch({...coat,bottom},[210,510,260,106],picker,'peach','smile',hd,dyes);
         return ([x,y,w,h])=>{
           const data=new Uint8ClampedArray(4*w*h);
           for(let row=0;row<h;row++){
@@ -1117,11 +1177,18 @@ const assert = require('node:assert/strict');
           }
           // The hands stop at row 578. Check the actual silhouette from
           // there to just above the hem, including the formerly pinched side.
+          // The opera overskirt flares past the coat. Sample its standalone
+          // tails at the same crop so subpixel edge coverage stays comparable.
+          const opera=bottom==='bottom-nocturne-theme' && await hemSample(bottom,hd,undefined,true);
           for(const box of [[210,580,56,36],[426,580,44,36]]){
             const side=sample(box),reference=await layerPatch(box,[front]);
+            const tails=opera&&opera(box);
             for(let i=3;i<side.length;i+=4){
-              if((reference[i]<8&&side[i]>65)||(reference[i]>246&&side[i]<190))
+              const edge=tails?Math.max(reference[i],tails[i]):reference[i];
+              if((edge<8&&side[i]>65)||(edge>246&&side[i]<190))
                 throw Error('Coat edge mismatch '+[bottom,hd,box[0]+(i>>2)%box[2],box[1]+Math.floor(i/4/box[2])]);
+              if(tails&&reference[i]<8&&tails[i]>65&&Math.abs(tails[i]-side[i])>2)
+                throw Error('Clipped opera overskirt '+[hd,i]);
             }
           }
           // Below the coat there is no reason for even one pleat, piping
@@ -1152,19 +1219,21 @@ const assert = require('node:assert/strict');
                       await patch({...coat,bottom},within,true,'peach','smile',hd))>5)
             throw Error('Lining shows through the replacement skirt '+[bottom,hd]);
         }
-        // The original long skirt already drapes around the far panel.
-        // Adding the belt must leave its outer silhouette unchanged.
-        const outer=async bottom=>patch({...coat,bottom},[425,540,30,75],false,'peach','smile',hd);
-        const long=await outer('bottom-nocturne'),belt=await outer('bottom-nocturne-theme');
+        // Both long skirts share the same opaque coat panel, but the opera
+        // version has its own tails outside it, checked independently above.
+        const panel=[425,540,30,75],wool=await layerPatch(panel,['top-night-flare']);
+        const outer=async bottom=>patch({...coat,bottom},panel,false,'peach','smile',hd);
+        const long=await outer('bottom-nocturne'),opera=await outer('bottom-nocturne-theme');
         // A rectangular crop of the coat plate used to erase this wedge
         // of the long skirt, creating a step just above the hem.
         for(let y=563;y<615;y++){
           const x=435+Math.floor((y-563)/8);
-          if(long[((y-540)*30+x-425)*4+3]<235)
+          const alpha=((y-540)*30+x-425)*4+3;
+          if(long[alpha]<235||opera[alpha]<235)
             throw Error('Clipped far edge of long skirt '+[hd,x,y]);
         }
-        if(long.some((a,i)=>Math.abs(a-belt[i])>2))
-          throw Error('Belt visible outside long skirt '+hd);
+        if(long.some((a,i)=>wool[i|3]===255&&Math.abs(a-opera[i])>2))
+          throw Error('Skirt visible over the coat panel '+hd);
         // Changing only the bottom dye must not recolour either coat panel.
         for(const bottom of [...shortSkirts,'bottom-nocturne','bottom-denim','bottom-lilac',
           'bottom-starlit-theme','prism-workshop-skirt-theme']){
@@ -1215,7 +1284,7 @@ const assert = require('node:assert/strict');
     // Compare contours with the same pose, hair and dye. Ignore RGB entirely.
     const silhouettes=await page.evaluate(async()=>{
       const {setsFor,designPatch}=await import('./wardrobe-core.mjs');
-      const {renderAvatarCanvas,avatarCanvasStats}=await import('./avatar-wardrobe-renderer.mjs?v=38');
+      const {renderAvatarCanvas,avatarCanvasStats}=await import('./avatar-wardrobe-renderer.mjs?v=40');
       const result={};
       for(const body of ['female','male']){
         const seen=new Map();

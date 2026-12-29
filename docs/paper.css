@@ -334,3 +334,19 @@
  #avatar #rack-detail .compare-source{flex-basis:32%}
  #avatar #rack-detail .compare-note{grid-column:1}
 }
+
+/* The fourth control only appears for a worn hat. Keep the zoom stage
+   and close button in their usual positions on narrow phones. */
+#avatar .zoom-modes:has(#zoom-hat-toggle:not([hidden])){grid-template-columns:repeat(4,minmax(0,1fr))}
+#avatar-zoom-dialog #zoom-hat-toggle[hidden]{display:none}
+#avatar #avatar-zoom-dialog #zoom-hair{font-size:13px}
+@media(max-width:375px){
+ #avatar #avatar-zoom-dialog .zoom-modes:has(#zoom-hat-toggle:not([hidden])) button::before{display:none}
+}
+#avatar-zoom-dialog .zoom-modes #zoom-hat-toggle{font-size:12px;word-break:keep-all}
+#avatar #avatar-zoom-dialog[open]{
+ display:flex;flex-direction:column;max-height:94dvh
+}
+#avatar #avatar-zoom-dialog .avatar-zoom-heading,#avatar #avatar-zoom-dialog .zoom-modes{flex:none}
+#avatar #avatar-zoom-dialog #avatar-zoom-stage{flex:1 1 auto;min-height:0}
+#avatar #avatar-zoom-dialog p{margin:6px 0 0;line-height:1.45}

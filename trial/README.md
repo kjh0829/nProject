@@ -1,5 +1,7 @@
 # 런웨이팝 개인 시험판
 
+[94~102차 헤어와 소품 점검](../team/briefs/STUDIO-STYLE.md)은 개인 주소에 `#avatar?item=hat-blossom`을 붙여 시작한다. 모자를 미리 착용하고 확대창에서 모자 숨김을 누른다. 닫았다가 다시 열면 모자가 보여야 한다.
+
 [85~93차 여성복 점검](../team/briefs/WOMENS-WARDROBE.md)은 개인 주소에 `#avatar?book=night-sky&compare=female`을 붙여 시작한다. 하의와 전체 코디로 전환해 트레인을 확인한다. 리본·장미·시계 치마를 진주색으로 염색해 밑단을 비교한다. 시험 구매와 저장은 임시 계정에서만 한다.
 
 [76~84차 의상 점검](../team/briefs/SHOES-AND-TROUSERS.md)은 꾸미기 → 도감 → 시계 → 내 옷 비교에서 남성복을 고른다. 신발을 확대해 승마화 버클과 밑창을 확인한다. 하의와 전체 코디로 바꿔 본 뒤 일반·테마를 비교한다. 창을 닫고 이전 모델과 착용·염색이 남았는지 확인한다. 개인 주소 끝에 `#avatar?book=brass-tower&compare=male`을 붙여 비교창을 바로 열 수도 있다.

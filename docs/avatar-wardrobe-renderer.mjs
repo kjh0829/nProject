@@ -5,7 +5,11 @@ import {collectionCut} from './collection-cuts.mjs';
 import {materialPass} from './wardrobe-materials.mjs?v=11';
 import {paintMenswear} from './menswear-paint.mjs?v=5';
 import {forBody,garmentSlots,isFor} from './menswear.mjs';
-import {finishHair} from './atelier-paint.mjs?v=7';
+import {finishHair} from './atelier-paint.mjs?v=8';
+import {sculptedFringe} from './studio-fringes.mjs';
+import {womenCuts,drawWomenHair} from './studio-hair-women.mjs';
+import {accessoryCuts,drawAccessory} from './studio-accessories.mjs';
+import {hatCuts,clipCrown,drawHat} from './studio-hats.mjs';
 import {palette as ink,roseGold} from './atelier-color.mjs';
 import {studioSkin} from './studio-palette.mjs?v=9';
 import {drawFabric} from './wardrobe-fabric.mjs?v=9';
@@ -114,8 +118,60 @@ function fittedOutfit(input,body) {
   return outfit;
 }
 
-function wornHair({hair,hat}) {
-  return hat ? hair+'_'+hat : hair;
+// Retain pre-fitted photos for unchanged combinations. A recut style or
+// new crown uses its own layers, shared by the picker, stage and export.
+const newCrowns=new Set(['hat-blossom','hat-coast','hat-starlit']);
+function separateHat({hat,hair}){
+  return hat && (newCrowns.has(hat) || womenCuts[hair] || sculptedFringe(hair));
+}
+function wornHair(outfit){
+  return outfit.hat && !separateHat(outfit) ? outfit.hair+'_'+outfit.hat : outfit.hair;
+}
+function rearHair(hair){
+  return (womenCuts[hair]?.back || itemById(hair)?.style==='long') && hair+'-back';
+}
+
+// Use the same head size regardless of hair length in the rack. The
+// larger hair view includes the ends, even when a high hat is worn.
+function headFrame(outfit,options,layers){
+  const hat=hatCuts[outfit.hat]?.frame;
+  const y=hat?Math.min(38,hat[1]-12):58;
+  if(options.framing==='portrait')return [202,y,268,392-y];
+  if(options.focusSlot==='hat'||options.thumbnail){
+    if(hat)return [199,10,270,270];
+    return [222,58,224,224];
+  }
+  const front=womenCuts[outfit.hair]?.front;
+  const rear=womenCuts[outfit.hair]?.back;
+  const back=layers[outfit.hair+'-back'];
+  const bottom=Math.max(276,front?front[1]+front[3]+10:0,rear?rear[1]+rear[3]+10:0,back?back[2]+back[6]+8:0);
+  return bottom>300?[166,y,340,bottom-y]:[198,y,274,bottom-y];
+}
+
+function propFrame(id){
+  // Remove the long shoulder return from the postman's product card.
+  if(id==='acc-bag')return [187,422,154,166];
+  const card=accessoryCuts[id]?.card;
+  if(!card)return;
+  const [x,y,w,h]=card,pad=Math.max(4,Math.max(w,h)*.065);
+  return [x-pad,y-pad,w+2*pad,h+2*pad];
+}
+
+function pinPosition(pin,outfit,male,fit,coat){
+  const hood=fit.upper.type==='hoodie',long=itemById(outfit.hair)?.style==='long';
+  // Leave room for the tips of the hoodie cords and the brass epaulet.
+  const brass=!male && itemById(outfit.top)?.edition==='brass-tower';
+  if(pin?.style==='brooch'){
+    if(brass)return [41,49];
+    if(male)return hood?[-19,20]:[-6,6];
+    if(long)return hood?[48,90]:[35,15];
+    return hood?[-9,19]:[0,0];
+  }
+  if(pin?.style!=='pin')return [0,0];
+  if(brass)return [6,33];
+  if(male)return hood?[23,9]:[19,0];
+  if(hood)return long?[-10,81]:[-54,-9];
+  return [fit.upper.type==='split-jacket'?9:coat?21:long?-17:0,0];
 }
 
 // In camera space, so the near and far heels stay on the floor even when
@@ -141,21 +197,11 @@ function framing(options, outfit, layers, train, cuts, fit, cape) {
     const [x, y, w, h] = options.frame || fullFrame;
     return [340 + (x-528)*.6183, 1015 + (y-1508)*.6183, w*.6183, h*.6183];
   }
-  const back=layers[outfit.hair+'-back'];
-  if (options.focusSlot==='hair' && back) {
-    const [,x,y,,,w,h]=layers[wornHair(outfit)];
-    const left=Math.min(x,back[1])-8, top=Math.min(y,back[2])-8;
-    return [left,top,Math.max(x+w,back[1]+back[5])+8-left,Math.max(y+h,back[2]+back[6])+8-top];
+  if(options.framing==='portrait'||['hair','hat'].includes(options.focusSlot))return headFrame(outfit,options,layers);
+  if(options.focusSlot==='accessory'){
+    const frame=propFrame(outfit.accessory);
+    if(frame)return frame;
   }
-  if (outfit.hat && (options.framing === 'portrait' || ['hat','hair'].includes(options.focusSlot))) {
-    const [,x,y,,,width,height] = layers[wornHair(outfit)];
-    const top = Math.min(47,y-7);
-    if (options.framing === 'portrait') return [221,top,237,392-top];
-    // Keep the face in the hat card. Hair cards also show the dressed lengths.
-    const bottom = options.focusSlot === 'hat' ? 248 : Math.max(248,y+height);
-    return [x-9,top,width+18,bottom+7-top];
-  }
-  if (options.framing === 'portrait') return [221,47,237,345];
   if (options.framing === 'slot') {
     const id = outfit[options.focusSlot];
     if (id && layers[id]) {
@@ -187,10 +233,11 @@ function costume(outfit, skin, expression, options, male, fit) {
     const slot=options.focusSlot;
     return slot==='bottom'&&fit.lower.bib ? [outfit.bottom,fit.lower.bib] : [outfit[slot]];
   }
+  if(options.framing==='slot' && options.focusSlot==='accessory' && outfit.accessory)return [outfit.accessory];
   if(male){
     const {top,bottom,shoes,hair,accessory}=outfit;
     const perched=itemById(accessory)?.style==='bird';
-    return [itemById(hair)?.style==='long'&&hair+'-back',skin+'-hands',skin+'-face-'+expression,
+    return [rearHair(hair),skin+'-hands',skin+'-face-'+expression,
       bottom,shoes,top,!perched&&accessory,wornHair(outfit),perched&&accessory].filter(Boolean);
   }
   const {top, bottom, shoes, accessory} = outfit;
@@ -199,12 +246,31 @@ function costume(outfit, skin, expression, options, male, fit) {
   return [
     // Lengths sit behind the shoulders. The exposed face and the matching
     // pre-fitted hat/fringe keep the same depth order as every studio cut.
-    itemById(outfit.hair)?.style==='long' && outfit.hair+'-back',
+    rearHair(outfit.hair),
     fit.lower.legs && skin+'-legs', skin+(fit.upper.arms ? '-arms' : '-hands'),
     skin+'-face-'+expression, top+'_'+bottom,
     lowShoe && fit.lower.cuff, shoes,
     !perched && accessory, wornHair(outfit), perched && accessory,
   ].filter(Boolean);
+}
+
+// A little leaf clasp bridges the long locks to the shoulder. Both claws
+// grip the same arc, regardless of which way the braid falls.
+function shoulderClasp(ctx){
+  ctx.save();
+  ctx.lineCap='round';
+  const stem=new Path2D('M262 278Q278 273 297 278L307 284');
+  for(const [color,width] of [['#743e31',4],['#ffc472',2]]){
+    ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke(stem);
+  }
+  ctx.lineWidth=1;
+  ctx.fillStyle='#f8bf61';
+  const leaves=new Path2D('M293 277Q295 269 304 271Q301 278 293 277 M300 280Q309 276 315 282Q307 285 300 280 M300 280Q293 281 294 288Q300 287 300 280');
+  ctx.strokeStyle='#81452d';
+  ctx.fill(leaves);ctx.stroke(leaves);
+  ctx.fillStyle='#fff1ae';
+  ctx.fill(new Path2D('M294 276L301 272L297 276 M302 280L311 281L306 282'));
+  ctx.restore();
 }
 
 async function drawShoulderAccessory(ctx, bitmap, sprite, surface, perched, density=1, finish, scale=1) {
@@ -467,6 +533,7 @@ async function paint(value, options) {
   if(train && male)outfit.top=cut;
   const fit=outfitFit(items,cuts);
   const card=options.framing==='slot'&&garmentSlots.includes(options.focusSlot);
+  const propCard=options.framing==='slot' && options.focusSlot==='accessory';
   const isolated=card&&parts[options.focusSlot];
   // Box trims follow the photographed cape and its optional train.
   // Their shared paint bounds include empty room for the longest design.
@@ -536,10 +603,32 @@ async function paint(value, options) {
     const bib=fit.lower.bib && layers[fit.lower.bib];
     const paired=!male && order.includes(joint);
     let shoulderHD;
+    const separate=separateHat(outfit);
+    const [dx,dy]=propCard?[0,0]:pinPosition(pin,equipped,male,fit,coat);
+    const hdHead=options.zoom || options.highResolution || options.frame && scale>1.22;
     for (const key of order) {
       if(custom[key]){
         current();
         drawPart(base,custom[key],fabric,skinColor,card,rim);
+        continue;
+      }
+      const head=key===wornHair(outfit),rear=key===outfit.hair+'-back';
+      const piece=key===outfit.accessory && accessoryCuts[key];
+      const offset=key===outfit.accessory?dx:0,lift=key===outfit.accessory?dy:0;
+      if(piece || (head||rear)&&womenCuts[outfit.hair]){
+        current();
+        const layer=options.separate?.(key,base)||base;
+        layer.save();
+        if(piece){
+          layer.translate(offset,lift);
+          drawAccessory(layer,key,male,propCard);
+        }else{
+          if(separate)clipCrown(layer,outfit.hat,outfit.hair,male);
+          drawWomenHair(layer,outfit.hair,rear,value.dyes||{},outfit.hat);
+        }
+        layer.restore();
+        if(head&&separate)await drawHat(layer,outfit.hat,outfit.hair,male,layers,texture,hdHead);
+        current();
         continue;
       }
       const portrait=key.includes('-face-');
@@ -555,14 +644,11 @@ async function paint(value, options) {
       // Pin the jewellery to the outer fabric, clear of ties and drawstrings.
       // Product cards keep the origin of the isolated enamel plate.
       const clasp=key===outfit.accessory && pin?.style==='pin';
-      const worn=clasp && (options.framing!=='slot'||options.focusSlot!=='accessory');
-      const offset=worn ? male ? 19 : fit.upper.type==='hoodie' ? -54 :
-        fit.upper.type==='split-jacket' ? 9 : coat ? 21 : 0 : 0;
-      const lift=worn && !male && fit.upper.type==='hoodie' ? -9 : 0;
-      if (left+offset+width <= x || left+offset >= x+w || top+lift+height <= y || top+lift >= y+h) continue;
+      const capped=head && outfit.hat && !separate;
+      // A tall hat may be visible in a crop which misses the bare bangs.
+      if(!(head&&separate)&&(left+offset+width<=x||left+offset>=x+w||top+lift+height<=y||top+lift>=y+h))continue;
       current();
-      if(options.separate)ctx=options.separate(key,base);
-      const capped=outfit.hat && key===wornHair(outfit);
+      ctx=options.separate?.(key,base)||base;
       const dressed=key===joint;
       let finish=materialPass(key,outfit,items,scale,finishFit);
       if(fit.replaceSkirt && key===outfit.bottom){
@@ -588,7 +674,7 @@ async function paint(value, options) {
       // The fitted fringe needs a corresponding hat stencil. The lengths
       // behind the shoulders are independent of the hat and can stay sharp.
       const useHD=portrait || hands || key===sourceSkin+'-hands' || key===sourceSkin+'-arms' || garment ? detail || large :
-        (!outfit.hat || key===outfit.hair+'-back' || (capped && layers[key+'-dye@2'])) && (detail || options.frame && scale>1.22);
+        (!outfit.hat || separate || rear || (capped && layers[key+'-dye@2'])) && hdHead;
       const hd=useHD && layers[id+(portrait?'@3':'@2')];
       let bitmap,high=false;
       if (hd) {
@@ -630,19 +716,26 @@ async function paint(value, options) {
         paintMenswear(ctx,bitmap,high?hd:plate,item,plain?{color:dye.color}:dye,high?2:1,finish,ankle);
         if(clasp)ctx.restore();
       }else if(propStyle==='glasses'||propStyle==='brooch'){
+        ctx.save();ctx.translate(offset,lift);
         drawSmallAccessory(ctx,bitmap,plate,propFinish,scale);
-      }else if(key===wornHair(outfit)||key===outfit.hair+'-back'){
+        ctx.restore();
+      }else if(head||rear){
         // Bare ponytails can have a separate ribbon stencil too.
         const stencil=layers[key+(high?'-dye@2':'-dye')];
         ctx.save();
+        if(separate)clipCrown(ctx,outfit.hat,outfit.hair,male);
         if(capped&&!stencil){
           if(high)ctx.drawImage(bitmap,hd[3],hd[4],hd[5],hd[6],left,top,width,height);
           else ctx.drawImage(bitmap,sx,sy,width,height,left,top,width,height);
         }else{
-          await finishHair(ctx,bitmap,high?hd:layers[key],stencil,texture,value.dyes,key.endsWith('-back'),high?2:1,outfit.hair,outfit.hat,male);
+          await finishHair(ctx,bitmap,high?hd:layers[key],stencil,texture,value.dyes,rear,high?2:1,outfit.hair,capped||rear?outfit.hat:null,male);
           current();
         }
         ctx.restore();
+        if(head&&separate){
+          await drawHat(ctx,outfit.hat,outfit.hair,male,layers,texture,hdHead);
+          current();
+        }
       }else if(portrait||hands||sourceSkin!==skin&&key.startsWith(sourceSkin+'-')){
         // The sprout bonnet has a lower crown than the bare scalp.
         // End the face inside solid cloth, including the blinking exposure.
@@ -678,7 +771,16 @@ async function paint(value, options) {
         await drawFabric(ctx,bitmap,plate,key===outfit.shoes?fabric.shoes:fabric.bottom,finish,
           {upperBlock:key===outfit.shoes?key:outfit.bottom});
       }else if (propStyle==='bag' || propStyle==='bird') {
+        if(propCard){
+          drawSmallAccessory(ctx,bitmap,plate,propFinish,scale);
+          continue;
+        }
         const perched=propStyle==='bird';
+        if(perched && itemById(outfit.hair)?.style==='long'){
+          shoulderClasp(ctx);
+          drawSmallAccessory(ctx,bitmap,plate,propFinish,scale);
+          continue;
+        }
         const surface=perched ? wornHair(outfit) : male?outfit.top:outfit.top+'_'+outfit.bottom;
         // Clip the strap against the same shoulder that actually loaded.
         const hdSurface=!perched && shoulderHD;
@@ -691,7 +793,7 @@ async function paint(value, options) {
       }
     }
     if(crop)return canvas;
-    Object.assign(canvas.dataset, {avatarRenderer:'studio-canvas-v1', avatarStyle:'studio-v42',body:value.body||'female',
+    Object.assign(canvas.dataset, {avatarRenderer:'studio-canvas-v1', avatarStyle:'studio-v43',body:value.body||'female',
       avatarFrame:(options.frame || (!['portrait','slot'].includes(options.framing) ? fullFrame :
         [528+(x-340)/.6183, 1508+(y-1015)/.6183, w/.6183, h/.6183])).join(' '), pose:'idle', framing:options.framing || 'full', skin, face});
     for (const [slot,id] of Object.entries(equipped)) {
@@ -726,5 +828,23 @@ export async function prepareAvatarMotion(canvas,value,options){
   const outfit=fittedOutfit(options.outfit||value.equipped,value.body);
   const layers=await catalog(longCuts.has(outfit.hair),value.body==='male');
   if(options.isCurrent && !options.isCurrent())throw new DOMException('Stage hidden','AbortError');
-  return prepareMotion(canvas,extra=>renderAvatarCanvas(value,{...options,...extra,lowerLids}),layers,outfit);
+  const cut=womenCuts[outfit.hair];
+  // Supply motion with the same bounds as the active artwork, including
+  // short cuts with a separate nape and braids in front of the shoulders.
+  let bounds=layers;
+  const leafClasp=outfit.accessory==='acc-bird'&&itemById(outfit.hair)?.style==='long';
+  if(cut||separateHat(outfit)||leafClasp){
+    bounds=Object.create(layers);
+    const box=([x,y,w,h])=>[null,x,y,0,0,w,h];
+    if(cut){
+      bounds[outfit.hair]=box(cut.front);
+      bounds[outfit.hair+'-back']=box(cut.back);
+    }
+    if(leafClasp){
+      const [,x,y,,,w,h]=layers['acc-bird'];
+      bounds['acc-bird']=box([x,y,Math.max(w,317-x),Math.max(h,290-y)]);
+    }
+    if(outfit.hat)bounds[outfit.hair+'_'+outfit.hat]=bounds[outfit.hair];
+  }
+  return prepareMotion(canvas,extra=>renderAvatarCanvas(value,{...options,...extra,lowerLids}),bounds,outfit);
 }

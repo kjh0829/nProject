@@ -46,10 +46,15 @@ function restoreRack(state){
  comparing=false;reveal=false;restoreFirst=state.first;
 }
 function originalOutfit(v){
+ if(slot==='hair'){
+  const {hair,tips,fade,...dyes}=v.dyes||{};
+  return {...v,dyes};
+ }
  const {top,bottom,shoes,...dyes}=v.dyes||{};
  return {...v,dyes,fair:v.fair?{...v.fair,style:0}:v.fair};
 }
-const customColors=v=>setSlots.some(s=>v.dyes?.[s]!==undefined)||!!v.fair?.style;
+const hasHairDye=v=>v.dyes?.hair!==undefined||v.dyes?.tips!==undefined;
+const customColors=(v,part=slot)=>part==='hair'?hasHairDye(v):setSlots.some(s=>v.dyes?.[s]!==undefined)||!!v.fair?.style;
 function favoriteSelection(){
  const piece=itemById(selected);
  return piece?.slot===slot?piece:itemById(draft[slot]);
@@ -407,7 +412,7 @@ function tryItem(it){
  checkpoint();
  if(slot!==it.slot){slot=it.slot;detail=false;manualCamera=null;}
  // Trousers and skirts need the whole silhouette, including the shoes.
- if(tab==='shop'&&manualCamera!==slot)detail=slot!=='bottom';
+ if((tab==='shop'||['hair','hat','accessory'].includes(slot))&&manualCamera!==slot)detail=slot!=='bottom';
  selected=it.id;
  draft[it.slot]=it.id;
  say('');
@@ -488,7 +493,8 @@ function renderItems(v,outfit,progress,enabled){
   b.append(name,label);
   b.onclick=()=>tryItem(it);
   if(pages){
-   const dyed=!originalColors&&setSlots.includes(it.slot)&&(v.dyes?.[it.slot]!==undefined||!!v.fair?.style);
+   const dyed=!originalColors&&(it.slot==='hair'?hasHairDye(v):
+    setSlots.includes(it.slot)&&(v.dyes?.[it.slot]!==undefined||!!v.fair?.style));
    const saved=favorites.includes(it.id);
    if(dyed||saved){
     const badge=document.createElement('span');
@@ -513,7 +519,11 @@ function renderItems(v,outfit,progress,enabled){
    card.append(b,star);
   }
   grid.append(card);
-  renderAvatar(art,originalColors?originalOutfit(v):v,{outfit:{...outfit,[it.slot]:it.id},thumbnail:true,decorative:true,framing:'slot',
+  // A headpiece can hide the whole cut. Keep every hair swatch bare and
+  // show the actual headpiece on the fitting stage and in the zoom view.
+  const swatch={...outfit,[it.slot]:it.id};
+  if(it.slot==='hair')swatch.hat=null;
+  renderAvatar(art,originalColors?originalOutfit(v):v,{outfit:swatch,thumbnail:true,decorative:true,framing:'slot',
    focusSlot:it.slot,onReady:()=>{
     if(art.isConnected)art.parentElement.disabled=busy||!hasAvatarPreview($('avatar-stage'));
    }});
@@ -729,7 +739,7 @@ function renderCheckout(v,outfit,progress,enabled){
   const info=price===null?(language==='en'?'Unavailable':'판매 중지'):[(language==='en'?['Basic','Rare','Special']:['기본','레어','스페셜'])[grade(item)],price<item.price?item.price+' → '+price+' P':''].filter(Boolean).join(' · ');
   note=[info,note].filter(Boolean).join(' · ');
  }
- if(pages&&customColors(v)&&changes.some(k=>setSlots.includes(k))){
+ if(pages&&customColors(v)&&changes.some(k=>slot==='hair'?k==='hair':setSlots.includes(k))){
   note=[originalColors?labels('원래 색 체험 중 · 착용 시 내 염색 유지','Viewing originals · Wearing keeps your dyes'):labels('내 염색으로 착용','Wear with my dyes'),note].filter(Boolean).join(' · ');
   if(originalColors&&!locked&&!exclusive&&!claimable.length&&cost!==null&&!short){
    action.dataset.action='wear';
@@ -804,14 +814,18 @@ function render(){
  label.setAttribute('aria-pressed',String(detail));
  label.setAttribute('aria-label',label.textContent+' · '+label.dataset.mode);
  if($('avatar-zoom-dialog').open){
-  $('zoom-part').textContent=part;
+  $('zoom-part').textContent=slot==='hair'?labels('길이','Length'):part;
   $('zoom-part').dataset.part=slot;
-  for(const b of zoomModes.children)b.setAttribute('aria-pressed',String(b.dataset.zoom===zoomView));
-  renderAvatar($('avatar-zoom-stage'),model,{outfit:displayed,pose,zoom:true,floor:zoomView==='full'||zoomView==='part'&&slot==='shoes',
-   frame:zoomView==='full'?undefined:detailFrame(zoomView==='hair'?'closeup':slot,displayed)});
+  for(const b of zoomModes.querySelectorAll('[data-zoom]'))b.setAttribute('aria-pressed',String(b.dataset.zoom===zoomView));
+  zoomHat.hidden=!displayed.hat;
+  zoomHat.setAttribute('aria-pressed',String(bareHead));
+  zoomHat.textContent=bareHead?labels('모자 보기','Show hat'):labels('모자 숨김','Hide hat');
+  const zoomOutfit=bareHead?{...displayed,hat:null}:displayed;
+  renderAvatar($('avatar-zoom-stage'),model,{outfit:zoomOutfit,pose,zoom:true,floor:zoomView==='full'||zoomView==='part'&&slot==='shoes',
+   frame:zoomView==='full'?undefined:detailFrame(zoomView==='hair'?'closeup':slot,zoomOutfit)});
  }
  const enabled=writable&&exists&&ready&&!busy&&hasAvatarPreview($('avatar-stage'));
- pages?.color(customColors(v)&&(setSlots.includes(slot)||originalColors),originalColors,busy||comparing);
+ pages?.color(customColors(v)&&(slot==='hair'||setSlots.includes(slot)||originalColors),originalColors,busy||comparing);
  updateStudio(v,enabled);
  $('avatar-points').textContent=writable&&exists?avatarBalance(v).toLocaleString(formatLocale):'—';
  $('avatar-owned-count').textContent=msg('수집 {0}/{1}',v.owned.filter(id=>isFor(itemById(id),body)).length,catalog.filter(i=>isFor(i,body)).length);
@@ -903,7 +917,7 @@ for(const {id,name}of avatarSlots){
  const text=document.createElement('span');text.textContent=language==='en'&&id==='accessory'?'Items':name;
  b.append(svg,text);
  b.onclick=()=>{
-  if(slot!==id){detail=false;manualCamera=null;}
+  if(slot!==id){detail=false;manualCamera=null;if(slot==='hair'||id==='hair')originalColors=false;}
   comparing=false;slot=id;browse();revealRack();
  };
  $('avatar-slots').append(b);
@@ -1062,7 +1076,7 @@ function previewSet(useTheme,albumSet){
  checkpoint();
  if(albumSet&&pages){
   albumOrigin??=snapshotRack();
-  originalColors=customColors(readAvatar().value);
+  originalColors=customColors(readAvatar().value,'top');
  }
  themed=useTheme;
  const {owned}=readAvatar().value;
@@ -1136,14 +1150,24 @@ const zoomModes=document.createElement('div');
 zoomModes.className='zoom-modes';
 zoomModes.setAttribute('role','group');
 zoomModes.setAttribute('aria-label',msg('확대 부위'));
-for(const [mode,title] of [['full',msg('전신')],['part',''],['hair',msg('헤어 확대')]]){
+for(const [mode,title] of [['full',msg('전신')],['part',''],['hair',labels('얼굴','Face')]]){
  const b=document.createElement('button');
- b.type='button';b.classList.add('panel-icon');b.id='zoom-'+mode;b.dataset.zoom=mode;b.textContent=title;
+ b.type='button';
+ if(mode!=='hair')b.classList.add('panel-icon');
+ b.id='zoom-'+mode;b.dataset.zoom=mode;b.textContent=title;
  b.onclick=()=>{zoomView=mode;render();};
  zoomModes.append(b);
 }
+// This is a camera control. Never place a null hat in the user's draft.
+let bareHead=false;
+const zoomHat=document.createElement('button');
+zoomHat.id='zoom-hat-toggle';
+zoomHat.type='button';
+zoomHat.onclick=()=>{bareHead=!bareHead;render();};
+zoomModes.append(zoomHat);
 $('avatar-zoom-stage').before(zoomModes);
 $('avatar-zoom').onclick=()=>{
+ bareHead=false;
  zoomView=detail?'part':'full';
  $('avatar-zoom-dialog').showModal();render();
 };

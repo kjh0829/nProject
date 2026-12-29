@@ -1,4 +1,6 @@
 import {rgb} from './atelier-color.mjs';
+import {repairWizard} from './studio-hats.mjs';
+import {shapeFringe} from './studio-fringes.mjs';
 import {finishHat} from './hat-details.mjs';
 
 const clamp=v=>Math.min(1,Math.max(0,v));
@@ -226,6 +228,7 @@ export async function finishHair(ctx,bitmap,sprite,stencil,texture,dyes,back,den
  try{
   const c=cut.getContext('2d',{willReadFrequently:true});
   c.drawImage(bitmap,sx,sy,w,h,0,0,w,h);
+  if(male&&!back&&!hat)shapeFringe(c,hair,x,y,density);
   const pixels=c.getImageData(0,0,w,h);
   let mask;
   if(stencil){
@@ -241,6 +244,7 @@ export async function finishHair(ctx,bitmap,sprite,stencil,texture,dyes,back,den
   if(back&&tieSeats[hat]&&(hair==='hair-moon'||hair==='hair-ribbon'))tuckKnot(c,tieSeats[hat],x,y,density);
   if(density===2&&!male&&!hat&&!back&&!portraits.has(hair))fringePlanes(c,hair,x,y);
   if(!back&&hat&&mask)finishHat(c,hat,hair,sprite,density,mask,male,pixels);
+  if(hat==='hat-wizard'&&!back&&mask)repairWizard(c,sprite,density,mask);
   ctx.drawImage(cut,x,y,w/density,h/density);
  }finally{cut.width=cut.height=0;}
 }
