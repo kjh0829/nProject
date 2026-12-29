@@ -77,7 +77,7 @@ export function members(db,path,cookie){
  const timer=setInterval(tick,300000);
  timer.unref();
  function find(id){return one('SELECT owner,name,admin,wallet,journey,seed,rev FROM members WHERE owner=?',id);}
- const view=(m,p=club.profile(m.owner))=>({pricing:club.prices(),nick:p.nick,title:p.title,testing:!!p.test,testEpoch:p.epoch,owner:m.owner,name:m.name,admin:!!m.admin,value:JSON.parse(m.wallet),records:JSON.parse(m.journey).records,seed:m.seed,rev:m.rev});
+ const view=(m,p=club.profile(m.owner))=>({ranksHidden:!!one('SELECT 1 FROM hidden_scores WHERE owner=?',m.owner),pricing:club.prices(),nick:p.nick,title:p.title,testing:!!p.test,testEpoch:p.epoch,owner:m.owner,name:m.name,admin:!!m.admin,value:JSON.parse(m.wallet),records:JSON.parse(m.journey).records,seed:m.seed,rev:m.rev});
  const seed=()=>'score-'+randomUUID();
  let busy=0,until=0,count=0,backing=false;
  async function auth(route,{name,password,code},sid,agent){
@@ -184,7 +184,7 @@ export function members(db,path,cookie){
   return {body:{users:users.rows.map(({name,admin,wallet})=>{
    const v=JSON.parse(wallet);
    return {name,admin,points:avatarBalance(v),owned:v.owned.length};
-  }),history:history.rows,backups:files.rows,backupFailure:backups.failure,
+  }),history:history.rows,backups:files.rows,backupStatus:files.status,backupFailure:backups.failure,
    pages:{users:meta(users),history:meta(history),files:meta(files)}}};
  }
  function loss(id,b){

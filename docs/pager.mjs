@@ -21,7 +21,7 @@ export function pager(control,surface,state,change){
  function arrow(step){
   const b=document.createElement('button');
   b.type='button';
-  b.setAttribute('aria-label',step<0?'이전 페이지':'다음 페이지');
+  b.setAttribute('aria-label',document.documentElement.lang==='en'?(step<0?'Previous page':'Next page'):step<0?'이전 페이지':'다음 페이지');
   b.textContent=step<0?'‹':'›';
   b.disabled=index+step<0||index+step>=total;
   b.onclick=()=>go(step);

@@ -378,3 +378,46 @@ header #rp-stars:not(:empty)::before{
  #hub .contest-draft .art{height:clamp(86px,40dvh,152px)}
  #hub .showcase:has(.contest-draft) .gallery:empty{display:none}
 }
+/* Daily score submission and reward receipts have independent acknowledgements. */
+#star-fair .fair-finished [data-rank-note],#hub [data-rank-note]{
+ display:block;color:var(--rp-teal);font-size:13px;font-weight:750;text-align:center
+}
+#star-fair [data-rank-note]:empty,#hub [data-rank-note]:empty{display:none}
+#hub .mission-panel .mission-heading{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#hub .mission-heading .button{flex:none;min-width:64px}
+#hub .mission-panel .row[hidden],#hub .mission-pager[hidden]{display:none}
+#hub .mission-panel .row{padding:6px 0;gap:6px}
+#hub .mission-panel .row>div:first-child{min-width:90px}
+#hub .mission-panel .expiring{font-size:12px;font-weight:600;color:var(--rp-teal)}
+#hub article section.mission-panel,#hub article section.account-panel{gap:6px;padding:9px 12px}
+#hub article .mission-panel .rp-pager{margin:0}
+#hub .mission-panel progress{height:5px;margin:3px 0 0}
+#hub .mission-panel .count-rule{margin:0;padding-block:4px}
+#hub article:has(.account-panel){gap:6px}
+#hub .account-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#hub .account-grid button{padding:5px;min-width:0}
+#hub article:has(.account-panel) details{padding:3px 12px}
+#hub article:has(.account-panel) summary{font-size:15px}
+#hub .account-panel h1{font-size:18px}
+#hub #fields input{scroll-margin-block:15px}
+@media(max-height:670px){
+ #hub:has(.mission-panel,.account-panel){padding-block:8px 10px}
+ #hub article:has(.mission-panel){gap:4px}
+ #hub article section.mission-panel{padding:6px 10px;gap:4px}
+ #hub .mission-panel .row{padding-block:4px}
+ #hub .mission-panel .row b{font-size:14px}
+ #hub .mission-panel p,#hub .mission-panel small{font-size:12px}
+ #hub .mission-panel h2{font-size:16px}
+ #hub .mission-panel .button{padding:6px 9px}
+ #hub .account-panel h2{font-size:16px}
+ #hub article:has(.account-panel){gap:4px}
+ #hub article section.account-panel{padding-block:6px;gap:4px}
+ #hub article:has(.account-panel) details{padding-block:1px}
+ #hub article:has(.account-panel) button{line-height:1.14;padding-block:4px;min-height:44px}
+}
+@media(orientation:landscape) and (max-height:520px){
+ #hub article:has(.mission-panel){grid-template-columns:145px minmax(0,1fr)}
+ #hub .reward-top:has(+.mission-panel){flex-direction:column;align-self:start;padding:0}
+ #hub article:has(.account-panel){grid-template-columns:1.1fr 1fr;align-items:start}
+ #hub .account-panel{grid-row:span 3}
+}

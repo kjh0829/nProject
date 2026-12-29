@@ -400,7 +400,7 @@ function schedule(){
 }
 for(const name of ['teum-avatar-changed','teum-journey-saved','teum-run-saved','teum-quest-saved','teum-profile-changed'])window.addEventListener(name,schedule);
 window.addEventListener('star-finished',({detail})=>{
- if(detail.mode==='daily'&&profile&&preference(rank)===profile.id)api('score',detail).catch(failed);
+ if(!window.runway&&detail.mode==='daily'&&profile&&preference(rank)===profile.id)api('score',detail).catch(failed);
  metric('round').catch(failed);
 });
 window.addEventListener('teum-game-finished',()=>metric('round').catch(failed));

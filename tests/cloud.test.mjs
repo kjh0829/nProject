@@ -1,3 +1,4 @@
+import {drill} from "../scripts/check-cloud-restore.mjs";
 import {service} from '../server/service.mjs';
 import {DatabaseSync} from 'node:sqlite';
 import {replaceOffline} from '../scripts/cloud-restore.mjs';
@@ -69,6 +70,7 @@ try{
  assert(backups.some(b=>b.file.startsWith('signup')&&b.members===2));
  assert.equal(history.filter(h=>h.action==='claimAvatarGame').length,2);
  const {file}=(await call('admin',{owner:alice.owner,action:'backup'})).body;
+ assert.ok(await drill(dir+'/backups/'+file));
  copyFileSync(dir+'/backups/'+file,dir+'/members.sqlite');
  const previous=await replaceOffline(dir,file);
  const old=new DatabaseSync(previous,{readOnly:true});

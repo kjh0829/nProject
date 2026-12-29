@@ -12,7 +12,7 @@ const assert=require('node:assert/strict');
  let browser;
  try{
   await new Promise((ok,no)=>app.on('error',no).listen(37917,'127.0.0.1',ok));
-  browser=await chromium.launch({executablePath:'/usr/bin/chromium'});
+  browser=await chromium.launch({executablePath:process.env.BROWSER_PATH||'/usr/bin/chromium'});
   const p=await browser.newPage({viewport:{width:375,height:812},isMobile:true,hasTouch:true,locale:'ko-KR',timezoneId:'Asia/Seoul',reducedMotion:'reduce'});
   p.setDefaultTimeout(8000);
   const errors=[];

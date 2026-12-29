@@ -1,5 +1,5 @@
 import {DatabaseSync} from 'node:sqlite';
-import {existsSync,mkdirSync,readdirSync,statSync} from 'node:fs';
+import {existsSync,mkdirSync,readdirSync,statSync,statfsSync} from 'node:fs';
 import {basename,dirname,join} from 'node:path';
 import {snapshot,verifySnapshot} from './snapshot.mjs';
 
@@ -55,7 +55,15 @@ export function cloudBackups(path){
      }finally{db.close();}
     }catch{entries.push({file,at,ok:false});}
    }
-   return Number.isFinite(size)?{rows:entries,index,total}:entries;
+   let last=entries.find(e=>e.ok)?.at;
+   if(page||!last){
+    for(const {file,at} of files){
+     if(last&&last>=at)break;
+     try{await verifySnapshot(join(dir,file));last=at;break;}catch{}
+    }
+   }
+   const disk=statfsSync(dir);
+   return Number.isFinite(size)?{rows:entries,index,total,status:{last,freeMB:Math.floor(disk.bavail*disk.bsize/1048576)}}:entries;
   });
  }
  return {automatic,list,manual:()=>schedule(()=>write('release',new Date())),get failure(){return failure;}};

@@ -132,6 +132,10 @@ function route(){
  $('#read').classList.toggle('rp-help',help);
  if(view==='read')$('#profile-help').open=help;
  if(location.hash==='#play?quests=1')quest.showModal();else quest.close();
+ if(location.hash==='#read?transfer=1'){
+  const transfer=$('.profile-options .online');
+  if(transfer){transfer.open=true;transfer.querySelector('summary').focus();}
+ }
  if(location.hash==='#avatar?daily=1'){
   const until=performance.now()+5000;
   const start=()=>{
@@ -139,7 +143,7 @@ function route(){
    const button=$('#runway-day');
    if(button&&!button.disabled)return button.click();
    if(performance.now()<until)requestAnimationFrame(start);
-   else notice('오늘의 코디를 다시 열어 주세요.');
+   else notice(en?'Reopen the daily look.':'오늘의 코디를 다시 열어 주세요.');
   };
   requestAnimationFrame(start);
  }
@@ -156,5 +160,6 @@ window.addEventListener('teum-avatar-changed',later);
 window.addEventListener('teum-profile-changed',later);
 window.addEventListener('runway-profile',paint);
 window.addEventListener('online',later);
+window.addEventListener('rank-confirmed',()=>{if(location.hash.includes('view=ranks'))load(true);else later();});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)later();});
 route();

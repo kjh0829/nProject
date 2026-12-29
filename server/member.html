@@ -18,11 +18,18 @@ input::placeholder{color:var(--rp-muted);opacity:1}button{min-height:44px;backgr
  body{padding:8px 14px}img{width:105px;max-height:65px;margin-bottom:8px}section{padding:16px}
  h1{font-size:21px}p,h1{margin-bottom:8px}button,input{margin:4px 0 8px;padding:9px 12px}
 }
+.access-head{display:flex;align-items:center;justify-content:space-between;gap:5px}.access-head h1{margin:0}
+#lang,#no-code summary{display:inline-flex;align-items:center;min-height:44px;font-size:14px;color:var(--rp-berry);font-weight:700;cursor:pointer}
+#no-code summary{display:list-item;line-height:44px}#access input{font-size:16px}
+#access:has(#recover:not([hidden]))>p{display:none}
+main:has(#recover:not([hidden]))>img{display:none}
+#access output{font-size:13px}
+@media(max-height:610px){main>img{display:none}#access{padding:10px 14px}#access label{font-size:13px}#access button{margin-block:4px}}
 </style>
 <main>
 <img src="/icons/runway-logo.webp" alt="런웨이팝">
 <section id="access">
-<h1>런웨이팝 로그인</h1>
+<div class="access-head"><h1>런웨이팝 로그인</h1><a id="lang" lang="en" href="?lang=en">English</a></div>
 <p>개인 클라우드 시험판 · 포인트와 의상은 계정에 저장돼요.</p>
 <form>
 <label>아이디<input id="user" required minlength="3" maxlength="24" autocomplete="username" autocapitalize="none" placeholder="한글, 영문, 숫자, 밑줄 3~24자"></label>
@@ -33,6 +40,7 @@ input::placeholder{color:var(--rp-muted);opacity:1}button{min-height:44px;backgr
 </form>
 <button type="button" id="switch" style="background:#fff;color:var(--rp-berry)">비밀번호 재설정</button>
 <output role="status"></output>
+<details id="no-code" hidden><summary>복구 코드가 없나요?</summary><p></p></details>
 </section>
 <section hidden id="desk">
 <a href="/#read">← 게임으로</a>
@@ -49,35 +57,62 @@ input::placeholder{color:var(--rp-muted);opacity:1}button{min-height:44px;backgr
 </main>
 <script>
 const $=id=>document.getElementById(id);
+const requested=new URL(location.href).searchParams.get('lang');
+let en=requested==='en';
+try{if(!requested)en=localStorage.getItem('rp-login-lang')==='en';}catch{}
+const t=(ko,english)=>en?english:ko;
+if(en){
+ document.documentElement.lang='en';document.title='Runway Pop · Member preview';
+ document.querySelector('main img').alt='Runway Pop';
+ $('lang').href='?lang=ko';$('lang').lang='ko';$('lang').textContent='한국어';
+ document.querySelector('#access h1').textContent='Runway Pop · Sign in';
+ document.querySelector('#access>p').textContent='Private preview · Your account keeps points and outfits.';
+ for(const [id,label,hint] of [['user','User ID','3–24 letters, numbers or _'],['pass','Password','8+ characters'],['code','One-time recovery code','36 characters']]){
+  $(id).parentNode.firstChild.textContent=label;$(id).placeholder=hint;
+ }
+ document.querySelector('[value=login]').textContent='Sign in';
+ document.querySelector('[value=register]').textContent='Create account';
+ $('switch').textContent='Reset password';
+ $('no-code').firstElementChild.textContent='No recovery code?';
+}
+$('no-code').lastElementChild.textContent=t('현재 비밀번호를 안다면 로그인 후 미리 발급하세요. 비밀번호와 코드가 모두 없으면 직접 재설정할 수 없습니다. 공개 문의에 비밀번호·코드·백업을 올리지 마세요.','Generate it while you still know your password. Self-service reset needs a saved code. Never post passwords, codes or backups.');
 const post=(path,data)=>fetch('/api/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
 $('switch').onclick=()=>{
  const reset=$('recover').hidden;
  $('recover').hidden=!reset;$('code').required=reset;$('pass').value='';
- $('pass').placeholder=reset?'새 비밀번호 8자 이상':'8자 이상';
+ $('no-code').hidden=!reset;$('no-code').open=false;
+ $('pass').parentNode.firstChild.textContent=reset?t('새 비밀번호','New password'):t('비밀번호','Password');
+ $('pass').placeholder=t('8자 이상','8+ characters');
  $('pass').autocomplete=reset?'new-password':'current-password';
- const btn=document.querySelector('form button');btn.value=reset?'reset':'login';btn.textContent=reset?'새 비밀번호 저장':'로그인';
+ document.querySelector('#access h1').textContent=reset?t('비밀번호 재설정','Reset password'):t('런웨이팝 로그인','Runway Pop · Sign in');
+ const btn=document.querySelector('form button');btn.value=reset?'reset':'login';btn.textContent=reset?t('새 비밀번호 저장','Save password'):t('로그인','Sign in');
  document.querySelector('[value=register]').hidden=reset;
- $('switch').textContent=reset?'로그인으로 돌아가기':'비밀번호 재설정';
- document.querySelector('output').textContent=reset?'클럽 계정 메뉴에서 발급한 코드를 입력하세요. 모든 기기에서 로그아웃됩니다.':'';
+ $('switch').textContent=reset?t('로그인으로 돌아가기','Back to sign in'):t('비밀번호 재설정','Reset password');
+ document.querySelector('output').textContent=reset?t('마이 → 계정·보안에서 미리 발급한 일회용 코드를 입력하세요. 모든 기기에서 로그아웃됩니다.','Use the code saved from Me → Account. All sessions will end.'):'';
 };
 document.querySelector('form').onsubmit=async e=>{
  e.preventDefault();
  const action=e.submitter?.value||'login',out=document.querySelector('output');
  const data={name:$('user').value,password:$('pass').value};
  if(action==='reset')data.code=$('code').value.trim();
- if(!/^[가-힣A-Za-z0-9_]{3,24}$/.test(data.name)){out.textContent='아이디는 한글, 영문, 숫자, 밑줄로 3~24자를 입력하세요.';return;}
- if(action==='register'&&!confirm(data.name+' 계정을 만들까요? 다른 서비스와 다른 비밀번호를 사용하세요.'))return;
+ if(!/^[가-힣A-Za-z0-9_]{3,24}$/.test(data.name)){out.textContent=t('아이디는 한글, 영문, 숫자, 밑줄로 3~24자를 입력하세요.','Use 3–24 Korean or English letters, digits or _.');return;}
+ if(action==='register'&&!confirm(t(data.name+' 계정을 만들까요? 다른 서비스와 다른 비밀번호를 사용하세요.','Create '+data.name+'? Use a unique password.')))return;
  const buttons=e.target.querySelectorAll('button');
  buttons.forEach(b=>b.disabled=true);
- out.textContent='확인 중…';
+ out.textContent=t('확인 중…','Checking…');
  try{
   const r=await post(action,data);
   if(r.ok){
-   if(action==='reset'){$('switch').click();$('code').value='';out.textContent='새 비밀번호로 로그인하세요.';return;}
-   location.reload();return;
+   if(action==='reset'){$('switch').click();$('code').value='';out.textContent=t('새 비밀번호로 로그인 후 복구 코드를 새로 발급하세요.','Sign in with your new password and get a new recovery code.');return;}
+   const target=new URL(location.href);if(en||requested)target.searchParams.set('lang',en?'en':'ko');if(target.href===location.href)location.reload();else location.replace(target.href);
+   return;
+  }
+  if(en){
+   out.textContent=({403:'Account restricted.',401:action==='reset'?'Check your ID and unused recovery code.':'Check your ID and password.',409:'ID already taken.',429:'Retry in one minute.'})[r.status]||'Check your input and try again.';
+   return;
   }
   out.textContent=({403:'이용이 제한된 계정입니다.',401:action==='reset'?'아이디와 복구 코드를 확인하세요.':'아이디와 비밀번호를 확인하세요.',409:'이미 가입된 아이디입니다.',429:'1분 뒤 다시 시도해 주세요.'})[r.status]||'입력 내용과 접속 주소를 확인하세요.';
- }catch{out.textContent='연결이 끊겼습니다. 다시 시도하세요.';}
+ }catch{out.textContent=t('연결이 끊겼습니다. 다시 시도하세요.','Connection lost. Try again.');}
  finally{buttons.forEach(b=>b.disabled=false);}
 };
 function row(id,title,note){
@@ -96,7 +131,7 @@ async function desk(){
  const token=++sequence;
  const res=await fetch('/api/admin?'+query,{cache:'no-store'});
  if(!res.ok)throw Error();
- const {users,history,backups,backupFailure,pages}=await res.json();
+ const {users,history,backups,backupFailure,pages,backupStatus}=await res.json();
  if(token!==sequence)return;
  for(const id of ['files','users','history']){
   $(id).replaceChildren();
@@ -113,6 +148,10 @@ async function desk(){
  const time=at=>new Date(at).toLocaleString('ko-KR');
  $('result').textContent=backupFailure?'백업 실패 · '+time(backupFailure)+' · 다시 백업해 주세요.':
   latest?'이 페이지의 최근 정상 백업 · '+time(latest.at):'이 페이지에 회원 기록이 있는 정상 백업이 없습니다.';
+ if(backupStatus){
+  const {last,freeMB}=backupStatus;
+  $('result').textContent+=' · '+(last?'최근 검증 '+Math.max(0,Math.floor((Date.now()-last)/60000))+'분 전':'검증 기록 없음')+' · 남은 공간 '+freeMB+' MB';
+ }
  for(const f of backups)row('files',time(f.at)+' · '+(f.ok?'검증 완료 · 회원 '+f.members+'명 · 활동 '+f.activities+'건 · 별 거래 '+f.stars+'건':'검증 실패 · 복원 금지'),f.file);
  const labels={claimVisit:'출석',register:'가입',purchaseAvatar:'구매',purchaseAndWearAvatar:'코디 적용',claimAvatarGame:'게임 보상',saveFirstLook:'첫 코디',openThemeBox:'상자',equipAvatar:'착용',claimWardrobeRewards:'의상 보상',saveFair:'이벤트',claimWeek:'주간 보상'};
  for(const h of history)row('history',h.name+' · '+(labels[h.action]||h.action)+' · '+(h.delta>0?'+':'')+h.delta+' '+h.unit+(h.balance===null?'':' → '+h.balance+' P'),new Date(h.at).toLocaleString('ko-KR')+' '+h.detail);

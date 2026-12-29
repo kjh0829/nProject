@@ -28,18 +28,19 @@ export function redeemMail(db,owner,id){
   return true;
 }
 // Compute positions before viewer-specific filtering so the same score has the same global rank.
-export function scoreBoard(db,start,end,viewer,limit=50){
+export function scoreBoard(db,start,end,viewer,limit=50,cloud=false){
  return db.prepare(`WITH totals AS (
   SELECT owner,sum(points) AS points FROM scores WHERE day>=? AND day<? AND owner NOT IN (SELECT owner FROM barred)
+  ${cloud?"AND owner NOT IN (SELECT owner FROM hidden_scores)":""}
   GROUP BY owner
  ), ranked AS (SELECT owner,points,rank() OVER(ORDER BY points DESC) AS placement FROM totals)
  , visible AS (SELECT *,row_number() OVER(ORDER BY points DESC,owner) AS pos FROM ranked r WHERE NOT EXISTS(SELECT 1 FROM connections WHERE kind='block'
  AND ((owner=? AND other=r.owner) OR (owner=r.owner AND other=?))))
  SELECT owner,points,placement FROM visible WHERE pos<=? OR owner=? ORDER BY pos`).all(start,end,viewer,viewer,limit,viewer);
 }
-export function weekBoard(db,week,viewer){
+export function weekBoard(db,week,viewer,cloud=false){
  const start=week*7-3;
- return {ends:(start+7)*86400000,rows:scoreBoard(db,start,start+7,viewer)};
+ return {ends:(start+7)*86400000,rows:scoreBoard(db,start,start+7,viewer,50,cloud)};
 }
 export function recordScore(db,owner,day,score){
  transaction(db,()=>{

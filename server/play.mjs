@@ -59,12 +59,13 @@ export function playLog(db,find){
  return {notify,complete,wear};
 }
 
-export function playSummary(db){
+export function playSummary(db,exclude=false){
+ const filter=exclude?' AND owner NOT IN (SELECT owner FROM members WHERE admin=1)':'';
  const cutoff=Date.now()-86400000;
  const runs=db.prepare(`WITH plays AS (
   SELECT r.*,row_number() OVER(PARTITION BY r.owner,r.level ORDER BY started,r.rowid) AS n
-  FROM journey_runs r JOIN profiles USING(owner) WHERE test=0)
-  SELECT level,count(*) starts,sum(n=1) firsts,sum(n>1) retries,
+  FROM journey_runs r JOIN profiles USING(owner) WHERE test=0${filter})
+  SELECT level,min(started) since,count(finished) completed,sum(coalesce(won,0)) wins,count(*) starts,sum(n=1) firsts,sum(n>1) retries,
    sum(CASE WHEN n=1 AND won=1 THEN 1 ELSE 0 END) firstWins,
    sum(CASE WHEN n>1 AND won=1 THEN 1 ELSE 0 END) retryWins,
    sum(finished IS NULL AND started<?) idle,
@@ -72,6 +73,6 @@ export function playSummary(db){
    sum(CASE WHEN won=0 AND phase IN ('gift','weak') THEN 1 ELSE 0 END) late
   FROM plays GROUP BY level`).all(cutoff).map(r=>({...r,level:stageNumber(r.level)}));
  const style=db.prepare(`SELECT count(preview) previews,count(wear) wears
-  FROM styling_steps JOIN profiles USING(owner) WHERE test=0`).get();
+  FROM styling_steps JOIN profiles USING(owner) WHERE test=0${filter}`).get();
  return {runs,style};
 }

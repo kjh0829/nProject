@@ -106,7 +106,7 @@ export function service({path,origin,cloud=false,env=process.env,login=providers
    if(route==='club')return member.club.call(uid,sid,body);
    if(route==='show'&&!body)return {body:member.club.show(uid)};
    if(route==='records'&&!body)return {body:member.club.records(uid,sid,query)};
-   if(route==='manage'&&!body)return {body:member.club.manage(uid)};
+   if(route==='manage'&&!body)return {body:member.club.manage(uid,query)};
    if(route==='play'&&body)return member.play(uid,body);
    if(route==='loss'&&body)return member.loss(uid,body);
    if(body&&['score','season','publish','connect','report'].includes(route))requireOk(!member.club.profile(uid).test,403);
@@ -122,6 +122,7 @@ export function service({path,origin,cloud=false,env=process.env,login=providers
   }
   if(route==='season'){
    settle(db,season);
+   if(member&&body?.action==='join')requireOk(!one('SELECT 1 FROM hidden_scores WHERE owner=?',uid),403);
    if(body)participate(db,user,season,body,requireOk);
    const result=seasonView(db,uid,season);
    if(member)for(const row of [...result.score,...result.style])row.nick=member.club.label(row.owner);
@@ -151,17 +152,17 @@ export function service({path,origin,cloud=false,env=process.env,login=providers
      const mode=query.get('period');
      if(mode==='season')settle(db,season);
      const board=mode==='season'?seasonView(db,uid,season,Number.MAX_SAFE_INTEGER).score:
-      scoreBoard(db,mode==='week'?start:day,mode==='week'?start+7:day+1,uid,Number.MAX_SAFE_INTEGER);
+      scoreBoard(db,mode==='week'?start:day,mode==='week'?start+7:day+1,uid,Number.MAX_SAFE_INTEGER,cloud);
      return gallery(board,{mine:board.find(r=>r.owner===uid)});
     }
     if(section==='week'){
      const {rows,...meta}=member.club.show(uid,false);
-     return gallery(rows,{...meta,entered:rows.some(r=>r.owner===uid)});
+     return gallery(rows,{...meta,voted:rows.some(r=>r.voted),entered:rows.some(r=>r.owner===uid)});
     }
     if(section==='season'){
      settle(db,season);
      const {style,ends,entered,joined}=seasonView(db,uid,season,Number.MAX_SAFE_INTEGER);
-     return gallery(style,{season,ends,entered,joined});
+     return gallery(style,{season,ends,entered,joined,voted:style.some(r=>r.voted)});
     }
     requireOk(section==='friends'||section==='looks');
    }
@@ -178,9 +179,9 @@ export function service({path,origin,cloud=false,env=process.env,login=providers
     const filtered=list.filter(r=>group==='friends'?r.sent&&r.received:group==='sent'?r.sent&&!r.received:group==='received'?r.received&&!r.sent:true);
     return gallery(filtered,{blocked:rows("SELECT other FROM connections WHERE owner=? AND kind='block'",uid)});
    }
-   const board=scoreBoard(db,day,day+1,uid);
+   const board=scoreBoard(db,day,day+1,uid,50,cloud);
    const blocked=rows("SELECT other FROM connections WHERE owner=? AND kind='block'",uid);
-   const ranks=weekBoard(db,week,uid);
+   const ranks=weekBoard(db,week,uid,cloud);
    if(member)for(const row of [...list,...board,...ranks.rows])row.nick=member.club.label(row.id||row.owner);
    return {body:{list,board,blocked,week:ranks}};
   }
@@ -196,10 +197,16 @@ export function service({path,origin,cloud=false,env=process.env,login=providers
   if(route==='publish'){
    requireOk(body.style===null||decodeStyle(body.style));
    member?.publish(uid,body.style);
-   run('UPDATE players SET style=? WHERE id=?',body.style,uid);
-   if(member&&!body.style)run('DELETE FROM shows WHERE owner=?',uid);
-   if(!body.style)run('DELETE FROM entries WHERE style IS NOT NULL AND owner=?',uid);
-   if(!body.style)run("DELETE FROM connections WHERE other=? AND kind='vote'",uid);
+   transaction(db,()=>{
+    run('UPDATE players SET style=? WHERE id=?',body.style,uid);
+    if(body.style)return;
+    if(member){
+     run('DELETE FROM shows WHERE owner=?',uid);
+     run('DELETE FROM ballots WHERE candidate=?',uid);
+     run('UPDATE entries SET style=NULL WHERE owner=?',uid);
+    }else run('DELETE FROM entries WHERE style IS NOT NULL AND owner=?',uid);
+    run("DELETE FROM connections WHERE other=? AND kind='vote'",uid);
+   });
   }else if(route==='connect'){
    requireOk(['vote','friend','block'].includes(body.kind)&&body.other!==uid&&typeof body.on==='boolean');
    requireOk(one('SELECT 1 FROM players WHERE id=? AND (style IS NOT NULL OR ?)',body.other,Number(body.kind==='block'&&!body.on)));
@@ -215,12 +222,16 @@ export function service({path,origin,cloud=false,env=process.env,login=providers
    requireOk(body.key===day);
    const round=replay('daily',day,body.path);
    requireOk(round);
+   if(member)requireOk(!one('SELECT 1 FROM hidden_scores WHERE owner=?',uid),403);
+   const before=balance(db,uid);
    recordScore(db,uid,day,round.progress);
+   if(member)return {body:{ok:true,stars:balance(db,uid),added:balance(db,uid)-before}};
   }else if(route==='exchange'){
    requireOk(balance(db,uid)>=5,409);
    requireOk(exchangeFrame(db,uid),409);
   }else if(route==='report'){
    requireOk(['style','conduct','other'].includes(body.category)&&body.other!==uid&&one('SELECT 1 FROM players WHERE id=? AND style IS NOT NULL',body.other));
+   if(member)return member.club.report(uid,body.other,body.category);
    run('INSERT OR IGNORE INTO reports(owner,other,category,at) VALUES(?,?,?,?)',uid,body.other,body.category,now);
   }else if(route==='logout'||route==='delete'){
    if(route==='delete'){

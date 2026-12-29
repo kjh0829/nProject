@@ -24,6 +24,11 @@ const text=(v,max=80)=>typeof v==='string'&&v.trim()&&v.length<=max&&!/[\x00-\x1
 const memberRef='TEXT REFERENCES members(owner) ON DELETE CASCADE';
 const schema=`
  CREATE TABLE IF NOT EXISTS profiles(owner ${memberRef} PRIMARY KEY,nick TEXT UNIQUE,title TEXT,recovery TEXT,leaveAt INTEGER,test INTEGER DEFAULT 0,joined INTEGER,epoch INTEGER DEFAULT 0);
+ CREATE TABLE IF NOT EXISTS hidden_scores(owner ${memberRef} PRIMARY KEY);
+ CREATE TABLE IF NOT EXISTS report_tickets(id INTEGER PRIMARY KEY AUTOINCREMENT,owner ${memberRef},other ${memberRef},category TEXT,at INTEGER,resolved INTEGER DEFAULT 0,closed INTEGER);
+ CREATE UNIQUE INDEX IF NOT EXISTS active_ticket ON report_tickets(owner,other) WHERE resolved=0;
+ CREATE TABLE IF NOT EXISTS held_rewards(owner ${memberRef},ref TEXT,name TEXT,amount INTEGER,expires INTEGER,PRIMARY KEY(owner,ref));
+ CREATE TABLE IF NOT EXISTS season_progress(owner ${memberRef},season INTEGER,mode TEXT,plays INTEGER,firstAt INTEGER,finished INTEGER,PRIMARY KEY(owner,season,mode));
  CREATE TABLE IF NOT EXISTS logins(id TEXT PRIMARY KEY,owner ${memberRef},session TEXT,at INTEGER,device TEXT);
  CREATE INDEX IF NOT EXISTS login_owner ON logins(owner,at);
  CREATE TABLE IF NOT EXISTS closet(owner ${memberRef},sku TEXT,acquired INTEGER,source TEXT,PRIMARY KEY(owner,sku));
@@ -54,12 +59,25 @@ export function createClub(db,find,derive){
   if(j)for(const [level,r] of Object.entries(j.records))run('INSERT OR REPLACE INTO progress VALUES(?,?,?,?,?)',id,+level,r.stars,r.score,r.moves);
  }
  transaction(db,()=>{
+  const initial=!one("SELECT 1 FROM sqlite_master WHERE type='table' AND name='report_tickets'");
   db.exec(schema);
+  if(initial)run('INSERT INTO report_tickets(id,owner,other,category,at,resolved) SELECT id,owner,other,category,at,resolved FROM reports');
+  run('INSERT OR IGNORE INTO hidden_scores SELECT owner FROM profiles WHERE leaveAt IS NOT NULL');
   run(`INSERT INTO logins SELECT lower(hex(randomblob(16))),s.owner,s.hash,s.expires-604800000,'기존 로그인'
     FROM sessions s JOIN members USING(owner) WHERE s.expires>? AND NOT EXISTS(SELECT 1 FROM logins WHERE session=s.hash)`,Date.now());
   for(const m of all('SELECT owner FROM members WHERE owner NOT IN (SELECT owner FROM profiles)'))init(m.owner,one('SELECT min(at) at FROM activity WHERE owner=?',m.owner).at);
  });
  const profile=id=>one('SELECT * FROM profiles WHERE owner=?',id);
+ // The unique open ticket handles double taps. Closing it frees the pair for a new incident.
+ function report(id,other,category){
+  return transaction(db,()=>{
+   run('INSERT OR IGNORE INTO report_tickets(owner,other,category,at) VALUES(?,?,?,?)',id,other,category,Date.now());
+   const ticket=one('SELECT id,category FROM report_tickets WHERE owner=? AND other=? AND resolved=0',id,other);
+   if(!ticket.category.split(',').includes(category))
+    run("UPDATE report_tickets SET category=category||','||? WHERE id=?",category,ticket.id);
+   return {body:{ok:true,ticket:ticket.id}};
+  });
+ }
  function purge(){
   transaction(db,()=>{
    run('DELETE FROM players WHERE id IN (SELECT owner FROM profiles WHERE leaveAt<=?)',Date.now());
@@ -79,6 +97,16 @@ export function createClub(db,find,derive){
    if(mode==='daily'||after.fair.clears>(before.fair?.clears||0))
     run('INSERT INTO rounds VALUES(NULL,?,?,?,?,?,?,?,?,?)',id,'fair-'+mode,null,String(key),0,0,1,Date.now(),result.pay);
   }
+  recordRound(id,game,result);
+  if(action==='saveFair'&&event.type==='round'&&after.fair.serial!==(before.fair?.serial||0)){
+   const {season,xp}=after.fair,at=Date.now();
+   run(`INSERT INTO season_progress VALUES(?,?,?,1,?,?) ON CONFLICT(owner,season,mode)
+     DO UPDATE SET plays=plays+1, finished=coalesce(finished,excluded.finished)`,
+     id,season,event.mode,at,xp>=targets.at(-1)?at:null);
+  }
+  if(['claimAvatarGame','claimWeek','claimVisit','saveFair'].includes(action))protect(id,Date.now());
+ }
+ function recordRound(id,game,result){
   if(!game)return;
   const s=game.state;
   if(game.kind==='journey')syncProgress(id,s.level);
@@ -125,15 +153,15 @@ export function createClub(db,find,derive){
   const total=from=>one('SELECT count(*) n FROM rounds WHERE owner=? AND won=1 AND at>=?',id,from).n;
   const prizes=new Set(all('SELECT ref FROM prizes WHERE owner=?',id).map(r=>r.ref));
   const list=[];
-  const add=(ref,name,n,goal,amount)=>list.push({ref,name,n,goal,amount,claimed:prizes.has(ref)});
-  add('day:'+day,'오늘 퍼즐 완주',total(fromDay),1,15);
-  add('week:'+week,'주간 퍼즐 완주',total(fromWeek),5,60);
+  const add=(ref,name,n,goal,amount,ends)=>list.push({ref,name,n,goal,amount,ends,claimed:prizes.has(ref)});
+  add('day:'+day,'오늘 퍼즐 완주',total(fromDay),1,15,fromDay+dayMs);
+  add('week:'+week,'주간 퍼즐 완주',total(fromWeek),5,60,fromWeek+7*dayMs);
   add('stars:3','별 세 개로 첫 클리어',summary.stats.triples,1,20);
   for(let n=2;n<=Math.min(50,summary.level+1);n++){
    if(!prizes.has('level:'+n))add('level:'+n,'레벨 '+n+' 달성',summary.level,n,20);
   }
   for(const f of all('SELECT * FROM festivals WHERE starts<=? AND ends>?',now,now))
-   add('event:'+f.id,f.label,total(f.starts),1,f.points);
+   add('event:'+f.id,f.label,total(f.starts),1,f.points,f.ends);
   const owned=JSON.parse(find(id).wallet).owned;
   for(const theme of avatarThemes){
    const parts=items.filter(i=>i.id.endsWith('-'+theme.id)&&!i.body);
@@ -169,25 +197,42 @@ export function createClub(db,find,derive){
   if((changed||quote!==undefined)&&total!==quote)return {ok:false,reason:'price'};
   return wear?dressAvatar(v,input):{ok:true,value:v};
  }
- function rewards(id,summary,now){
+ function activeRewards(id,summary,now){
   const v=JSON.parse(find(id).wallet),routine=currentWeek(v,now),fair=currentFair(v,now);
   const list=missions(id,summary,now);
   for(const [i,g] of goals.entries())list.push({
    ref:'routine:'+routine.week+':'+g.key,name:['3일 출석','시간별 퀘스트','자유 플레이'][i],
-   n:routine.counts[i],goal:g.target,amount:goalPoints,claimed:!!(routine.paid&(1<<i)),routine:g.key
+   n:routine.counts[i],goal:g.target,amount:goalPoints,claimed:!!(routine.paid&(1<<i)),routine:g.key,ends:(routine.week+7)*dayMs-32400000
   });
   for(const [i,goal] of targets.entries())list.push({
-   ref:'pass:'+fair.season+':'+i,name:'시즌 보상 '+(i+1)+'단계',n:fair.xp,goal,amount:passRewards[i],claimed:i<fair.pass,step:i
+   ref:'pass:'+fair.season+':'+i,name:'시즌 보상 '+(i+1)+'단계',n:fair.xp,goal,amount:passRewards[i],claimed:i<fair.pass,step:i,ends:Date.UTC(Math.floor((fair.season+1)/4),((fair.season+1)%4)*3-1,1)
   });
   for(const m of all('SELECT * FROM mail WHERE owner=? AND claimed IS NULL ORDER BY sent DESC',id))
    list.push({ref:'mail:'+m.id,name:m.ko,n:1,goal:1,amount:m.stars,mail:m.id,claimed:false});
   return list;
  }
- function collect(id,refs,now){
+ // Earned entitlements outlive the rotation. Current claims still use the
+ // original wallet rules. Carry-over credits can be redeemed exactly once.
+ function protect(id,now){
+  for(const q of activeRewards(id,stats(id),now)){
+   if(!q.ends)continue;
+   if(q.claimed)run('DELETE FROM held_rewards WHERE owner=? AND ref=?',id,q.ref);
+   else if(q.n>=q.goal)run('INSERT OR IGNORE INTO held_rewards VALUES(?,?,?,?,?)',id,q.ref,q.name,q.amount,q.ends);
+  }
+ }
+ function rewards(id,summary,now){
+  const list=activeRewards(id,summary,now);
+  const active=new Set(list.map(q=>q.ref));
+  for(const q of all('SELECT ref,name,amount,expires FROM held_rewards WHERE owner=? ORDER BY expires,ref',id)){
+   if(!active.has(q.ref))list.push({...q,held:true,n:1,goal:1,claimed:false});
+  }
+  return list;
+ }
+ function collect(id,refs,now,partial=false){
   check(Array.isArray(refs)&&refs.length>0&&new Set(refs).size===refs.length);
   const selected=new Set(refs);
   const batch=rewards(id,stats(id),now).filter(q=>selected.has(q.ref)&&!q.claimed&&q.n>=q.goal);
-  check(batch.length===refs.length,409);
+  check(batch.length&&(partial||batch.length===refs.length),409);
   let points=0,stars=0;
   for(const q of batch){
    if(q.mail){check(redeemMail(db,id,q.mail),409);stars+=q.amount;continue;}
@@ -202,15 +247,17 @@ export function createClub(db,find,derive){
      adjust(v,q.amount);
     }
    });
+   run('DELETE FROM held_rewards WHERE owner=? AND ref=?',id,q.ref);
    points+=q.amount;
   }
-  return {ok:true,points,stars};
+  return {ok:true,points,stars,skipped:refs.length-batch.length};
  }
  function records(id,sid,query){
   const kind=query.get('kind');
   const read=(...args)=>readPage(db,query,'page',kind==='logins'||kind==='members'?5:10,...args);
   if(kind==='logins')return read('l.id,l.at,l.device,l.session=? current,s.expires',
    'FROM logins l LEFT JOIN sessions s ON s.hash=l.session AND s.expires>? WHERE l.owner=?','l.at DESC,l.rowid DESC',[Date.now(),id],[sid]);
+  if(kind==='tickets')return read('id,at,category,resolved,closed','FROM report_tickets WHERE owner=?','id DESC',[id]);
   if(kind==='points')return read('at,action,detail,delta,balance',"FROM activity WHERE owner=? AND (delta<>0 OR detail<>'')",'id DESC',[id]);
   if(kind==='stars')return read('ref,at,delta',"FROM ledger WHERE owner=? AND unit='star'",'at DESC,rowid DESC',[id]);
   if(kind==='closet')return read('sku,acquired,source','FROM closet WHERE owner=?','acquired DESC,sku',[id]);
@@ -224,7 +271,7 @@ export function createClub(db,find,derive){
   if(kind==='audit')return read('a.*,s.name actorName,m.name targetName',`FROM audit a LEFT JOIN members s ON s.owner=a.actor
    LEFT JOIN members m ON m.owner=a.target LEFT JOIN profiles p ON p.owner=a.target
    WHERE a.at>=? AND (instr(lower(coalesce(s.name,'')||' '||a.action||' '||a.reason),lower(?))>0 OR ${search})`,'a.id DESC',[since,term,term]);
-  if(kind==='reports')return read('r.*,m.name','FROM reports r JOIN members m ON m.owner=r.other WHERE resolved=0','r.at DESC,r.id DESC');
+  if(kind==='reports'||kind==='resolved')return read('r.*,m.name','FROM report_tickets r JOIN members m ON m.owner=r.other WHERE resolved=?','r.at DESC,r.id DESC',[Number(kind==='resolved')]);
   check(kind==='members');
   const page=read(`m.owner,m.name,m.admin,m.rev,m.wallet,p.test,p.nick,p.leaveAt,
     EXISTS(SELECT 1 FROM barred WHERE owner=m.owner) blocked,
@@ -239,7 +286,7 @@ export function createClub(db,find,derive){
  }
  function home(id){
   const p=profile(id),summary=stats(id),now=Date.now(),m=find(id),{week}=calendar(now);
-  return {owner:id,frame:!!one("SELECT 1 FROM inventory WHERE owner=? AND sku='moon-frame'",id),nick:p.nick,display:label(id),title:p.title,summary,missions:rewards(id,summary,now),pricing:prices(now),rev:m.rev,
+  return {owner:id,ranksHidden:!!one('SELECT 1 FROM hidden_scores WHERE owner=?',id),frame:!!one("SELECT 1 FROM inventory WHERE owner=? AND sku='moon-frame'",id),nick:p.nick,display:label(id),title:p.title,summary,missions:rewards(id,summary,now),pricing:prices(now),rev:m.rev,
    theme:avatarThemes[week%avatarThemes.length].name,week,stars:balance(db,id),
    style:one('SELECT style FROM players WHERE id=?',id).style,currentStyle:styleCode(JSON.parse(m.wallet)),
    recovery:!!p.recovery,joined:p.joined,testing:!!p.test};
@@ -273,15 +320,32 @@ export function createClub(db,find,derive){
    run('INSERT INTO likes VALUES(?,?,?) ON CONFLICT(week,voter) DO UPDATE SET candidate=excluded.candidate',week,id,b.target);
   }
  }
- function manage(id){
+ // Preserve rewards already earned at the moment this version first starts.
+ if(!one("SELECT 1 FROM sqlite_master WHERE name='held_by_deadline'"))transaction(db,()=>{
+  for(const {owner} of all('SELECT owner FROM profiles'))protect(owner,Date.now());
+  db.exec('CREATE INDEX held_by_deadline ON held_rewards(owner,expires)');
+ });
+ function manage(id,query){
   admin(id);
   const first=records(id,null,new URLSearchParams({kind:'members'}));
   const totals=one(`SELECT (SELECT count(*) FROM sessions WHERE expires>?) sessions,
-   (SELECT count(*) FROM reports WHERE resolved=0) reports`,Date.now());
-  return {play:playSummary(db),members:first.rows,totals:{...totals,members:first.count},items:items.map(({id,name,price})=>({id,name,price})),
+   (SELECT count(*) FROM report_tickets WHERE resolved=0) reports`,Date.now());
+  const exclude=query?.get('staff')==='0';
+  const filter=exclude?' AND owner NOT IN (SELECT owner FROM members WHERE admin=1)':'';
+  const season=calendar().season;
+  const modes=all('SELECT mode,sum(plays) plays,count(*) users FROM season_progress JOIN profiles USING(owner) WHERE test=0 AND season=?'+filter+' GROUP BY mode',season);
+  const pace=one(`SELECT count(*) users,count(done) completed,round(avg((done-start)/3600000.0),1) hours,min(start) since FROM
+   (SELECT owner,min(firstAt) start,min(finished) done FROM season_progress JOIN profiles USING(owner)
+    WHERE test=0 AND season=?${filter} GROUP BY owner)`,season);
+  const economy=one(`SELECT sum(max(delta,0)) income,sum(max(-delta,0)) spend,
+   sum(CASE WHEN action='mission' AND delta>0 THEN 1 ELSE 0 END) claims,
+   sum(CASE WHEN action='mission' AND delta>0 THEN delta ELSE 0 END) missionPoints
+   FROM activity JOIN profiles USING(owner)
+   WHERE test=0 AND at>=?${filter}`,Date.now()-7*dayMs);
+  return {play:playSummary(db,exclude),modes,pace,economy,members:first.rows,totals:{...totals,members:first.count},items:items.map(({id,name,price})=>({id,name,price})),
    offers:all('SELECT * FROM offers WHERE untilAt>?',Date.now()),events:all('SELECT * FROM festivals ORDER BY starts DESC LIMIT 30'),
    stages:all(`SELECT level,count(*) attempts,sum(won) wins,round(avg(points)) score
-    FROM rounds JOIN profiles USING(owner) WHERE kind='journey' AND test=0 GROUP BY level ORDER BY attempts DESC`)
+    FROM rounds JOIN profiles USING(owner) WHERE kind='journey' AND test=0${filter} GROUP BY level ORDER BY attempts DESC`)
     .map(r=>({...r,level:stageNumber(r.level)})),
    failures:all('SELECT owner,sum(delta) total,wallet FROM activity JOIN members USING(owner) GROUP BY owner')
     .filter(r=>avatarBalance(JSON.parse(r.wallet))!==r.total).map(({owner,total})=>({owner,total})),
@@ -329,12 +393,15 @@ export function createClub(db,find,derive){
    check(text(b.message,40)&&Number.isInteger(amount)&&amount>0&&amount<=1000);
    check(Number.isInteger(b.days)&&b.days>=1&&b.days<=90);
    run('INSERT INTO festivals VALUES(?,?,?,?,?)',randomUUID(),b.message,amount,now,now+b.days*dayMs);
-  }else if(action==='end')run('UPDATE festivals SET ends=? WHERE id=? AND ends>?',now,target,now);
-  else if(action==='resolve')check(run('UPDATE reports SET resolved=1 WHERE id=? AND resolved=0',target).changes,409);
+  }else if(action==='end'){
+   run('UPDATE festivals SET ends=? WHERE id=? AND ends>?',now,target,now);
+   run('UPDATE held_rewards SET expires=? WHERE ref=? AND expires>?',now,'event:'+target,now);
+  }
+  else if(action==='resolve')check(run('UPDATE report_tickets SET resolved=1,closed=? WHERE id=? AND resolved=0',now,target).changes,409);
   else if(['reset','unlock','attendance','allitems'].includes(action)){
    check(profile(target).test&&!targetMember.admin,403);
    if(action==='reset'){
-    for(const table of ['sessions','prizes','closet','progress','rounds','journey_runs','styling_steps','mail','scores','ledger','inventory','entries','shows'])run('DELETE FROM '+table+' WHERE owner=?',target);
+    for(const table of ['sessions','prizes','closet','progress','rounds','season_progress','held_rewards','journey_runs','styling_steps','mail','scores','ledger','inventory','entries','shows'])run('DELETE FROM '+table+' WHERE owner=?',target);
     run('DELETE FROM connections WHERE owner=? OR other=?',target,target);
     run('UPDATE players SET style=NULL,save=NULL,revision=revision+1 WHERE id=?',target);
     run('UPDATE members SET journey=?,seed=? WHERE owner=?',JSON.stringify(emptyJourney()),'score-'+randomUUID(),target);
@@ -384,6 +451,7 @@ export function createClub(db,find,derive){
     check(!find(id).admin,403);
     run('UPDATE profiles SET leaveAt=? WHERE owner=?',Date.now()+7*dayMs,id);
     erasePublic(id);
+    run('INSERT OR IGNORE INTO hidden_scores VALUES(?)',id);
     run('DELETE FROM sessions WHERE owner=?',id);
    }else{
     check(action==='password');
@@ -419,7 +487,10 @@ export function createClub(db,find,derive){
   const now=Date.now();
   return transaction(db,()=>{
    active(id,sid);
-   if(action==='nick'){
+   if(action==='restoreRanks'){
+    check(!profile(id).test,403);
+    run('DELETE FROM hidden_scores WHERE owner=?',id);
+   }else if(action==='nick'){
     check(validNickname(b.nick));
     check(!one('SELECT 1 FROM profiles WHERE nick=? AND owner<>?',b.nick,id),409);
     run('UPDATE profiles SET nick=? WHERE owner=?',b.nick,id);
@@ -434,11 +505,12 @@ export function createClub(db,find,derive){
     if(action==='others')run('DELETE FROM sessions WHERE owner=? AND hash<>?',id,sid);
     else run('DELETE FROM sessions WHERE owner=?',id);
    }else if(action==='collect'){
-    return {body:collect(id,b.refs,now)};
+    return {body:collect(id,b.refs,now,b.partial===true)};
    }else if(action==='claim'){
     const mission=missions(id,stats(id),now).find(m=>m.ref===b.ref);
     check(mission&&mission.n>=mission.goal&&!mission.claimed,409);
     run('INSERT INTO prizes VALUES(?,?,?,?)',id,b.ref,now,mission.amount);
+    run('DELETE FROM held_rewards WHERE owner=? AND ref=?',id,b.ref);
     change(id,'mission',mission.name,v=>adjust(v,mission.amount));
    }else if(action==='buy'){
     change(id,'boutique',b.sku,v=>{
@@ -464,5 +536,5 @@ export function createClub(db,find,derive){
   run('UPDATE members SET salt=?,verifier=? WHERE owner=?',salt,verifier,id);
   run('DELETE FROM sessions WHERE owner=?',id);
  }
- return {init,prices,purchase,profile,record,call,records,manage,show,login,label,purge,reset};
+ return {init,report,prices,purchase,profile,record,call,records,manage,show,login,label,purge,reset};
 }

@@ -49,4 +49,9 @@ document.querySelector('footer a').href='../?lang='+document.documentElement.lan
 </script><script type="module">
 import {pieceArt} from '../soft-graphics.mjs';
 document.querySelector('figure span').innerHTML=[0,1,2,3].map(pieceArt).join('');
+</script><script>
+if(new URLSearchParams(location.search).get('member')==='1'){
+ document.querySelector('footer [lang=ko]').textContent='개인 회원판은 로그인 후 이용합니다. 진행 중인 판은 기기 이전을 이용하세요. 공개 체험판은 기기에 저장됩니다.';
+ document.querySelector('footer [lang=en]').textContent='Sign in for the member preview. Transfer unfinished boards between devices. The public guest version saves locally.';
+}
 </script></body></html>

@@ -1,3 +1,5 @@
+import {gzipSync} from 'node:zlib';
+import {createHash} from 'node:crypto';
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {extname,resolve,sep} from 'node:path';
@@ -12,6 +14,8 @@ export function createApp(options){
  const api=service(options);
  const env=options.env||process.env,allow=limitRequests(env);
  const version=env.RELEASE_ID||'development';
+ // Cache only representations of static assets. HTML embeds the member.
+ const encoded=new Map();
  let inflight=0,uploads=0;
  const app=createServer(async(req,res)=>{
   res.setHeader('X-Content-Type-Options','nosniff');
@@ -80,6 +84,22 @@ export function createApp(options){
      .replace('</body>','<script type="module" src="/member-ui.mjs"></script></body>');
     const json=JSON.stringify(member).replaceAll('<','\\u003c');
     data=data.replace('<meta charset="utf-8">',()=>'<meta charset="utf-8"><script>window.runway='+json+'</script><script src="/member-init.js"></script>');
+   }
+   if(options.cloud&&!member&&/\.(?:m?js|css|svg|json|webmanifest)$/.test(path)){
+    const etag='W/"'+createHash('sha256').update(data).digest('base64url')+'"';
+    const headers={'Content-Type':type,'Cache-Control':'private, no-cache',ETag:etag,Vary:'Accept-Encoding'};
+    if(req.headers['if-none-match']===etag){res.writeHead(304,headers).end();return;}
+    if(data.length>600&&/(?:^|,)\s*gzip\s*(?:,|$)/i.test(req.headers['accept-encoding']||'')){
+     const cached=encoded.get(path);
+     if(cached?.etag===etag)data=cached.data;
+     else{
+      data=gzipSync(data,{level:4});
+      if(encoded.size>=300)encoded.clear();
+      if(data.length<256*1024)encoded.set(path,{etag,data});
+     }
+     headers['Content-Encoding']='gzip';
+    }
+    res.writeHead(200,headers).end(data);return;
    }
    const immutable=/-[0-9a-f]{10,}\.webp$/.test(path);
    res.writeHead(200,{'Content-Type':type,'Cache-Control':member?'private, no-store':immutable?'public, max-age=31536000, immutable':'no-cache'});res.end(data);

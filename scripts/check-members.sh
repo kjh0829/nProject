@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Isolated member checks. Browser suites start their own loopback-only servers.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export TZ=Asia/Seoul
+node -e 'if (+process.versions.node.split(".")[0]<24) throw Error("Use Node.js 24 or later")'
+case "${1:-all}" in
+  server|all)
+    node scripts/offline-catalog.mjs --check
+    node --test --test-concurrency=3 tests/*.test.mjs
+    ;;
+  chromium|webkit) ;;
+  *) echo 'Choose server, chromium, webkit or all' >&2; exit 2 ;;
+esac
+if [[ ${1:-all} == chromium || ${1:-all} == all ]]; then
+  export BROWSER=chromium
+  if [[ -z ${BROWSER_PATH:-} && ! -x /usr/bin/chromium ]]; then
+    BROWSER_PATH="$(node -p 'require("playwright").chromium.executablePath()')"
+    export BROWSER_PATH
+  fi
+  for suite in cloud club compact pastel game member-operations; do
+    node "tests/$suite-browser.cjs"
+  done
+fi
+if [[ ${1:-all} == webkit || ${1:-all} == all ]]; then
+  export BROWSER=webkit
+  node tests/game-browser.cjs
+  node tests/member-operations-browser.cjs
+fi

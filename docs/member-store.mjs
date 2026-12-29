@@ -1,3 +1,4 @@
+import {queueScore} from './member-rank.mjs';
 import {rewardKey,attemptData} from './journey-play.mjs';
 import {salePrice,outfitPrice} from './collection-core.mjs';
 import {itemById} from './avatar-data.mjs';
@@ -101,6 +102,7 @@ export function claimAvatarGame({kind,state,date}){
 }
 const fair=send('saveFair',1);
 export function saveFair(action){
+ if(action.type==='round'&&action.mode==='daily')queueScore(action);
  return action.type==='round'?submit('reward:fair:'+action.serial,'saveFair',action):fair(action);
 }
 m.rewardCount=()=>pending.size;

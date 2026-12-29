@@ -2,7 +2,7 @@ import {dressSample} from './atelier.mjs';
 import {outfitLink} from './runway-progress.mjs';
 import {freePlayLink} from './earn.mjs';
 import {stageEntry} from './stage-entry.mjs';
-import {msg} from './locale.mjs';
+import {msg,language} from './locale.mjs';
 import {readScore,SCORE_KEY} from './score-saves.mjs';
 import {journeyCatalog,stageNumber} from './campaign.mjs';
 import {journeyMapState} from './journey-catalog.mjs';
@@ -40,7 +40,8 @@ function refresh(){
  } else {
   reward.textContent=msg('첫 클리어 +80 P');
  }
- if(entry.remaining!==null)reward.textContent=msg('{0}수 남음',entry.remaining);
+ if(entry.remaining!==null)reward.textContent=window.runway?
+  (language==='en'?entry.remaining+' left · Resume here':'이 기기에서 계속 · '+entry.remaining+'수'):msg('{0}수 남음',entry.remaining);
  if(location.hash==='#read?help=1')document.getElementById('profile-help').open=true;
  const sound=document.getElementById('puzzle-sound'),toggle=document.getElementById('profile-sound');
  if(sound){

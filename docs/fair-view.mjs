@@ -179,6 +179,11 @@ function play(mode){
   }
   const win=r.status==='won';
   alert.textContent=win?(mode==='boss'?t('이번 공격 · 피해 ','Damage dealt · ')+Math.min(r.progress,r.goal)+(r.progress>=r.goal?t(' · 격파!',' · Defeated!'):''):t('도전 완료!','Finished!')):t('아쉬워요 · ','So close · ')+(r.goal-r.progress)+t(' 부족',' short');
+  if(mode==='daily'&&window.runway){
+   const note=make('small','');
+   note.dataset.rankNote='';note.setAttribute('role','status');
+   body.append(note);
+  }
   await commit({type:'round',mode,key,path:r.path,serial},()=>{
    body.append(button(t('이벤트로 돌아가기','Back to events'),
     ()=>show('play'),'gold-btn'));
