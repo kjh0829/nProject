@@ -1,3 +1,4 @@
+import {womensRunway} from './womens-runway.mjs';
 // The studio camera uses 680 × 1060 units. Paths are in those coordinates
 // so a cuff, pearl or pleat stays registered from rack card to detail shot.
 const entries={
@@ -15,7 +16,12 @@ const entries={
  'rose-silk-shoe':{bounds:[178,888,288,135],draw:(...a)=>heels('rose',...a)},
  'night-sky-shoe':{bounds:[178,888,288,135],draw:(...a)=>heels('sky',...a)}
 };
-export const womensCapsule=item=>item&&!item.regular&&item.body!=='male'?entries[item.id]??null:null;
+const tools={atelier,band,litSkin};
+export function womensCapsule(item){
+ if(!item||item.body==='male')return null;
+ if(!item.regular&&Object.hasOwn(entries,item.id))return entries[item.id];
+ return womensRunway(item,tools);
+}
 
 // Tonal stops are relative to the chosen bolt. Metal, opal and lace retain
 // their own light so the trim reads even on white or midnight dyes.

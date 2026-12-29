@@ -121,6 +121,11 @@ function contrastChecks(groups){
   for(const [i,pair] of steps.entries()){
    for(const pos of pair)await page.tap('[data-puzzle-index="'+pos+'"]');
    const left=steps.length-i-1;
+   // The warning stays visible from three moves to one. Wait for this
+   // specific turn to finish before tapping a tile on the updated board.
+   if(left>0)await page.waitForFunction(left=>
+    document.querySelector('#puzzle-moves').innerText===String(left)&&
+    document.querySelector('[data-puzzle-index]:enabled')!==null,left);
    if(left===3||left===1){
     await page.waitForSelector('#puzzle-goals [data-low-moves]');
     await audit('last'+left,title,['.goal-alert #puzzle-collected,.goal-alert .puzzle-goal-label','.goal-alert'],['#puzzle-moves','.puzzle-box']);

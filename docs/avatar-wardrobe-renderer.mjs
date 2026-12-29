@@ -456,7 +456,10 @@ async function paint(value, options) {
   // A box item keeps its published base and trim for older catalogs.
   // A dedicated uniform replaces the jacket. A cloak covers its fitted knit.
   const top=items.top, pin=itemById(equipped.accessory);
-  const cut=top.trim && (male?'mantle-':'cape-')+top.box;
+  // A fully tailored box top owns both its front and back. A trim alone
+  // still uses the original coat lining, sleeves and accessory anchors.
+  const trim=!parts.top?.draw && top.trim;
+  const cut=trim && (male?'mantle-':'cape-')+top.box;
   const train=cut && layers[cut] && layers[cut+'-back'] ? cut+'-back' : null;
   if(train && male)outfit.top=cut;
   const fit=outfitFit(items,cuts);
@@ -497,10 +500,10 @@ async function paint(value, options) {
     if(drape||split)order.splice(pairIndex,1,outfit.bottom,outfit.top);
     dressCollection(order,cuts,outfit,male,fit,rim);
     if(split&&fit.lower.bib)order.splice(order.indexOf(outfit.top)+1,0,fit.lower.bib);
-    if(top.trim){
+    if(trim){
       const body=order.indexOf(order.includes(joint)?joint:outfit.top);
       if(body>=0){
-        const front=train?cut:top.trim;
+        const front=train?cut:trim;
         if(!train||!male)order.splice(body+1,0,front);
         tailored[front]={...top,pattern:null};
         if(train){
@@ -510,7 +513,7 @@ async function paint(value, options) {
         }
       }
     }
-    const custom=tailorOrder(order,{parts,outfit,cuts,front:train?cut:top.trim,card,focus:options.focusSlot,rim});
+    const custom=tailorOrder(order,{parts,outfit,cuts,front:train?cut:trim,card,focus:options.focusSlot,rim});
     const skinColor=skins.find(s=>s.id===skin).color;
     if(pin?.box)tailored[pin.id]=pin;
     const base=ctx;
@@ -538,7 +541,7 @@ async function paint(value, options) {
       const hands=male && key===sourceSkin+'-hands' && !!layers['mens-hands-'+sourceSkin];
       // Capes have their own two ties. Keep the same lower exposure but
       // use a hood with empty eyelets underneath the shoulder piece.
-      const coveredHood=key==='mens-jacket3' && items.top.trim==='mantle-4' && layers['mens-jacket3-yoke'];
+      const coveredHood=key==='mens-jacket3' && trim==='mantle-4' && layers['mens-jacket3-yoke'];
       const openFront=drape && key===outfit.top;
       const id=openFront?drape:hands?'mens-hands-'+sourceSkin:male && portrait?key+'-male':coveredHood?'mens-jacket3-yoke':key;
       const plate=layers[id];
@@ -682,7 +685,7 @@ async function paint(value, options) {
       }
     }
     if(crop)return canvas;
-    Object.assign(canvas.dataset, {avatarRenderer:'studio-canvas-v1', avatarStyle:'studio-v40',body:value.body||'female',
+    Object.assign(canvas.dataset, {avatarRenderer:'studio-canvas-v1', avatarStyle:'studio-v41',body:value.body||'female',
       avatarFrame:(options.frame || (!['portrait','slot'].includes(options.framing) ? fullFrame :
         [528+(x-340)/.6183, 1508+(y-1015)/.6183, w/.6183, h/.6183])).join(' '), pose:'idle', framing:options.framing || 'full', skin, face});
     for (const [slot,id] of Object.entries(equipped)) {

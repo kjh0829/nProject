@@ -46,7 +46,9 @@ export function trouserFitLabel(item){
   const fit=lowerFit(item),en=language==='en';
   const pattern=capsuleFit(item);
   if(pattern&&item.slot==='bottom'){
-    if(pattern.family==='shorts')return en?'Knee length':'무릎 길이';
+    if(item.body!=='male')return '';
+    if(pattern.family==='shorts')return en?'Shorts':'쇼츠';
+    if(pattern.family==='flare')return en?'Flared':'플레어핏';
     return labels[pattern.family]||'';
   }
   if(fit?.crop)return en?'Tapered · Crop':'크롭 테이퍼드핏';
@@ -125,6 +127,12 @@ export function outfitFit(items,cuts){
 // regular item and a decorated version of the same length.
 export function garmentFrame(item){
   const pattern=capsuleFit(item);
+  if(item?.slot==='shoes'){
+    // Keep both turned toes and the highest boot cuff in the same crop.
+    if(pattern?.cut==='riding')return [133,647,376,403];
+    if(pattern?.family==='boots'||item.style==='boots'||design(item)?.part==='look-shoe-guard')return [135,711,381,341];
+    return [129,820,389,228];
+  }
   if(item?.slot==='top'){
     if(pattern?.cut==='coat'||item.reward==='gold'||item.box)return [102,20,456,844];
     // Include hat crowns, cuffs and the seam below the jacket.

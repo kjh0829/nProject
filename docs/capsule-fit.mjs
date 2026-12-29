@@ -1,3 +1,7 @@
+import {shoeCut} from './mens-shoe-cuts.mjs';
+import {trouserCut} from './mens-trouser-cuts.mjs';
+import {coatCut} from './mens-coat-cuts.mjs';
+import {womensCut} from './womens-cuts.mjs';
 // Rack metadata must not pull in the optional Canvas renderer on startup.
 // [cut, comparison family, Korean label, English label, also replaces theme]
 const patterns={
@@ -25,7 +29,9 @@ const patterns={
 };
 export function capsuleFit(item){
  const pattern=patterns[item?.regular||item?.id];
- if(!pattern||item.regular&&!pattern[4])return;
+ if(!pattern||item.regular&&!pattern[4]){
+  return shoeCut(item)||trouserCut(item)||coatCut(item)||womensCut(item);
+ }
  const [cut,family,ko,en]=pattern;
  return {cut,family,ko,en};
 }

@@ -182,15 +182,24 @@ function display(){
  dialog.scrollTop=0;
 }
 if(compact)window.addEventListener('resize',()=>{if(dialog.open)display();});
-function openAlbum(setId){
+function openAlbum(setId,body){
  if(!compact||setId)filter=0;
  selectedSet=compact&&setId||null;
  themed=!setId&&document.querySelector('[data-design=theme]')?.getAttribute('aria-pressed')==='true';
+ // A shared link may request a model for this comparison only. Never switch
+ // the saved model, start a purchase or select a reward from the URL.
+ if(selectedSet&&(body==='male'||body==='female')){
+  const value=readAvatar().value;
+  const row=albumFor(value).rows.find(r=>r.set.id===selectedSet);
+  // Open just one dialog on initial navigation. A single system Back
+  // action may dismiss every modal opened without an intervening tap.
+  if(row)return openComparison({value,items:row.set.pieces,themed,body,switchModel:true});
+ }
  display();
  dialog.showModal();
 }
 button.onclick=()=>openAlbum();
-button.addEventListener('teum-open-album',event=>openAlbum(event.detail));
+button.addEventListener('teum-open-album',({detail})=>openAlbum(detail.id,detail.compare));
 window.addEventListener('hashchange',()=>{if(dialog.open)dialog.close();});
 function decorate(){
  const wallet=readAvatar().value;

@@ -69,6 +69,24 @@ const {join}=require('node:path');
    await tap('.album-close');
   }
   assert.deepEqual(await wallet(),original);
+  // Deep links show the requested model and keep that choice local.
+  for(const name of ['citrus-lane','brass-tower','night-sky','apple-pier','snow-lake','coral-reef','prism-workshop','kite-field']){
+   await p.goto(origin+'/#avatar?book='+name+'&compare=male');
+   if(name==='citrus-lane')await p.reload();
+   await check(compare,'pair-'+name);
+   assert.equal((await item(compare,'bottom'))[0],'m-'+name+'-skirt');
+   assert.equal((await item(compare,'shoes'))[0],'m-'+name+'-shoe');
+   await p.selectOption('.compare-slot','shoes');
+   await check(compare,'pair-shoes-'+name);
+   await tap(compare+' .compare-switch button:nth-child(2)');
+   await check(compare,'pair-theme-'+name);
+   assert.equal((await item(compare,'shoes'))[0],'m-'+name+'-shoe-theme');
+   if(name==='citrus-lane')await p.keyboard.press('Escape');
+   else await tap(compare+' header button');
+   await p.waitForSelector(compare,{state:'detached'});
+   assert.equal(await p.locator('dialog[open]').count(),0);
+  }
+  assert.deepEqual(await wallet(),original);
   await go('rose-silk-top');
   const initial=await wallet();
   await shot('shop');await tap(info);

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {existsSync,readFileSync} from 'node:fs';
 import {wearables} from '../docs/wardrobe-core.mjs';
 import {itemById} from '../docs/avatar-data.mjs';
+import {tailoredParts} from '../docs/studio-capsules.mjs';
 import {collectionCut} from '../docs/collection-cuts.mjs';
 import {upperFit,lowerFit,outfitFit,garmentFrame,trouserFitLabel} from '../docs/avatar-garment-fit.mjs';
 
@@ -40,6 +41,25 @@ assert.equal(trouserFitLabel(moon),'와이드핏');
 assert.equal(trouserFitLabel(gown),'');
 assert.equal(trouserFitLabel(coat),'');
 assert.equal(trouserFitLabel(itemById('m-top-stripe')),'');
+assert.equal(trouserFitLabel(itemById('m-citrus-lane-skirt')),'쇼츠');
+assert.equal(trouserFitLabel(itemById('m-night-sky-skirt')),'플레어핏');
+assert.equal(itemById('m-night-sky-skirt').price,400);
+assert.ok(itemById('m-brass-tower-skirt-theme').name.endsWith('황동 회중시계 팬츠'));
+
+// The detail crop includes both the cuff and the entire sole. A theme
+// can add a boot shaft to a low shoe without changing its receipt.
+for(const item of wearables.filter(i=>i.slot==='shoes')){
+  const part=tailoredParts({shoes:item},item.body==='male').shoes;
+  const [left,top,width,height]=garmentFrame(item);
+  const bounds=part?.bounds?[part.bounds]:[];
+  if(!part?.draw)for(const key of [block(item),cut(item)?.part].filter(Boolean)){
+    const [,x,y,,,w,h]=plates[key];
+    bounds.push([x,y,w,h]);
+  }
+  assert.ok(bounds.length,item.id);
+  for(const [x,y,w,h] of bounds)
+    assert.ok(x>=left&&y>=top&&x+w<=left+width&&y+h<=top+height,'Shoe detail clipped '+item.id);
+}
 const fits=new Map();
 for(const item of wearables.filter(i=>i.body==='male'&&i.slot==='bottom')){
   assert.ok(trouserFitLabel(item),'Missing trouser label '+item.id);

@@ -1094,7 +1094,7 @@ function loadLinkedItem(){
  if(query.has('book')){
   const id=query.get('book'),origin=location.hash;
   requestAnimationFrame(()=>{
-   if(location.hash===origin)$('lookbook-open').dispatchEvent(new CustomEvent('teum-open-album',{detail:id}));
+   if(location.hash===origin)$('lookbook-open').dispatchEvent(new CustomEvent('teum-open-album',{detail:{id,compare:query.get('compare')}}));
   });
  }
  if(query.has('gifts')){showGifts();return;}

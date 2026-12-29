@@ -33,11 +33,14 @@ const trouserNames={
 // Retain the original motif and award prefix, even when a theme changes the cut.
 export function themeGarmentName(item,part){
  if(!item.plate)return item.name;
+ if(item.id==='m-brass-tower-skirt')return t('황동 회중시계 팬츠','Brass pocket-watch trousers');
  const fit=capsuleFit(item);
- if(fit&&capsuleFit({regular:item.id}))return item.name;
- const name=trouserNames[part]||(fit&&cuts[item.slot][1][Number(item.plate.at(-1))]);
- if(!name)return item.name;
- const suffix=fit?t(fit.ko,fit.en):cuts.bottom[1][Number(item.plate.at(-1))];
+ const theme=capsuleFit({...item,regular:item.id,id:item.id+'-theme'});
+ // Box costumes carry a complete localized title rather than a suffix.
+ if(item.box||(!fit&&!theme&&!trouserNames[part]))return item.name;
+ const original=cuts[item.slot][1][Number(item.plate.at(-1))];
+ const suffix=fit?t(fit.ko,fit.en):original;
+ const name=theme?t(theme.ko,theme.en):trouserNames[part]||original;
  return item.name.slice(0,-suffix.length)+name;
 }
 const themes={

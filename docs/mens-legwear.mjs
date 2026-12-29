@@ -1,3 +1,6 @@
+import {trouserCut} from './mens-trouser-cuts.mjs';
+import {trouserPattern} from './mens-trouser-patterns.mjs';
+import {featureTrousers,surfLace} from './mens-feature-trousers.mjs';
 import {studio,tint,ink,light,brass,silver,skinTone} from './mens-pigment.mjs';
 
 // The ankle rotates toward the camera on the left, and the distant foot
@@ -36,6 +39,41 @@ function calves(c,skin,hue,turned){
   fill('M237 699Q257 707 271 690Q248 722 239 740Z M359 694Q375 714 399 698L368 725Z','#8a313b2a');
   fill('M238 668L284 681L280 705L256 701L242 696Z M361 662L405 658L406 682L362 684Z','#7033242f');
   line('M241 715Q234 736 232 770M374 739Q378 775 376 790',light,3,.31);
+  socks(c,hue,turned);
+}
+function croppedLegs(c,skin,cut,{sock:hue,end}){
+  const {fill,line,silk}=studio(c);
+  const h=skinTone(skin),edge=tint(h,-.67);
+  if(cut==='surf'){
+    // The slim surf panel sits inside the normal Bermuda opening, so the
+    // exposed calves begin just above the capri hem.
+    fill('M232 766L260 772Q242 870 243 947L207 946Q211 842 232 766Z',silk(214,850,251,855,h,.2),edge);
+    fill('M366 764L403 765Q397 839 405 947L369 947Q372 864 366 764Z',silk(366,850,405,849,h,.21),edge);
+    line('M222 792Q241 801 257 798M368 798Q385 803 401 794','#7e394e4a',5);
+    line('M224 810L215 877M377 815L376 876',light,2.3,.39);
+    for(const [p,x] of [['M208 883Q225 891 245 885L244 949L207 948Z',208],['M365 884Q386 889 405 883L406 948H367Z',366]]){
+      fill(p,silk(x,901,x+38,903,hue),tint(hue,-.68),1.5);
+      for(let j=1;j<9;j++)line('M'+(x+4*j)+' 889v44',light,1.2,.46);
+    }
+    return;
+  }
+  if(end<849){
+    const near='M256 571L308 581Q283 678 276 709Q272 747 249 842L216 841Q222 757 238 707Q246 680 246 648Z';
+    const far='M362 565L405 568Q411 625 405 673Q415 725 401 838L367 845Q362 746 362 700Q368 659 362 565Z';
+    fill(near,silk(231,726,274,736,h,.21),edge);
+    fill(far,silk(361,714,409,713,h,.2),edge);
+    c.save();c.clip(new Path2D(near+far));
+    fill('M249 678Q252 701 275 683Q267 707 239 700Z M362 687Q379 707 405 685Q391 712 361 702Z','#9543452b');
+    line('M247 716Q239 737 232 790M374 712L375 788',light,3.7,.34);
+    if(cut==='runner'){
+      fill('M230 600L314 632L303 650Q266 649 229 627Z M343 612L421 589L425 632L354 643Z','#7d354844');
+    }
+    c.restore();
+  }
+  socks(c,hue,false,cut);
+}
+function socks(c,hue,turned,cut){
+  const {fill,line,silk}=studio(c);
   for(const [path,x,y,k] of [
     ['M217 813Q238 822 260 819Q243 878 241 949L207 948Q206 888 217 813Z',218,813,-1],
     ['M364 813Q389 817 404 812Q400 898 405 948L368 950Q373 916 364 813Z',364,811,1]
@@ -50,6 +88,16 @@ function calves(c,skin,hue,turned){
     const cuff=k<0?'M215 824Q238 833 262 829':'M362 824Q386 829 406 822';
     line(cuff,turned?light:ink,turned?6:2,.8);
     if(turned)line(cuff,hue,2);
+    if(cut==='runner'){
+      for(const off of [3,16]){
+        c.save();c.translate(0,off);line(cuff,'#296452',7.6);c.restore();
+      }
+    }
+    if(cut==='balloon'){
+      const fold=k<0?'M207 852Q234 865 257 852L252 879Q233 885 208 875Z':'M365 851Q381 859 407 850V877Q389 882 364 878Z';
+      fill(fold,silk(x,854,x+43,861,hue,.37),seam,2);
+      line(fold,light,.86,.61);
+    }
     c.restore();
   }
 }
@@ -222,7 +270,22 @@ const city={
   'm-melon-market-runway':['#3d725d',work],
   'm-lemon-fair-runway':['#847133',bermuda]
 };
+function cutTrousers(cut){
+  const spec=featureTrousers[cut]||trouserPattern(cut);
+  const {end,sock,tone,paint,overShoe}=spec;
+  return {bounds:[144,429,328,end-425],overShoe,draw(c,color,skin,card,boot){
+    const hue=color||tone;
+    tuck(c,boot);
+    if(!card&&sock)croppedLegs(c,skin,cut,spec);
+    paint(c,hue,skin,card);
+    if(cut!=='runner')band(c,hue,cut==='riding'||cut==='astral'?brass:silver,cut==='riding');
+    if(spec.lace)surfLace(c,hue);
+  }};
+}
+
 export function mensTrousers(item){
+  const custom=trouserCut(item);
+  if(custom)return cutTrousers(custom.cut);
   const variant=!!item.regular;
   const cityCut=city[item.regular||item.id];
   if(cityCut){
@@ -242,11 +305,78 @@ export function mensTrousers(item){
     }};
   }
   const ice=item.edition==='ice-crystal',glass=item.edition==='prism-light';
-  if(!ice&&!glass&&item.edition!=='rose-silk')return null;
+  if(!ice&&!glass&&item.edition!=='rose-silk')return originalTrim(item);
   return {bounds:[168,428,288,546],overShoe:!ice,draw(c,color,skin,card,boot){
     tuck(c,boot);
     if(ice)narrow(c,color||'#ede7f0');
     else if(glass)prism(c,color||'#42334f');
     else rose(c,color||'#ae506a');
+  }};
+}
+
+// Keep the photographed legs on the five remaining shared blocks. Sew the
+// pocket, braid or appliqué above the print and below the shirt and boot.
+function originalTrim(item){
+  const kind={
+    'm-bottom-forest':'trail',
+    'm-starlight-station-skirt':'rail',
+    'm-shell-bay-skirt':'surf',
+    'm-melon-market-skirt':'net',
+    'm-rose-gate-runway':'petal'
+  }[item.id];
+  if(!kind)return null;
+  return {bounds:[180,430,270,538],adorn(c,color){
+    const {line,fill,stud,star,silk}=studio(c),h=color||item.color,edge=tint(h,-.71);
+    function braid(d,tone,width){
+      line(d,edge,width+3);line(d,tone,width);line(d,light,1.6,.82,[3,3]);
+    }
+    switch(kind){
+      case 'trail':{
+        // Leather map case with a snap-down flap and matching knee strap.
+        const pouch='M273 544L312 556L291 634L257 623Z';
+        fill(pouch,silk(254,575,301,593,'#916341'),edge,2.5);
+        line(pouch,'#ffe5b5',1.5,.83,[3,2]);
+        fill('M271 540L316 553L308 581L283 584L265 569Z',silk(264,550,303,573,h),edge,2);
+        stud(282,572,5,brass);
+        braid('M361 659L406 645M361 681L406 667','#a77146',9);
+        stud(394,662,5,brass);break;
+      }
+      case 'rail':{
+        const band='M301 489Q266 620 249 761L223 883';
+        braid(band,'#e4bc77',8);
+        braid('M383 523Q381 645 391 832','#e4bc77',4);
+        const chain='M364 555Q373 675 406 566';
+        line(chain,edge,5);line(chain,brass,3.6,.98,[3,2]);
+        star(384,622,21,edge);star(384,622,17,'#ffedaf');
+        stud(384,621,4,brass);break;
+      }
+      case 'surf':{
+        const waves='M269 574Q281 576 294 614L287 643Q275 602 261 607Z M364 638Q380 649 410 591L410 627Q387 684 365 665Z';
+        fill(waves,silk(251,618,406,591,'#63b7c7',.55),edge,2);
+        line(waves,light,2.4,.9);
+        braid('M258 623Q271 622 284 667M367 683Q391 698 409 651','#a0e6da',6);
+        break;
+      }
+      case 'net':{
+        const pocket='M359 534L406 534L408 628Q389 647 363 633Z';
+        fill(pocket,silk(355,581,411,580,h,.18),edge,2);
+        c.save();c.clip(new Path2D(pocket));
+        for(let y=514;y<684;y+=19){
+          line('M355 '+y+'l63 43M355 '+y+'l63 -43','#ebdfb1',2.9,.91);
+        }
+        c.restore();
+        braid('M359 536L405 535','#c9db8a',11);
+        braid('M261 606L293 617M256 625L288 636','#c9db8a',7);
+        stud(269,620,5,brass);break;
+      }
+      case 'petal':{
+        const insert='M269 578Q298 619 275 680Q250 657 269 578Z M369 608Q411 566 400 538Q368 555 369 608Z';
+        fill(insert,silk(238,627,288,641,'#d65674',.47),edge,2);
+        line(insert,'#ffe2ba',2);
+        braid('M247 687L271 713M365 648L400 623','#f7d3b6',10);
+        braid('M244 705L267 731M366 666L401 642','#dc698a',7);
+        break;
+      }
+    }
   }};
 }

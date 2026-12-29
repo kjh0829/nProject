@@ -1,3 +1,4 @@
+import {detailFrame} from './mix-room.mjs';
 import {openComparison} from './garment-compare.mjs';
 import {prizeLight} from './prize-light.mjs';
 import {language} from './locale.mjs';
@@ -133,13 +134,14 @@ export function chooseRewards(v,items,region,save){
   view.querySelector('span').textContent=slots[focused.slot]+t(' 확대',' close-up');
   for(const {button,art,name,model} of cards){
    const ready=piece(focused,model);
-   name.textContent=ready.name;
-   button.setAttribute('aria-label',captions[model.body]+' · '+ready.name);
+   const shown=itemById(designId(ready.id,themed));
+   name.textContent=shown.name;
+   button.setAttribute('aria-label',captions[model.body]+' · '+shown.name);
    if(single)button.dataset.piece=ready.id;
    const outfit={...model.equipped,hat:null,accessory:null};
    for(const item of items)outfit[item.slot]=designId(piece(item,model).id,themed);
    // Keep the feet in frame, including the hems and both soles.
-   const crop=whole?{}:focused.slot==='shoes'?{frame:[264,1219,488,320]}:{framing:'slot',focusSlot:focused.slot};
+   const crop=whole?{}:focused.slot==='shoes'?{frame:detailFrame('shoes',outfit)}:{framing:'slot',focusSlot:focused.slot};
    renderAvatar(art,{...model,equipped:outfit,dyes:undefined},{outfit,decorative:true,...crop});
   }
  }

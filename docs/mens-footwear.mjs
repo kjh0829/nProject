@@ -1,3 +1,7 @@
+import {shoeCut} from './mens-shoe-cuts.mjs';
+import {sportFootwear} from './mens-sport-footwear.mjs';
+import {dressFootwear} from './mens-dress-footwear.mjs';
+import {bootFootwear} from './mens-boot-footwear.mjs';
 import {studio,tint,ink,light,silver,brass} from './mens-pigment.mjs';
 
 // Both toes and both heels meet the same floor. The nearer shoe faces
@@ -233,9 +237,29 @@ const shoes={
   'night-sky':{paint:midnight,bounds:[166,830,302,197],rim:[872,231,386]},
   'rose-silk':{paint:loafers,bounds:[187,919,278,108]}
 };
+// Some of the older cropped trouser plates end just above a low-cut
+// vamp. Only the inside of the opening can show through that gap.
+// This pass sits behind the legs and is never present on a shoe card.
+function lining(c,color,skin,card){
+  if(card)return;
+  const {fill,silk}=studio(c);
+  const h=color||'#55435b';
+  fill('M207 919L240 920L243 949H206Z',silk(206,936,243,936,h),ink);
+  fill('M368 920H403L406 948H367Z',silk(368,936,406,936,h),ink);
+}
 export function mensFootwear(item){
   const style=shoes[item.edition];
-  if(!style)return null;
+  if(!style){
+    const fit=shoeCut(item);
+    if(!fit)return null;
+    const {cut}=fit;
+    if(fit.family==='boots')return bootFootwear(cut,item);
+    const sneaker=sportFootwear(cut,item);
+    if(sneaker)return sneaker;
+    const dress=dressFootwear(cut,item);
+    return {...dress,back:lining};
+  }
   const {paint,bounds,rim}=style;
-  return {bounds,rim,draw(c,color){paint(c,color,!!item.regular);}};
+  const back=paint===loafers||paint===deck?lining:undefined;
+  return {bounds,rim,back,draw(c,color){paint(c,color,!!item.regular);}};
 }

@@ -7,7 +7,7 @@ const designs=[
  ['glass-garden',1,'308b76','226079','이슬 숄','Dewdrop shawl','온실 정원사 코트','Gardener coat','유리 잎','Glass leaf'],
  ['starlight-station',2,'584589','353976','은하 망토','Galaxy cloak','별빛 차장 제복','Conductor uniform','북극성','Polaris'],
  ['prism-workshop',3,'c14c87','674791','분광 숄','Spectrum shawl','세공사 재킷','Gemsmith jacket','프리즘','Prism'],
- ['shell-bay',4,'3298b1','346793','진주 물결 케이프','Pearl tide cape','요트 클럽 후디','Yacht club hoodie','조가비','Seashell'],
+ ['shell-bay',4,'3298b1','346793','진주 물결 케이프','Pearl tide cape','요트 클럽 아노락','Yacht club anorak','조가비','Seashell'],
  ['apple-pier',0,'bf4044','4d703d','사과꽃 케이프','Apple blossom cape','부두 재킷','Pier jacket','홍옥','Ruby apple'],
  ['snow-lake',1,'5888c1','414f77','서리 숄','Frost shawl','빙호 코트','Frost lake coat','눈 결정','Snow crystal'],
  ['ribbon-post',3,'d25373','805070','편지 봉투 숄','Envelope shawl','우편 배달 재킷','Courier jacket','매듭','Ribbon knot'],
@@ -21,7 +21,7 @@ const designs=[
  ['kite-field',3,'5786cf','b34738','바람결 숄','Breeze shawl','곡예사 재킷','Acrobat jacket','종이연','Paper kite'],
  ['rose-gate',1,'b02f61','612843','장미 레이스 숄','Rose lace shawl','문지기 코트','Gatekeeper coat','겹장미','Rose bloom'],
  ['meteor',2,'633c99','373760','별똥별 망토','Shooting star cloak','관측단 제복','Stargazer uniform','혜성','Comet'],
- ['lemon-fair',3,'d69526','34998a','레몬 셔벗 숄','Sorbet shawl','축제 재킷','Festival jacket','레몬꽃','Lemon blossom'],
+ ['lemon-fair',3,'d69526','34998a','레몬 셔벗 숄','Sorbet shawl','축제 악대 재킷','Festival band jacket','레몬꽃','Lemon blossom'],
  ['evergreen',4,'447350','2d534f','상록 케이프','Evergreen cape','숲지기 후디','Ranger hoodie','솔잎','Pine needle'],
 ];
 export const themePieces=designs.flatMap(([region,cut,cloth,contrast,...names])=>{

@@ -37,7 +37,7 @@ export function detailFrame(slot,outfit){
   hair:itemById(outfit.hair)?.style==='long'?[180,20,300,520]:portrait,
   top:garmentFrame(itemById(outfit.top)),
   bottom:garmentFrame(itemById(outfit.bottom)),
-  shoes:[157,762,355,298],
+  shoes:garmentFrame(itemById(outfit.shoes))||[157,762,355,298],
   accessory:style==='glasses'?portrait:style==='bag'?[131,20,398,602]:[164,20,332,395]
  }[slot==='tips'?'hair':slot];
  if(!crop)return;
