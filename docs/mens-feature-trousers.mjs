@@ -90,7 +90,8 @@ function astral(c,h,skin,card){
   const stars=[[396,551,10],[388,594,15],[367,625,8],[378,677,11],[407,740,16],[395,776,6]];
   line('M396 551Q390 608 367 625L378 677L407 740L395 776','#ffe1b6',2,.91);
   for(const [x,y,r] of stars){
-    star(x,y,r*1.3,'#f7c99864');star(x,y,r);star(x+11,y-12,3,'#ffe2bb');
+    // At the outer knee the satellite star sits inside the side seam.
+    star(x,y,r*1.3,'#f7c99864');star(x,y,r);star(x+(x===407?-11:11),y-12,3,'#ffe2bb');
   }
 }
 function balloon(c,h){

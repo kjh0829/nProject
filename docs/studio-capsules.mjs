@@ -50,7 +50,7 @@ export function tailorOrder(order,{parts,outfit,cuts,front,card,focus,rim}){
  return custom;
 }
 
-export function drawPart(ctx,[slot,paint],fabric,skin,card,rim){
+export function drawPart(ctx,[slot,paint],fabric,skin,card,rim,motion){
  const dye=fabric[slot];
  const color=dye?.custom||dye?.fair?dye.color:undefined;
  const [y,near,far=386]=rim||[];
@@ -58,6 +58,6 @@ export function drawPart(ctx,[slot,paint],fabric,skin,card,rim){
  try{
   ctx.lineJoin='round';
   ctx.lineCap='round';
-  paint(ctx,color,skin,card,!card&&rim?{rim:y,near,far}:undefined);
+  paint(ctx,color,skin,card,!card&&rim?{rim:y,near,far}:undefined,motion);
  }finally{ctx.restore()}
 }

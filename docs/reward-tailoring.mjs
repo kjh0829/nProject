@@ -73,11 +73,17 @@ function jacket(c,color,kind,v,male){
  }else if(kind==='mantle'){
   const y=386+v*24;
   const edge=`M193 ${y}Q228 ${y} 249 ${y-37}L266 ${y+12}Q311 ${y-9} 337 317Q376 ${y-17} 407 ${y}L417 ${y-34}Q439 ${y-5} 469 ${y-2}`;
-  fill(edge+'Q433 279 405 263L367 241Q350 291 311 244Q245 250 193 '+y+'Z',satin);
-  for(const [x,h] of [[193,y],[266,y+12],[407,y],[469,y-2]]){
+  const mantle=edge+'Q433 279 405 263L367 241Q350 291 311 244Q245 250 193 '+y+'Z';
+  fill(mantle,satin);
+  // Keep the folded shadow on the cape at every rotation. The studs
+  // may project past the edge and are painted outside this clip.
+  const points=[[193,y],[266,y+12],[407,y],[469,y-2]];
+  c.save();c.clip(new Path2D(mantle));
+  for(const [x,h] of points){
    fill(`M342 270Q${x} ${y-94} ${x} ${h}Q${x+15} ${y-75} 342 270Z`,shadow,null);
-   stud(x,h);
   }
+  c.restore();
+  for(const [x,h] of points)stud(x,h);
   welt(edge);
   fill('M311 245Q327 268 369 241L408 264Q385 305 341 308Q286 298 262 260Z',lapel);
   welt('M266 259Q336 322 404 261');

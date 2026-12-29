@@ -1,5 +1,9 @@
 # 회귀 방지 기록
 
+- [112~120차](briefs/STUDIO-MOVEMENT.md)에서 별도 투명 캔버스에 가방을 그리면 어깨에 맞춰 잘라야 할 끈이 사라졌다. 매 동작에서 옷을 그린 후 끈을 합성한다. `tests/studio-bag-motion-browser.cjs`에서 정지 사진과 동작 종료 화면을 비교한다.
+- 리본 랩스커트의 허리 리본 왼쪽이 팔과 함께 움직여 떨어졌다. 리본을 허리띠 안쪽에 맞췄다. `tests/studio-poses-browser.cjs --matrix`로 216×492 화면의 분리된 조각도 확인한다. 발을 들면 운동화 입구가 종아리 쪽으로 올라오므로 종아리의 연속성과 신발 입구 폭을 나눠 검사한다.
+- 상의와 신발을 시착하면 자동 확대되어 동작이 생략되던 문제를 고쳤다. `tests/studio-movement-browser.cjs`에서 확대 시착의 연속 프레임 변화, 동작 줄이기로 전환했을 때 버퍼 해제와 지갑 보존을 확인한다.
+
 - [103~111차](briefs/STUDIO-EXPRESSION.md)에서 피부를 먼저 보정하고 눈꺼풀 안에만 홍채를 그린다. 여성 반짝에 하늘색을 씌우고 피부를 바꿀 때 홍채에 분홍빛이 섞이거나 눈 아래에 푸른 점이 남지 않아야 한다. `tests/studio-face-art-browser.cjs`에서 이 좌표와 감은 눈을 확인한다.
 - 눈매가 없는 코디를 현재 모델 위에 펼치면 새 눈매가 남을 수 있다. 저장칸 미리보기·불러오기·성별 전환에서 값이 없을 때 기본형을 쓴다. 외모를 선택해도 시착과 구매가 섞이지 않게 `tests/fitting-appearance-browser.cjs`로 비교한다.
 - 포즈를 렌더러 캐시 키에 포함하고 소매와 손을 분리한다. 승리 때 발목·신발의 회전 중심을 맞춘다. 포즈별 출력은 `tests/studio-poses-browser.cjs`, 촬영 중 저장값 보존은 `tests/studio-shoot-browser.cjs`로 확인한다.

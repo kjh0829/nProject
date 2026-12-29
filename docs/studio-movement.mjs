@@ -1,0 +1,74 @@
+// All poses are presentation state. The photograph and the member's
+// wardrobe keep the final pose, even when a transition is interrupted.
+export function poseFrame(pose,{wave=0,joy=1,step=1,sway=0,trail=0}={}){
+ const tilt=pose==='victory'?.071*joy:pose==='runway'?-.029*step:
+  pose==='wave'?-.035+.008*wave:sway;
+ return {pose,tilt,wave,joy,step,trail};
+}
+const ease=t=>t*t*(3-2*t);
+const bound=t=>Math.min(1,Math.max(0,t));
+export function gestureSample(kind,t){
+ const pulse=Math.sin(Math.PI*t)**2;
+ switch(kind){
+  case 'wave':return poseFrame(kind,{wave:Math.sin(3*Math.PI*t)*pulse});
+  case 'victory':return poseFrame(kind,{joy:.19+.81*ease(bound(t/.59))-.12*Math.sin(Math.PI*bound((t-.59)/.41))**2});
+  case 'runway':{
+   // The shoe arrives first. The back panel settles a little later.
+   const step=ease(bound(t/.76));
+   const trail=(ease(bound((t-.13)/.87))-step)*.09;
+   return poseFrame(kind,{step,trail});
+  }
+  case 'shoes':return poseFrame('idle',{step:.42*pulse,sway:-.022*pulse});
+  default:return poseFrame('idle',{sway:.024*pulse,trail:-.018*pulse});
+ }
+}
+export function motionAllowed(){
+ return !document.hidden&&!document.body.classList.contains('gentle')&&
+  !matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+// The player borrows a dressed plate for one short pass. A hidden tab,
+// modal, replacement canvas or reduced-motion preference ends it immediately.
+export function playGesture(canvas,kind,rig,active){
+ const media=matchMedia('(prefers-reduced-motion: reduce)');
+ const compact=document.documentElement.classList.contains('compact-fx');
+ const duration=({wave:1120,victory:710,runway:920})[kind]||680;
+ let request=0,start,last=-Infinity,done=false;
+ const dialog=canvas.closest('dialog');
+ const allowed=()=>canvas.isConnected&&canvas.width&&active()&&motionAllowed()&&
+  (dialog?dialog.open:!document.querySelector('dialog[open]'));
+ const observer=new MutationObserver(check);
+ function stop(){
+  if(done)return;
+  done=true;
+  cancelAnimationFrame(request);
+  media.removeEventListener('change',check);
+  document.removeEventListener('visibilitychange',check);
+  observer.disconnect();
+  delete canvas.dataset.gesture;
+  try{if(canvas.width&&last!==-Infinity)rig.draw();}
+  finally{rig.close();rig=null;}
+ }
+ function check(){if(!allowed())stop()}
+ function tick(now){
+  if(!allowed()){stop();return;}
+  start??=now;
+  const t=(now-start)/duration;
+  if(t>=1){stop();return;}
+  if(now-last>=(compact?65:38)){
+   last=now;
+   try{rig.draw(gestureSample(kind,t));}
+   catch{stop();return;}
+  }
+  request=requestAnimationFrame(tick);
+ }
+ if(allowed()){
+  media.addEventListener('change',check);
+  document.addEventListener('visibilitychange',check);
+  observer.observe(document.body,{attributes:true,attributeFilter:['class']});
+  observer.observe(document.documentElement,{attributes:true,subtree:true,attributeFilter:['open','hidden']});
+  canvas.dataset.gesture=kind;
+  request=requestAnimationFrame(tick);
+ }else stop();
+ return {dispose:stop,get pixels(){return rig?.pixels||0}};
+}

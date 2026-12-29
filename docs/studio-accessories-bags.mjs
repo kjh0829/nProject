@@ -11,7 +11,7 @@ const styles={
 
 // The hanging strap goes over the actual garment silhouette. Its return
 // disappears into the shoulder; the lower end stays free of the shirt mask.
-function strap(b,male,x,y,base,rim){
+function strap(b,male,x,y,base,rim,moving){
  const {c,line,fill,linear,metal,wire,stitch,stud,at}=b;
  const path=male?'M388 216Q387 263 385 296C382 343 344 404 '+x+' '+y:
   'M381 215Q380 259 378 295C375 339 342 397 '+x+' '+y;
@@ -35,7 +35,8 @@ function strap(b,male,x,y,base,rim){
   wire('M-9 0H9M0 -7V2',gold,2.1);stud(0,13,2.6);
  });
  // A swivelling snap closes over the right bail of the short handle.
- at(x,y,-.46,1,()=>{
+ const swivel=moving?Math.atan2((male?344:342)-x,y-(male?404:397)):-.46;
+ at(x,y,swivel,1,()=>{
   wire('M0 -6C-15 -6 -10 8 0 7Q13 7 9 -3L5 -12',metal(-8,-4,9,4),3.62);
   fill('M-7 -21H8V-6L0 -2L-7 -6Z',linear(-7,0,7,0,rim,base,rim,base),ink);
   stud(0,-14,2.2);
@@ -308,12 +309,72 @@ function barrel(b){
   glow('M-12 -5Q-11 -14 0 -13L-8 -10Z',.5);
  });
 }
-export function handbag(pen,id,male,card){
+// Torso tilt already applies at the shoulder. Keep the bag upright at the
+// hip, allowing soft bags to travel a little farther than the bound book
+// and the stiff trail case. The near wrist passes the broadest cases first.
+function carry(id,male,motion){
+ if(!motion)return;
+ const {pose,tilt=0,wave=0,joy=1,step=1}=motion;
+ const travel=id==='acc-forest'||id==='acc-starlit'?.64:1;
+ const wide=id==='acc-forest'||id==='acc-cafe';
+ const clearance=id==='acc-bag'?0:(male?13:9)+(wide?6:0);
+ let dx,roll,lift;
+ if(pose==='wave'){
+  dx=clearance+2+wave*travel*2;
+  roll=.016*wave*travel;
+  lift=0;
+ }else if(pose==='victory'){
+  dx=-7*travel*joy;
+  roll=-.043*travel*joy;
+  lift=4*joy;
+ }else if(pose==='runway'){
+  dx=(clearance+6*travel)*step;
+  roll=-.043*travel*step;
+  lift=3*step;
+ }else return;
+ // Moving towards the shoulder lets out a little more vertical strap.
+ return {dx,dy:dx*.38-lift,angle:roll-tilt};
+}
+
+export function handbag(pen,id,male,card,motion){
  const [paint,u,y,peak,base,rim]=styles[id];
- const x=269,Y=501;
- if(!card)strap(pen,male,x+u,Y+y,base,rim);
- pen.at(x,Y,0,1,()=>{
+ const move=!card&&carry(id,male,motion);
+ const {dx,dy,angle}=move||{dx:0,dy:0,angle:0};
+ const x=269+dx,Y=501+dy;
+ if(!card){
+  // The strap ends at the rotating handle ring, not the bag centre.
+  const a=Math.cos(angle),b=Math.sin(angle);
+  strap(pen,male,x+u*a-y*b,Y+u*b+y*a,base,rim,move);
+ }
+ pen.at(x,Y,angle,1,()=>{
   handle(pen,u,y,peak,base,rim);
   paint(pen);
  });
+}
+
+// The original post satchel is a single photographed layer. Its shoulder
+// return has already been clipped to the shirt. Articulate only the loose
+// webbing between the buckle (y=352) and the brass snap (x=331,y=426).
+export function drawSatchel(ctx,cut,x,y,w,h,male,motion){
+ const move=carry('acc-bag',male,motion);
+ if(!move)return ctx.drawImage(cut,x,y,w,h);
+ const {dx,dy,angle}=move;
+ const buckle=352,snap=426,length=snap-buckle;
+ const slice=(from,to)=>ctx.drawImage(cut,0,(from-y)*cut.height/h,cut.width,
+  (to-from)*cut.height/h,x,from,w,to-from);
+ // Overlap the opaque webbing by a few camera units at both joints for
+ // low resolution avatars and for the sloping top edge of the snap.
+ slice(y,buckle+2);
+ ctx.save();
+ ctx.translate(0,buckle);
+ ctx.transform(1,0,dx/length,1+dy/length,0,0);
+ ctx.translate(0,-buckle);
+ slice(buckle-1,snap+2);
+ ctx.restore();
+ ctx.save();
+ ctx.translate(331+dx,snap+dy);
+ ctx.rotate(angle);
+ ctx.translate(-331,-snap);
+ slice(snap-2,y+h);
+ ctx.restore();
 }

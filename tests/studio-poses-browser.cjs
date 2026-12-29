@@ -57,12 +57,30 @@ async function check(matrix){
     if(pose==='runway'&&density(data,298,952,78,69)<1400)throw Error('Missing leading foot '+body);
     if(!j&&pose==='wave'&&density(data,445,527,50,60)>4)throw Error('Resting fingers remained '+body);
     if(!j&&pose==='victory'&&density(data,134,516,85,69)>4)throw Error('Duplicate fist '+body);
-    if(!male&&j===2&&pose==='victory')checkLeg(data,786,886);
-    // Re-posing must leave the face, dyes and chest motifs in register.
-    for(let y=124;y<442;y+=2)for(let x=308;x<371;x+=2){
-     const i=4*(y*width+x-100);
-     for(let k=0;k<4;k++)if(Math.abs(data[i+k]-idle.data[i+k])>2)
-      throw Error('Altered portrait or costume '+[body,j,pose,x,y]);
+    if(!male&&j===2&&pose==='victory'){
+     // The lifted sneaker cuff starts at y=884. Trace the bare shin
+     // down to the cuff, then check that sock and shoe stay connected.
+     checkLeg(data,780,883);
+     for(let y=884;y<=905;y++){
+      if(density(data,140,y,123,1)<30)throw Error('Open cuff at '+y);
+     }
+    }
+    // Sample the same face and fabric in the tilted shoulder camera.
+    // Ignore edge resampling and the moving cross-body strap, but reject
+    // a shift of the face or damage to the chest graphic independently.
+    const angle={wave:-.035,victory:.071,runway:-.029}[pose];
+    for(const [from,to] of [[124,218],[286,416]]){
+     let error=0,count=0;
+     for(let y=from;y<to;y+=2)for(let x=308;x<371;x+=2){
+      const dx=x+.5-335,dy=y+.5-516;
+      const u=Math.floor(335+Math.cos(angle)*dx-Math.sin(angle)*dy);
+      const v=Math.floor(516+Math.sin(angle)*dx+Math.cos(angle)*dy);
+      const ref=4*(y*width+x-100),moved=4*(v*width+u-100);
+      for(let k=0;k<4;k++)error+=Math.abs(data[moved+k]-idle.data[ref+k]);
+      count+=4;
+     }
+     if(error/count>(from===124?10:16))
+      throw Error('Altered portrait or costume '+[body,j,pose,from,error/count]);
     }
    }
    if(!j){

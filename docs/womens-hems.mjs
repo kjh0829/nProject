@@ -91,7 +91,9 @@ function ribbon(c,b,band){
     g(231,545,341,545,-.44,.28,-.29,.04,-.43,.27,-.28));
   shade('M232 555Q254 535 258 567ZM307 576Q321 546 342 565Z',.6);
   glint('M235 624L252 577L238 660ZM295 498L315 562L314 534Z',.36);
-  satinBow(c,b,282,481,48);
+  // Anchor the knot on the pale sash, inside the turn of the free hand
+  // and below both the short tee and the puffed cuff.
+  satinBow(c,b,299,501,40);
 }
 
 function petals(c,b,band){
@@ -165,13 +167,36 @@ function galaxy(c,b,band){
   for(let i=0;i<4;i++)bead(407+i,511+i*8,2.8,honey);
   twinkle(c,b,411,547,8);
 }
-function roseBack(c,b){
-  b.p('M197 857Q174 921 271 923Q314 954 355 926Q439 947 466 906Q495 904 487 868L408 809L247 805Z',
-    b.g(209,870,460,886,-.71,-.36,-.65,-.34,-.72,-.45,-.67));
+// The satin hides both knees. The advancing shin lifts one side of the
+// hem, then the lining catches up. Keep the rose and waist in register.
+function hemTravel(motion){
+  if(motion?.pose==='runway')return Math.max(0,Math.min(1,motion.step??1));
+  if(motion?.pose==='victory')return .63*Math.max(0,Math.min(1,motion.joy??1));
+  return 0;
 }
-function mermaid(c,b,band){
+function roseBack(c,b,motion){
+  const t=hemTravel(motion);
+  const lining=`M${197-6*t} ${857-16*t}
+    Q${174+32*t} ${921-49*t} ${271-22*t} ${923-47*t}
+    Q${314-10*t} ${954-70*t} ${355+11*t} ${926+3*t}
+    Q439 ${947+6*t} ${466-t} ${906+6*t}
+    Q495 904 ${487+11*t} ${868+3*t}L408 809L247 805Z`;
+  b.p(lining,b.g(209,870,460,886,-.71,-.36,-.65,-.34,-.72,-.45,-.67));
+}
+function satinSkirt(b,rim,t,knee=t){
   const {p,g,l,glint,shade,inside}=b;
-  const satin='M291 437L409 446Q443 497 423 626C414 727 436 801 481 861Q500 886 465 897C430 874 431 919 393 914C352 908 374 937 314 930C271 923 297 906 250 914C218 916 219 884 190 900Q161 863 194 814C211 789 267 702 258 615Q247 518 291 437Z';
+  // A tall boot's outer tip must stay inside the silhouette as the
+  // satin rises. Keep the original contour on a standalone skirt card.
+  const ease=rim?.rim<=818?10:0;
+  const satin=`M291 437L409 446Q443 497 423 626
+    C414 727 ${436+6*t} ${801-2*t} ${481+17*t} ${861+15*t}
+    Q${500+17*t} ${886+28*t} ${465-t} ${897+14*t}
+    C430 ${874+23*t} ${431-4*t} ${919+16*t} ${393-11*t} ${914+7*t}
+    C${352-17*t} 908 ${374-23*t} ${937-44*knee} ${314-5*t} ${930-44*knee}
+    C${271+11*t} ${923-43*knee} ${297-7*t} ${906-53*knee} ${250+6*t} ${914-57*knee}
+    C${218-10*t} ${916-55*knee} ${219+3*t} ${884-64*knee} ${190-6*t} ${900-52*t}
+    Q${161+2*t} ${863-30*t} ${194-ease} ${814-18*t}
+    C${211+21*t-ease} ${789-45*t} ${267+6*t} ${702-t} 258 615Q247 518 291 437Z`;
   p(satin,g(258,532,420,554,-.32,.03,.34,-.21,-.43,.05,.38,-.51));
   inside(satin,()=>{
     p('M177 864Q268 829 380 569L507 879L424 965L163 956Z',g(193,855,488,893,-.46,.24,-.29,-.61,.21,.47,.01,-.57,.13,.45,-.26),null);
@@ -183,6 +208,24 @@ function mermaid(c,b,band){
     }
   });
   l(satin,-.66,1.8);
+}
+
+// During a live step only the inner fold drops over the leading boot.
+// Repaint the narrow extension with the same dye and satin highlights.
+// At rest the complete, already composed plate is pixel-identical to a still.
+function livingFold(atelier,color,rim,raised){
+  return (c,frame)=>{
+    const knee=hemTravel(frame);
+    if(knee>=raised)return;
+    c.save();
+    c.beginPath();c.rect(149,812,250,133);c.clip();
+    satinSkirt(atelier(c,color),rim,raised,knee);
+    c.restore();
+  };
+}
+function mermaid(c,b,band,motion,rim){
+  const {p,g,l,shade}=b;
+  satinSkirt(b,rim,hemTravel(motion));
   band(b);
   const cascade='M398 475C438 522 415 545 441 577Q458 614 418 624Q388 639 418 690Q435 715 402 744Q373 760 400 807C355 779 358 747 381 703Q398 682 373 648Q331 588 373 544Z';
   p(cascade,g(359,582,444,579,-.53,.35,-.09,-.46,.18,.48,-.14),-.72,2);
@@ -539,6 +582,12 @@ export function womensHems(item,{atelier,band}){
   if(!Object.hasOwn(hems,item?.id))return null;
   const [bounds,tone,front,train]=hems[item.id];
   return {bounds,overBoot:front===mermaid||front===nocturne||front===pendulum,
-    back:train&&((c,dye)=>train(c,atelier(c,dye||tone))),
-    draw:(c,dye)=>front(c,atelier(c,dye||tone),band)};
+    back:train&&((c,dye,skin,card,rim,motion)=>train(c,atelier(c,dye||tone),card?null:motion)),
+    draw(c,dye,skin,card,rim,motion){
+      const color=dye||tone;
+      front(c,atelier(c,color),band,card?null:motion,rim);
+      if(front===mermaid&&!card&&hemTravel(motion)){
+        motion.hem=livingFold(atelier,color,rim,hemTravel(motion));
+      }
+    }};
 }

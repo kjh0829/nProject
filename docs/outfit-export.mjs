@@ -1,3 +1,4 @@
+import {motionAllowed,playGesture} from './studio-movement.mjs';
 import {regions} from './journey-content/expansion.mjs';
 import {msg} from './locale.mjs';
 import {studioFaces} from './avatar-data.mjs';
@@ -53,7 +54,7 @@ export async function createOutfitCard(value,name,prize,pair,options={}) {
  const canvas=await paintCard(value,name,prize,pair,options);
  return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error(msg('PNG를 저장하지 못했어요.'))),'image/png'));
 }
-async function paintCard(value,name,prize,pair,options,scale=1,isCurrent=()=>true){
+async function paintCard(value,name,prize,pair,options,scale=1,isCurrent=()=>true,receive){
  const {format,scene,light,face,camera,filter,pose='idle'}=options;
  const cover=format==='cover',phone=format==='phone',close=camera==='portrait';
  const canvas=document.createElement('canvas'),h=phone?1600:1200;canvas.width=900*scale;canvas.height=h*scale;
@@ -75,18 +76,23 @@ async function paintCard(value,name,prize,pair,options,scale=1,isCurrent=()=>tru
  }
  const start=phone?318:cover?184:110,bottom=h-(phone?174:cover?170:140);
  const positions=pair?[252,648]:[450];
- for(const [i,cx] of positions.entries()){
-  const model=pair?pair[i]:value;
-  const actor=face&&face!=='current'?{...model,face}:model;
-  const character=await createAvatarImage(actor,{width:Math.round((pair?404:760)*scale),height:Math.round((bottom-start)*scale),
-   isCurrent,pose,highResolution:scale===1,framing:close?'portrait':'full'});
+ // Only the small on-screen proof borrows articulated layers. Capture and
+ // enlargement always render a fresh, settled pose, even mid-gesture.
+ const animate=receive&&pose!=='idle'&&!close&&motionAllowed()&&filter!=='film'&&filter!=='mono';
+ const background=animate?c.getImageData(0,0,canvas.width,canvas.height):null;
+ const actors=[];
+ function dispose(){
+  for(const {character,rig} of actors){
+   rig?.close();character.width=character.height=0;
+  }
+  actors.length=0;
+ }
+ function drawActor(character,i,cx){
   // The renderer returns the fitted sprite, often narrower than its bounds.
   const w=character.width/scale,height=character.height/scale;
   const y=close?(start+bottom-height)/2:bottom-height;
   c.save();
-  if(!close){
-   c.fillStyle='#39254238';c.beginPath();c.ellipse(cx,bottom-35,pair?132:180,23,0,0,Math.PI*2);c.fill();
-  }else{
+  if(close){
    c.beginPath();c.roundRect(cx-w/2,y,w,height,w*.44);c.clip();
   }
   if((camera==='mirror')!==!!i){c.translate(cx*2,0);c.scale(-1,1);}
@@ -94,8 +100,9 @@ async function paintCard(value,name,prize,pair,options,scale=1,isCurrent=()=>tru
   c.shadowColor=light==='warm'?'#ffc572':light==='cool'?'#9edfff':'#321a4536';
   c.shadowBlur*=scale;c.shadowOffsetY*=scale;
   c.drawImage(character,cx-w/2,y,w,height);
-  c.restore();character.width=character.height=0;
+  c.restore();
  }
+ function caption(){
  c.textAlign='center';
  if(!phone){
   c.fillStyle=ink;c.font=cover?'italic bold 65px Georgia, serif':'bold 32px sans-serif';
@@ -104,6 +111,36 @@ async function paintCard(value,name,prize,pair,options,scale=1,isCurrent=()=>tru
   c.fillText(id===prize?.id?prize.symbol+'   '+prize.badge:pair?'RUNWAY POP   /   DUO':msg('나만의 코디 컬렉션'),450,1152,760);
   if(cover){c.strokeStyle=accent;c.lineWidth=2;c.strokeRect(22,22,856,h-44);}
  }
+ }
+ let transferred=false;
+ try{
+  for(const [i,cx] of positions.entries()){
+   const model=pair?pair[i]:value;
+   const actor=face&&face!=='current'?{...model,face}:model;
+   let rig;
+   const character=await createAvatarImage(actor,{
+    width:Math.round((pair?404:760)*scale),height:Math.round((bottom-start)*scale),
+    isCurrent,pose,floor:!close,highResolution:scale===1,framing:close?'portrait':'full',
+    onPoseRig:animate?r=>{rig=r}:undefined
+   });
+   actors.push({character,rig,i,cx});
+   drawActor(character,i,cx);
+  }
+  caption();
+  if(animate&&actors.every(a=>a.rig)){
+   receive({
+    draw(frame){
+     c.putImageData(background,0,0);
+     for(const {character,rig,i,cx} of actors){
+      rig.draw(frame);drawActor(character,i,cx);
+     }
+     caption();
+    },
+    close:dispose
+   });
+   transferred=true;
+  }
+ }finally{if(!transferred)dispose()}
  // Apply to the complete print, including text. Canvas filter isn't universal on mobile.
  if(filter==='mono'||filter==='film'){
   const pixels=c.getImageData(0,0,canvas.width,canvas.height),d=pixels.data;
@@ -207,13 +244,14 @@ function comparePhoto(avatar,pair,settings){
 }
 controls.before(bar,strip);
 
-let active='format',ticket=0,timer;
+let active='format',ticket=0,timer,photoMotion;
 const values=()=>Object.fromEntries(Object.entries(options).map(([key,el])=>[key,el.value]));
 function clearCanvas(host){
  for(const c of host.querySelectorAll('canvas'))c.width=c.height=0;
  host.replaceChildren();
 }
 function clearPhoto(){
+ photoMotion?.dispose();
  if(zoom.open)zoom.close();
  clearTimeout(timer);ticket++;
  clearCanvas(live);clearCanvas(strip);releaseAvatar(trialArt);
@@ -246,6 +284,7 @@ function updatePhoto(){
  schedulePhoto();
 }
 function schedulePhoto(){
+ photoMotion?.dispose();
  if(zoom.open)zoom.close();
  clearTimeout(timer);
  if(!visible())return;
@@ -258,9 +297,12 @@ function schedulePhoto(){
   const current=()=>id===ticket&&visible();
   const draft=(opts,size)=>paintCard(avatar,caption.value,prize,pair,opts,size,current);
   try{
-   const frame=await draft(settings,.32);
-   if(!current()){frame.width=0;return;}
+   let rig;
+   const frame=await paintCard(avatar,caption.value,prize,pair,settings,.32,current,
+    active==='pose'?r=>{rig=r}:undefined);
+   if(!current()){rig?.close();frame.width=0;return;}
    clearCanvas(live);live.append(frame);
+   if(rig)photoMotion=playGesture(frame,settings.pose,rig,()=>current()&&!zoom.open);
    live.setAttribute('aria-busy','false');
    if(getComputedStyle(strip).display==='none')return;
    for(const b of strip.querySelectorAll('button')){

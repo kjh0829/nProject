@@ -1,6 +1,7 @@
 import {atelier} from './studio-accessories-paint.mjs';
 import {handbag} from './studio-accessories-bags.mjs';
 import {brooch} from './studio-accessories-pins.mjs';
+export {drawSatchel} from './studio-accessories-bags.mjs';
 
 // Same 680 × 1060 camera as the studio. Pins are centred at (365,308)
 // before the garment-specific lapel offset. Bags retain a short handle
@@ -22,12 +23,12 @@ export const accessoryCuts={
  'starlight-station-jewel':pin(42,58),
  'aurora-jewel':pin(52,44)
 };
-export function drawAccessory(ctx,id,male,card){
+export function drawAccessory(ctx,id,male,card,motion){
  if(!Object.hasOwn(accessoryCuts,id))return;
  ctx.save();
  try{
   const pen=atelier(ctx);
   if(id.endsWith('-jewel'))brooch(pen,id);
-  else handbag(pen,id,male,card);
+  else handbag(pen,id,male,card,motion);
  }finally{ctx.restore()}
 }

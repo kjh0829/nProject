@@ -8,14 +8,15 @@ function drop(canvas){canvas.width=canvas.height=0;}
 // animation frame rate.
 export async function prepareMotion(canvas,render,layers,outfit){
  const ctx=canvas.getContext('2d');
- const {a,d,e,f}=ctx.getTransform();
+ const {a,b:turn,c:skew,d,e,f}=ctx.getTransform();
  const buffers=[];
  const patches=[];
  const close=()=>{for(const c of buffers)drop(c);buffers.length=patches.length=0;};
  function area(x,y,r,b){
-  const left=Math.max(0,Math.floor(a*x+e)),top=Math.max(0,Math.floor(d*y+f));
-  const width=Math.min(canvas.width,Math.ceil(a*r+e))-left;
-  const height=Math.min(canvas.height,Math.ceil(d*b+f))-top;
+  const low=Math.min(skew*y,skew*b),high=Math.max(skew*y,skew*b);
+  const left=Math.max(0,Math.floor(a*x+e+low)),top=Math.max(0,Math.floor(d*y+f+Math.min(turn*x,turn*r)));
+  const width=Math.min(canvas.width,Math.ceil(a*r+e+high))-left;
+  const height=Math.min(canvas.height,Math.ceil(d*b+f+Math.max(turn*x,turn*r)))-top;
   if(width<=0||height<=0)return null;
   const original=ctx.getImageData(left,top,width,height);
   const restore=()=>ctx.putImageData(original,left,top);
@@ -92,7 +93,7 @@ export async function prepareMotion(canvas,render,layers,outfit){
   };
   function swing(part,from,to,amplitude,t,lag){
    // A damped wave travels from the free lock's anchor to its tip.
-   const anchor=from*d+f-tips.top,length=(to-from)*d;
+   const anchor=from*d+f+turn*335-tips.top,length=(to-from)*d;
    const steps=Math.min(part.height,16,Math.max(3,Math.ceil(part.height/22)));
    const offset=y=>{
     const u=clamp((y-anchor)/length);

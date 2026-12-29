@@ -81,7 +81,7 @@ function fist(c,p){
 
 export function raisedHand(c,{x,y,rotation,male,skin,greeting}){
  c.save();c.translate(x,y);c.rotate(rotation);
- const size=male?1.08:.98;
+ const size=greeting?(male?.92:.872):(male?1:.93);
  c.scale(size,size);c.lineJoin=c.lineCap='round';
  const p=palette(c,skin);
  if(greeting)wave(c,p);else fist(c,p);

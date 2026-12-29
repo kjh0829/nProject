@@ -93,7 +93,7 @@ function showChallenge(message=''){
  const note=el('p',message||(code.complete?t('오늘의 런웨이 완료 ✓','Runway complete ✓'):t('저장한 코디에 두 색을 맞추면 스탬프와 10 P를 받아요.','Match both colors on your saved look for a stamp and 10 P.')));
  note.setAttribute('role','status');
  challenge.append(head,preview,note);
- renderAvatar(model,v,{outfit:v.equipped});
+ renderAvatar(model,v,{outfit:v.equipped,pose:'runway',floor:true});
  for(const {slot,index,met} of code.rules){
   const b=el('button','','dress-rule');
   const chip=el('i');chip.style.background=palette[index];

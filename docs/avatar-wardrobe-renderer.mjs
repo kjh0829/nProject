@@ -1,3 +1,4 @@
+import {poseFrame} from './studio-movement.mjs';
 import {studioPose,poseStage} from './studio-poses.mjs';
 import {tailoredParts,partFrame,tailorOrder,drawPart} from './studio-capsules.mjs';
 import {accessoryDetails,drawSmallAccessory} from './accessory-details.mjs';
@@ -9,7 +10,7 @@ import {forBody,garmentSlots,isFor} from './menswear.mjs';
 import {finishHair} from './atelier-paint.mjs?v=9';
 import {sculptedFringe} from './studio-fringes.mjs';
 import {womenCuts,drawWomenHair} from './studio-hair-women.mjs';
-import {accessoryCuts,drawAccessory} from './studio-accessories.mjs';
+import {accessoryCuts,drawAccessory,drawSatchel} from './studio-accessories.mjs';
 import {hatCuts,clipCrown,drawHat} from './studio-hats.mjs';
 import {palette as ink,roseGold} from './atelier-color.mjs';
 import {studioSkin,releasePortrait,portraitPixels} from './studio-palette.mjs?v=10';
@@ -182,7 +183,8 @@ function groundShoes(ctx,male,step){
   const soles=male?[[224,1018,41],[405,1008,54]]:[[224,1018,38],[405,1007,54]];
   for(const [x,y,span] of soles){
     ctx.save();
-    ctx.translate(...(step?step(x,y):[x,y]));
+    const [px,py,alpha=1]=step?step(x,y):[x,y];
+    ctx.translate(px,py);ctx.globalAlpha*=alpha;
     ctx.scale(span*1.32,10);
     const ink=ctx.createRadialGradient(0,0,0,0,0,1);
     ink.addColorStop(0,'rgba(64,26,59,.40)');
@@ -275,10 +277,11 @@ function shoulderClasp(ctx){
   ctx.restore();
 }
 
-async function drawShoulderAccessory(ctx, bitmap, sprite, surface, perched, density=1, finish, scale=1) {
+async function drawShoulderAccessory(ctx, bitmap, sprite, surface, perched, density=1, finish, scale=1, male, motion, setBag) {
   const [,x,y,sx,sy,w,h] = sprite;
   const [sheet,px,py,tx,ty,pw,ph] = surface;
   const cut = document.createElement('canvas');
+  let retained=false;
   const sample=perched?Math.min(3,Math.ceil(scale)):density;
   cut.width=w*sample; cut.height=h*sample;
   try {
@@ -303,8 +306,12 @@ async function drawShoulderAccessory(ctx, bitmap, sprite, surface, perched, dens
     c.clip();
     c.globalCompositeOperation=perched ? 'destination-out' : 'destination-in';
     c.drawImage(await texture(sheet),tx,ty,pw,ph,px-x,py-y,pw/density,ph/density);
-    ctx.drawImage(cut,x,y,w,h);
-  } finally { cut.width=cut.height=0; }
+    if(perched)ctx.drawImage(cut,x,y,w,h);
+    else if(setBag){
+      setBag((target,frame)=>drawSatchel(target,cut,x,y,w,h,male,frame),cut);
+      retained=true;
+    }else drawSatchel(ctx,cut,x,y,w,h,male,motion);
+  } finally { if(!retained)cut.width=cut.height=0; }
 }
 
 // A cut belongs to a single equipped slot, even when all three come from
@@ -551,6 +558,9 @@ async function paint(value, options) {
   const canvas = document.createElement('canvas');
   const width=Math.max(1,Math.round(w*scale)), height=Math.max(1,Math.round(h*scale));
   const crop=options.crop;
+  // The full fitting stage uses the new stance. Slot photographs and
+  // small custom cut-outs stay in the original garment camera.
+  const full=(options.framing||'full')==='full'&&(h>=900||options.fitting);
   if(crop){
     x+=crop.left*w/width; y+=crop.top*h/height;
     w*=crop.width/width; h*=crop.height/height;
@@ -563,7 +573,7 @@ async function paint(value, options) {
     let ctx = canvas.getContext('2d');
     if (!ctx) throw Error(msg('캐릭터를 그릴 수 없어요.'));
     ctx.setTransform(canvas.width/w,0,0,canvas.height/h,-x*canvas.width/w,-y*canvas.height/h);
-    if(options.floor&&pose==='idle')groundShoes(ctx,male);
+    if(options.floor&&!full&&pose==='idle')groundShoes(ctx,male);
     const topCard=card&&options.focusSlot==='top';
     // Hide the overalls' bib mask on a standalone shirt or knit.
     const finishFit=topCard?{...fit,lower:{}}:fit;
@@ -596,8 +606,12 @@ async function paint(value, options) {
     const skinColor=skins.find(s=>s.id===skin).color;
     if(pin?.box)tailored[pin.id]=pin;
     const studio=ctx;
-    if(pose!=='idle')stage=poseStage(studio,pose,male,skin,fit,items.top,
-      options.floor?step=>groundShoes(studio,male,step):null);
+    const motion=poseFrame(pose,options.movement);
+    if(full||pose!=='idle'){
+      const dyed=fabric.top?.custom||fabric.top?.fair;
+      stage=poseStage(studio,motion,male,skin,fit,dyed?{...items.top,color:fabric.top.color}:items.top,
+        options.floor?step=>groundShoes(studio,male,step):null,crop?null:options.onPoseRig);
+    }
     const fittedDenim=outfit.bottom==='bottom-denim' && ['tee','knit'].includes(fit.upper.type);
     const waist=(fittedDenim && layers['fitted-denim-waist']) || layers[outfit.top+'-waist'];
     const coat=fit.upper.opening && waist && layers[outfit.top];
@@ -617,16 +631,21 @@ async function paint(value, options) {
     for (const key of order) {
       const foreground=key===wornHair(outfit)||key===outfit.accessory;
       if(foreground)stage?.assemble();
-      const base=!stage||foreground||key===outfit.hair+'-back'||key.includes('-face-')||key===train||
+      const base=stage&&foreground?stage.front:!stage||key===outfit.hair+'-back'||key.includes('-face-')||key===train||
         key===cuts.top?.back||key==='pattern-top-back'||key==='pattern-bottom-back'
         ?studio:stage.body;
       if(custom[key]){
         current();
-        drawPart(base,custom[key],fabric,skinColor,card,rim);
+        drawPart(base,custom[key],fabric,skinColor,card,rim,motion);
         continue;
       }
       const head=key===wornHair(outfit),rear=key===outfit.hair+'-back';
       const piece=key===outfit.accessory && accessoryCuts[key];
+      if(piece&&stage?.setBag&&pin?.style==='bag'){
+        // The upper strap uses source-atop against the actual shoulder.
+        stage.setBag((target,frame)=>drawAccessory(target,key,male,false,frame));
+        continue;
+      }
       const offset=key===outfit.accessory?dx:0,lift=key===outfit.accessory?dy:0;
       if(piece || (head||rear)&&womenCuts[outfit.hair]){
         current();
@@ -634,7 +653,7 @@ async function paint(value, options) {
         layer.save();
         if(piece){
           layer.translate(offset,lift);
-          drawAccessory(layer,key,male,propCard);
+          drawAccessory(layer,key,male,propCard,motion);
         }else{
           if(separate)clipCrown(layer,outfit.hat,outfit.hair,male);
           drawWomenHair(layer,outfit.hair,rear,value.dyes||{},outfit.hat);
@@ -800,7 +819,7 @@ async function paint(value, options) {
         const surface=perched ? wornHair(outfit) : male?outfit.top:outfit.top+'_'+outfit.bottom;
         // Clip the strap against the same shoulder that actually loaded.
         const hdSurface=!perched && shoulderHD;
-        await drawShoulderAccessory(ctx, bitmap, plate, hdSurface || layers[surface], perched, hdSurface?2:1, propFinish, scale);
+        await drawShoulderAccessory(ctx, bitmap, plate, hdSurface || layers[surface], perched, hdSurface?2:1, propFinish, scale, male, motion, stage?.setBag);
         current();
       } else if(high) {
         ctx.drawImage(bitmap,hd[3],hd[4],hd[5],hd[6],left,top,width,height);
@@ -811,7 +830,7 @@ async function paint(value, options) {
     }
     stage?.finish();
     if(crop)return canvas;
-    Object.assign(canvas.dataset, {avatarRenderer:'studio-canvas-v1', avatarStyle:'studio-v44',body:value.body||'female',
+    Object.assign(canvas.dataset, {avatarRenderer:'studio-canvas-v1', avatarStyle:'studio-v45',body:value.body||'female',
       avatarFrame:(options.frame || (!['portrait','slot'].includes(options.framing) ? fullFrame :
         [528+(x-340)/.6183, 1508+(y-1015)/.6183, w/.6183, h/.6183])).join(' '), pose, framing:options.framing || 'full', skin, face,eyeShape});
     for (const [slot,id] of Object.entries(equipped)) {
@@ -843,7 +862,7 @@ export function renderAvatarCanvas(value = {}, options = {}) {
 // Only live stages request these crops. Direct renders, including exports,
 // keep the selected pose and expression without an animated blink.
 export async function prepareAvatarMotion(canvas,value,options){
-  const {prepareMotion}=await import('./avatar-motion.mjs?v=3');
+  const {prepareMotion}=await import('./avatar-motion.mjs?v=4');
   const outfit=fittedOutfit(options.outfit||value.equipped,value.body);
   const layers=await catalog(longCuts.has(outfit.hair),value.body==='male');
   if(options.isCurrent && !options.isCurrent())throw new DOMException('Stage hidden','AbortError');

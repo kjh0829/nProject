@@ -786,7 +786,7 @@ function render(){
  else if(edition!==previewEdition&&preview)stage.dataset.playWeave=edition;
  if(edition!==previewEdition)stage.parentElement.querySelector('.runway-trim')?.remove();
  previewEdition=edition;
- renderAvatar(stage,model,{outfit:displayed,pose,frame,floor:!frame||slot==='shoes',
+ renderAvatar(stage,model,{outfit:displayed,pose,frame,fitting:['shoes','top','bottom'].includes(slot),floor:!frame||slot==='shoes',
   onReady:()=>{
    if(edition&&!frame&&stage.dataset.playWeave===edition){
     delete stage.dataset.playWeave;
@@ -822,7 +822,7 @@ function render(){
   zoomHat.setAttribute('aria-pressed',String(bareHead));
   zoomHat.textContent=bareHead?labels('모자 보기','Show hat'):labels('모자 숨김','Hide hat');
   const zoomOutfit=bareHead?{...displayed,hat:null}:displayed;
-  renderAvatar($('avatar-zoom-stage'),model,{outfit:zoomOutfit,pose,zoom:true,floor:zoomView==='full'||zoomView==='part'&&slot==='shoes',
+  renderAvatar($('avatar-zoom-stage'),model,{outfit:zoomOutfit,pose,zoom:true,fitting:zoomView==='part'&&['shoes','top','bottom'].includes(slot),floor:zoomView==='full'||zoomView==='part'&&slot==='shoes',
    frame:zoomView==='full'?undefined:detailFrame(zoomView==='hair'?'closeup':slot,zoomOutfit)});
  }
  const enabled=writable&&exists&&ready&&!busy&&hasAvatarPreview($('avatar-stage'));

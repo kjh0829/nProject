@@ -1,3 +1,4 @@
+import {motionAllowed,playGesture} from './studio-movement.mjs';
 import {signature} from './showcase-core.mjs';
 import {itemById} from './avatar-data.mjs';
 import {period,trialOutfit} from './week-core.mjs';
@@ -16,6 +17,7 @@ function notice(){
 const fallback=(target,state)=>{const el=document.createElement('span');el.className='avatar-render-fallback';el.dataset.avatarRenderState=state;el.textContent=state==='failed'?msg('미리보기를 불러오지 못했어요.'):msg('캐릭터를 불러오는 중…');target.replaceChildren(el);};
 function release(record){
  if(records.get(record.target)!==record)return;
+ record.play?.dispose();
  record.idle?.dispose();
  records.delete(record.target);if(record.canvas)record.canvas.width=record.canvas.height=0;record.target.replaceChildren();
 }
@@ -24,11 +26,11 @@ export const isAvatarArtReady=()=>!!renderer&&!failed;
 export const hasAvatarPreview=target=>records.get(target)?.canvas?.width>0;
 export function ensureAvatarArt(){
  if(failed)return Promise.reject(Error(msg('캐릭터 미리보기를 다시 불러온 뒤 시도해 주세요.')));
- if(!pending)pending=import('./avatar-wardrobe-renderer.mjs?v=41').then(module=>{if(typeof module.renderAvatarCanvas!=='function')throw Error('Missing avatar renderer');renderer=module;queueMicrotask(()=>signal(null));return module;}).catch(error=>{failed=true;notice();signal(null);throw Error(msg('캐릭터 미리보기를 다시 불러온 뒤 시도해 주세요.'),{cause:error});});
+ if(!pending)pending=import('./avatar-wardrobe-renderer.mjs?v=42').then(module=>{if(typeof module.renderAvatarCanvas!=='function')throw Error('Missing avatar renderer');renderer=module;queueMicrotask(()=>signal(null));return module;}).catch(error=>{failed=true;notice();signal(null);throw Error(msg('캐릭터 미리보기를 다시 불러온 뒤 시도해 주세요.'),{cause:error});});
  return pending;
 }
 export async function createAvatarImage(value,options={}){try{const module=await ensureAvatarArt();return await module.renderAvatarCanvas(value,options);}catch(error){throw Error(msg('캐릭터 미리보기를 다시 불러온 뒤 시도해 주세요.'),{cause:error});}}
-export const avatarPreviewStats=()=>({activePreviews:records.size,motionPixels:[...records.values()].reduce((n,r)=>n+(r.idle?.pixels||0),0),canvasPixels:[...records.values()].reduce((n,r)=>n+(r.canvas?.width||0)*(r.canvas?.height||0),0)});
+export const avatarPreviewStats=()=>({activePreviews:records.size,motionPixels:[...records.values()].reduce((n,r)=>n+(r.idle?.pixels||0)+(r.play?.pixels||0),0),canvasPixels:[...records.values()].reduce((n,r)=>n+(r.canvas?.width||0)*(r.canvas?.height||0),0)});
 export function renderAvatar(target,value={},options={}){
  if(suspended)return;
  if(!options.outfit&&value.routine?.trial&&value.routine.week===period().week&&
@@ -42,18 +44,30 @@ export function renderAvatar(target,value={},options={}){
  }
  const framing=options.framing||'full';
  const size=options.thumbnail?{width:192,height:192}:options.mini?{width:152,height:280}:framing==='slot'?{width:420,height:420}:framing==='portrait'?{width:400,height:650}:options.zoom?{width:656,height:1536}:{width:560,height:1312};
- const key=JSON.stringify([value.body,value.skin,value.eyeShape||'classic',value.face,options.pose||'idle',value.dyes,options.frame,!!options.mini,value.fair?.style,value.equipped,options.outfit,framing,options.focusSlot,!!options.zoom,!!options.thumbnail]);
+ const key=JSON.stringify([value.body,value.skin,value.eyeShape||'classic',value.face,options.pose||'idle',value.dyes,options.frame,!!options.floor,!!options.fitting,!!options.mini,value.fair?.style,value.equipped,options.outfit,framing,options.focusSlot,!!options.zoom,!!options.thumbnail]);
  const previous=records.get(target);if(previous?.key===key){if(previous.canvas)options.onReady?.();return;}
+ let gesture;
+ if(target.matches('[data-home-avatar],#result-player,.catwalk .mix-model,.reward-lineup>div,.bx-model')&&['wave','victory','runway'].includes(options.pose)){
+  gesture=options.pose;
+ }else if(target.id==='avatar-stage'&&previous&&(!options.frame||options.fitting)&&options.pose==='idle'){
+  const before=previous.options.outfit||previous.value.equipped,after=options.outfit||value.equipped;
+  if(after?.shoes!==before?.shoes)gesture='shoes';
+  else if(after?.top!==before?.top||after?.bottom!==before?.bottom)gesture='fit';
+ }
  if(previous)release(previous);
  const record={target,key,canvas:null,value,options};records.set(target,record);fallback(target,'loading');
  const isCurrent=()=>records.get(target)===record&&target.isConnected&&!target.closest('[hidden]');
  void (async()=>{
   const module=await ensureAvatarArt();if(!isCurrent())return;
-  const image=await module.renderAvatarCanvas(value,{...options,...size,isCurrent});
-  if(!isCurrent()){image.width=image.height=0;return;}
+  let rig;
+  const onPoseRig=gesture&&motionAllowed()?r=>{rig=r}:undefined;
+  const image=await module.renderAvatarCanvas(value,{...options,...size,isCurrent,onPoseRig});
+  if(!isCurrent()){rig?.close();image.width=image.height=0;return;}
   image.className='avatar-sprite avatar-raster';image.dataset.avatarRenderState='ready';
   if(options.decorative)image.setAttribute('aria-hidden','true');else{image.setAttribute('role','img');image.setAttribute('aria-label',msg('내 캐릭터 · ')+[...image.children].map(el=>el.dataset.item).join(', '));}
-  record.canvas=image;target.replaceChildren(image);options.onReady?.();signal(target);
+  record.canvas=image;target.replaceChildren(image);
+  if(rig)record.play=playGesture(image,gesture,rig,isCurrent);
+  options.onReady?.();signal(target);
   if(target.matches('[data-home-avatar],#avatar-stage,#avatar-zoom-stage') && isCurrent()){
    // Motion is optional. A missing animation module must not hide the still.
    void import('./home-expression.mjs?v=2').then(({greet})=>{
