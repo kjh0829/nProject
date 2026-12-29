@@ -28,7 +28,7 @@
 
 ## 검증과 재실행
 
-- Node.js 24와 SQLite에서 `bash scripts/check-members.sh server`로 오프라인 목록과 전체 테스트를 실행한다. 서버 검사는 합성 계정과 임시 DB를 쓴다. 일반 회원과 운영자가 필요한 경로는 인메모리 서버를 띄워 서로 다른 계정으로 검사한다.
+- Node.js 24와 SQLite, Python 3과 Pillow를 준비한 뒤 `bash scripts/check-members.sh server`로 오프라인 목록과 전체 테스트를 실행한다. 서버 검사는 합성 계정과 임시 DB를 쓴다. 일반 회원과 운영자가 필요한 경로는 인메모리 서버를 띄워 서로 다른 계정으로 검사한다.
 - Playwright를 준비한 뒤 `bash scripts/check-members.sh chromium`과 `bash scripts/check-members.sh webkit`을 각각 실행한다. 인자 없이 실행하면 전체 검사다. Chromium은 BROWSER_PATH로 지정할 수 있다. 자동 검사에는 회원 DB, 실제 백업, 배포 키가 필요 없다.
 - 실제 백업 훈련은 작업 폴더 안에서 `node scripts/check-cloud-restore.mjs trial-data/cloud/backups/파일명.sqlite`로 한다. 같은 이름의 .sha256 파일이 필요하다. 임시 사본에서만 교체를 실행하고 성공·실패 모두 임시 파일을 정리한다. 실제 복원은 별도 요청이 있을 때 CLOUD.md를 따른다.
 - 검토 때와 같은 합성 계정에서 14회 완주 시 42 XP, 첫 완주 20P, 일일 15P, 주간 60P, 시즌 165P가 확인됐다. 동점 4명이 참가 역순으로 출품해도 참가 순서에 따라 한 번씩 정산됐다.
