@@ -75,7 +75,7 @@ export function createApp(options){
    }
    if(member){
     const shell=await readFile(new URL('./mobile.html',import.meta.url),'utf8');
-    data=data.replace('</head>','<link rel="stylesheet" href="/round-sheet.css"><link rel="stylesheet" href="/club.css"><link rel="stylesheet" href="/member.css"><link rel="stylesheet" href="/member-pages.css"></head>')
+    data=data.replace('</head>','<link rel="stylesheet" href="/round-sheet.css"><link rel="stylesheet" href="/club.css"><link rel="stylesheet" href="/member.css"><link rel="stylesheet" href="/member-pages.css"><link rel="stylesheet" href="/member-theme.css"></head>')
      .replace('</main>',()=>shell)
      .replace('</body>','<script type="module" src="/member-ui.mjs"></script></body>');
     const json=JSON.stringify(member).replaceAll('<','\\u003c');

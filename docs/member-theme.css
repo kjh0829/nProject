@@ -1,0 +1,218 @@
+/* Shared by the private sign-in page and the signed-in game. Public pages keep their own theme. */
+:root {
+ --rp-base:#fcfaff; --rp-ink:#332343; --rp-muted:#665c78;
+ --rp-pink:#d82860; --rp-berry:#af164e; --rp-blush:#ffebf2;
+ --rp-mint:#d9faf4; --rp-teal:#006c70; --rp-lilac:#f2ecff;
+ --rp-line:#ede6f0; --rp-shadow:0 2px 5px #42245009;
+ --rp-veil:#25173763;
+ /* The studio and sheet controls use these original palette keys. */
+ --cream-key:var(--rp-lilac); --berry-key:var(--rp-pink); --key-edge:none;
+}
+html body.soft-theme[data-view] {
+ background:var(--rp-base);color:var(--rp-ink)
+}
+body.soft-theme>header {
+ background:white;border-color:var(--rp-line);box-shadow:none
+}
+body.soft-theme :is(#home,#play,#read,#journey){color:var(--rp-ink)}
+body.soft-theme :is(#home,#play,#rp-profile,#hub) :is(b,strong,summary),
+#rp-dock a[aria-current],.rp-heading h1 {font-weight:800}
+:is(#rp-dock,#rp-profile,#rp-gift,.rp-games,.rp-shortcuts,#hub .reward-grid) svg[stroke="currentColor"]{
+ stroke-width:2;stroke-linecap:round;stroke-linejoin:round
+}
+body :is(#rp-dock,#player-profile,#hub,#avatar,#read,main) :is(button,a,input,summary,select):focus-visible{
+ outline:3px solid #7442b8;outline-offset:2px
+}
+
+/* Keep the landscape, model, prize and illustrated icons. One primary action per group. */
+#home .catwalk .avatar-entry {box-shadow:none;border-color:transparent}
+#home .catwalk #home-prize:not([hidden]),#home .lobby-main .avatar-entry .home-outfit-link {
+ background:#fffffff7;border-color:white;box-shadow:0 2px 6px #79275220;color:var(--rp-ink)
+}
+#home .play-mode-grid .play-mode-card, #journey .journey-play, #home #welcome-look #first-open {
+ background:var(--rp-pink);color:white;box-shadow:none;text-shadow:none;border-color:transparent
+}
+#home .play-mode-grid .play-mode-random {
+ background:var(--rp-mint);color:var(--rp-teal);border-color:#a3e9de
+}
+#home .play-mode-grid .play-mode-card :is(strong,small){color:inherit;text-shadow:none}
+#home .play-mode-grid .play-mode-card::before{border-color:transparent;box-shadow:none}
+#journey #journey-level-preview,#journey .region-gift summary {
+ background:white;box-shadow:var(--rp-shadow);border-color:var(--rp-line)
+}
+#journey .map-heading :is(#journey-region-prev,#journey-region-next),
+#journey #journey-level-preview .stage-controls :is(.stage-prev,.stage-next) {
+ background:var(--rp-lilac);color:var(--rp-ink);box-shadow:none;border-color:var(--rp-line)
+}
+#home .play-mode-grid .play-mode-card:active,#journey .journey-play:active{transform:none}
+#home #welcome-look select {color:var(--rp-ink);background-color:white;border-color:var(--rp-line)}
+#read .pass{border-color:var(--rp-line);background:white}
+#read .pass-hero{background:var(--rp-lilac)}
+#read #pass-xp .pass-meter{background:#dfd6ef}
+#read #pass-xp .pass-meter i{background:#8955cf}
+#player-profile .pass-tabs{background:var(--rp-lilac)}
+#player-profile .pass-tabs button[aria-pressed=true]{background:var(--rp-pink);color:white;box-shadow:none}
+
+/* Bright fitting room only for the original studio. Unlockable scenes use their own art. */
+body #avatar .avatar-dressing{background:none}
+body #avatar .avatar-dressing .avatar-room[data-collection-background=studio]{
+ background:linear-gradient(#f3edff,#fff3f6 79%,#f6e7ee 79.3%,#fff6ee 80%);
+ border-color:#f0e2ef;box-shadow:none
+}
+body #avatar .avatar-dressing .avatar-room[data-collection-background=studio]:has(#avatar-stage.detail){
+ background:var(--rp-lilac)
+}
+#avatar .avatar-dressing .avatar-room[data-collection-background=studio]::before{
+ background:#fffdfa;border-color:white;box-shadow:0 0 0 3px #f4dfea
+}
+html.illustrated #avatar .avatar-dressing .avatar-room :is(#avatar-preview-label,#avatar-zoom,#mix-dye,#mix-random)[data-pin]{
+ background:white;color:var(--rp-ink);border-color:#f1d4e3;box-shadow:var(--rp-shadow)
+}
+html.illustrated body #avatar .avatar-dressing .avatar-room :is(#avatar-preview-label,#avatar-zoom,#mix-dye,#mix-random)[data-pin]:not([aria-pressed=true])::after{
+ background:white;color:#73254e;text-shadow:none;box-shadow:none;border-color:#f1d4e3
+}
+html.illustrated body #avatar .avatar-dressing .avatar-room #avatar-preview-label[data-pin].is-preview::after{
+ background:var(--rp-berry);color:white
+}
+html.illustrated #avatar .avatar-shopping .avatar-tabs button:not(#filter-toggle),
+html.illustrated #avatar .avatar-shopping #avatar-slots button,
+html.illustrated #avatar .avatar-shopping .garment .avatar-item:not(.selected) {
+ background:white;border-color:var(--rp-line);color:var(--rp-ink);box-shadow:var(--rp-shadow);text-shadow:none
+}
+html.illustrated #avatar .avatar-shopping .avatar-tabs button[data-avatar-tab][aria-pressed=true]:not(#filter-toggle),
+html.illustrated #avatar .avatar-shopping #avatar-item-action:not(:disabled),
+html.illustrated #avatar .avatar-shopping #avatar-go:not(:disabled) {
+ background:var(--rp-pink);color:white;border-color:var(--rp-pink);box-shadow:none;text-shadow:none
+}
+html.illustrated #avatar .avatar-shopping #avatar-slots button[aria-pressed=true] {
+ background:#ffe4ee;border-color:#ed3e7a;color:#a5134a
+}
+#avatar .avatar-shopping .garment .avatar-item .avatar-item-art{background:none}
+#avatar .avatar-shopping .garment .avatar-item.selected{background:var(--rp-blush);outline-color:var(--rp-pink)}
+#avatar .avatar-shopping .garment.worn .avatar-item.selected{background:var(--rp-mint);outline-color:var(--rp-teal)}
+#lookbook .album-tabs{background:var(--rp-lilac)}
+#lookbook .album-tabs button[aria-pressed=true]{background:var(--rp-pink);color:white}
+body #lookbook .album-list .album-row {border-color:var(--rp-line);box-shadow:var(--rp-shadow)}
+body :is(#lookbook,#quest-dialog,#dress-code,#backup-dialog){background:white;color:var(--rp-ink)}
+#avatar #rack-filters :is(input,select),#avatar #rack-filters #edition-picker{
+ background:white;color:var(--rp-ink);border-color:#cdbedc
+}
+#avatar #rack-filters .rack-designs,#avatar #rack-filters #avatar-availability button{
+ background:var(--rp-lilac);color:var(--rp-ink);box-shadow:none
+}
+#avatar #rack-filters :is(.rack-designs,#avatar-availability) button[aria-pressed=true]{
+ background:var(--rp-pink);color:white;box-shadow:none
+}
+#challenge #play-menu::backdrop,#avatar #rack-filters::backdrop,
+body :is(#lookbook,#quest-dialog,#dress-code,#backup-dialog)::backdrop{
+ background:var(--rp-veil)
+}
+
+/* Change the surround, retaining the original tile, obstacle and guardian rendering. */
+html body.soft-theme #challenge:not([hidden]) {background:#faf7ff;color:var(--rp-ink)}
+body.soft-theme #challenge .puzzle-box {
+ background:var(--rp-lilac);color:var(--rp-ink);box-shadow:none;border-color:#e7def8
+}
+#challenge .puzzle-box:not(.showdown) .wings{background:none}
+#challenge .puzzle-box .wings .backstage{opacity:.72}
+#challenge .puzzle-box .wings::after{background:none}
+#challenge .puzzle-top #puzzle-title,#challenge .puzzle-top #puzzle-subtitle,
+#challenge .puzzle-box :is(#puzzle-score,#puzzle-live,#score-chase){
+ color:var(--rp-ink);text-shadow:none
+}
+#challenge .puzzle-box .puzzle-feedback :is(#puzzle-live,#puzzle-turn-note):not(:empty){
+ background:#ffffffe6;border-radius:10px
+}
+#challenge .puzzle-box #puzzle-goals>div:not(.goal-alert){
+ color:var(--rp-ink);text-shadow:none
+}
+#challenge .puzzle-box #puzzle-goals :is(.puzzle-goal-label,strong){color:inherit;text-shadow:none}
+#challenge .puzzle-box #puzzle-goals>div[data-complete]{color:var(--rp-teal)}
+#challenge .puzzle-box #puzzle-goals>div[data-low-moves],#challenge .puzzle-box #puzzle-turn-note{
+ color:#a21546;font-weight:800
+}
+#challenge .puzzle-box #puzzle-goals .goal-alert{background:#583044;color:white;box-shadow:0 0 0 2px var(--rp-pink)}
+#challenge .puzzle-box #puzzle-goals .goal-track,#challenge .puzzle-box #score-chase>div{background:#ddd3eb}
+#challenge .puzzle-box #puzzle-goal-fill,#challenge .puzzle-box #score-chase i{background:#008f83}
+#challenge .puzzle-box #puzzle-mission:not(.guardian-meter):not(.goal-alert){
+ background:white;color:var(--rp-ink);border-color:#ddd3eb
+}
+#challenge .puzzle-box #puzzle-mission[data-complete]:not(.guardian-meter){
+ background:var(--rp-mint);color:var(--rp-teal)
+}
+html.illustrated #challenge .puzzle-top :is(.play-back,#puzzle-settings summary),
+#challenge .puzzle-box .puzzle-guide,html.illustrated #challenge .puzzle-box .puzzle-guide button,
+#challenge .puzzle-box #puzzle-reopen-result,
+#challenge .puzzle-box .puzzle-controls :is(#puzzle-hint,#puzzle-undo,button) {
+ color:var(--rp-ink);background:#ffffffef;box-shadow:none;border-color:#e5daf4;text-shadow:none
+}
+body #challenge .puzzle-box .puzzle-controls {background:none}
+#challenge .puzzle-box .puzzle-controls #puzzle-hint:not(:disabled){
+ background:var(--rp-mint);color:var(--rp-teal);box-shadow:0 2px #a9d8d7;border-color:#a9d8d7
+}
+#challenge .puzzle-box .puzzle-controls :is(#puzzle-hint,#puzzle-undo,button):disabled{
+ background:#ffffffcf;color:#625770;border-color:#e3dbeb;opacity:1;box-shadow:none
+}
+body.phone #challenge .puzzle-box .puzzle-stage .stitch-goal {
+ background:white;color:var(--rp-ink);border-color:#e6d6fb;box-shadow:0 3px 7px #51237c18
+}
+#challenge .puzzle-box .stitch-goal b{color:#8a480c}
+#challenge .puzzle-box .stitch-goal::after{
+ background:linear-gradient(90deg,#008c82 var(--stitched),#ebe4f4 var(--stitched))
+}
+#challenge .puzzle-box .stitch-goal .sewn-sample:has(canvas){background:#fff4e3;box-shadow:0 0 0 1px #f7e6c6}
+#challenge .puzzle-box .stitch-goal .sewn-sample:has(canvas)::after{background:#663b6312}
+#challenge dialog.round-sheet::backdrop {background:var(--rp-veil)}
+#challenge .round-sheet #puzzle-result[data-cleared] .finish-stage:has(.victory:not([hidden])){
+ background:linear-gradient(118deg,#fff3cf,#ffe5ef 65%,#efe6ff);border-color:#ffe6ec;box-shadow:none
+}
+#challenge .round-sheet #puzzle-result .finish-stage #puzzle-result-title{
+ color:var(--rp-ink);text-shadow:none
+}
+#challenge .round-sheet #puzzle-result .result-actions > :is(#puzzle-next,#puzzle-retry,#puzzle-result-undo){
+ box-shadow:none;border-color:transparent;text-shadow:none
+}
+#challenge .round-sheet #puzzle-result .result-actions > :is(button,a):not(.primary),
+#challenge .round-sheet #puzzle-result .result-dismiss{
+ background:var(--rp-lilac);color:#5d4078;box-shadow:none;border-color:transparent;text-shadow:none
+}
+
+/* Sheets use the same button hierarchy as the main views. */
+body #star-fair {--paper:white;--night:var(--rp-ink);border-color:var(--rp-line)}
+body #star-fair::backdrop{background:var(--rp-veil)}
+body #star-fair :is(.star-tabs,.star-choices) button[aria-pressed=true]{
+ background:var(--rp-pink);color:white;box-shadow:none
+}
+body #star-fair #star-close,body #backup-dialog #backup-close {
+ background:var(--rp-lilac);border-color:var(--rp-line);box-shadow:none
+}
+#challenge #play-menu .puzzle-setting-actions #puzzle-new-round:not([hidden]){
+ background:var(--rp-mint);color:var(--rp-teal)
+}
+#challenge #play-menu,#challenge #play-menu .sheet-head,
+#lookbook .album-head,body #star-fair .star-head,body #backup-dialog .sheet-head{
+ background:white;color:var(--rp-ink);border-color:var(--rp-line)
+}
+#challenge #play-menu .panel-icon:not([hidden]),#challenge #play-menu .puzzle-setting-actions :is(#puzzle-music,#puzzle-sound),
+#avatar #rack-filters .filter-actions #rack-reset,
+body :is(#lookbook,#challenge #play-menu,#avatar,#backup-dialog,#quest-dialog,#dress-code) :is(.sheet-head button,.album-close,.mix-head button){
+ background:var(--rp-lilac);border-color:var(--rp-line);color:#5d4078;box-shadow:none;text-shadow:none
+}
+#challenge #play-menu .puzzle-setting-actions #puzzle-restart:not([hidden]),
+#avatar #rack-filters .filter-actions #rack-apply {
+ background:var(--rp-pink);border-color:var(--rp-pink);color:white;box-shadow:none;text-shadow:none
+}
+
+/* Only animate page entry and press feedback, never move the puzzle or fixed dock. */
+@keyframes rp-enter{from{opacity:.76}to{opacity:1}}
+@media (prefers-reduced-motion:no-preference){
+ body:not(.gentle) main>:is(#home,#play,#avatar,#journey,#read,#hub,#challenge):not([hidden]){
+  animation:rp-enter 140ms ease-out
+ }
+ body:not(.gentle) :is(#rp-dock,.play-mode-grid,.rp-games,.rp-shortcuts,.rp-tools,#hub,.avatar-shopping,.result-actions) :is(a,button):not(:disabled){
+  transition:filter 110ms ease-out
+ }
+ body:not(.gentle) :is(#rp-dock,.play-mode-grid,.rp-games,.rp-shortcuts,.rp-tools,#hub,.avatar-shopping,.result-actions) :is(a,button):not(:disabled):active{
+  filter:brightness(.94);transition-duration:0s
+ }
+}

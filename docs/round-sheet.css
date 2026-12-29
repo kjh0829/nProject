@@ -1,15 +1,15 @@
 #challenge .round-sheet .result-actions [aria-disabled=true] {opacity:.66}
-#challenge .round-sheet #puzzle-result .round-details[open] summary {position:sticky;top:0;background:#fffaf2;z-index:4}
+#challenge .round-sheet #puzzle-result .round-details[open] summary {position:sticky;top:0;background:white;z-index:4}
 #challenge .round-sheet #puzzle-result .round-more .result-awards {text-align:center}
 /* Default view fits the game summary. Expanded details and text zoom can still scroll. */
 #challenge dialog.round-sheet {
  width:min(94vw,430px); max-height:calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
- background:#fff8ed; border:2px solid #f7d6ad; border-radius:24px;
+ background:white; border:2px solid white; box-shadow:0 8px 44px #2e1c421a; border-radius:24px;
 }
 #challenge .round-sheet #puzzle-result {
  display:grid; grid-template-columns:minmax(0,1fr); gap:10px; margin:0;
- padding:10px 14px 12px; color:#53213e;
- background:linear-gradient(180deg,#fff0d9,#fffdf6 70%);
+ padding:10px 14px 12px; color:var(--rp-ink);
+ background:white;
 }
 #challenge .round-sheet #puzzle-result .puzzle-finale-tools {margin:0;min-height:44px;align-items:center}
 #challenge .round-sheet #puzzle-result .puzzle-finale-tools button {min-width:44px;min-height:44px}
@@ -30,7 +30,7 @@
  font-weight:800;font-variant-numeric:tabular-nums;flex-wrap:wrap;
 }
 #round-score {color:#602247;font-size:21px}
-#round-payment {font-size:15px;background:#ffe7ab;color:#733d12;padding:5px 12px;border-radius:18px}
+#round-payment {font-size:15px;background:#fff1cb;color:#844311;padding:5px 12px;border-radius:18px}
 #round-payment[data-status=pending] {background:#f0e5ff;color:#643587}
 #round-missing {font-size:15px;font-weight:700;line-height:1.45;word-break:keep-all}
 #challenge .round-sheet #puzzle-result .result-actions {
@@ -45,11 +45,11 @@
 #challenge .round-sheet .result-actions:has(#puzzle-share[hidden]):has(#puzzle-next[hidden]) #puzzle-retry,
 #challenge .round-sheet .result-actions:has(#puzzle-share[hidden]):has(#puzzle-retry[hidden]) #puzzle-next {grid-column:1/-1}
 #challenge .round-sheet #puzzle-result .result-actions .primary {
- color:#fff;background:linear-gradient(#d9336a,#aa1346);box-shadow:0 3px #79113d;
+ color:#fff;background:var(--rp-pink);box-shadow:none;
 }
 #challenge .round-sheet #puzzle-result .round-details {margin:0;padding:0;border:0;background:none}
 #challenge .round-sheet #puzzle-result .round-details summary {
- cursor:pointer;color:#75375d;font-size:15px;font-weight:700;min-height:44px;line-height:1.4;padding:11px 4px;
+ cursor:pointer;color:var(--rp-muted);font-size:15px;font-weight:700;min-height:44px;line-height:1.4;padding:11px 4px;
 }
 #challenge .round-sheet .round-more {padding-top:6px;text-align:left}
 #challenge .round-sheet #puzzle-share-status:empty {display:none}

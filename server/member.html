@@ -4,15 +4,20 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>런웨이팝 · 개인 클라우드</title>
 <link rel="icon" href="/icons/runway-64.png">
+<link rel="stylesheet" href="/member-theme.css">
 <style>
-*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:radial-gradient(ellipse at top,#ffdfeb,transparent 58%),#f6f1ff;font:16px/1.55 system-ui,sans-serif;color:#42173f;min-height:100svh;display:grid;align-items:center;padding:24px 16px;word-break:keep-all}
-main{width:min(100%,390px);margin:auto;min-width:0}img{display:block;margin:0 auto 18px;width:165px;max-height:120px;object-fit:contain}section{background:#fff;border-radius:26px;box-shadow:0 12px 44px #58265f14;padding:clamp(18px,6vw,30px)}h1,h2,p{margin:0 0 12px}h1{font-size:24px}h2{font-size:18px;margin-top:24px}p,small,output{font-size:14px;color:#72536e}label{font-weight:650;font-size:14px}button,input{display:block;margin:6px 0 16px;width:100%;border:1px solid #ddd1e2;background:#fcf9fc;border-radius:14px;font:inherit;padding:13px;color:inherit}
-button{background:#81215f;color:white;cursor:pointer;font-weight:750;border:0;margin:8px 0}button+button{background:#f8eafa;color:#70215b}button:disabled{opacity:.6}output{display:block;color:#a42246;overflow-wrap:anywhere}a{color:#7e2360}main.wide{width:min(100%,800px)}.row{padding:12px 0;border-bottom:1px solid #eee;font-size:14px;overflow-wrap:anywhere}b{display:block}small{font-size:12px}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--rp-base);font:16px/1.55 system-ui,sans-serif;color:var(--rp-ink);min-height:100svh;display:grid;align-items:center;padding:24px 16px;word-break:keep-all}
+main{width:min(100%,390px);margin:auto;min-width:0}img{display:block;margin:0 auto 18px;width:165px;max-height:120px;object-fit:contain}section{background:#fff;border-radius:26px;box-shadow:var(--rp-shadow);padding:clamp(18px,6vw,30px)}h1,h2,p{margin:0 0 12px}h1{font-size:24px}h2{font-size:18px;margin-top:24px}p,small,output{font-size:14px;color:var(--rp-muted)}label{font-weight:650;font-size:14px}button,input{display:block;margin:6px 0 16px;width:100%;border:1px solid #ddd1e2;background:#fcf9fc;border-radius:14px;font:inherit;padding:13px;color:inherit}
+input::placeholder{color:var(--rp-muted);opacity:1}button{min-height:44px;background:var(--rp-pink);color:white;cursor:pointer;font-weight:750;border:0;margin:8px 0}button+button{background:var(--rp-blush);color:var(--rp-berry)}button:disabled{background:var(--rp-line);color:var(--rp-muted)}output{display:block;color:#a42246;overflow-wrap:anywhere}a{color:var(--rp-berry)}main.wide{width:min(100%,800px)}.row{padding:12px 0;border-bottom:1px solid #eee;font-size:14px;overflow-wrap:anywhere}b{display:block}small{font-size:12px}
 #desk .rp-pager{display:flex;align-items:center;gap:8px;justify-content:space-between}
 #desk .rp-pager[hidden]{display:none}
 .rp-pager button{width:55px;padding:0;height:44px;font-size:23px}
 #desk details{margin-top:10px}#desk summary{font-weight:bold;line-height:44px}
 #desk .row{padding:7px 0}#desk{padding:16px}
+@media(max-height:690px){
+ body{padding:8px 14px}img{width:105px;max-height:65px;margin-bottom:8px}section{padding:16px}
+ h1{font-size:21px}p,h1{margin-bottom:8px}button,input{margin:4px 0 8px;padding:9px 12px}
+}
 </style>
 <main>
 <img src="/icons/runway-logo.webp" alt="런웨이팝">
@@ -26,7 +31,7 @@ button{background:#81215f;color:white;cursor:pointer;font-weight:750;border:0;ma
 <button value="login">로그인</button>
 <button value="register">이 정보로 회원가입</button>
 </form>
-<button type="button" id="switch" style="background:#fff;color:#70215b">비밀번호 재설정</button>
+<button type="button" id="switch" style="background:#fff;color:var(--rp-berry)">비밀번호 재설정</button>
 <output role="status"></output>
 </section>
 <section hidden id="desk">
