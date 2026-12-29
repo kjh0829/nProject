@@ -1,4 +1,5 @@
 import {randomUUID,randomBytes,createHash,timingSafeEqual} from 'node:crypto';
+import {playSummary} from './play.mjs';
 import {readPage} from './pages.mjs';
 import {transaction} from './database.mjs';
 import {summarize} from '../docs/profile-core.mjs';
@@ -277,7 +278,7 @@ export function createClub(db,find,derive){
   const first=records(id,null,new URLSearchParams({kind:'members'}));
   const totals=one(`SELECT (SELECT count(*) FROM sessions WHERE expires>?) sessions,
    (SELECT count(*) FROM reports WHERE resolved=0) reports`,Date.now());
-  return {members:first.rows,totals:{...totals,members:first.count},items:items.map(({id,name,price})=>({id,name,price})),
+  return {play:playSummary(db),members:first.rows,totals:{...totals,members:first.count},items:items.map(({id,name,price})=>({id,name,price})),
    offers:all('SELECT * FROM offers WHERE untilAt>?',Date.now()),events:all('SELECT * FROM festivals ORDER BY starts DESC LIMIT 30'),
    stages:all(`SELECT level,count(*) attempts,sum(won) wins,round(avg(points)) score
     FROM rounds JOIN profiles USING(owner) WHERE kind='journey' AND test=0 GROUP BY level ORDER BY attempts DESC`)
@@ -333,7 +334,7 @@ export function createClub(db,find,derive){
   else if(['reset','unlock','attendance','allitems'].includes(action)){
    check(profile(target).test&&!targetMember.admin,403);
    if(action==='reset'){
-    for(const table of ['sessions','prizes','closet','progress','rounds','mail','scores','ledger','inventory','entries','shows'])run('DELETE FROM '+table+' WHERE owner=?',target);
+    for(const table of ['sessions','prizes','closet','progress','rounds','journey_runs','styling_steps','mail','scores','ledger','inventory','entries','shows'])run('DELETE FROM '+table+' WHERE owner=?',target);
     run('DELETE FROM connections WHERE owner=? OR other=?',target,target);
     run('UPDATE players SET style=NULL,save=NULL,revision=revision+1 WHERE id=?',target);
     run('UPDATE members SET journey=?,seed=? WHERE owner=?',JSON.stringify(emptyJourney()),'score-'+randomUUID(),target);

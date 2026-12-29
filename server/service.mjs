@@ -107,6 +107,7 @@ export function service({path,origin,cloud=false,env=process.env,login=providers
    if(route==='show'&&!body)return {body:member.club.show(uid)};
    if(route==='records'&&!body)return {body:member.club.records(uid,sid,query)};
    if(route==='manage'&&!body)return {body:member.club.manage(uid)};
+   if(route==='play'&&body)return member.play(uid,body);
    if(route==='loss'&&body)return member.loss(uid,body);
    if(body&&['score','season','publish','connect','report'].includes(route))requireOk(!member.club.profile(uid).test,403);
   }

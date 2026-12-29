@@ -1,3 +1,4 @@
+import {rewardKey} from './journey-play.mjs';
 import {salePrice} from './collection-core.mjs';
 import {targetFor} from './debut.mjs';
 import {chosenPiece} from './outfit-choices.mjs';
@@ -96,7 +97,7 @@ export async function syncAvatarReward(game, containerId, beforeWin=null) {
     container.hidden = true;
     return;
   }
-  const key='reward:'+game.kind+':'+game.state.seed;
+  const key=rewardKey(game.kind,game.state);
   const display=document.getElementById('round-payment');
   const update=result=>{
     if(epochs.get(containerId)!==epoch||!display)return;
@@ -176,6 +177,14 @@ export async function syncAvatarReward(game, containerId, beforeWin=null) {
   }
   const prizes=writable?chapterOffers(game,value):[];
   const items = prizes.length ? prizes : writable ? suggestedItems(value) : [];
+  if(window.runway&&game.kind==='journey'&&!prizes.length&&result.ok&&!result.duplicate){
+    const wish=items.find(it=>it.id===collectionOf(value).wish);
+    const amount=avatarBalance(value);
+    if(wish&&salePrice(wish)>amount-result.receipt.amount){
+      const label=container.closest('#puzzle-result')?.querySelector('.round-details summary');
+      if(label)label.textContent=wish.name+(language==='en'?' · Affordable now':' · 지금 구매 가능');
+    }
+  }
   if (!items.length) return;
 
   const caption = document.createElement('p');
@@ -194,6 +203,7 @@ export async function syncAvatarReward(game, containerId, beforeWin=null) {
   const fresh=item=>previous&&previous[item.reward]===false;
   for (const item of [...items].sort((a,b)=>Number(fresh(b))-Number(fresh(a)))) {
     const card=offerCard(item);
+    if(window.runway&&game.kind==='journey')card.href+='&fromStage='+game.state.level;
     if(fresh(item)){
       card.classList.add('just-unlocked');
       card.querySelector('small').textContent=language==='en'?'New · Choose':'신규 · 선택';

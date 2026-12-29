@@ -2,7 +2,7 @@ import {otherModel} from './runway-core.mjs';
 import {dressSample,movePin} from './atelier.mjs';
 import {prizeLinks,prizeLabels,milestones} from './stage-prizes.mjs';
 import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v20';
-import {msg,formatLocale} from './locale.mjs';
+import {msg,formatLocale,language} from './locale.mjs';
 import {journeyCatalog,stageNumber,previousLevel,nextJourneyLevel} from './campaign.mjs';
 import {journeyMapState,MAP_PAGE_SIZE} from './journey-catalog.mjs';
 import {readJourney} from './journey-saves.mjs';
@@ -213,6 +213,7 @@ function render(){
  select.value=chapter.id;
  const stars=chapter.levelIds.reduce((sum,id)=>sum+(v.records[id]?.stars||0),0);
  $('journey-progress').textContent=msg('{0}~{1} 스테이지 · ★ {2}/{3}',stageNumber(chapter.firstLevel),stageNumber(chapter.lastLevel),stars,chapter.levelIds.length*3);
+ if(window.runway)$('journey-progress').textContent=$('journey-progress').textContent.replace('★',language==='en'?'Stars':'지역 별');
  setLink($('journey-region-prev'),chapterIndex>0?mapURL(chapters[chapterIndex-1].id):null);
  setLink($('journey-region-next'),chapterIndex<chapters.length-1?mapURL(chapters[chapterIndex+1].id):null);
  for(const [side,index] of [['prev',chapterIndex-1],['next',chapterIndex+1]]){

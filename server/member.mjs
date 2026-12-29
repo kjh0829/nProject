@@ -1,5 +1,6 @@
 import {randomBytes,randomUUID,scrypt,timingSafeEqual,createHash} from 'node:crypto';
 import {promisify} from 'node:util';
+import {playLog} from './play.mjs';
 import {createClub} from './club.mjs';
 import {readPage,pageIndex} from './pages.mjs';
 import {cloudBackups} from './cloud-backups.mjs';
@@ -69,6 +70,7 @@ export function members(db,path,cookie){
   deriving++;
   try{return await derive(password,salt);}finally{deriving--;}
  });
+ const play=playLog(db,find);
  const backups=cloudBackups(path);
  const tick=()=>{club.purge();if(one('SELECT 1 FROM members'))backups.automatic().catch(()=>{});};
  tick();
@@ -132,7 +134,10 @@ export function members(db,path,cookie){
    if(args[0]?.kind==='score'&&s?.seed!==m.seed&&Object.hasOwn(before.claims,'score:'+s?.seed))
     return {body:{...view(m),ok:true,duplicate:true,receipt:before.claims['score:'+s.seed]}};
    const game=replayGame(args[0],m.seed);
-   if(game.kind==='journey')check(saveJourney({state:game.state},storage),403);
+   if(game.kind==='journey'){
+    play.complete(uid,s,game.state);
+    check(saveJourney({state:game.state},storage),403);
+   }
    args=[game];
   }
   const shopping=['purchaseAvatar','purchaseAndWearAvatar'].includes(action);
@@ -155,6 +160,8 @@ export function members(db,path,cookie){
     const game=action==='claimAvatarGame'?args[0]:null;
     const event=action==='saveFair'?args[0]:null;
     club.record(uid,action,before,after,game,result,event);
+    if(['purchaseAndWearAvatar','equipAvatar','loadLook','claimWardrobeRewards'].includes(action)
+       &&Object.keys(after.equipped).some(k=>before.equipped[k]!==after.equipped[k]))play.wear(uid);
     run('INSERT INTO activity VALUES(NULL,?,?,?,?,?,?,?)',uid,Date.now(),action,detail,bal-avatarBalance(before),bal,rev+1);
    });
   }
@@ -183,12 +190,13 @@ export function members(db,path,cookie){
  function loss(id,b){
   check(b.owner===id&&b.kind==='journey'&&typeof b.run==='string'&&b.run.length===36);
   const {state:s}=replayGame(b,null,true);
+  play.complete(id,b.state,s);
   transaction(db,()=>{
    if(run('INSERT OR IGNORE INTO club_actions VALUES(?,?,?)',b.run,id,Date.now()).changes)
    run('INSERT INTO rounds VALUES(NULL,?,?,?,?,?,?,?,?,?)',id,b.kind,s.level,s.seed,s.score,Math.max(0,...s.turns),0,Date.now(),0);
   });
   return {body:{ok:true}};
  }
- return {club,loss,auth,mutate,admin,close:()=>clearInterval(timer),profile:uid=>uid?view(find(uid)):null,
+ return {club,loss,play:play.notify,auth,mutate,admin,close:()=>clearInterval(timer),profile:uid=>uid?view(find(uid)):null,
   publish:(uid,style)=>check(!style||style===styleCode(JSON.parse(find(uid).wallet)),403)};
 }

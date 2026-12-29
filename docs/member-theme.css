@@ -123,6 +123,9 @@ body.soft-theme #challenge .puzzle-box {
 #challenge .puzzle-box .puzzle-feedback :is(#puzzle-live,#puzzle-turn-note):not(:empty){
  background:#ffffffe6;border-radius:10px
 }
+#challenge .puzzle-box .puzzle-feedback #puzzle-live:not(:empty){
+ color:var(--rp-ink);text-shadow:none
+}
 #challenge .puzzle-box #puzzle-goals>div:not(.goal-alert){
  color:var(--rp-ink);text-shadow:none
 }

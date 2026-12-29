@@ -1,3 +1,4 @@
+import {rewardKey,attemptData} from './journey-play.mjs';
 import {salePrice,outfitPrice} from './collection-core.mjs';
 import {itemById} from './avatar-data.mjs';
 import {validAvatar,emptyAvatar} from './avatar-core.mjs';
@@ -95,8 +96,8 @@ function submit(key,action,input){
 }
 export function claimAvatarGame({kind,state,date}){
  const {seed,level,stage,quest,hour,variant,swaps,score}=state;
- const key='reward:'+kind+':'+seed;
- return submit(key,'claimAvatarGame',{kind,date,state:{seed,level,stage,quest,hour,variant,swaps,score}});
+ const key=rewardKey(kind,state);
+ return submit(key,'claimAvatarGame',{kind,date,state:{seed,level,stage,quest,hour,variant,swaps,score,...attemptData(state)}});
 }
 const fair=send('saveFair',1);
 export function saveFair(action){

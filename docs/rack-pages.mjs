@@ -1,4 +1,6 @@
 import {pageItems} from './pager.mjs';
+import {language} from './locale.mjs';
+const t=(ko,en)=>language==='en'?en:ko;
 
 // Relocate live controls, so pricing, rewards and selection stay in avatar.mjs.
 export function mountRack(render){
@@ -21,6 +23,7 @@ export function mountRack(render){
   dialog.setAttribute('aria-label',title);
   dialog.innerHTML='<div class="sheet-head"><h2></h2><button type="button">닫기</button></div><div class="rack-content"></div>';
   dialog.querySelector('h2').textContent=title;
+  dialog.querySelector('button').textContent=t('닫기','Close');
   dialog.querySelector('button').onclick=()=>dialog.close();
   $('avatar').append(dialog);
   window.addEventListener('hashchange',()=>dialog.close());
@@ -31,15 +34,15 @@ export function mountRack(render){
   b.type='button';b.textContent=text;b.onclick=action;
   parent.append(b);return b;
  }
- const studio=sheet('스튜디오','rack-studio'),tools=studio.lastElementChild;
- const detail=sheet('선택 내역','rack-detail'),summary=detail.lastElementChild;
+ const studio=sheet(t('스튜디오','Studio'),'rack-studio'),tools=studio.lastElementChild;
+ const detail=sheet(t('선택 내역','Selection'),'rack-detail'),summary=detail.lastElementChild;
  tabs.append($('lookbook-open'));
- const launch=button(tabs,'스튜디오',()=>studio.showModal());
+ const launch=button(tabs,t('스튜디오','Studio'),()=>studio.showModal());
  launch.setAttribute('aria-haspopup','dialog');
  tabs.append($('filter-toggle'));
- tabs.querySelector('[data-avatar-tab=wardrobe]').textContent='옷장';
+ tabs.querySelector('[data-avatar-tab=wardrobe]').textContent=t('옷장','Closet');
  const actions=$('avatar-item-detail');
- const info=button(actions,'상세',()=>{
+ const info=button(actions,t('상세','Info'),()=>{
   if(!$('avatar-bundle').hidden&&$('avatar-bundle').getAttribute('aria-expanded')!=='true')$('avatar-bundle').click();
   detail.showModal();
  });
@@ -58,18 +61,18 @@ export function mountRack(render){
  group.className='studio-tools';
  tools.append(group);
  for(const [name,selector] of [
-  ['외모 · 모델','[data-pin=face]'],['배경','[data-pin=scene]'],['저장 · 불러오기','[data-pin=save]'],
-  ['사진 · 공유','[data-pin=camera]'],['염색','#mix-dye'],['랜덤 코디','#mix-random'],['오늘의 코디','#runway-day']
+  [t('외모 · 모델','Model'),'[data-pin=face]'],[t('배경','Scene'),'[data-pin=scene]'],[t('저장 · 불러오기','Looks'),'[data-pin=save]'],
+  [t('사진 · 공유','Share'),'[data-pin=camera]'],[t('염색','Dye'),'#mix-dye'],[t('랜덤 코디','Shuffle'),'#mix-random'],[t('오늘의 코디','Daily look'),'#runway-day']
  ]){
   button(group,name,()=>{studio.close();document.querySelector(selector).click();});
  }
  const rewards=document.createElement('a');
- rewards.id='rp-sets';rewards.href='#hub?tab=rewards&view=set';rewards.textContent='수집 보상';
+ rewards.id='rp-sets';rewards.href='#hub?tab=rewards&view=set';rewards.textContent=t('수집 보상','Set rewards');
  group.append(rewards,$('unclaimed'));
  $('unclaimed').addEventListener('click',()=>studio.close());
  tools.append($('avatar-owned-count'));
  const notes=document.createElement('details');
- notes.innerHTML='<summary>포인트와 저장 안내</summary>';
+ notes.innerHTML='<summary>'+t('포인트와 저장 안내','Points and saving')+'</summary>';
  for(const el of document.querySelectorAll('#avatar .avatar-art-credit,#avatar .avatar-earning,#avatar #avatar-save-note,#avatar-legacy .avatar-shopping>.small,#avatar>p.small'))notes.append(el);
  tools.append(notes);
  const status=$('avatar-status');
@@ -91,11 +94,11 @@ export function mountRack(render){
   },
   update({cost,count,shortage}){
    if(actions.hidden)detail.close();
-   const label=shortage>0?shortage+' P 부족':count>1?count+'개 · 상세':'상세';
+   const label=shortage>0?t(shortage+' P 부족',shortage+' P short'):count>1?t(count+'개 · 상세',count+' · Info'):t('상세','Info');
    info.textContent=label;
-   info.setAttribute('aria-label','선택 내역 · '+count+'개'+(cost?' · '+cost+' P':''));
+   info.setAttribute('aria-label',t('선택 내역 · '+count+'개','Selection · '+count)+(cost?' · '+cost+' P':''));
    launch.classList.toggle('has-gift',!$('unclaimed').hidden);
-   $('lookbook-open').textContent='도감';
+   $('lookbook-open').textContent=t('도감','Sets');
   }
  };
 }

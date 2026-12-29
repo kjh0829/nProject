@@ -41,7 +41,7 @@
  padding:8px 10px;margin:0;border-radius:14px;font-size:16px;font-weight:750;
  line-height:1.25;white-space:normal;word-break:keep-all;
 }
-#challenge .round-sheet #puzzle-result .result-actions > :is(.primary,#puzzle-result-undo),
+#challenge .round-sheet #puzzle-result .result-actions > .primary,
 #challenge .round-sheet .result-actions:has(#puzzle-share[hidden]):has(#puzzle-next[hidden]) #puzzle-retry,
 #challenge .round-sheet .result-actions:has(#puzzle-share[hidden]):has(#puzzle-retry[hidden]) #puzzle-next {grid-column:1/-1}
 #challenge .round-sheet #puzzle-result .result-actions .primary {
@@ -83,3 +83,18 @@
  .action-sheet .sheet-content,.action-sheet .debut-scroll{min-height:0;overscroll-behavior:contain}
  .profile-options .device a{display:inline-flex;align-items:center;min-height:44px;padding-inline:5px}
 }
+
+#challenge .round-sheet #puzzle-result .retry-actions:has(#puzzle-result-undo:not([hidden])) {
+ grid-template-columns:repeat(2,minmax(0,1fr));
+}
+#challenge .round-sheet #puzzle-result .retry-actions:has(#puzzle-result-undo:not([hidden])) > .primary {order:-1;grid-column:1/-1}
+#challenge .round-sheet #puzzle-result .retry-actions:has(#puzzle-result-undo:not([hidden])) > .secondary:not([hidden]){
+ padding-inline:4px;font-size:15px;grid-column:auto
+}
+#challenge .round-sheet #puzzle-result .round-details summary{overflow-wrap:anywhere}
+#challenge .puzzle-tile.gift-path{outline:2px dashed #fff6af;outline-offset:-3px}
+#challenge .lane-mark.delivery-exit{background:#fff7c7;color:#503460;font-weight:900;font-size:16px;line-height:18px;border-radius:7px;z-index:4;pointer-events:none}
+#challenge .puzzle-tile.phase-weak{outline:3px solid #a9ffea;outline-offset:-3px}
+/* Keep victory particles inside the card during the entrance transition.
+   The dialog itself remains scrollable for details and large text. */
+#challenge .round-sheet.is-celebrating #puzzle-result:not(:has(.round-details[open])){overflow:clip}

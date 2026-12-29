@@ -2,7 +2,8 @@ import {confirmAction} from './confirm-action.mjs';
 import {stageDrape,dressSample,rememberStop,stitchGoal} from './atelier.mjs';
 import {outfitLink,freeBadge,nextOutfit} from './runway-progress.mjs';
 import {forecast,arenaLabel,arenaTip,arenaKind} from './arena.mjs';
-import {trackResult,offerHelp,helping} from './star-assist.mjs';
+import {attemptData,markAttempt} from './journey-play.mjs';
+import {trackResult,offerHelp,helping,arrangeRetry} from './star-assist.mjs';
 import {installMusic} from './puzzle-music.mjs';
 import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v20';
 import {runwayTrim} from './runway-motifs.mjs';
@@ -97,6 +98,10 @@ function paintBoard(board=state.board,ice=state.ice,damage=state.missionCount){
  const {cols,rows,size}=grid(board.length);
  const weak=damage<config.mission?.target?weakPoints(config,Math.max(0,state.turns.length-(busy?1:0)),damage,state.arena):[];
  const danger=!busy&&state.status==='playing'?forecast(state,config):null;
+ const deliveryRows=new Map();
+ if(config.delivery)board.forEach((tile,i)=>{
+  if(tile.terrain==='gift')deliveryRows.set(i%cols,i);
+ });
  const teaching=!busy&&state.status==='playing'&&!state.turns.length&&config.mission?.kind;
  const example=teaching&&!learnedTerrain.has(teaching)?board.findIndex(tile=>tile.terrain===teaching):-1;
  const root=$('puzzle-board'),active=document.activeElement?.dataset?.puzzleIndex;
@@ -113,6 +118,15 @@ function paintBoard(board=state.board,ice=state.ice,damage=state.missionCount){
   b.className='puzzle-tile'+(ice[i]?' frosted':'')+(i===selected?' selected':'')+(hints.includes(i)?' hinted':'');
   b.dataset.color=t.color;b.dataset.special=t.special||'';b.dataset.ice=String(ice[i]);b.dataset.puzzleIndex=i;
   decorateTile(b,t,i,config,ice,weak,damage);
+  if(deliveryRows.has(i%cols)&&deliveryRows.get(i%cols)<i){
+   b.classList.add('gift-path');
+   if(i>=size-cols){
+    const arrow=b.querySelector('.lane-mark');
+    if(arrow){arrow.classList.add('delivery-exit');arrow.textContent='↓';}
+    b.setAttribute('aria-description',language==='en'?'Gift exit':'선물 출구');
+   }
+  }
+  if(config.phaseAt&&damage>=config.phaseAt&&weak.includes(i))b.classList.add('phase-weak');
   if(i===example&&teaching!=='boss')b.classList.add('lesson-cell');
   if(danger?.cells.includes(i)){
    b.dataset.danger=['❄','','✦','→'][danger.kind];
@@ -277,6 +291,16 @@ function result(){
    outfitLink(prize,progress,end&&id?id:config.id);
    const wallet=readAvatar().value;
    if(!prize.hidden)dressSample(prize,wallet);
+   if(window.runway){
+    const ready=chapterOffers({kind:mode,state},wallet)[0];
+    if(!prize.hidden)prize.href+='&fromStage='+config.id;
+    const summary=$('puzzle-result').querySelector('.round-details summary');
+    if(ready)summary.textContent=ready.name+(language==='en'?' · Choose':' · 받기');
+    else if(!prize.hidden){
+     const label=prize.querySelector('small').textContent.split(' · ')[0];
+     summary.textContent=prize.querySelector('strong').textContent.replace(' ›','')+' · '+label;
+    }
+   }
    if(end){
     const total=chapter.levelIds.reduce((sum,n)=>sum+(progress.records[n]?.stars||0),0);
     seal.textContent='✦  '+chapter.name+'   ·   ★ '+total+'/'+chapter.levelIds.length*3+'  ✦';
@@ -305,7 +329,7 @@ function render(){
  const limited=hintCounts(state);
  const warning=limited&&!state.assisted&&state.hintTurn!==undefined&&state.hintTurn!==state.turns.length;
  hint.classList.toggle('hint-cost',!!(warning||state.assisted));
- hint.title=hint.textContent=warning||state.assisted?msg('힌트 · ★2'):msg('힌트');
+ hint.title=hint.textContent=warning||state.assisted?(language==='en'?'Hint · max ★2':'힌트 · 최대 ★2'):msg('힌트');
  if(limited)$('puzzle-subtitle').textContent=[config.subtitle,state.arena?arenaTip(config,state.turns.length):'',msg('★3 · 절반 이상 남기기, 힌트 한 수까지')].filter(Boolean).join(' · ');
  const questWon=mode==='quest'&&state.status==='won';
  $('puzzle-retry').hidden=$('puzzle-restart').hidden=questWon;
@@ -317,6 +341,7 @@ function render(){
   $('puzzle-share').hidden=true;
  }
  offerHelp(state,config,requestRestart);
+ if(window.runway&&state.status==='lost')arrangeRetry(state,undoState,config);
  if(state.status==='won')refreshAvatarBadges();$('puzzle-hint').disabled=busy||state.status!=='playing';$('puzzle-undo').disabled=busy||state.status==='won'||!undoState;guide.update(state);}
 function initialize(force=false,freshScore=false){newClear=false;drag?.cancel();guide.clear();const route=routeConfig();
 const wallet=route&&readAvatar().value;
@@ -367,6 +392,7 @@ if(route?.fresh&&!window.runway?.pendingScore?.()){history.replaceState(null,'',
   config=configFor(state);
   if(!restored&&force)state.replaying=true;
   if(helping(state))useHint(state,true);
+  markAttempt(state,helping(state));
  }
  $('puzzle-title').textContent=mode==='journey'?msg('스테이지 {0}',stageNumber(config.id)):mode==='score'?msg('자유 플레이'):mode==='daily'?msg('오늘의 도전 · 얼음 정류장'):`${String(config.id).padStart(2,'0')} / ${config.name}`;$('puzzle-subtitle').textContent=mode==='journey'?(config.layout?config.subtitle:chapters[config.chapter].name):mode==='score'?(state.feel?msg('20수 완주 · 실패 없이 매판 +40~80 P'):msg('20번 교환 · 저장된 이전 규칙의 판 · 시간 제한 없음')):mode==='daily'?msg("{0} · 같은 시작 보드와 채움 순서 · 재도전 가능", dailyDate):config.subtitle+msg(' · 시간 제한 없이 천천히');$('puzzle-share-copy').hidden=true;$('puzzle-share-status').textContent='';$('puzzle-live').textContent=restored?(state.status==='playing'?(state.moves<=3?'':msg('이전에 하던 판을 이어서 열었어요.')):msg('저장된 결과를 다시 열었어요.')):config.ice.length?msg('목표 조각을 모으고, 얼음이 있는 자리에서 매치해 주세요.'):msg('같은 조각 3개를 이어봐요. 매치가 안 되면 이동은 그대로!');if(mode==='journey'&&!state.turns.length){
   const tip=openingTip(state,config);
@@ -488,13 +514,16 @@ async function choose(i) {
       [document.body, document.documentElement].includes(document.activeElement)) {
    $('puzzle-board').children[focusIndex]?.focus({preventScroll: true});
   }
-  $('puzzle-live').textContent = config.phaseAt&&undoState.missionCount<config.phaseAt&&state.missionCount>=config.phaseAt?
-   msg('2단계! 상자를 깨고 새 약점을 노리세요.'):
-   config.delivery&&undoState.cleared<config.ice.length&&state.cleared===config.ice.length?
-   msg('선물 등장! 아래 조각을 지워 배달하세요.'):turn.reshuffled ? msg('가능한 매치가 없어 새 배치로 바꿨어요. 남은 이동은 그대로!') :
+  const phaseChange=config.phaseAt&&undoState.missionCount<config.phaseAt&&state.missionCount>=config.phaseAt;
+  const giftDrop=config.delivery&&undoState.cleared<config.ice.length&&state.cleared===config.ice.length;
+  if(phaseChange||giftDrop)fx.phase();
+  $('puzzle-live').textContent = phaseChange?
+   (language==='en'?'Break boxes and hit the outlined weak spots':'상자를 깨고 테두리가 빛나는 약점을 노려요'):
+   giftDrop?
+   (language==='en'?'Clear below each gift toward ↓':'선물 아래 조각을 지워 ↓ 출구로 보내요'):turn.reshuffled ? msg('가능한 매치가 없어 새 배치로 바꿨어요. 남은 이동은 그대로!') :
    turn.frames.at(-1).blocked?(language==='en'?'Attack blocked!':'공격 방어 성공!'):
    turn.frames.length > 1 ? msg("{0}연쇄!", turn.frames.length) : '';
-  attackHint();
+  if(!phaseChange&&!giftDrop)attackHint();
   return;
  }
 
@@ -504,7 +533,7 @@ async function choose(i) {
  if(!won&&mode==='journey'&&window.runway&&state.swaps?.length){
   const {swaps,score,level,seed}=state;
   fetch('/api/loss',{method:'POST',headers:{'Content-Type':'application/json'},keepalive:true,
-   body:JSON.stringify({owner:runway.owner,kind:mode,run:crypto.randomUUID(),state:{swaps,score,level,seed}})}).catch(()=>{});
+   body:JSON.stringify({owner:runway.owner,kind:mode,run:crypto.randomUUID(),state:{swaps,score,level,seed,...attemptData(state)}})}).catch(()=>{});
  }
  finale.open(won);
  if(won&&mode==='journey'){
@@ -515,11 +544,11 @@ async function choose(i) {
  window.dispatchEvent(new CustomEvent('teum-game-finished', {detail: {score: state.score,mode,level:config.id,quest:state.quest,won}}));
 }
 drag=createPuzzleDrag($('puzzle-board'),{canPlay:()=>document.body.dataset.view==='challenge'&&!document.hidden&&!busy&&state?.status==='playing',onTap:choose,onSwap:(first,second)=>{if(!movable(state.board[first])||!movable(state.board[second]))return;selected=first;void choose(second);}});
-function undoLastMove(fromResult=false){if(busy||state.status==='won'||!undoState)return;finale.dismiss();objectives.reset();generation++;if(state.hintTurn!==undefined)undoState.hintTurn=state.hintTurn;if(state.assisted)undoState.assisted=true;state=undoState;undoState=null;selected=-1;hints=[];storeRun();render();if(document.body.dataset.view==='challenge'){if(fromResult)$('puzzle-board').scrollIntoView({block:'center',behavior:'instant'});$('puzzle-board').children[focusIndex]?.focus({preventScroll:true});}$('puzzle-live').textContent=msg('한 수 전으로 돌아왔어요. 조각·얼음·점수·이동이 함께 복원됩니다.');attackHint();}
+function undoLastMove(fromResult=false){if(busy||state.status==='won'||!undoState)return;finale.dismiss();objectives.reset();generation++;if(state.hintTurn!==undefined)undoState.hintTurn=state.hintTurn;if(state.assisted)undoState.assisted=true;Object.assign(undoState,attemptData(state));state=undoState;undoState=null;selected=-1;hints=[];storeRun();render();if(document.body.dataset.view==='challenge'){if(fromResult)$('puzzle-board').scrollIntoView({block:'center',behavior:'instant'});$('puzzle-board').children[focusIndex]?.focus({preventScroll:true});}$('puzzle-live').textContent=msg('한 수 전으로 돌아왔어요. 조각·얼음·점수·이동이 함께 복원됩니다.');attackHint();}
 $('puzzle-undo').addEventListener('click',()=>undoLastMove());
 $('puzzle-result-undo').addEventListener('click',()=>undoLastMove(true));
 $('puzzle-restart').addEventListener('click',requestRestart);$('puzzle-retry').addEventListener('click',()=>{requestRestart();$('puzzle-board').scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});});$('puzzle-hint').addEventListener('click',()=>{if(busy||state.status!=='playing')return;const suggestion=bestHint(state);
- if(suggestion&&hintCounts(state)){useHint(state);storeRun();}
+ if(suggestion&&hintCounts(state)){useHint(state);markAttempt(state);storeRun();}
  hints=suggestion?.pair||[];selected=-1;render();
  $('puzzle-live').textContent=(hintCounts(state)?(state.assisted?msg('힌트 도움 · 이번 판은 별 2개까지'):msg('다음 수부터 힌트를 쓰면 최대 ★2'))+' · ':'')+objectiveHint(state,suggestion);});
 async function newScoreRound(){

@@ -2,6 +2,7 @@ import {scenery} from './landscape.mjs';
 import {confirmAction} from './confirm-action.mjs';
 import {targetFor} from './debut.mjs';
 import {setOutfitTarget} from './avatar-store.mjs';
+import {notifyPlay} from './journey-play.mjs';
 import {chooseRewards,showPrizeLook} from './reward-choice.mjs';
 import {choiceKey} from './outfit-choices.mjs';
 import {isFor} from './menswear.mjs';
@@ -342,8 +343,15 @@ matchMedia('(orientation:landscape)').addEventListener('change',()=>{
   requestAnimationFrame(()=>revealRack());
  }
 });
+let previewLogged=false;
+function recordPreview(){
+ if(!globalThis.runway||previewLogged)return;
+ previewLogged=true;
+ notifyPlay({preview:true});
+}
 function tryItem(it){
  if(busy)return;
+ recordPreview();
  expandedOrigin=grid.classList.contains('expanded')?grid.closest('.avatar-shopping').scrollTop:null;
  checkpoint();
  if(slot!==it.slot){slot=it.slot;detail=false;manualCamera=null;}
@@ -412,7 +420,7 @@ function renderItems(v,outfit,progress,enabled){
   }else{
    card.classList.add('priced');
    const price=salePrice(it);
-   label.textContent=(price<it.price?'특가 ':'')+price+' P';
+   label.textContent=(price<it.price?(language==='en'?'Sale ':'특가 '):'')+price+' P';
    if(price<it.price)card.classList.add('on-sale');
    if(price>balance)card.classList.add('short');
   }
@@ -562,7 +570,7 @@ function renderCheckout(v,outfit,progress,enabled){
  action.hidden=false;
  action.disabled=!enabled||cost===null;
  action.dataset.action=exclusive||locked||claimable.length?'gift':cost?'buy':'wear';
- action.textContent=cost===null&&globalThis.runway?'구매 불가':cost?msg('{0} P로 구매하고 입기',cost):msg('코디 적용');
+ action.textContent=cost===null&&globalThis.runway?(language==='en'?'Unavailable':'구매 불가'):cost?msg('{0} P로 구매하고 입기',cost):msg('코디 적용');
  const patch={...draft};
  action.disabled ||= !!locked||shortage>0;
  action.onclick=async()=>{
@@ -637,7 +645,7 @@ function renderCheckout(v,outfit,progress,enabled){
  }
  if(globalThis.runway&&item&&tab==='shop'&&!item.reward&&!item.box){
   const price=salePrice(item);
-  const info=price===null?'판매 중지':[['기본','레어','스페셜'][grade(item)],price<item.price?item.price+' → '+price+' P':''].filter(Boolean).join(' · ');
+  const info=price===null?(language==='en'?'Unavailable':'판매 중지'):[(language==='en'?['Basic','Rare','Special']:['기본','레어','스페셜'])[grade(item)],price<item.price?item.price+' → '+price+' P':''].filter(Boolean).join(' · ');
   note=[info,note].filter(Boolean).join(' · ');
  }
  $('avatar-item-description').textContent=note;
@@ -771,7 +779,7 @@ async function mutate(action,success,resetDraft=false){
   say(success);
  }else{
   const reasons={
-   price:'가격이 변경됐어요. 표시된 가격을 확인한 뒤 다시 선택해 주세요.',
+   price:language==='en'?'Price changed. Check the new price and select again.':'가격이 변경됐어요. 표시된 가격을 확인한 뒤 다시 선택해 주세요.',
    funds:msg('포인트가 부족해요. 게임을 완료하고 다시 골라주세요.'),
    owned:msg('이미 보유한 아이템이에요. 추가 포인트는 쓰지 않았어요.'),
    'not-owned':msg('미리 입은 옷을 구매한 뒤 코디를 저장해 주세요.'),
@@ -968,6 +976,7 @@ function loadLinkedItem(){
  const query=new URLSearchParams(location.hash.split('?')[1]);
  const request=itemById(query.get('item'));
  const item=request&&activeItem(request,readAvatar().value);
+ if(item)recordPreview();
  linkedChoice=query.get('choose')==='1'&&item?.reward?item.id:null;
  resetFilters();
  say('');

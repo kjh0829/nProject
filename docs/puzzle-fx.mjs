@@ -143,7 +143,7 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
   function later(fn,ms){const id=setTimeout(()=>{timers.delete(id);fn();},ms);timers.add(id);}
   function animate(el,frames,options){if(reduced()||!visible()||!el.animate)return null;const a=el.animate(frames,options);animations.add(a);a.finished.catch(()=>{}).finally(()=>animations.delete(a));return a;}
   const specialNotes = {
-    guardian: [-9,-2], critical: [0,7,14], break: [0,7,12,16],
+    phase: [7,16], guardian: [-9,-2], critical: [0,7,14], break: [0,7,12,16],
     color: [4, 7, 12], nova: [4, 7, 12],
     row:[2,9], col:[5,12], cross:[0,7,14], 'wide-cross':[2,9,16], star:[7,12], coin:[12,19], low:[-5,0], bomb: [0, 7], mega: [0, 7], rocket: [7, 12], vortex: [0, 3, 7]
   };
@@ -527,5 +527,5 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
       try{navigator.vibrate(finish?22:9);}catch{}
     }
   }
-  return {setLook:value=>{look=value;},frame,drop,win,clear,anticipate,swap,encore,chime,impact};
+  return {setLook:value=>{look=value;},frame,drop,win,clear,anticipate,swap,encore,chime,impact,phase:()=>tone(1,false,'phase')};
 }

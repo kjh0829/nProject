@@ -34,7 +34,10 @@
   try{
    const entry=JSON.parse(proxy.getItem(k));
    const level=entry.input?.state?.level;
-   if(entry.owner===m.owner&&level&&previous?.[level]&&!journey.records[level])journey.records[level]=previous[level];
+   if(entry.owner===m.owner&&level&&previous?.[level]){
+    const best=journey.records[level],local=previous[level];
+    journey.records[level]=best?{stars:Math.max(local.stars,best.stars),score:Math.max(local.score,best.score),moves:Math.min(local.moves,best.moves)}:local;
+   }
   }catch{}
  }
  proxy.setItem(key,JSON.stringify(journey));

@@ -1,16 +1,20 @@
+import {language} from './locale.mjs';
+import {readJourney} from './journey-saves.mjs';
+import {currentLevel,journeyCatalog,stageNumber} from './campaign.mjs';
+import {stageEntry} from './stage-entry.mjs';
+import {avatarThemes,itemById} from './avatar-data.mjs';
 import {pager} from './pager.mjs';
-import {journeyCatalog,stageNumber} from './campaign.mjs';
 import {avatarBalance} from './avatar-core.mjs';
-import {itemById} from './avatar-data.mjs';
 import {currentWeek,period} from './week-core.mjs';
 import {claimWeek} from './avatar-store.mjs';
 import {decodeStyle} from './style-code.mjs';
 import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v20';
 
+const en=language==='en',t=(ko,eng)=>en?eng:ko;
 const $=s=>document.getElementById('hub').querySelector(s),root=$('article'),dialog=$('dialog'),form=$('form');
-const time=at=>new Date(at).toLocaleString('ko-KR',{dateStyle:'short',timeStyle:'short'});
+const time=at=>new Date(at).toLocaleString(en?'en-US':'ko-KR',{dateStyle:'short',timeStyle:'short'});
 const num=n=>n.toLocaleString('ko-KR');
-const labels={register:'가입',claimAvatarGame:'퍼즐 보상',claimVisit:'출석',claimWeek:'주간 목표',openThemeBox:'테마 상자',boutique:'상점',purchaseAvatar:'구매',purchaseAndWearAvatar:'코디 적용',mission:'미션',points:'포인트 조정',give:'의상 지급',take:'의상 회수',bar:'이용 제한',allow:'제한 해제',mail:'우편',offer:'특가 설정',endoffer:'특가 해제',event:'이벤트 등록',end:'이벤트 마감',resolve:'신고 처리',tester:'시험 계정 생성',allitems:'시험 의상',attendance:'출석 시험',unlock:'시험 스테이지',reset:'시험 초기화',saveFirstLook:'첫 코디',claimWardrobeRewards:'의상 보상',saveFair:'이벤트',initial:'기존 보유'};
+const labels={register:'가입',claimAvatarGame:'퍼즐 보상',claimVisit:'출석',claimWeek:t('주간 목표','Weekly goals'),openThemeBox:'테마 상자',boutique:'상점',purchaseAvatar:'구매',purchaseAndWearAvatar:'코디 적용',mission:'미션',points:'포인트 조정',give:'의상 지급',take:'의상 회수',bar:'이용 제한',allow:'제한 해제',mail:'우편',offer:'특가 설정',endoffer:'특가 해제',event:'이벤트 등록',end:'이벤트 마감',resolve:'신고 처리',tester:'시험 계정 생성',allitems:'시험 의상',attendance:'출석 시험',unlock:'시험 스테이지',reset:'시험 초기화',saveFirstLook:'첫 코디',claimWardrobeRewards:'의상 보상',saveFair:'이벤트',initial:'기존 보유'};
 function node(parent,tag,txt='',cls=''){
  const el=document.createElement(tag);el.className=cls;el.textContent=txt;parent.append(el);return el;
 }
@@ -40,7 +44,7 @@ function select(parent,options,label='선택'){
  return el;
 }
 function bar(parent,n,max){
- const el=node(parent,'progress');el.max=max||1;el.value=max?Math.min(n,max):1;el.setAttribute('aria-label','진행도');
+ const el=node(parent,'progress');el.max=max||1;el.value=max?Math.min(n,max):1;el.setAttribute('aria-label',t('진행도','Progress'));
 }
 const previews=new IntersectionObserver(entries=>{
  for(const {target,isIntersecting} of entries){
@@ -77,14 +81,14 @@ async function api(path,body){
  if(body)Object.assign(opts,{method:'POST',headers:{'Content-Type':'application/json','X-Player':member.owner},body:JSON.stringify({owner:member.owner,...body})});
  const res=await fetch('/api/'+path,opts);
  if(res.status===401)location.replace('/');
- if(!res.ok)throw Error(({400:'입력 내용을 확인하세요.',403:'비밀번호나 권한을 확인하세요.',409:'이미 처리됐거나 조건이 맞지 않아요. 잔액과 최신 기록을 확인하세요.',429:'잠시 후 다시 시도해 주세요.'})[res.status]||'연결을 확인하고 다시 시도하세요.');
+ if(!res.ok)throw Error(({400:t('입력 내용을 확인하세요.','Check the fields.'),403:t('비밀번호나 권한을 확인하세요.','Check your password or permissions.'),409:t('이미 처리됐거나 조건이 맞지 않아요. 잔액과 최신 기록을 확인하세요.','Check your balance and latest records.'),429:t('잠시 후 다시 시도해 주세요.','Please try again soon.')})[res.status]||t('연결을 확인하고 다시 시도하세요.','Check your connection and retry.'));
  return res.json();
 }
-async function act(action,fields={},msg='저장했어요',path='club'){
+async function act(action,fields={},msg=t('저장했어요','Saved'),path='club'){
  const out=await api(path,{...fields,action});
  await load(true);notice(msg);return out;
 }
-function open(title,fields,submit,caption='확인'){
+function open(title,fields,submit,caption=t('확인','Confirm')){
  const region=$('#fields');region.replaceChildren();$('dialog h2').textContent=title;$('dialog [role=alert]').textContent='';
  const controls={};
  for(const [name,label,type,initial] of fields){
@@ -96,7 +100,7 @@ function open(title,fields,submit,caption='확인'){
   el.required=true;controls[name]=el;
  }
  const ok=$('footer .solid');ok.textContent=caption;ok.hidden=!submit;
- $('#cancel').textContent=submit?'취소':'닫기';
+ $('#cancel').textContent=submit?t('취소','Cancel'):t('닫기','Close');
  form.onsubmit=async e=>{
   e.preventDefault();if(ok.disabled||!submit)return;
   ok.disabled=true;$('#cancel').disabled=true;
@@ -133,15 +137,15 @@ async function collect(batch){
  try{
   const {points,stars}=await api('club',{action:'collect',refs:batch.map(q=>q.ref)});
   await load(true);
-  notice([points&&'+'+points+' P',stars&&'+'+stars+' ★'].filter(Boolean).join(' · ')+' 받았어요');
+  notice([points&&'+'+points+' P',stars&&'+'+stars+t(' 토큰',' tokens')].filter(Boolean).join(' · ')+' 받았어요');
  }catch(e){await load(true);throw e;}
 }
 function rewards(){
  const ready=data.missions.filter(eligible);
  const header=box(root,'reward-top');
- node(header,'h1','보상함');
- button(header,ready.length?'모두 받기 · '+ready.length:'받을 보상 없음',ready.length?()=>collect(ready):null,true);
- const names={day:'일일',week:'주간',season:'시즌',set:'수집',growth:'성장',mail:'선물'};
+ node(header,'h1',t('보상함','Rewards'));
+ button(header,ready.length?t('모두 받기 · ','Claim all · ')+ready.length:t('받을 보상 없음','Nothing to claim'),ready.length?()=>collect(ready):null,true);
+ const names={day:t('일일','Daily'),week:t('주간','Weekly'),season:t('시즌','Season'),set:t('수집','Sets'),growth:t('성장','Growth'),mail:t('선물','Gifts')};
  const filter=view();
  if(!Object.hasOwn(names,filter)){
   const cards=node(root,'nav','','reward-grid');
@@ -154,53 +158,60 @@ function rewards(){
    a.insertAdjacentHTML('afterbegin',member.rewardIcon(key));
    const line=box(a);
    node(line,'b',name);
-   if(claim)node(line,'em',claim+'개 받기');
-   node(a,'small',key==='mail'?(claim?'새 선물 도착':'새 선물 없음'):batch.length?
-    (done===batch.length?'모두 받았어요':(done+claim)+' / '+batch.length+' 달성'):'진행 중인 미션 없음');
+   if(claim)node(line,'em',t(claim+'개 받기','Claim '+claim));
+   node(a,'small',key==='mail'?(claim?t('새 선물 도착','New gifts'):t('새 선물 없음','No new gifts')):batch.length?
+    (done===batch.length?t('모두 받았어요','All claimed'):(done+claim)+' / '+batch.length+t(' 달성',' done')):t('진행 중인 미션 없음','No active missions'));
    if(key!=='mail'&&batch.length)bar(a,done+claim,batch.length);
    a.setAttribute('aria-description',a.innerText.replace(name,''));
   }
   const links=box(root,'actions');
-  link(links,'자동 지급 · 내역','#hub?tab=history');
-  link(links,'의상 직접 선택','#avatar?gifts=1');
+  link(links,t('자동 지급 · 내역','History'),'#hub?tab=history');
+  link(links,t('의상 직접 선택','Choose outfit'),'#avatar?gifts=1');
   return;
  }
- const sectionName={day:'일일 미션',week:'주간 목표',season:'기간 미션과 시즌 보상',set:'테마별 수집 보상',growth:'성장 미션',mail:'선물함'};
+ const sectionName={day:t('일일 미션','Daily missions'),week:t('주간 목표','Weekly goals'),season:t('기간 미션과 시즌 보상','Events & season'),set:t('테마별 수집 보상','Collections'),growth:t('성장 미션','Level goals'),mail:t('선물함','Gifts')};
  const s=section(sectionName[filter]);
- link(s,'‹ 보상함 전체','#hub?tab=rewards');
+ link(s,t('‹ 보상함 전체','‹ All rewards'),'#hub?tab=rewards');
  const routine=currentWeek(member.value);
  if(filter==='day'){
-  node(s,'small','출석 '+routine.total+'일 · 매일 자동 지급 · 7회마다 추가 보너스');
-  node(s,'small','일일 미션은 한국 자정에 갱신돼요. 오늘의 퍼즐 완주도 포함됩니다.');
+  node(s,'small',t('출석 '+routine.total+'일 · 매일 자동 지급 · 7회마다 추가 보너스',routine.total+' visits · Daily gifts and a bonus every 7 visits'));
+  node(s,'small',t('일일 미션은 한국 자정에 갱신돼요. 오늘의 퍼즐 완주도 포함됩니다.','Resets at midnight KST. Daily puzzle clears count.'));
  }
- if(filter==='week')node(s,'p','월요일 한국 시각 0시에 출석·퀘스트·자유 플레이 목표가, 오전 9시에 주간 퍼즐 미션이 갱신돼요.');
+ if(filter==='week')node(s,'p',t('월요일 한국 시각 0시에 출석·퀘스트·자유 플레이 목표가, 오전 9시에 주간 퍼즐 미션이 갱신돼요.','Monday KST reset · Visits, quests and free play at midnight. Weekly clears at 9 AM.'));
  if(filter==='season')node(s,'p','이벤트 성공 +3, 실패 +1 · 시즌 경험치로 순서대로 받으세요.');
  if(filter==='set'){
   link(s,'의상 도감과 상자 열기','#avatar?book=1');
   link(s,'지역 의상 직접 선택','#avatar?gifts=1');
  }
  const list=data.missions.filter(q=>group(q)===filter);
+ if(list.some(q=>/^(week|day|event):/.test(q.ref))){
+  node(s,'small',t('여행은 각 스테이지의 첫 성공만 집계해요.','Journey counts first clears only.'),'count-rule');
+ }
  const next=data.missions.find(q=>q.step!==undefined&&!q.claimed);
+ const progress=readJourney().value;
  if(!list.length)node(s,'p',filter==='mail'?'받을 선물이 없어요.':'진행 중인 미션이 없어요.');
  const received=list.filter(q=>q.claimed);
  const pending=box(s);
- const done=received.length?section('받은 보상 · '+received.length,true,s):null;
+ const done=received.length?section(t('받은 보상 · ','Claimed · ')+received.length,true,s):null;
  const rank=q=>eligible(q)?0:q.claimed?2:1;
  for(const q of list.sort((a,b)=>rank(a)-rank(b))){
-  const r=row(q.claimed?done:pending,q.name,q.mail?'운영자 선물':Math.min(q.n,q.goal)+' / '+q.goal+'  ·  '+q.amount+' P');
+  const goalName=en&&!q.mail?({'오늘 퍼즐 완주':'Daily clear','주간 퍼즐 완주':'Weekly clears','3일 출석':'Visit on 3 days','시간별 퀘스트':'Hourly quests','자유 플레이':'Free play','별 세 개로 첫 클리어':'First 3-star clear'}[q.name]||q.name.replace(/^레벨 (\d+) 달성$/,'Reach level $1').replace(/^시즌 보상 (\d+)단계$/,'Season tier $1')):q.name;
+  const r=row(q.claimed?done:pending,goalName,q.mail?'운영자 선물':Math.min(q.n,q.goal)+' / '+q.goal+'  ·  '+q.amount+' P');
   if(!q.mail)bar(r.firstChild,q.n,q.goal);
-  if(q.claimed)node(r,'small','✓ 받음');
+  if(q.claimed)node(r,'small',t('✓ 받음','✓ Claimed'));
   else if(eligible(q)){
    const locked=q.step!==undefined&&q!==next;
-   button(r,locked?'이전 단계부터':q.amount+(q.mail?' ★':' P')+' 받기',locked?null:()=>collect([q]),true);
+   button(r,locked?'이전 단계부터':t(q.amount+(q.mail?' 토큰':' P')+' 받기','Claim '+q.amount+(q.mail?' tokens':' P')),locked?null:()=>collect([q]),true);
   }else{
    const target={days:'#home',score:'#challenge?mode=score',quest:'#play?quests=1'}[q.routine]||
     (group(q)==='set'?'#avatar?view=shop&theme='+q.ref.slice(4):q.ref==='stars:3'?'#journey':'#play');
-   link(r,'이동 ›',target);
+   const journey=/^(week|day|event):/.test(q.ref);
+   const route=journey?(progress.records[currentLevel(progress)]?'#play':stageEntry(progress,currentLevel(progress)).href):target;
+   link(r,t('이동 ›','Go ›'),route);
   }
  }
  if(filter==='week'){
-  button(s,routine.trial?'무료 체험 종료':'이번 주 무료 의상 체험',async()=>{
+  button(s,routine.trial?t('무료 체험 종료','End trial'):t('이번 주 무료 의상 체험','Try this week’s outfit'),async()=>{
    const result=await claimWeek({...period(),key:'trial',enable:!routine.trial});
    if(!result.ok)throw Error('다시 시도해 주세요.');
    await load(true);notice('홈과 스테이지에 적용했어요');
@@ -219,7 +230,7 @@ function records(parent,kind,draw,{search=false,period=false,initial}={}){
  let request=0,timer;
  function show(result){
   list.replaceChildren();
-  if(!result.rows.length)node(list,'p','기록이 없어요.');
+  if(!result.rows.length)node(list,'p',t('기록이 없어요.','No records yet.'));
   draw(list,result.rows);
   pager(controls,list,result,index=>fetchPage(index,true));
  }
@@ -244,15 +255,19 @@ function records(parent,kind,draw,{search=false,period=false,initial}={}){
  else return fetchPage();
 }
 function historyPage(){
- const modes=[['points','포인트'],['stars','별'],['closet','의상']];
+ const modes=[['points',t('포인트','Points')],['stars',t('별 토큰','Tokens')],['closet',t('의상','Outfits')]];
  const kind=modes.find(([key])=>view()===key)?.[0]||'points';
- node(root,'h1','거래 내역');
+ node(root,'h1',t('거래 내역','History'));
  tabs(modes);
- const s=section({points:'포인트 · '+num(avatarBalance(member.value))+' P',stars:'별 · '+num(data.stars)+' ★',closet:'보유 의상 획득 기록'}[kind]);
+ const s=section({points:t('포인트 · ','Points · ')+num(avatarBalance(member.value))+' P',stars:t('별 토큰 · ','Star tokens · ')+num(data.stars),closet:t('보유 의상 획득 기록','Closet history')}[kind]);
+ if(kind==='stars'){
+  node(s,'p',t('지역 별은 스테이지 최고 기록으로 의상을 열어요. 별 토큰은 오늘의 퍼즐과 시즌 보상, 선물로 모아 광장에서 사용해요.','Stage stars unlock outfits. Earn tokens from daily puzzles, seasons and gifts to spend in the Plaza.'));
+  link(s,t('달빛 테두리 · 토큰 5개 ›','Moon frame · 5 tokens ›'),'#hub?tab=social&view=ranks');
+ }
  return records(s,kind,(list,rows)=>{
   for(const r of rows){
    if(kind==='points')transaction(list,r);
-   else if(kind==='stars')row(list,r.ref.startsWith('mail:')?'선물':r.ref.startsWith('daily:')?'오늘의 퍼즐':r.ref.startsWith('season:')?'시즌 보상':'교환',time(r.at)+' · '+r.delta+' ★');
+   else if(kind==='stars')row(list,r.ref.startsWith('mail:')?t('선물','Gifts'):r.ref.startsWith('daily:')?t('오늘의 퍼즐','Daily puzzle'):r.ref.startsWith('season:')?'시즌 보상':t('교환','Exchange'),time(r.at)+' · '+r.delta+t(' 토큰',' tokens'));
    else row(list,itemById(r.sku)?.name||r.sku,(labels[r.source]||r.source)+' · '+time(r.acquired));
   }
  });
@@ -265,7 +280,7 @@ const socialState=new Map();
 const largeGallery=matchMedia('(min-height:860px)');
 largeGallery.addEventListener('change',()=>{if(page()==='social')load(true);});
 async function social(token){
- const options=[['week','주간 대회'],['season','시즌 대회'],['looks','코디'],['friends','친구'],['ranks','순위']];
+ const options=[['week',t('주간 대회','Weekly')],['season',t('시즌 대회','Season')],['looks',t('코디','Looks')],['friends',t('친구','Friends')],['ranks',t('순위','Ranks')]];
  const mode=options.find(([key])=>view()===key)?.[0]||'week';
  tabs(options);
  if(member.testing){
@@ -286,89 +301,123 @@ async function social(token){
   state.locate=id;
   return send().finally(()=>{delete state.locate;});
  }
+ function enlarge(parent,style,nick){
+  const look=art(parent,style);
+  if(!style)return;
+  look.tabIndex=0;
+  look.setAttribute('role','button');
+  look.setAttribute('aria-label',nick+t(' 코디 확대',' · Enlarge outfit'));
+  look.setAttribute('aria-haspopup','dialog');
+  look.onclick=()=>{
+   open(nick,[],null);
+   const mannequin=box($('#fields'),'full-look');
+   renderAvatar(mannequin,style,{mini:false,decorative:true});
+   node($('#fields'),'p',Object.values(style.equipped).map(id=>itemById(id)?.name).filter(Boolean).join(' · '));
+   dialog.addEventListener('close',()=>{releaseAvatar(mannequin);if(look.isConnected)look.focus({preventScroll:true});},{once:true});
+  };
+  look.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();look.click();}};
+ }
  function publish(){
   const line=box(root,'my-style');
   art(line,member.value);
   const info=box(line);
-  node(info,'b',data.display);node(info,'small',data.style?'대표 코디 공개 중':'나만 보기');
-  button(line,data.style?'갱신':'코디 공개',()=>confirmAction('코디 공개','다른 회원에게 닉네임과 착용 의상이 표시됩니다.',()=>act('publish',{style:data.currentStyle},'공개했어요','publish')),true);
-  if(data.style)button(line,'비공개',()=>confirmAction('공개 중지','출품한 코디와 득표가 삭제됩니다.',()=>act('publish',{style:null},'공개를 중지했어요','publish')));
+  node(info,'b',en&&!data.nick?data.display.replace(/^모델 /,'Model '):data.display);node(info,'small',data.style?t('대표 코디 공개 중','Published'):t('나만 보기','Private'));
+  button(line,data.style?t('갱신','Update'):t('코디 공개','Publish'),()=>confirmAction(t('코디 공개','Publish'),t('다른 회원에게 닉네임과 착용 의상이 표시됩니다.','Other members will see your nickname and outfit.'),()=>act('publish',{style:data.currentStyle},t('공개했어요','Published'),'publish')),true);
+  if(data.style)button(line,t('비공개','Hide'),()=>confirmAction(t('공개 중지','Stop sharing'),t('출품한 코디와 득표가 삭제됩니다.','Entries and votes will be removed.'),()=>act('publish',{style:null},t('공개를 중지했어요','Now private'),'publish')));
  }
  if(mode==='ranks'){
-  const ranks=section('퍼즐 순위');
+  const ranks=section(t('퍼즐 순위','Puzzle ranks'));
   const periods=box(ranks,'actions'),board=box(ranks);
-  for(const [value,label] of [['day','오늘'],['week','이번 주'],['season','시즌']]){
+  for(const [value,label] of [['day',t('오늘','Today')],['week',t('이번 주','Week')],['season',t('시즌','Season')]]){
    button(periods,label,()=>change({period:value,full:false}),state.period===value);
   }
   const draw=(r,name)=>row(board,(r.placement||r.rank)+'위 · '+(name||r.nick),num(r.points)+'점');
-  if(!d.count)node(board,'small','아직 점수가 없어요.');
+  if(!d.count)node(board,'small',t('아직 점수가 없어요.','No scores yet.'));
   const entries=state.full?d.rows:d.rows.slice(0,3);
   for(const r of entries)draw(r,r.owner===member.owner?r.nick+' · 나':'');
   if(d.mine&&!entries.some(r=>r.owner===member.owner))draw(d.mine,'나');
-  if(!d.mine)node(board,'small','내 순위 · 기록 없음');
+  if(!d.mine)node(board,'small',t('내 순위 · 기록 없음','No rank yet'));
   if(state.full)pager(box(ranks),board,d,page=>change({page}));
   if(d.count>3)button(ranks,state.full?'상위 3명만 보기':'전체 순위 · '+d.count+'명',()=>change({full:!state.full}));
   const rankKey='star-rank',joined=localStorage.getItem(rankKey)===member.owner;
-  node(ranks,'small','참여 시 오늘의 퍼즐 점수와 닉네임이 공개돼요. 주간 순위는 일일 최고점 합계입니다.');
-  button(ranks,joined?'이 기기의 점수 제출 중지':'이 기기에서 순위 참가',()=>{
+  node(ranks,'small',t('참여 시 오늘의 퍼즐 점수와 닉네임이 공개돼요. 주간 순위는 일일 최고점 합계입니다.','Joining shares your nickname and daily score. Weekly ranks add daily bests.'));
+  button(ranks,joined?t('이 기기의 점수 제출 중지','Stop submitting scores'):t('이 기기에서 순위 참가','Join on this device'),()=>{
    if(joined)localStorage.removeItem(rankKey);else localStorage.setItem(rankKey,member.owner);
    return load(true);
   });
-  if(data.frame)node(ranks,'p','달빛 테두리 장착 중');
-  else if(data.stars>=5)button(ranks,'달빛 테두리 교환 · 5★',()=>confirmAction('테두리 교환','별 5개를 사용합니다.',()=>act('exchange',{},'교환했어요','exchange')));
+  if(data.frame)node(ranks,'p',t('달빛 테두리 장착 중','Moon frame equipped'));
+  else if(data.stars>=5)button(ranks,t('달빛 테두리 교환 · 토큰 5개','Moon frame · 5 tokens'),()=>confirmAction(t('테두리 교환','Redeem frame'),t('별 토큰 5개를 사용합니다.','Spend 5 star tokens?'),()=>act('exchange',{},t('교환했어요','Redeemed'),'exchange')));
   return;
  }
  if(mode!=='friends')publish();
  const weekly=mode==='week',seasonal=mode==='season';
- const main=section(weekly?'주간 런웨이 · '+d.theme:seasonal?'시즌 코디 대회':mode==='friends'?'친구 관리':'코디 구경');
+ const main=section(weekly?t('주간 런웨이 · '+d.theme,'Weekly runway · '+avatarThemes[d.week%avatarThemes.length].name):seasonal?t('시즌 코디 대회','Season runway'):mode==='friends'?t('친구 관리','Friends'):t('코디 구경','Browse outfits'));
  main.className='showcase';
  const head=box(main,'show-head');head.append(main.firstElementChild);
  const participate=(action,other)=>act(action,{season:d.season,other},'반영했어요','season');
  if(weekly){
-  if(d.entered)button(head,'출품 취소',()=>confirmAction('출품 취소','이번 주 득표도 삭제됩니다.',()=>act('withdraw',{week:d.week})));
-  else if(data.style===data.currentStyle&&data.style)button(head,'대표 코디 출품',()=>act('entry',{week:d.week},'주간 대회에 출품했어요'),true);
-  node(main,'small',time(d.ends)+' 마감 · '+(data.style===data.currentStyle?'투표는 바꿀 수 있어요.':'현재 코디를 공개한 뒤 출품하세요.'));
+  if(d.entered)button(head,t('출품 취소','Withdraw'),()=>confirmAction(t('출품 취소','Withdraw'),t('이번 주 득표도 삭제됩니다.','This also removes votes for this week.'),()=>act('withdraw',{week:d.week})));
+  else if(data.style===data.currentStyle&&data.style)button(head,t('대표 코디 출품','Enter look'),()=>act('entry',{week:d.week},t('주간 대회에 출품했어요','Entered the weekly contest')),true);
+  const ready=!!data.style&&data.style===data.currentStyle;
+  const step=d.entered?t('출품 완료 · 투표 변경 가능','Entered · Change your vote anytime'):
+   ready?t('2/2 · 대표 코디 출품','2/2 · Enter your outfit'):
+   data.style?t('1/2 · 새 코디 갱신 후 출품','1/2 · Update before entering'):t('1/2 · 공개 후 출품','1/2 · Publish to enter');
+  node(main,'small',step+' · '+time(d.ends)+t(' 마감',' deadline'));
  }else if(seasonal){
-  if(!d.joined)button(head,'시즌 참가',()=>participate('join'));
+  if(!d.joined)button(head,t('시즌 참가','Join season'),()=>participate('join'));
   else{
-   if(!d.entered&&data.style)button(head,'고정 코디 출품',()=>participate('enter'));
-   button(head,'참가 취소',()=>confirmAction('시즌 취소','현재 출품과 득표도 삭제돼요.',()=>participate('withdraw')));
+   if(!d.entered&&data.style)button(head,t('고정 코디 출품','Enter saved look'),()=>participate('enter'));
+   button(head,t('참가 취소','Leave'),()=>confirmAction('시즌 취소','현재 출품과 득표도 삭제돼요.',()=>participate('withdraw')));
   }
-  node(main,'small',time(d.ends)+' 마감 · 각 부문 상위 3명에게 5·3·1 ★');
+  node(main,'small',time(d.ends)+t(' 마감 · 상위 3명에게 별 토큰 5·3·1개',' · Top 3 earn 5/3/1 tokens'));
  }else{
-  const filter=select(head,[['all','전체 공개 코디'],['friends','내 친구'],['received','받은 신청'],['sent','보낸 신청']],'회원 구분');
+  const filter=select(head,[['all',t('전체 공개 코디','All public looks')],['friends',t('내 친구','Friends')],['received',t('받은 신청','Received')],['sent',t('보낸 신청','Sent')]],'회원 구분');
   filter.value=state.group;
   filter.onchange=()=>change({group:filter.value});
  }
  const cards=box(main,'gallery');
  for(const [i,r] of d.rows.entries()){
   const c=box(cards,'tile');
-  art(c,decodeStyle(r.style));
+  const nickname=en?r.nick.replace(/^모델 ([a-f0-9]{6})$/,'Model $1'):r.nick;
+  enlarge(c,decodeStyle(r.style),nickname);
   if(weekly||seasonal){
-   node(c,'b',(r.rank||d.index*size+i+1)+'위 · '+r.nick);
+   node(c,'b',(en?'#':'')+(r.rank||d.index*size+i+1)+t('위 · ',' · ')+nickname);
    const votes='♥ '+(r.votes??r.points);
-   if(r.owner===member.owner)node(c,'small',votes+' · 내 코디');
-   else button(c,votes+(r.voted?' 취소':' 투표'),()=>respond(r.owner,()=>weekly?
+   if(r.owner===member.owner)node(c,'small',votes+t(' · 내 코디',' · Yours'));
+   else {
+    const vote=button(c,votes+(r.voted?t(' 취소',' Undo'):t(' 투표',' Vote')),()=>respond(r.owner,()=>weekly?
     act(r.voted?'unvote':'vote',{target:r.owner,week:d.week}):
     participate(r.voted?'undo':'vote',r.owner)),!!r.voted);
+    vote.setAttribute('aria-pressed',String(!!r.voted));
+    vote.setAttribute('aria-label',nickname+' · '+votes+(r.voted?t(' 투표 취소',' Undo vote'):t(' 투표',' Vote')));
+   }
   }else{
-   node(c,'b',r.nick);
+   node(c,'b',nickname);
    const connect=(kind,on)=>act('connect',{kind,other:r.id,on},'반영했어요','connect');
    const actions=box(c,'actions');
-   button(actions,(r.voted?'♥ ':'♡ ')+r.votes,()=>respond(r.id,()=>connect('vote',!r.voted)),!!r.voted);
+   const like=button(actions,(r.voted?'♥ ':'♡ ')+r.votes,()=>respond(r.id,()=>connect('vote',!r.voted)),!!r.voted);
+   like.setAttribute('aria-pressed',String(!!r.voted));
+   like.setAttribute('aria-label',nickname+t(' 좋아요 ',' likes ')+r.votes);
    const more=button(actions,'⋯',()=>{
     open(r.nick,[],null);
     const options=box($('#fields'),'member-options');
     button(options,r.sent?(r.received?'친구 해제':'신청 취소'):r.received?'친구 수락':'친구 신청',async()=>{
      await connect('friend',!r.sent);dialog.close();
     },!r.sent);
-    button(options,'신고',()=>open('신고 사유',[['category','사유',[['style','코디'],['conduct','행동'],['other','기타']]]],v=>act('report',{...v,other:r.id},'접수했어요','report')));
+    button(options,'신고',()=>open('신고 사유',[['category','사유',[['style',t('코디','Looks')],['conduct','행동'],['other','기타']]]],v=>act('report',{...v,other:r.id},'접수했어요','report')));
     button(options,'차단',()=>confirmAction('회원 차단','서로의 코디와 투표가 숨겨집니다.',()=>connect('block',true)));
    });
-   more.setAttribute('aria-label',r.nick+' 더보기');
+   more.setAttribute('aria-label',nickname+t(' 더보기',' · More'));
   }
  }
- if(!d.rows.length)node(main,'p',weekly||seasonal?'아직 출품된 코디가 없어요.':'표시할 코디가 없어요.');
+ if(!d.rows.length&&weekly&&!d.entered){
+  const draft=box(main,'contest-draft');
+  art(draft,member.value,{mini:false});
+  const info=box(draft);
+  node(info,'b',t('내 코디 미리보기','Your outfit preview'));
+  node(info,'small',t('테마에 맞게 꾸미고 첫 출품에 도전해 보세요.','Style the first entry for this theme.'));
+  link(info,t('꾸미러 가기 ›','Dress up ›'),'#avatar');
+ }else if(!d.rows.length)node(main,'p',weekly||seasonal?t('아직 출품된 코디가 없어요.','No entries yet.'):t('표시할 코디가 없어요.','No outfits yet.'));
  pager(box(main),cards,d,page=>change({page}));
  if(d.blocked?.length){
   const blocked=section('차단 관리 · '+d.blocked.length,true);
@@ -435,7 +484,7 @@ async function manage(token){
    node(inventory,'p',m.owned.map(s=>itemById(s)?.name||s).join(' · '));
    const buttons=box(card,'actions');
    command(buttons,'포인트 조정','points',[['amount','지급은 양수, 회수는 음수 · 최대 10,000 P','number']],m.owner);
-   command(buttons,'의상 지급','give',[['sku','의상',items]],m.owner);
+   command(buttons,'의상 지급','give',[['sku',t('의상','Outfits'),items]],m.owner);
    if(m.gifts.length)command(buttons,'의상 회수','take',[['sku','운영자가 지급한 미착용 의상',items.filter(([id])=>m.gifts.includes(id))]],m.owner);
    command(buttons,'선물 발송','mail',mailFields,m.owner);
    if(!m.admin)command(buttons,m.blocked?'이용 제한 해제':'이용 제한',m.blocked?'allow':'bar',[],m.owner);
@@ -463,6 +512,23 @@ async function manage(token){
  const stages=section('스테이지별 기록',true);
  node(stages,'p','일반 회원의 첫 클리어와 확인된 실패를 집계합니다. 반복 보상 요청은 제외합니다.');
  const chapters=journeyCatalog.chapters;
+ const flow=section('첫 도전과 재도전',true);
+ node(flow,'p','34차 이후 관측된 일반 회원의 도전별 기록입니다. 성공 수 / 시작 수로 표시하며, 진행 중이거나 결과가 도착하지 않은 판도 분모에 포함합니다.');
+ node(flow,'p','시작 후 24시간 이상 결과가 없는 판은 미완료로 표시합니다. 실패 후 한 수를 바꿔 성공하면 같은 도전으로 집계합니다.');
+ node(flow,'p','의상 미리보기 '+d.play.style.previews+'명 · 착용 변경 '+d.play.style.wears+'명');
+ const pick=select(flow,chapters.map((c,i)=>[i,c.name]),'플레이 지역');
+ const attempts=box(flow);
+ pick.onchange=()=>{
+  attempts.replaceChildren();
+  for(const level of chapters[pick.value].levelIds.map(stageNumber)){
+   const a=d.play.runs.find(r=>r.level===level);
+   if(!a)continue;
+   const line=row(attempts,'스테이지 '+level,'첫 도전 '+a.firstWins+'/'+a.firsts+' · 재도전 '+a.retryWins+'/'+a.retries+' · 미완료 '+a.idle);
+   if(a.early+a.late)node(line,'small','1단계 실패 '+a.early+' · 2단계 실패 '+a.late);
+  }
+  if(!attempts.childElementCount)node(attempts,'p',t('기록이 없어요.','No records yet.'));
+ };
+ pick.onchange();
  const region=select(stages,chapters.map((c,i)=>[i,c.name]),'지역');
  const counts=box(stages);
  region.onchange=()=>{
@@ -470,7 +536,7 @@ async function manage(token){
   const levels=new Set(chapters[region.value].levelIds.map(stageNumber));
   for(const r of d.stages.filter(r=>levels.has(r.level)).sort((a,b)=>a.level-b.level))
    row(counts,'스테이지 '+r.level,r.attempts+'판 · 성공 '+Math.round(100*r.wins/r.attempts)+'% · 평균 '+r.score+'점');
-  if(!counts.childElementCount)node(counts,'p','기록이 없어요.');
+  if(!counts.childElementCount)node(counts,'p',t('기록이 없어요.','No records yet.'));
  };
  region.onchange();
  const logs=section('회원별 거래 검색',true);
@@ -506,13 +572,15 @@ export async function refresh(){
  member.pricing=info.pricing;member.summary=info.summary;
  member.nick=info.nick;member.title=info.title;
  document.body.classList.toggle('moon-frame',info.frame);
- document.getElementById('rp-stars').textContent='★ '+num(info.stars);
+ const tokens=document.getElementById('rp-stars');
+ tokens.textContent=num(info.stars);
+ tokens.setAttribute('aria-label',t('별 토큰 ','Star tokens ')+num(info.stars)+t(' · 사용처와 내역',' · Uses and history'));
  document.getElementById('rp-level').title=info.display+' · '+num(info.summary.xp)+' XP';
  const count=info.missions.filter(eligible).length;
  for(const badge of document.querySelectorAll('[data-ready]')){
   badge.hidden=!count;badge.textContent=count||'';
  }
- document.getElementById('rp-gift').setAttribute('aria-label','보상함 · '+count+'개');
+ document.getElementById('rp-gift').setAttribute('aria-label',t('보상함 · '+count+'개','Rewards · '+count));
  window.dispatchEvent(new Event('runway-profile'));
 }
 export async function load(keep=false){
@@ -521,10 +589,10 @@ export async function load(keep=false){
  const old=scrollY;
  clearArt(root);
  if(!tab){
-  if(['home','avatar','read','play'].includes(document.body.dataset.view))await refresh();
+  if(['home','avatar','read','play','journey'].includes(document.body.dataset.view))await refresh();
   return;
  }
- node(root,'p','회원 기록을 불러오는 중…');
+ node(root,'p',t('회원 기록을 불러오는 중…','Loading…'));
  try{
   await refresh();
   if(token!==sequence||!data)return;

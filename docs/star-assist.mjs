@@ -1,3 +1,4 @@
+import {applyMove,legalMoves} from './puzzle-core.mjs';
 import {language} from './locale.mjs';
 const t=(ko,en)=>language==='en'?en:ko;
 let assist,losses={},button;
@@ -22,4 +23,42 @@ export function offerHelp(s,config,retry){
  button.hidden=false;
  button.textContent=helping(s)?t('힌트 없이 재도전','Retry without hints'):(s.mode==='journey'&&config.chapter>0?t('매 수 힌트로 재도전 · 최대 ★2','Retry with hints · up to ★2'):t('매 수 힌트로 재도전','Retry with hints each turn'));
  button.onclick=()=>{assist=helping(s)?null:keyOf(s);retry();};
+}
+
+// Simulate only the final decision, without changing the board or its RNG.
+const lastMoves=new WeakMap();
+export function canRescue(previous){
+ if(!previous||previous.status!=='playing'||previous.moves!==1)return false;
+ if(!lastMoves.has(previous)){
+  const possible=legalMoves(previous.board).some(pair=>applyMove(previous,...pair).state.status==='won');
+  lastMoves.set(previous,possible);
+ }
+ return lastMoves.get(previous);
+}
+export function arrangeRetry(s,previous,config){
+ const undo=document.getElementById('puzzle-result-undo');
+ const retry=document.getElementById('puzzle-retry');
+ const next=document.getElementById('puzzle-next');
+ const possible=canRescue(previous);
+ for(const control of [undo,retry]){
+  const primary=control===undo?possible:!possible;
+  control.classList.toggle('primary',primary);
+  control.classList.toggle('secondary',!primary);
+ }
+ undo.textContent=possible?t('마지막 수 다시 두기','Undo last move'):t('한 수 연습','Practice');
+ const actions=undo.parentElement;
+ actions.classList.add('retry-actions');
+ if(s.mode==='journey'){
+  next.textContent=t('지도','Map');
+  document.getElementById('round-missing').textContent=config.delivery?
+   (s.cleared<config.ice.length?t('얼음을 모두 깨면 선물이 나타나요','Break all ice to reveal gifts'):
+    s.missionCount<config.mission.target?t('선물 아래를 지워 ↓ 출구로 보내요','Clear below the gifts toward ↓'):t('목표 조각을 더 모아 보세요','Collect the remaining pieces')):
+   config.phaseAt&&s.missionCount<config.mission.target?
+    (s.missionCount<config.phaseAt?t('약점에서 매치하면 피해가 두 배예요','Match at weak spots for double damage'):t('상자를 깨고 새 약점을 노려요','Break boxes and hit the new weak spots')):
+    possible?t('마지막 한 수로 뒤집을 수 있어요','One move can still win!'):t('새 판에서 다시 도전해 보세요','Try again on a fresh board');
+ }
+ if(!button.hidden){
+  const summary=document.querySelector('.round-details summary');
+  summary.textContent=helping(s)?t('일반 도전과 공략','Normal play & tips'):t('힌트로 재도전 · 공략','Retry with hints & tips');
+ }
 }

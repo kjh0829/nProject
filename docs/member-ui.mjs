@@ -1,11 +1,15 @@
+import {language} from './locale.mjs';
+import {avatarThemes} from './avatar-data.mjs';
 import {currentFair,bossHP} from './fair-core.mjs';
-import {stageNumber,currentLevel,order} from './campaign.mjs';
+import {stageEntry} from './stage-entry.mjs';
+import {stageNumber,currentLevel,order,nextJourneyLevel} from './campaign.mjs';
 import {readJourney} from './journey-saves.mjs';
 import {guardianPortrait} from './guardian.mjs';
 import {pieceArt} from './soft-graphics.mjs';
 import {load,refresh,notice} from './club.mjs';
 
 const $=s=>document.querySelector(s),m=window.runway;
+const en=language==='en';
 const paths={
  medal:'M8 14 6 22l6-3 6 3-2-8M19 9a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z',
  title:'M4 17 2 6l6 4 4-7 4 7 6-4-2 11H4Zm1 4h14',
@@ -59,8 +63,8 @@ mine.querySelector('[data-backup]').onclick=()=>$('#backup-open').click();
 for(const b of mine.querySelectorAll('[data-panel]'))b.onclick=()=>$('.pass-tabs')?.children[b.dataset.panel].click();
 const options=$('.profile-options');
 for(const [label,selectors] of [
- ['소리와 화면','#profile-sound,#profile-music,#star-options,[data-tool-labels]'],
- ['언어와 소식','.locale-choice,[data-week="news"]']
+ [en?'Sound & display':'소리와 화면','#profile-sound,#profile-music,#star-options,[data-tool-labels]'],
+ [en?'Language & news':'언어와 소식','.locale-choice,[data-week="news"]']
 ]){
  const group=document.createElement('details');
  group.className='rp-preferences';
@@ -68,6 +72,26 @@ for(const [label,selectors] of [
  summary.textContent=label;group.append(summary);
  for(const control of options.querySelectorAll(selectors))group.append(control);
  $('#backup-open').before(group);
+}
+// Only translate fixed shell labels, before any member data is rendered.
+if(en){
+ const labels=new Map(Object.entries({
+  '홈':'Home','플레이':'Play','꾸미기':'Dress up','광장':'Plaza','마이':'Me','퀘스트':'Quests',
+  '보상함':'Rewards','미션 · 선물':'Missions · Gifts','주간 보스':'Weekly boss','패션 대회':'Runway',
+  '출품 · 투표':'Enter · Vote','스테이지':'Stages','자유 플레이':'Free play','20수 · 40~80 P':'20 moves · 40–80 P',
+  '오늘의 퍼즐':'Daily puzzle','계절 스테이지':'Season stages','오늘의 코디':'Daily look','컬러 챌린지':'Color challenge',
+  '이벤트':'Events','기간 미션 · 시즌':'Timed · Season','업적':'Badges','칭호':'Titles','통계':'Stats',
+  '거래 내역':'History','계정·보안':'Account','데이터 관리':'Data','설정':'Settings','도움말':'Help','운영실':'Admin',
+  '시간별 도전':'Hourly challenges','닫기':'Close','메인 메뉴':'Main menu','별 거래 내역':'Token history'
+ }));
+ for(const el of document.querySelectorAll('#play,#play *,#rp-dock,#rp-dock *,.rp-shortcuts *,#rp-profile *,#quest-dialog,#quest-dialog .sheet-head *,#rp-stars,#rp-gift')){
+  for(const child of el.childNodes)if(child.nodeType===3){
+   const key=child.nodeValue.trim();
+   if(labels.has(key))child.nodeValue=child.nodeValue.replace(key,labels.get(key));
+  }
+  const label=el.getAttribute('aria-label');
+  if(labels.has(label))el.setAttribute('aria-label',labels.get(label));
+ }
 }
 for(const el of document.querySelectorAll('[data-art]')){
  const key=el.dataset.art;
@@ -77,21 +101,27 @@ for(const el of document.querySelectorAll('[data-art]')){
 for(const b of document.querySelectorAll('[data-fair]'))b.onclick=()=>m.openEvent(b.dataset.fair);
 function count(){
  const n=quest.querySelectorAll('[data-status=paid]').length;
- for(const el of document.querySelectorAll('[data-quest-count]'))el.textContent=n+' / 3 완료';
+ for(const el of document.querySelectorAll('[data-quest-count]'))el.textContent=n+(en?' / 3 done':' / 3 완료');
 }
 new MutationObserver(count).observe($('[data-quests]'),{childList:true});
 function paint(){
  const f=currentFair(m.value);
- $('#daily-note').textContent=f.daily?'최고 '+f.daily+'점':'첫 완주 +20 P';
- $('#season-note').textContent=f.stages+' / 4 완료';
- for(const el of document.querySelectorAll('[data-boss-note]'))el.textContent=f.damage===bossHP?'격파 완료':'체력 '+(bossHP-f.damage)+' / '+bossHP;
- $('#play-stage').textContent=stageNumber(currentLevel(readJourney().value))+' / '+order.length+' · 지도';
+ $('#daily-note').textContent=f.daily?(en?'Best '+f.daily:'최고 '+f.daily+'점'):(en?'First clear +20 P':'첫 완주 +20 P');
+ $('#season-note').textContent=f.stages+(en?' / 4 done':' / 4 완료');
+ for(const el of document.querySelectorAll('[data-boss-note]'))el.textContent=f.damage===bossHP?(en?'Defeated':'격파 완료'):(en?'HP ':'체력 ')+(bossHP-f.damage)+' / '+bossHP;
+ $('#play-stage').textContent=stageNumber(currentLevel(readJourney().value))+' / '+order.length+(en?' · Map':' · 지도');
  $('#rp-level').textContent='Lv. '+(m.summary?.level||1);
- $('#sale-link').textContent='이번 주 특가  ·  '+m.pricing.theme+'  20% 할인  ›';
+ $('#sale-link').textContent=en?'20% off · '+(avatarThemes.find(a=>a.id===m.pricing.themeId)?.name||'Weekly sale')+' ›':'이번 주 특가  ·  '+m.pricing.theme+'  20% 할인  ›';
  count();
 }
 function route(){
  const view=document.body.dataset.view,tab=new URLSearchParams(location.hash.split('?')[1]).get('tab');
+ // Keep the next stage one tap away while trying a result reward.
+ const play=$('#rp-dock').children[1],progress=readJourney().value;
+ const source=Number(new URLSearchParams(location.hash.split('?')[1]).get('fromStage'));
+ const next=view==='avatar'&&progress.records[source]&&nextJourneyLevel(source);
+ play.href=next?stageEntry(progress,next).href:'#play';
+ play.lastChild.textContent=next?(en?'Next ':'다음 ')+stageNumber(next):(en?'Play':'플레이');
  const active={home:0,play:1,journey:1,challenge:1,avatar:2,hub:tab==='social'?3:tab==='rewards'?0:4,read:4}[view];
  [...$('#rp-dock').children].forEach((link,i)=>{
   if(i===active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');

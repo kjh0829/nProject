@@ -348,3 +348,33 @@ body #avatar .rack-panel .sheet-head button::before{content:"×";display:block;b
 }
 #award-note:not([hidden]){pointer-events:none}
 body:not([data-view=challenge])>#award-note:not([hidden]){bottom:calc(var(--rp-bottom) + 12px)}
+
+/* The spendable balance has a rim. Stage ratings keep their plain stars. */
+header #rp-stars:not(:empty){display:flex;align-items:center;justify-content:center;gap:3px}
+header #rp-stars:not(:empty)::before{
+ content:"★";border-radius:50%;width:17px;height:17px;text-align:center;
+ background:#ffebf2;border:2px solid currentColor;font-size:11px;line-height:15px;box-sizing:border-box
+}
+#hub .count-rule{background:var(--rp-mint);color:#07554d;border-radius:10px;padding:7px 10px;line-height:1.4}
+#hub .contest-draft{display:flex;align-items:center;gap:12px;padding:8px;border-radius:16px;background:var(--rp-base)}
+#hub .contest-draft>div+div{flex:1;display:grid;gap:6px}
+#hub .contest-draft .art{width:33%;height:clamp(82px,20dvh,175px);background:var(--rp-lilac)}
+#hub .contest-draft .art canvas{max-height:100%}
+#hub .art[role=button]{position:relative;cursor:zoom-in;min-width:44px;min-height:44px;touch-action:manipulation}
+#hub .art[role=button]::after{
+ content:"＋";position:absolute;bottom:0;right:0;border-radius:50%;font:bold 15px/18px system-ui;
+ width:18px;background:#fff;color:#644070;border:1px solid var(--rp-line);pointer-events:none
+}
+#hub .art[role=button]:focus-visible{outline:3px solid var(--rp-berry)}
+#hub .full-look{height:clamp(118px,47dvh,420px);display:grid;place-items:center;border-radius:18px;background:var(--rp-lilac)}
+#hub .full-look canvas{height:100%;width:100%;max-height:inherit;object-fit:contain;min-height:0}
+#hub #fields:has(.full-look){grid-template-rows:auto auto}
+#hub #fields .full-look+p{margin:0;text-align:center;font-size:14px;line-height:1.5}
+#avatar .rack-panel #avatar-item-name button{white-space:normal;overflow-wrap:anywhere;max-width:100%;height:auto;min-height:44px}
+@media(max-height:540px) and (orientation:landscape){
+ #hub #fields:has(.full-look){grid-template-columns:42% 1fr;align-items:center}
+ #hub .full-look{height:40dvh}
+ #hub:has(.showcase) .showcase .contest-draft{grid-area:2/2/6/3;background:white}
+ #hub .contest-draft .art{height:clamp(86px,40dvh,152px)}
+ #hub .showcase:has(.contest-draft) .gallery:empty{display:none}
+}
