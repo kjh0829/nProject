@@ -286,7 +286,7 @@ export function createClub(db,find,derive){
  }
  function home(id){
   const p=profile(id),summary=stats(id),now=Date.now(),m=find(id),{week}=calendar(now);
-  return {owner:id,ranksHidden:!!one('SELECT 1 FROM hidden_scores WHERE owner=?',id),frame:!!one("SELECT 1 FROM inventory WHERE owner=? AND sku='moon-frame'",id),nick:p.nick,display:label(id),title:p.title,summary,missions:rewards(id,summary,now),pricing:prices(now),rev:m.rev,
+  return {owner:id,serverTime:now,ranksHidden:!!one('SELECT 1 FROM hidden_scores WHERE owner=?',id),frame:!!one("SELECT 1 FROM inventory WHERE owner=? AND sku='moon-frame'",id),nick:p.nick,display:label(id),title:p.title,summary,missions:rewards(id,summary,now),pricing:prices(now),rev:m.rev,
    theme:avatarThemes[week%avatarThemes.length].name,week,stars:balance(db,id),
    style:one('SELECT style FROM players WHERE id=?',id).style,currentStyle:styleCode(JSON.parse(m.wallet)),
    recovery:!!p.recovery,joined:p.joined,testing:!!p.test};

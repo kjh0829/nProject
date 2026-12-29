@@ -142,19 +142,22 @@ async function collect(batch){
  }catch(e){await load(true);throw e;}
 }
 let rewardTimer;
-function deadline(at){
- const min=Math.max(0,Math.ceil((at-Date.now())/60000));
+function deadline(at,now){
+ const min=Math.max(0,Math.ceil((at-now)/60000));
  if(min<=60)return min+t('분 남음',' min left');
  if(min<=1440)return Math.ceil(min/60)+t('시간 남음',' h left');
  return new Date(at).toLocaleString(en?'en-US':'ko-KR',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})+t(' 마감',' deadline');
 }
 function rewards(){
- const deadlineAt=Math.min(...data.missions.map(q=>q.ends).filter(x=>x>Date.now()));
+ // Measure the interval from the response rather than trusting the phone's wall clock.
+ const serverTime=data.serverTime??Date.now(),started=performance.now();
+ const clock=()=>serverTime+(performance.now()-started);
+ const deadlineAt=Math.min(...data.missions.map(q=>q.ends).filter(x=>x>serverTime));
  function tick(){
   if(page()!=='rewards'||!isFinite(deadlineAt))return;
-  if(deadlineAt<=Date.now()){load(true);return;}
-  for(const el of root.querySelectorAll('[data-deadline]'))el.textContent=deadline(Number(el.dataset.deadline));
-  rewardTimer=setTimeout(tick,Math.min(60000,deadlineAt-Date.now()+100));
+  if(deadlineAt<=clock()){load(true);return;}
+  for(const el of root.querySelectorAll('[data-deadline]'))el.textContent=deadline(Number(el.dataset.deadline),clock());
+  rewardTimer=setTimeout(tick,Math.min(60000,deadlineAt-clock()+100));
  }
  tick();
  const ready=data.missions.filter(eligible);
@@ -189,7 +192,7 @@ function rewards(){
  const s=section(sectionName[filter]);s.className='mission-panel';
  const heading=box(s,'mission-heading');heading.append(s.firstElementChild);
  link(heading,t('‹ 전체','‹ All'),'#hub?tab=rewards').setAttribute('aria-label',t('보상함 전체','All rewards'));
- const routine=currentWeek(member.value);
+ const routine=currentWeek(member.value,clock());
  if(filter==='day'){
   node(s,'small',t('출석 '+routine.total+'일 · 매일 자동 지급 · 7회마다 추가 보너스',routine.total+' visits · Daily gifts and a bonus every 7 visits'));
   node(s,'small',t('일일 미션은 한국 자정에 갱신돼요. 오늘의 퍼즐 완주도 포함됩니다.','Resets at midnight KST. Daily puzzle clears count.'));
@@ -219,7 +222,7 @@ function rewards(){
   if(q.held)node(r.firstChild,'small',t('마감 후 보관 · ','Saved · ')+time(q.expires),'expiring');
   else if(q.ends&&!q.claimed){
    const label=node(r.firstChild,'small','','expiring');
-   node(label,'span',deadline(q.ends)).dataset.deadline=q.ends;
+   node(label,'span',deadline(q.ends,clock())).dataset.deadline=q.ends;
    if(eligible(q))label.append(t(' · 달성 보관',' · Secured'));
   }
   if(!q.mail&&!q.held)bar(r.firstChild,q.n,q.goal,goalName);
