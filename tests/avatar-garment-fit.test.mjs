@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync} from 'node:fs';
-import {wearables} from '../docs/wardrobe-core.mjs';
+import {wearables,visibleItems} from '../docs/wardrobe-core.mjs';
 import {itemById} from '../docs/avatar-data.mjs';
 import {tailoredParts} from '../docs/studio-capsules.mjs';
 import {collectionCut} from '../docs/collection-cuts.mjs';
@@ -60,6 +60,29 @@ for(const item of wearables.filter(i=>i.slot==='shoes')){
   for(const [x,y,w,h] of bounds)
     assert.ok(x>=left&&y>=top&&x+w<=left+width&&y+h<=top+height,'Shoe detail clipped '+item.id);
 }
+// A long train or wide sleeve must fit the dye-room crop as well as the
+// standalone preview. Camera coordinates are shared by both renderers.
+for(const item of wearables.filter(i=>!i.body&&['top','bottom'].includes(i.slot))){
+  const part=tailoredParts({[item.slot]:item},false)[item.slot];
+  if(!part?.draw)continue;
+  const [left,top,width,height]=garmentFrame(item);
+  const [x,y,w,h]=part.bounds;
+  assert.ok(x>=left&&y>=top&&x+w<=left+width&&y+h<=top+height,'Clipped custom cut '+item.id);
+}
+const women=wearables.filter(i=>!i.body&&i.slot==='bottom'&&i.edition);
+assert.ok(women.length>=82);
+for(const item of women){
+  assert.ok(!item.name.endsWith('하의')&&!item.name.includes('undefined'),item.id);
+  const value={owned:[item.regular||item.id],equipped:{},body:'female'};
+  for(const query of [item.name,item.legacyName]){
+    assert.ok(query,item.id);
+    const matches=visibleItems({value,tab:'wardrobe',slot:'bottom',themed:!!item.regular,query});
+    assert.ok(matches.some(i=>i.id===item.id),item.id+' / '+query);
+  }
+}
+assert.equal(itemById('ribbon-post-skirt').name,'리본 랩스커트');
+assert.equal(itemById('aurora-runway').name,'오로라 런웨이 큐롯');
+assert.notEqual(itemById('lemon-fair-top-theme').name,'테마 · '+itemById('lemon-fair-top').name);
 const fits=new Map();
 for(const item of wearables.filter(i=>i.body==='male'&&i.slot==='bottom')){
   assert.ok(trouserFitLabel(item),'Missing trouser label '+item.id);

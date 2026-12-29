@@ -49,6 +49,7 @@ export function rewardStatus(item,progress,value){
 }
 export function visibleItems({value,tab,slot,filter,group,favoritesOnly,query,sort,balance,themed=false}){
  const favorites=value.collection?.favorites||[];
+ const term=query.trim().toLowerCase();
  // Keep a shared piece accessible when its set uses the original cut.
  const source=themed&&setSlots.includes(slot)&&group!=='classic'
   ?group?catalog.filter(i=>i.edition===group||i.theme===group).map(i=>itemById(designId(i.id,true))):themedItems
@@ -60,7 +61,7 @@ export function visibleItems({value,tab,slot,filter,group,favoritesOnly,query,so
   if(favoritesOnly&&!favorites.includes(i.id))return false;
   if(tab==='shop'&&filter==='affordable'&&(i.reward||salePrice(i)>balance))return false;
   if(tab==='shop'&&filter==='rewards'&&!i.reward)return false;
-  return i.name.toLowerCase().includes(query.trim().toLowerCase());
+  return i.name.toLowerCase().includes(term)||i.legacyName?.toLowerCase().includes(term);
  });
  const order={'price-up':(a,b)=>salePrice(a)-salePrice(b),'price-down':(a,b)=>salePrice(b)-salePrice(a),
   name:(a,b)=>a.name.localeCompare(b.name)};

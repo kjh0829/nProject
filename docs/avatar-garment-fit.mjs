@@ -137,10 +137,12 @@ export function garmentFrame(item){
     if(pattern?.cut==='coat'||item.reward==='gold'||item.box)return [102,20,456,844];
     // Include hat crowns, cuffs and the seam below the jacket.
     if(item.body==='male')return [116,20,426,608];
+    if(pattern)return [102,20,456,700];
     return upperFit(item)?.opening?[136,20,386,668]:[136,20,386,610];
   }
   if(item?.slot==='bottom'&&pattern){
-    if(item.body!=='male'&&(pattern.family==='shorts'||pattern.family==='midi-skirt'))return [110,310,444,480];
+    if(item.body!=='male'&&pattern.cut==='rays')return [110,310,444,590];
+    if(item.body!=='male'&&['shorts','short-skirt','midi-skirt'].includes(pattern.family))return [110,310,444,480];
     return [110,310,444,750];
   }
   switch(lowerFit(item)?.type){

@@ -1,9 +1,10 @@
 // Main wardrobe, not the retired SVG catalogue. Use --matrix for the full
-// adjacent-slot cross product. Every job has its own isolated database.
+// adjacent-slot cross product, --palette for all women's dyes. Every job
+// has its own isolated database.
 const {chromium,webkit}=require('playwright');
 const assert=require('node:assert/strict');
 
-async function compare({body,matrix}){
+async function compare({body,matrix,palette}){
  const {renderAvatarCanvas}=await import('/avatar-wardrobe-renderer.mjs');
  const {wearables,setsFor,designPatch}=await import('/wardrobe-core.mjs');
  const {starterOutfit,maleStarter,owns,itemById,designId,studioSkins}=await import('/avatar-data.mjs');
@@ -31,6 +32,10 @@ async function compare({body,matrix}){
  const bespoke=i=>tailoredParts({[i.slot]:i},body==='male')[i.slot];
  const issues=[];
  if(matrix){
+  // Visit related camera plates together to avoid evicting the same
+  // textures repeatedly under the phone's memory budget.
+  const plate=i=>i.plate||i.base||i.regular||i.id;
+  for(const items of Object.values(slots))items.sort((a,b)=>plate(a).localeCompare(plate(b)));
   // Check skin through the centre of the waist and both ankle sockets.
   // Sample in the original studio camera, not screenshot CSS coordinates.
   for(const [a,b] of [['top','bottom'],['bottom','shoes']]){
@@ -38,7 +43,7 @@ async function compare({body,matrix}){
     const sample={[a]:upper.id,[b]:lower.id};
     // Preserve studio pixels at the trouser / shoe join. Downscaling a
     // single transparent row to a phone card can hide a detached ankle.
-    const ankles=a==='bottom'&&body==='male';
+    const ankles=a==='bottom';
     const crop={width:315,height:274,frame:[528+(163-340)/.6183,1508+(749-1015)/.6183,315/.6183,274/.6183]};
     const {data,w,h}=pixels(await paint(sample,null,ankles?crop:{width:106,height:248}));
     const solid=(x,y)=>{
@@ -54,8 +59,13 @@ async function compare({body,matrix}){
      // The near leg slopes towards the knee. Probe both sides of the
      // lining as well as its centre between the calf and the instep.
      for(let y=760;y<980;y++){
-      const x=Math.round(225+Math.max(0,903-y)*.15);
-      const gap=[x-9,x,x+9,377,386,395].find(px=>!solid(px,y));
+      // The women's camera has a stronger bend on the near leg.
+      const x=body==='male'?Math.round(225+Math.max(0,903-y)*.15):
+        Math.round(221+Math.max(0,920-y)**2*.00136);
+      // The far foot turns right at the instep. A vertical probe
+      // below it would pass through air between a high heel and toe.
+      const far=body==='male'?386:381+Math.max(0,y-959);
+      const gap=[x-9,x,x+9,far-9,far,far+9].find(px=>!solid(px,y));
       if(gap){
        if(issues.length<12)issues.push(['seam',upper.id,lower.id,gap,y]);
        break;
@@ -67,7 +77,7 @@ async function compare({body,matrix}){
    }
   }
   check(counts.joints===slots.bottom.length*(slots.top.length+slots.shoes.length),'incomplete matrix');
-  if(body==='male')check(counts.ankles===slots.bottom.length*slots.shoes.length,'incomplete ankle checks');
+  check(counts.ankles===slots.bottom.length*slots.shoes.length,'incomplete ankle checks');
   return {body,counts,issues};
  }
  const edited=catalog.filter(bespoke);
@@ -82,9 +92,13 @@ async function compare({body,matrix}){
  const groups=new Map();
  function checkMini(c,item,dye){
   cx.clearRect(0,0,64,64);
-  cx.drawImage(c,0,0,64,64);
+  // object-fit:contain at rack scale. Stretching a pair of shoes to a
+  // square makes tiny differences appear much larger than on the phone.
+  const scale=64/Math.max(c.width,c.height);
+  const w=c.width*scale,h=c.height*scale;
+  cx.drawImage(c,(64-w)/2,(64-h)/2,w,h);
   const p=cx.getImageData(0,0,64,64).data;
-  const key=[item.slot,!!item.regular,dye].join(':');
+  const key=[item.slot,body==='male'&&!!item.regular,dye].join(':');
   if(!groups.has(key))groups.set(key,[]);
   const group=groups.get(key);
   for(const [id,q] of group){
@@ -104,6 +118,27 @@ async function compare({body,matrix}){
   }
   group.push([item.id,p]);
  }
+ const rack=(item,dyes={},patch={},skin)=>paint({...patch,[item.slot]:item.id},dyes,
+   {width:192,height:192,framing:'slot',focusSlot:item.slot,thumbnail:true},skin);
+ if(palette){
+  // All female receipts and their wearable themes, including comparisons
+  // between the two. Rose gold is available only for tops.
+  const {palette:colors}=await import('/atelier-color.mjs');
+  for(const dye of [undefined,...colors.keys(),12]){
+   groups.clear();
+   for(const item of catalog){
+    if(dye===12&&item.slot!=='top')continue;
+    const c=await rack(item,{[item.slot]:dye});
+    checkMini(c,item,dye);
+    c.width=c.height=0;
+    counts.cards++;
+   }
+  }
+  const pairs=n=>n*(n-1)/2;
+  const perColor=Object.values(slots).reduce((n,items)=>n+pairs(items.length),0);
+  check(counts.cardPairs===perColor*(1+colors.length)+pairs(slots.top.length),'incomplete palette');
+  return {body,counts,issues};
+ }
  const garments=new Map();
  async function distinct(item,view,data){
   const key=[item.slot,!!item.regular,view,await signature(data)].join(':');
@@ -118,7 +153,7 @@ async function compare({body,matrix}){
   check(itemById(id).price===item.price,'price '+id);
   const slot=item.slot;
   const card=async dyes=>{
-   const c=await paint({[slot]:item.id},dyes,{width:192,height:192,framing:'slot',focusSlot:slot,thumbnail:true});
+   const c=await rack(item,dyes);
    checkMini(c,item,dyes[slot]);
    return pixels(c);
   };
@@ -131,15 +166,27 @@ async function compare({body,matrix}){
   }
   counts.cards++;
   const {data,w,h}=await card({});
-  if(!part)continue;
-  let coloured=0,solid=0,clipped=0;
+  if(body==='female'){
+   const sig=await signature(data);
+   for(const patch of [
+     {top:'top-night',bottom:'bottom-lilac',shoes:'shoes-star',hair:'hair-forest',accessory:'acc-starlit'},
+     {top:'top-forest',bottom:'bottom-overall',shoes:'shoes-red'}
+   ]){
+    const alt=pixels(await rack(item,{},patch,'rosy'));
+    if(alt.w!==w||alt.h!==h||sig!==await signature(alt.data))issues.push(['contaminated card',item.id,patch]);
+   }
+  }
+  if(!part&&body!=='female')continue;
+  let coloured=0,solid=0,clipped=0,first=h,last=0;
   for(let i=0;i<data.length;i+=4){
    if(data[i+3]<120)continue;
    const x=(i/4)%w,y=Math.floor(i/4/w);
+   first=Math.min(first,y);last=Math.max(last,y);
    if(x===0||x===w-1||y===0||y===h-1)clipped++;
    if(data[i]!==dyed.data[i]||data[i+2]!==dyed.data[i+2])coloured++;
    solid++;
   }
+  if(item.box&&body==='female'&&last-first<108)issues.push(['small cape',item.id,last-first]);
   if(solid<250||coloured<100||clipped)issues.push(['card',item.id,solid,coloured,clipped]);
  }
  for(const themed of [false,true]){
@@ -163,18 +210,18 @@ async function compare({body,matrix}){
 
 async function main(){
  const {createApp}=await import('../server/main.mjs');
- const port=process.argv.includes('--matrix')?39868:39867;
+ const port=process.argv.includes('--palette')?39869:process.argv.includes('--matrix')?39868:39867;
  const origin='http://127.0.0.1:'+port;
  const app=createApp({path:':memory:',origin,login:{},cloud:true,env:{ANALYTICS:'off',COMMUNITY:'on'}});
- const matrix=process.argv.includes('--matrix');
+ const matrix=process.argv.includes('--matrix'),palette=process.argv.includes('--palette');
  let browser;
  try{
   await new Promise((resolve,reject)=>app.once('error',reject).listen(port,'127.0.0.1',resolve));
   browser=await (process.env.BROWSER==='webkit'?webkit.launch():chromium.launch({executablePath:process.env.BROWSER_PATH||'/usr/bin/chromium'}));
-  const results=await Promise.all(['female','male'].map(async(body,i)=>{
+  const results=await Promise.all((palette?['female']:['female','male']).map(async(body,i)=>{
    const page=await browser.newPage({viewport:i?{width:390,height:844}:{width:360,height:740},hasTouch:true,isMobile:true});
    await page.goto(origin+'/');
-   const r=await page.evaluate(compare,{body,matrix});
+   const r=await page.evaluate(compare,{body,matrix,palette});
    console.log(JSON.stringify(r));
    return r;
   }));

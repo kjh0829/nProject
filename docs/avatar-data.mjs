@@ -1,6 +1,6 @@
 import {themePieces} from './theme-pieces.mjs';
 import {tailor,mensHair,defaultHair,themeGarmentName} from './menswear.mjs';
-import {editionById,editionItems,editions} from './editions.mjs';
+import {editionById,editionItems,editions,editionName} from './editions.mjs';
 import {collectionCut} from './collection-cuts.mjs';
 import {language,msg} from './locale.mjs';
 export const avatarSlots=[{id:'hair',name:msg('머리')},{id:'hat',name:msg('모자')},{id:'top',name:msg('상의')},{id:'bottom',name:msg('하의')},{id:'shoes',name:msg('신발')},{id:'accessory',name:msg('소품')}];
@@ -141,8 +141,11 @@ for(const source of [...studioItems,...editionItems,...mensItems,...themePieces]
  const cut=collectionCut(source);
  if(!cut)continue;
  const original=itemById(source.id);
- const item={...original,id:source.id+'-theme',regular:source.id,
-   name:(language==='en'?'Theme · ':'테마 · ')+themeGarmentName(original,cut.part)};
+ const prefix=language==='en'?'Theme · ':'테마 · ';
+ const name=source.body==='male'?themeGarmentName(original,cut.part):
+   (cut.part&&editionName(original,cut.part))||original.legacyName||original.name;
+ const item={...original,id:source.id+'-theme',regular:source.id,name:prefix+name};
+ if(!source.body&&(original.legacyName||name!==original.name))item.legacyName=prefix+(original.legacyName||original.name);
  if(source.source)item.source=source.source+'-theme';
  studioIndex.set(item.id,item);
  themedItems.push(item);

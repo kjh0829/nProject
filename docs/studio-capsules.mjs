@@ -40,7 +40,7 @@ export function tailorOrder(order,{parts,outfit,cuts,front,card,focus,rim}){
    custom[key+'-back']=[slot,part.back];
   }
  }
- if(parts.bottom?.overShoe&&!rim&&!card){
+ if(!card&&(parts.bottom?.overBoot||parts.bottom?.overShoe&&!rim)){
   // Move the complete shoe behind the hem, keeping waist below the jacket.
   const footwear=new Set([outfit.shoes,cuts.shoes?.part,'pattern-shoes']);
   const group=order.filter(k=>footwear.has(k));

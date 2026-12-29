@@ -53,7 +53,22 @@ try{
  const score=win(createScorePuzzle((await me()).seed,'free-v2'));
  assert((await wallet('claimAvatarGame',{kind:'score',state:score})).ok);
  assert((await wallet('claimAvatarGame',{kind:'score',state:score})).duplicate);
+ // One receipt still equips either cut. Persist a themed skirt and
+ // independent dye channels across account changes and SQLite restore.
+ const skirt='bottom-nocturne',variant=skirt+'-theme';
+ assert.equal((await wallet('equipAvatar','bottom',variant)).ok,false);
+ assert.equal((await wallet('purchaseAvatar',skirt)).ok,true);
+ assert.equal((await wallet('equipAvatar','bottom',variant)).ok,true);
+ // Rose gold is still locked for a new account.
+ assert.equal((await wallet('setDyes',{top:12})).ok,false);
+ const dyes={top:6,bottom:3,shoes:7};
+ assert.equal((await wallet('setDyes',dyes)).ok,true);
+ assert.equal((await wallet('saveLook',0,'밤하늘',{})).ok,true);
  const alice=await me();
+ assert.equal(alice.value.equipped.bottom,variant);
+ assert(alice.value.owned.includes(skirt)&&!alice.value.owned.includes(variant));
+ assert.deepEqual(alice.value.dyes,dyes);
+ assert.deepEqual(alice.value.collection.looks[0].dyes,dyes);
  const b=await register('bobby');
  await assert.rejects(call('admin'),{status:403});
  await assert.rejects(call('wallet',{owner:alice.owner,rev:0,action:'claimVisit',args:[]}),{status:403});

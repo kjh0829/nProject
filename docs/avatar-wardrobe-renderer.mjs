@@ -136,7 +136,7 @@ function groundShoes(ctx,male){
   }
 }
 const fullFrame = [160, -100, 700, 1640];
-function framing(options, outfit, layers, train, cuts, fit) {
+function framing(options, outfit, layers, train, cuts, fit, cape) {
   if (options.frame || !['portrait','slot'].includes(options.framing)) {
     const [x, y, w, h] = options.frame || fullFrame;
     return [340 + (x-528)*.6183, 1015 + (y-1508)*.6183, w*.6183, h*.6183];
@@ -161,7 +161,7 @@ function framing(options, outfit, layers, train, cuts, fit) {
     if (id && layers[id]) {
       let [,x,y,,,w,h] = layers[id];
       const cut=cuts[options.focusSlot];
-      for(const extra of [cut?.part,cut?.back,options.focusSlot==='top'&&train]){
+      for(const extra of [cut?.part,cut?.back,options.focusSlot==='top'&&train,cape]){
         if(!extra||extra===id)continue;
         const [,a,b,,,cw,ch]=layers[extra];
         w=Math.max(x+w,a+cw)-Math.min(x,a);
@@ -169,6 +169,8 @@ function framing(options, outfit, layers, train, cuts, fit) {
         x=Math.min(x,a);
         y=Math.min(y,b);
       }
+      // The sash on the dew shawl extends below its photographed hem.
+      if(cape==='cape-1')h=Math.max(h,548-y);
       if(options.focusSlot==='bottom'&&fit.lower.crop)h=fit.lower.crop+3-y;
       const top = options.focusSlot==='bottom' && fit.lower.bib ? layers[fit.lower.bib][2] : y;
       const pad = Math.max(8, Math.max(w,y+h-top)*.065);
@@ -179,18 +181,19 @@ function framing(options, outfit, layers, train, cuts, fit) {
 }
 
 function costume(outfit, skin, expression, options, male, fit) {
+  // Every rack card starts with just its own plate. A crop of the full
+  // outfit can include another garment, the model's skin or a handbag.
+  if(options.framing==='slot' && garmentSlots.includes(options.focusSlot)){
+    const slot=options.focusSlot;
+    return slot==='bottom'&&fit.lower.bib ? [outfit.bottom,fit.lower.bib] : [outfit[slot]];
+  }
   if(male){
     const {top,bottom,shoes,hair,accessory}=outfit;
     const perched=itemById(accessory)?.style==='bird';
-    if(options.framing==='slot'&&garmentSlots.includes(options.focusSlot))return [outfit[options.focusSlot]];
     return [itemById(hair)?.style==='long'&&hair+'-back',skin+'-hands',skin+'-face-'+expression,
       bottom,shoes,top,!perched&&accessory,wornHair(outfit),perched&&accessory].filter(Boolean);
   }
   const {top, bottom, shoes, accessory} = outfit;
-  // The picker shows the garment itself so a long coat cannot obscure a skirt's print.
-  if (options.framing === 'slot' && options.focusSlot === 'bottom') {
-    return fit.lower.bib ? [bottom,fit.lower.bib] : [bottom];
-  }
   const lowShoe = !['boots','star'].includes(itemById(shoes).style);
   const perched = itemById(accessory)?.style === 'bird';
   return [
@@ -465,10 +468,13 @@ async function paint(value, options) {
   const fit=outfitFit(items,cuts);
   const card=options.framing==='slot'&&garmentSlots.includes(options.focusSlot);
   const isolated=card&&parts[options.focusSlot];
+  // Box trims follow the photographed cape and its optional train.
+  // Their shared paint bounds include empty room for the longest design.
+  const plateCape=card&&options.focusSlot==='top'&&!male&&trim&&(train?cut:trim);
   if(!male&&parts.top?.draw)fit.upper={type:'blouse',arms:true,hem:480};
   if(!male&&parts.bottom?.draw)fit.lower={type:parts.bottom.pants?'pants':'skirt',legs:!parts.bottom.pants};
   if(parts.bottom?.draw)fit.lower={...fit.lower,flare:false};
-  let [x,y,w,h] = isolated&&!options.frame?partFrame(isolated):framing(options,outfit,layers,train,cuts,fit);
+  let [x,y,w,h] = isolated&&!plateCape&&!options.frame?partFrame(isolated):framing(options,outfit,layers,train,cuts,fit,plateCape);
   const sourceSkin=['ivory','porcelain','rosy'].includes(skin)?'peach':skin;
   const scale = Math.min((options.width || 700)/w, (options.height || 1200)/h,
     limits.dimension/Math.max(w,h), Math.sqrt(limits.surfacePixels/(w*h)));
@@ -486,10 +492,10 @@ async function paint(value, options) {
     if (!ctx) throw Error(msg('캐릭터를 그릴 수 없어요.'));
     ctx.setTransform(canvas.width/w,0,0,canvas.height/h,-x*canvas.width/w,-y*canvas.height/h);
     if(options.floor)groundShoes(ctx,male);
-    const topCard=(parts.top || train || cuts.top || fit.upper.opening && layers['top-night-wool']) &&
-      options.framing==='slot' && options.focusSlot==='top';
-    const shoeCard=(parts.shoes || cuts.shoes) && options.framing==='slot' && options.focusSlot==='shoes';
-    const order=topCard ? [outfit.top] : shoeCard ? [outfit.shoes] : costume(outfit,sourceSkin,face,options,male,fit);
+    const topCard=card&&options.focusSlot==='top';
+    // Hide the overalls' bib mask on a standalone shirt or knit.
+    const finishFit=topCard?{...fit,lower:{}}:fit;
+    const order=costume(outfit,sourceSkin,face,options,male,fit);
     // The open Blender front carries its real hem and empty slit. Dress the
     // skirt in the same coordinates as the picker, including any hip trim,
     // then lay the wider wool over it. Never squeeze or crop its side folds.
@@ -558,7 +564,7 @@ async function paint(value, options) {
       if(options.separate)ctx=options.separate(key,base);
       const capped=outfit.hat && key===wornHair(outfit);
       const dressed=key===joint;
-      let finish=materialPass(key,outfit,items,scale,fit);
+      let finish=materialPass(key,outfit,items,scale,finishFit);
       if(fit.replaceSkirt && key===outfit.bottom){
         // Keep the fitted waistband on the card and under open coat fronts.
         finish=(c,x,y,density)=>c.clearRect(0,(fit.join-y)*density,c.canvas.width,c.canvas.height);
@@ -685,7 +691,7 @@ async function paint(value, options) {
       }
     }
     if(crop)return canvas;
-    Object.assign(canvas.dataset, {avatarRenderer:'studio-canvas-v1', avatarStyle:'studio-v41',body:value.body||'female',
+    Object.assign(canvas.dataset, {avatarRenderer:'studio-canvas-v1', avatarStyle:'studio-v42',body:value.body||'female',
       avatarFrame:(options.frame || (!['portrait','slot'].includes(options.framing) ? fullFrame :
         [528+(x-340)/.6183, 1508+(y-1015)/.6183, w/.6183, h/.6183])).join(' '), pose:'idle', framing:options.framing || 'full', skin, face});
     for (const [slot,id] of Object.entries(equipped)) {

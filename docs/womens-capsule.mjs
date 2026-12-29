@@ -1,3 +1,6 @@
+import {womensBlouses} from './womens-blouses.mjs';
+import {womensHems} from './womens-hems.mjs';
+import {womensFootwear} from './womens-footwear.mjs';
 import {womensRunway} from './womens-runway.mjs';
 // The studio camera uses 680 × 1060 units. Paths are in those coordinates
 // so a cuff, pearl or pleat stays registered from rack card to detail shot.
@@ -20,7 +23,8 @@ const tools={atelier,band,litSkin};
 export function womensCapsule(item){
  if(!item||item.body==='male')return null;
  if(!item.regular&&Object.hasOwn(entries,item.id))return entries[item.id];
- return womensRunway(item,tools);
+ const make=item.slot==='top'?womensBlouses:item.slot==='bottom'?womensHems:womensFootwear;
+ return make(item,tools)||womensRunway(item,tools);
 }
 
 // Tonal stops are relative to the chosen bolt. Metal, opal and lace retain

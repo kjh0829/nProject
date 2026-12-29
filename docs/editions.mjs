@@ -1,4 +1,5 @@
-import {msg} from './locale.mjs';
+import {womensName} from './womens-cuts.mjs';
+import {language,msg} from './locale.mjs';
 import {additions,newChapters} from './journey-content/chapter-packs.mjs';
 import {regions} from './journey-content/expansion.mjs';
 
@@ -48,6 +49,16 @@ for(const [n,set] of editions.entries()){
  });
  editionItems.push(variant('runway','bottom',sets[(n+3)%sets.length][1],'{0} 런웨이 하의',(n+2)%5,set.color));
  if(extra.length>=5)editionItems.push(variant('spotlight','top',sets[(n+2)%sets.length][0],'{0} 스포트라이트 재킷',4,set.color));
+}
+const motifs=new Map(editions.map(s=>[s.id,s.motif]));
+export function editionName(item,part){
+ return womensName(item,motifs.get(item.edition),part,language==='en');
+}
+for(const item of editionItems){
+ const name=editionName(item);
+ if(!name)continue;
+ item.legacyName=item.name;
+ item.name=name;
 }
 export const editionById=id=>editionItems.find(item=>item.id===id);
 

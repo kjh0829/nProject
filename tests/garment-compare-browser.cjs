@@ -87,6 +87,26 @@ const {join}=require('node:path');
    assert.equal(await p.locator('dialog[open]').count(),0);
   }
   assert.deepEqual(await wallet(),original);
+  // Compare women's base and theme designs at phone sizes. Looking at an
+  // unowned long train or alternate shoe must not commit to either model.
+  for(const [name,w,h] of [['ribbon-post',320,568],['night-sky',360,640],
+    ['rose-silk',390,844],['meteor',430,932],['moon-bridge',667,315]]){
+   await view(w,h);
+   await p.goto(origin+'/#avatar?book='+name+'&compare=female');
+   await check(compare,'women-'+name);
+   for(const [slot,suffix] of [['bottom','skirt'],['shoes','shoe']]){
+    await p.selectOption('.compare-slot',slot);
+    await check(compare,'women-'+name+'-'+slot);
+    assert.equal((await item(compare,slot))[0],name+'-'+suffix);
+   }
+   await tap(compare+' .compare-switch button:nth-child(2)');
+   await check(compare,'women-theme-'+name);
+   assert.equal((await item(compare,'shoes'))[0],name+'-shoe-theme');
+   await tap(compare+' header button');
+   await p.waitForSelector(compare,{state:'detached'});
+  }
+  assert.deepEqual(await wallet(),original);
+  await view(320,568);
   await go('rose-silk-top');
   const initial=await wallet();
   await shot('shop');await tap(info);
