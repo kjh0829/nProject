@@ -11,7 +11,7 @@ const assert = require('node:assert/strict');
     const report = await page.evaluate(async () => {
       const {buildAvatarQaPlan} = await import('./avatar-qa.mjs');
       const {avatarItems, runwayHair, skins, studioSkins, longHair, faces, starterOutfit} = await import('./avatar-data.mjs');
-      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=40');
+      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=41');
       const {drawHat}=await import('./studio-hats.mjs');
       const recut=hair=>['hair-blossom','hair-starlit','hair-coast','hair-forest','hair-cafe','hair-bob',
         'hair-ribbon','hair-aurora','hair-plait','hair-princess','hair-part','hair-comma','hair-frost','hair-cloud'].includes(hair);
@@ -282,17 +282,18 @@ const assert = require('node:assert/strict');
       }
       // An @3 key in the catalog alone doesn't prove the zoomed renderer used it.
       for(const body of ['male','female']){
-        const id='peach-face-smile'+(body==='male'?'-male':'')+'@3';
+        // The original nose is retained at 3x. Eyes and lips are now dynamic.
+        const id='peach-face-calm'+(body==='male'?'-male':'')+'@3';
         const [file,x,y,sx,sy]=atlas[id];
         const ref=new Image();
         ref.src=new URL(file,assets);
         await ref.decode();
         const c=await renderAvatarCanvas({body},{outfit:{...starterOutfit,hair:'hair-part',hat:'hat-beret'},
-          frame:[528-16/.6183,1508-847/.6183,7/.6183,8/.6183],width:21,height:24,zoom:true});
+          frame:[528+9/.6183,1508-829/.6183,7/.6183,8/.6183],width:21,height:24,zoom:true});
         const ctx=c.getContext('2d');
-        const eye=ctx.getImageData(0,0,21,24).data;
-        ctx.drawImage(ref,sx+(324-x)*3,sy+(168-y)*3,21,24,0,0,21,24);
-        if(distance(eye,ctx.getImageData(0,0,21,24).data)>2)throw Error('Lost portrait resolution '+id);
+        const nose=ctx.getImageData(0,0,21,24).data;
+        ctx.drawImage(ref,sx+(349-x)*3,sy+(186-y)*3,21,24,0,0,21,24);
+        if(distance(nose,ctx.getImageData(0,0,21,24).data)>2)throw Error('Lost portrait resolution '+id);
         c.width=c.height=0;
       }
       // Verify each active cut on the model it was photographed for.
@@ -463,14 +464,34 @@ const assert = require('node:assert/strict');
         return pixels;
       }
       const cheek=[365,173,9,22], fringe=[314,132,9,9];
-      const forehead=await layerPatch(fringe,['peach-face-smile']);
+      // Compare the assembled outfit with a separate bare face, free of any
+      // hat or hair. Its painted lashes are absent from the raw skin plate.
+      const {studioSkin}=await import('./studio-palette.mjs?v=10');
+      async function bareFace([x,y,w,h],skin,male){
+        const rect=atlas[skin+'-face-calm'+(male?'-male':'')];
+        if(!sheets.has(rect[0])){
+          const image=new Image();
+          image.src=new URL(rect[0],assets);
+          await image.decode();
+          sheets.set(rect[0],image);
+        }
+        const c=document.createElement('canvas');
+        c.width=w;c.height=h;
+        const ctx=c.getContext('2d');
+        ctx.translate(-x,-y);
+        studioSkin(ctx,sheets.get(rect[0]),rect,skin,'smile',undefined,1,male);
+        const pixels=ctx.getImageData(0,0,w,h).data;
+        c.width=c.height=0;
+        return pixels;
+      }
+      const forehead=await layerPatch(fringe,['peach-face-calm']);
       const band=[307,121,32,19];
       let cheekFits=0, hatFits=0;
 
       for(const skin of ['peach','cocoa']) for(const hat of hats) {
         for(const {id:hair,body} of cuts) {
           const male=body==='male';
-          const exposed=await layerPatch(cheek,[skin+'-face-smile'+(male?'-male':'')]);
+          const exposed=await bareFace(cheek,skin,male);
           const outfit={...starterOutfit,hair,hat};
           const error=distance(exposed,await patch(outfit,cheek,false,skin));
           if(error>5) throw Error(hair+'/'+hat+'/'+skin+' covered the far eye or cheek: '+error);
@@ -493,12 +514,12 @@ const assert = require('node:assert/strict');
               const exposed=actualBand.filter((v,i)=>i%4===0&&Math.abs(v-bandSkin[i])>40).length;
               if(exposed>band[2]*band[3]*.15)throw Error('Exposed scalp under '+hair+'/'+hat);
             }else{
-              const reference=await layerPatch(band,male?['peach-face-smile-male','male-'+hair+'_'+hat]:[hair+'_'+hat]);
+              const reference=await layerPatch(band,male?['peach-face-calm-male','male-'+hair+'_'+hat]:[hair+'_'+hat]);
               if(distance(reference,actualBand)>3)throw Error(hair+'/'+hat+' lost its fitted band');
             }
             if(hat==='hat-starlit'){
               const pupil=[323,169,8,5];
-              const eye=await layerPatch(pupil,['peach-face-smile'+(male?'-male':'')]);
+              const eye=await bareFace(pupil,skin,male);
               if(distance(eye,await patch(outfit,pupil))>3)throw Error('Star over eye '+hair);
             }
             if(hat==='hat-sprout'){
@@ -1284,7 +1305,7 @@ const assert = require('node:assert/strict');
     // Compare contours with the same pose, hair and dye. Ignore RGB entirely.
     const silhouettes=await page.evaluate(async()=>{
       const {setsFor,designPatch}=await import('./wardrobe-core.mjs');
-      const {renderAvatarCanvas,avatarCanvasStats}=await import('./avatar-wardrobe-renderer.mjs?v=40');
+      const {renderAvatarCanvas,avatarCanvasStats}=await import('./avatar-wardrobe-renderer.mjs?v=41');
       const result={};
       for(const body of ['female','male']){
         const seen=new Map();

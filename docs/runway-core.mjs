@@ -1,6 +1,6 @@
 import {maleBasics,validCloset,validChoices} from './outfit-choices.mjs';
 import {collectionOf,validCollection,validOutfit} from './collection-core.mjs';
-import {faces,studioSkins,starterOutfit,maleStarter} from './avatar-data.mjs';
+import {validAppearance,starterOutfit,maleStarter} from './avatar-data.mjs';
 import {validDyes} from './atelier-color.mjs';
 
 export const modelOf=v=>v.body??'female';
@@ -16,12 +16,12 @@ export function validRunway(v){
  const p=v.partner;
  if(p===undefined)return true;
  return !!p && validCloset(p.body,p.equipped,p.looks)&&p.body===(modelOf(v)==='female'?'male':'female')&&
-  studioSkins.some(i=>i.id===p.skin)&&faces.some(i=>i.id===p.face)&&validDyes(p.dyes)&&
+  validAppearance(p)&&validDyes(p.dyes)&&
   [0,1,2,3].includes(p.fabric)&&validOutfit(p.equipped,v.owned)&&
   validCollection({looks:p.looks,background:'studio',wish:null},v.owned);
 }
 export function currentModel(v){
- return {body:modelOf(v),skin:v.skin,face:v.face,equipped:{...v.equipped},dyes:{...v.dyes},
+ return {body:modelOf(v),skin:v.skin,face:v.face,eyeShape:v.eyeShape||'classic',equipped:{...v.equipped},dyes:{...v.dyes},
   fabric:v.fair?.style||0,looks:collectionOf(v).looks};
 }
 export function otherModel(v){
@@ -34,7 +34,7 @@ export function changeModel(v,body){
  if(!models.includes(body))return {ok:false,reason:'invalid',value:v};
  if(body===modelOf(v))return {ok:true,value:v};
  const {looks,fabric,...next}=otherModel(v);
- const result={...v,...next,partner:currentModel(v),collection:{...collectionOf(v),looks},
+ const result={...v,...next,eyeShape:next.eyeShape||'classic',partner:currentModel(v),collection:{...collectionOf(v),looks},
   separate:true,owned:[...new Set([...v.owned,...maleBasics])]};
  if(v.fair)result.fair={...v.fair,style:fabric&&v.fair.unlocked&(1<<(5+fabric))?fabric:0};
  return {ok:true,value:result};

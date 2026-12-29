@@ -263,7 +263,7 @@ function resultPlayer(){
  }
  // A preview is not an award. Only unclaimed, unlocked pieces for the active
  // model are layered over the current look. A choice is still required.
- const options={decorative:true,mini:true};
+ const options={decorative:true,mini:true,pose:state.status==='won'?'victory':'idle'};
  if(state.status==='won'&&config.mission?.kind==='boss'){
   const prizes=chapterOffers({kind:mode,state},value);
   if(prizes.length){

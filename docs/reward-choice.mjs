@@ -63,7 +63,7 @@ export function showPrizeLook(value,pieces){
   const image=el('div');
   stage.append(image);
   const outfit={...model.equipped,...Object.fromEntries(items.map(p=>[p.slot,p.id]))};
-  renderAvatar(image,model,{outfit,decorative:true,mini:true,onReady(){
+  renderAvatar(image,{...model,face:'surprise'},{outfit,decorative:true,mini:true,onReady(){
    if(--waiting)return;
    clearTimeout(timer);
    show.classList.add('ready');

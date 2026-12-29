@@ -19,16 +19,20 @@ function button(label,run){
 }
 export function mount(key,sheet){
  const sharing=key==='outfit-export';
- const host=document.getElementById(sharing?'code-tools':'fabric-tools');
+ const host=document.getElementById(sharing?'code-tools':'fabric-controls');
  releaseAvatar(host);
  const note=make('p');note.setAttribute('role','status');
  const preview=make('div','','star-model');
  host.append(make('h3',sharing?t('코디 코드','Outfit code'):t('의상 색상·원단','Colors & fabrics')),note);
  sheet.addEventListener('close',()=>releaseAvatar(host),{once:true});
  const render=(value,style)=>{
+  if(!sharing){
+   host.dataset.fabric=style;
+   host.dispatchEvent(new Event('change'));
+   return;
+  }
   host.append(preview);
-  const {hair,tips,fade,eyes}=value.dyes||{};
-  renderAvatar(preview,{...value,dyes:sharing?value.dyes:{hair,tips,fade,eyes},fair:{style}},{decorative:true});
+  renderAvatar(preview,{...value,fair:{style}},{decorative:true});
  };
  if(sharing){
   mountDuo(sheet);
@@ -49,6 +53,7 @@ export function mount(key,sheet){
   }));
   host.append(tools);return;
  }
+ delete host.dataset.fabric;
  const w=readAvatar().value,f=currentFair(w);
  const flags=rewards(f,readJourney().value.records);
  const grid=make('div','','star-choices');

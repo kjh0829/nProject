@@ -1,38 +1,4 @@
-// Reuse the closed portrait for the same head and skin. The half step
-// follows the upper lash, and tapers to zero before either brow or cheek.
-// Work before glasses, bangs and hat charms enter the composition.
-export function lowerLids(ctx,drawClosed,male,half){
- const {a,d,e,f}=ctx.getTransform();
- const {width:w,height:h}=ctx.canvas;
- const open=ctx.getImageData(0,0,w,h).data;
- if(!half)drawClosed();
- const result=ctx.getImageData(0,0,w,h);
- for(let j=0;j<h;j++)for(let i=0;i<w;i++){
-  const x=(i+.5-e)/a,y=(j+.5-f)/d;
-  const near=x<351;
-  const left=near?(male?309:305):(male?356:358);
-  const right=near?(male?342:344):379;
-  const u=clamp((x-left)/(right-left));
-  // Follow the raised inner corner of the shorter far lid in portrait-ink.svg.
-  // End the transition below the brow and above the cheek on both sides.
-  const top=near?(male?161+3*u:155+5*u*u)
-   :male?163.5+2.5*(1-u)**2:161+4*(1-u)**2;
-  const bottom=near?182:male?184:187;
-  const feather=clamp(Math.min(x-left,right-x,y-top,bottom-y)/1.7);
-  const k=(j*w+i)*4;
-  if(!half){
-   for(let c=0;c<4;c++)result.data[k+c]=open[k+c]+(result.data[k+c]-open[k+c])*feather;
-  }else if(feather){
-   const hinge=near?176:male?177.5:181;
-   const travel=Math.min((y-top)*.47,(hinge-y)*.76);
-   const shift=feather*Math.max(-1,travel)*Math.min(1,(bottom-y)/3);
-   const line=Math.min(h-1,Math.max(0,j-d*shift));
-   const first=(Math.floor(line)*w+i)*4,next=line>=h-1?first:first+w*4;
-   for(let c=0;c<4;c++)result.data[k+c]=open[first+c]+(open[next+c]-open[first+c])*(line%1);
-  }
- }
- ctx.putImageData(result,0,0);
-}
+// Blinks use the portrait painter with a fixed iris behind the moving lid.
 const bottom=rect=>rect[2]+rect[6];
 const clamp=t=>Math.max(0,Math.min(1,t));
 function drop(canvas){canvas.width=canvas.height=0;}
@@ -63,7 +29,7 @@ export async function prepareMotion(canvas,render,layers,outfit){
   return result;
  }
  try{
-  const eyes=canvas.dataset.face!=='calm' && area(303,154,381,187);
+  const eyes=canvas.dataset.face!=='calm' && area(302,151,381,189);
   let shut,half;
   if(eyes){
    shut=await capture(eyes,{lids:'closed'});

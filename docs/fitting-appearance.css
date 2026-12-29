@@ -1,0 +1,136 @@
+/* Face fitting keeps the mirror and feedback in fixed-size rows. Only the
+   feature tray pages sideways. Another fitting sheet still sizes to content. */
+#avatar #fitting-sheet:not(.appearance-on) .sheet-head .model-picker{display:none}
+#avatar #fitting-sheet.appearance-on[open]{
+ --ap-ink:#40273b;--ap-select:#a72051;--ap-pale:#f7f0f5;--ap-gap:8px;
+ display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:var(--ap-gap);
+ width:min(100%,510px);height:min(100dvh,850px);max-height:100dvh;
+ padding:max(6px,env(safe-area-inset-top)) 12px max(6px,env(safe-area-inset-bottom));
+ margin:auto;inset:0;background:#fff;color:var(--ap-ink);overflow:hidden;
+}
+#avatar #fitting-sheet.appearance-on .sheet-head{
+ position:static;background:none;padding:0;border:0;gap:8px;
+}
+#avatar #fitting-sheet.appearance-on #fitting-title{
+ flex:1;font-size:18px;letter-spacing:-.04em;color:#77244c;line-height:1.2;
+}
+#avatar #fitting-sheet.appearance-on .model-picker,#appearance-tabs{
+ display:flex;gap:2px;background:var(--ap-pale);padding:2px;border-radius:15px;border:0;
+}
+#avatar #fitting-sheet.appearance-on .model-picker button,#avatar #appearance-tabs button{
+ font-size:14px;min-width:44px;min-height:44px;background:none;padding:0 10px;
+ color:var(--ap-ink);border:none;box-shadow:none;width:auto;line-height:1.3;
+}
+#avatar #fitting-sheet.appearance-on .model-picker button::before{content:none}
+#avatar #fitting-sheet.appearance-on .model-picker [aria-pressed=true],
+#avatar #appearance-tabs [aria-pressed=true]{color:#fff;background:var(--ap-select)}
+#avatar #fitting-sheet.appearance-on>.sheet-content{position:relative;overflow:hidden;min-height:0}
+#avatar #fitting-sheet.appearance-on .sheet-content .avatar-base-look{
+ display:block;height:100%;padding:0;margin:0;line-height:1.3;background:none;border:0;
+}
+#appearance-help{display:none}
+#avatar #fitting-sheet.appearance-on #fitting-message{
+ display:flex;align-items:center;justify-content:center;text-align:center;
+ min-height:24px;margin:0;line-height:1.25;font-size:13px;font-weight:600;color:#764361;
+}
+#avatar #fitting-sheet .appearance-editor{
+ display:grid;position:absolute;inset:0;gap:var(--ap-gap);grid-template-rows:minmax(0,1fr) clamp(190px,35dvh,282px);
+}
+.appearance-view,.appearance-controls{display:grid;min-width:0;min-height:0;gap:var(--ap-gap)}
+.appearance-view{grid-template-rows:minmax(0,1fr) auto}
+.appearance-controls{grid-template-rows:auto minmax(0,1fr)}
+.appearance-mirror{
+ position:relative;overflow:hidden;border:1px solid #f0dedd;border-radius:22px;background:#fff8f2;
+}
+#appearance-art{position:absolute;inset:0;display:grid;place-items:center;grid-template:100%/100%}
+#appearance-art canvas{display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom}
+#appearance-stamp{
+ position:absolute;left:8px;top:8px;background:#fffefaef;border-radius:9px;padding:5px 8px;
+ border:1px solid #efdcdc;color:#853654;font-size:12px;font-weight:700;
+}
+.appearance-actions{display:flex;min-height:44px;align-items:center;justify-content:space-between;gap:5px}
+#appearance-name{font-size:17px;letter-spacing:-.035em;color:var(--ap-ink)}
+#avatar #appearance-compare{
+ min-width:105px;border:1px solid #e4ced6;background:#fff7fa;color:#9d1d4b;font-size:14px;min-height:44px;
+}
+#avatar #appearance-compare[aria-pressed=true]{background:#e0f5f2;color:#165954;border-color:#9dcac8}
+#avatar #appearance-tabs button{flex:1;padding:0;font-size:15px}
+#appearance-tabs small{font-size:12px;margin-left:4px}
+#appearance-pages{
+ display:grid;grid-auto-flow:column;grid-auto-columns:100%;grid-template-rows:100%;
+ overflow:auto hidden;scroll-snap-type:x mandatory;overscroll-behavior:contain;scrollbar-width:none;
+}
+#appearance-pages::-webkit-scrollbar{display:none}
+#avatar #fitting-sheet #appearance-pages>div{
+ display:grid;scroll-snap-align:start;grid-template-columns:repeat(3,minmax(0,1fr));
+ grid-auto-rows:minmax(0,1fr);gap:6px;padding:2px;margin:0;min-width:0;
+}
+#avatar #fitting-sheet #appearance-pages #avatar-skins{grid-template-columns:repeat(4,minmax(0,1fr))}
+#avatar #fitting-sheet #appearance-pages :is([data-avatar-look],#appearance-dye){
+ min-width:0;position:relative;display:flex;align-items:center;justify-content:center;
+ flex-direction:column;gap:2px;padding:2px;line-height:1.22;font-size:14px;
+ background:#fffbf8;border:1px solid #ebdfe3;color:var(--ap-ink);font-weight:700;box-shadow:none;
+}
+#avatar #fitting-sheet #appearance-pages .choice-art:has(canvas){
+ width:auto;aspect-ratio:1;max-width:100%;height:calc(100% - 21px);background:transparent;border-radius:35%;
+}
+#avatar #fitting-sheet #appearance-pages [data-avatar-look][aria-pressed=true]{
+ border-color:var(--ap-select);box-shadow:inset 0 0 0 1px var(--ap-select);color:#951546;background:#fff4f7;
+}
+#avatar #fitting-sheet #appearance-pages [data-avatar-look][aria-pressed=true]::after{
+ content:'✓';display:grid;place-items:center;border-radius:50%;position:absolute;
+ right:4px;top:4px;bottom:auto;width:18px;height:18px;color:white;background:var(--ap-select);font:700 12px Arial;
+}
+#avatar #fitting-sheet #appearance-pages #avatar-skins button{font-size:12px}
+#avatar #fitting-sheet #appearance-pages #avatar-skins button::before{
+ margin:0;width:clamp(22px,6dvh,38px);height:clamp(22px,6dvh,38px);
+}
+#avatar #fitting-sheet #appearance-pages #appearance-dye{background:#f9e5f0;color:#8b234e}
+#avatar #avatar-skins #appearance-dye::before{
+ background:radial-gradient(circle at 40% 30%,#fff 8%,transparent 10%),
+ radial-gradient(circle at 50% 40%,#36203c 29%,var(--iris) 30%,var(--iris) 64%,#36203c 66%);
+}
+#avatar #fitting-sheet #appearance-pages #appearance-more{
+ grid-template-columns:1fr;grid-auto-rows:auto;overflow:auto;align-content:start;
+}
+#avatar #fitting-sheet .appearance-actions .runway-day-inline{margin:0;min-height:44px;white-space:nowrap}
+#appearance-more #fabric-controls h3{display:none}
+#appearance-more #fabric-controls p{font-size:12px;margin:0 0 4px;text-align:center}
+#avatar #fitting-sheet.appearance-on button:focus-visible{outline:2px solid #236e92;outline-offset:-3px}
+#first-dialog #first-face button:has(canvas){
+ font-size:13px;flex-direction:column;gap:0;line-height:1.15;min-height:60px;
+}
+#first-dialog #first-face .choice-art:has(canvas){width:42px;height:42px}
+@media(max-width:355px),(max-height:675px){
+ #avatar #fitting-sheet.appearance-on[open]{--ap-gap:5px;padding-inline:8px}
+ #avatar #fitting-sheet.appearance-on #fitting-title{font-size:16px}
+ #avatar #fitting-sheet.appearance-on .model-picker button,#avatar #appearance-tabs button{font-size:13px;padding-inline:5px}
+ #avatar #fitting-sheet.appearance-on #fitting-message{font-size:12px;min-height:20px}
+ #avatar #fitting-sheet #appearance-pages :is([data-avatar-look],#appearance-dye){font-size:13px}
+ #appearance-name{font-size:15px}
+ #first-dialog #first-face button:has(canvas){font-size:12px}
+}
+@media(orientation:landscape) and (max-height:570px){
+ #avatar #fitting-sheet.appearance-on[open]{
+  width:min(100%,960px);height:100dvh;padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right));
+ }
+ #avatar #fitting-sheet .appearance-editor{grid-template-rows:100%;grid-template-columns:minmax(0,1fr) minmax(0,1.22fr);column-gap:12px}
+ #avatar #appearance-compare{min-width:75px;font-size:13px;padding-inline:6px}
+ #appearance-stamp{top:4px;left:4px;padding:3px 6px}
+ #avatar #fitting-sheet #appearance-pages #avatar-skins button::before{width:26px;height:26px}
+}
+
+/* A newly unlocked award should replace one line, never a face or a button. */
+#avatar #fitting-sheet.appearance-on #award-note{
+ position:absolute;bottom:max(5px,env(safe-area-inset-bottom));max-width:98%;padding:3px 10px;
+ font-size:12px;line-height:1.2;background:#533253;box-shadow:none;
+}
+#avatar #fitting-sheet.appearance-on:has(#award-note:not([hidden])) #fitting-message{visibility:hidden}
+
+#avatar #fitting-sheet #appearance-pages #avatar-eye-shapes .choice-art:has(canvas){
+ width:100%;height:auto;max-height:calc(100% - 23px);
+}
+@media(orientation:landscape) and (max-height:360px){
+ #first-dialog #first-face button:has(canvas){min-height:44px;flex-direction:row;gap:4px}
+ #first-dialog #first-face .choice-art:has(canvas){width:38px;height:38px}
+}

@@ -6,6 +6,12 @@ import {language,msg} from './locale.mjs';
 export const avatarSlots=[{id:'hair',name:msg('머리')},{id:'hat',name:msg('모자')},{id:'top',name:msg('상의')},{id:'bottom',name:msg('하의')},{id:'shoes',name:msg('신발')},{id:'accessory',name:msg('소품')}];
 export const skins=[{id:'peach',name:msg('복숭아빛'),color:'#f4c8a2'},{id:'honey',name:msg('꿀빛'),color:'#c99262'},{id:'cocoa',name:msg('코코아빛'),color:'#8e5e49'},{id:'rose',name:msg('장밋빛'),color:'#f4d6c4'}];
 export const faces=[{id:'smile',name:msg('방긋')},{id:'sparkle',name:msg('반짝')},{id:'calm',name:msg('느긋')}];
+// The original three portraits are also the atlas QA set and first-look choices.
+export const studioFaces=[...faces,{id:'wink',name:msg('윙크')},{id:'chic',name:msg('시크')},{id:'surprise',name:msg('깜짝')}];
+export const eyeShapes=[{id:'classic',name:msg('기본형')},{id:'soft',name:msg('다정한 눈매')},{id:'sharp',name:msg('또렷한 눈매')}];
+// Version 1 saves predate eyeShape. Read them without migrating the wallet.
+export const validAppearance=v=>studioSkins.some(s=>s.id===v.skin)&&studioFaces.some(f=>f.id===v.face)&&
+ (v.eyeShape===undefined||eyeShapes.some(i=>i.id===v.eyeShape));
 export const avatarItems=[
 {id:'hair-cocoa',slot:'hair',name:msg('코코아 숏컷'),price:0,style:'short',color:'#664b45'},
 {id:'hair-peach',slot:'hair',name:msg('복숭아 단발'),price:70,style:'bob',color:'#d88e8b'},

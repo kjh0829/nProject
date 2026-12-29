@@ -71,7 +71,7 @@ const assert=require('node:assert/strict');
   assert.equal(await p.locator('#round-payment').textContent(),'+80 P');
   assert.deepEqual(await p.locator('#puzzle-next').boundingBox(),before);
   await measure('stage');
-  await p.waitForSelector('#result-player canvas');
+  await p.waitForSelector('#result-player canvas[data-pose=victory][data-face=sparkle]');
   assert.equal(await p.locator('#avatar-render-notice').count(),0);
   await p.tap('.round-details summary');
   await p.waitForSelector('.avatar-reward-header');

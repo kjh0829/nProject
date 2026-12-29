@@ -2,7 +2,7 @@ import {matchingOutfit} from './menswear.mjs';
 import {validDyes} from './atelier-color.mjs';
 import {regions} from './journey-content/expansion.mjs';
 import {msg} from './locale.mjs';
-import {regularId,owns,avatarSlots,itemById,studioSkins as skins,faces} from './avatar-data.mjs';
+import {regularId,owns,avatarSlots,itemById,validAppearance} from './avatar-data.mjs';
 import {journeyCatalog} from './campaign.mjs';
 
 export const collectionDefaults = () => ({wish:null,looks:Array(6).fill(null),background:'studio'});
@@ -36,7 +36,7 @@ export function validCollection(collection,owned) {
   ['studio',...regionPrizes.map(p => p.id)].includes(collection.background) &&
   Array.isArray(collection.looks) && [3,6].includes(collection.looks.length) && collection.looks.every(look => look === null ||
    look && validDyes(look.dyes) && (look.fabric===undefined||[0,1,2,3].includes(look.fabric)) && typeof look.name === 'string' && look.name.trim().length > 0 && look.name.length <= 30 &&
-   skins.some(s => s.id === look.skin) && faces.some(f => f.id === look.face) && validOutfit(look.equipped,owned));
+   validAppearance(look) && validOutfit(look.equipped,owned));
 }
 // Base catalog prices remain immutable for historical receipts and offline saves.
 export function salePrice(item){

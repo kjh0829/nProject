@@ -1,5 +1,6 @@
 import {regions} from './journey-content/expansion.mjs';
 import {msg} from './locale.mjs';
+import {studioFaces} from './avatar-data.mjs';
 import {readAvatar} from './avatar-store.mjs';
 import {expressionFrame} from './fitting-tools.mjs';
 import {createAvatarImage,renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v20';
@@ -53,7 +54,7 @@ export async function createOutfitCard(value,name,prize,pair,options={}) {
  return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(Error(msg('PNG를 저장하지 못했어요.'))),'image/png'));
 }
 async function paintCard(value,name,prize,pair,options,scale=1,isCurrent=()=>true){
- const {format,scene,light,face,camera,filter}=options;
+ const {format,scene,light,face,camera,filter,pose='idle'}=options;
  const cover=format==='cover',phone=format==='phone',close=camera==='portrait';
  const canvas=document.createElement('canvas'),h=phone?1600:1200;canvas.width=900*scale;canvas.height=h*scale;
  const c=canvas.getContext('2d');
@@ -78,7 +79,7 @@ async function paintCard(value,name,prize,pair,options,scale=1,isCurrent=()=>tru
   const model=pair?pair[i]:value;
   const actor=face&&face!=='current'?{...model,face}:model;
   const character=await createAvatarImage(actor,{width:Math.round((pair?404:760)*scale),height:Math.round((bottom-start)*scale),
-   isCurrent,highResolution:scale===1,framing:close?'portrait':'full'});
+   isCurrent,pose,highResolution:scale===1,framing:close?'portrait':'full'});
   // The renderer returns the fitted sprite, often narrower than its bounds.
   const w=character.width/scale,height=character.height/scale;
   const y=close?(start+bottom-height)/2:bottom-height;
@@ -127,7 +128,8 @@ function picker(key,title,choices){
 }
 picker('format',t('사진 종류','Format'),{card:t('코디 카드','Card'),cover:t('잡지 표지','Cover'),phone:t('배경화면 9:16','Wallpaper 9:16')});
 picker('camera',t('구도','Camera'),{full:t('전신','Full length'),mirror:t('반대 방향','Reverse'),portrait:t('인물 사진','Portrait')});
-picker('face',t('표정','Expression'),{current:t('그대로','As saved'),smile:t('방긋','Smile'),sparkle:t('반짝','Sparkle'),calm:t('느긋','Calm')});
+picker('face',t('표정','Expression'),{current:t('그대로','Saved'),...Object.fromEntries(studioFaces.map(f=>[f.id,f.name]))});
+picker('pose',t('포즈','Pose'),{idle:t('기본','Idle'),wave:t('인사','Wave'),victory:t('승리','Victory'),runway:t('런웨이','Runway')});
 picker('scene',t('촬영 배경','Set'),{current:t('현재 배경','Current'),studio:t('봄빛','Spring'),paper:t('리넨','Linen'),night:t('별밤','Night sky'),studioAurora:t('오로라','Aurora')});
 picker('light',t('조명','Light'),{natural:t('자연광','Daylight'),warm:t('노을','Sunset'),cool:t('달빛','Moonlight')});
 picker('filter',t('필터','Filter'),{clear:t('기본','Clear'),film:t('필름','Film'),mono:t('흑백','Mono')});
@@ -146,7 +148,7 @@ const button=document.getElementById('outfit-export-button');
 button.classList.add('panel-icon');
 const status=document.getElementById('outfit-export-status');
 const preview=document.getElementById('outfit-export-preview');
-// The six selectors remain the data model and the fallback when artwork is
+// The selectors remain the data model and the fallback when artwork is
 // unavailable. Only the current strip is rendered, even for a two-model shoot.
 const live=document.createElement('div'),bar=document.createElement('div'),strip=document.createElement('div');
 const sheet=document.getElementById('fitting-sheet'),duo=document.getElementById('duo-studio');
@@ -194,10 +196,13 @@ const trial=proof.querySelector('.try-proof'),trialArt=trial.firstElementChild;
 proof.querySelector('.saved-proof').prepend(live);
 duo.before(proof);
 let selection=null;
-function comparePhoto(avatar,pair){
+function comparePhoto(avatar,pair,settings){
  const compare=!pair&&selection&&Object.keys(selection).some(k=>selection[k]!==avatar.equipped[k]);
  trial.hidden=!compare;
- if(compare)renderAvatar(trialArt,avatar,{outfit:{...avatar.equipped,...selection},mini:true,decorative:true});
+ if(compare){
+  const model=settings.face==='current'?avatar:{...avatar,face:settings.face};
+  renderAvatar(trialArt,model,{outfit:{...avatar.equipped,...selection},pose:settings.pose,mini:true,decorative:true});
+ }
  else releaseAvatar(trialArt);
 }
 controls.before(bar,strip);
@@ -222,7 +227,7 @@ function updatePhoto(){
  const group=document.createElement('span');
  group.className='photo-label';
  group.textContent=select.parentNode.firstChild.textContent+' · '+select.selectedOptions[0].textContent;
- const choices=document.createElement('div');choices.className='photo-choices';
+ const choices=document.createElement('div');choices.className='photo-choices';choices.dataset.group=active;
  for(const option of select.options){
   const b=document.createElement('button');b.type='button';
   b.dataset.photoValue=option.value;b.disabled=option.disabled;
@@ -248,7 +253,7 @@ function schedulePhoto(){
  live.setAttribute('aria-busy','true');
  timer=setTimeout(async()=>{
   const avatar=readAvatar().value,pair=duo.getPair?.(),settings=values();
-  comparePhoto(avatar,pair);
+  comparePhoto(avatar,pair,settings);
   const prize=unlockedPrizes(readJourney().value).find(p=>p.id===collectionOf(avatar).background);
   const current=()=>id===ticket&&visible();
   const draft=(opts,size)=>paintCard(avatar,caption.value,prize,pair,opts,size,current);
@@ -265,7 +270,10 @@ function schedulePhoto(){
     const thumb=active==='face'
      ?await createAvatarImage(value==='current'?subject:{...subject,face:value},
        {frame:expressionFrame,width:132,height:132,thumbnail:true,isCurrent:current})
-     :await draft({...settings,[active]:value},.12);
+     :active==='pose'
+      ?await createAvatarImage(settings.face==='current'?subject:{...subject,face:settings.face},
+        {pose:value,width:124,height:180,thumbnail:true,isCurrent:current})
+      :await draft({...settings,[active]:value},.12);
     if(!current()){thumb.width=0;return;}
     thumb.setAttribute('aria-hidden','true');
     b.querySelector('canvas')?.remove();
@@ -278,12 +286,16 @@ function schedulePhoto(){
   }
  },80);
 }
+const toolLabels={
+ format:t('종류','Size'),camera:t('구도','View'),face:t('표정','Face'),pose:t('포즈','Pose'),
+ scene:t('배경','Set'),light:t('조명','Light'),filter:t('필터','Filter')
+};
 for(const [key,select] of Object.entries(options)){
  const b=document.createElement('button');
  b.type='button';b.dataset.photoTool=key;
- b.title=b.textContent=select.parentNode.firstChild.textContent;
- b.className='panel-icon'+(['format','light','filter'].includes(key)?' extra-art':'');
- b.style.setProperty('--at',({format:'66.666% 100%',light:'0% 100%',filter:'33.333% 100%'})[key]||'var(--rp-'+key+')');
+ b.title=select.parentNode.firstChild.textContent;
+ b.textContent=toolLabels[key];
+ b.setAttribute('aria-label',b.title);
  b.onclick=()=>{active=key;updatePhoto();};
  bar.append(b);
 }
@@ -296,6 +308,7 @@ window.addEventListener('teum-avatar-changed',()=>{discard();updatePhoto();});
 document.addEventListener('visibilitychange',()=>document.hidden?clearPhoto():updatePhoto());
 export function openPhoto(tryOn=null){
  selection=tryOn;active='format';trial.hidden=true;
+ options.face.value='current';options.pose.value='idle';
  sheet.querySelector('.sheet-content').scrollTop=0;
  updatePhoto();
 }

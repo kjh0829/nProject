@@ -6,6 +6,7 @@ import {notifyPlay} from './journey-play.mjs';
 import {chooseRewards,showPrizeLook} from './reward-choice.mjs';
 import {choiceKey} from './outfit-choices.mjs';
 import {isFor} from './menswear.mjs';
+import {mountAppearance} from './fitting-appearance.mjs';
 import {mountStudio,updateStudio} from './runway-studio.mjs';
 import {switchModel} from './avatar-store.mjs';
 import {openMix,detailFrame} from './mix-room.mjs';
@@ -21,7 +22,7 @@ import {language,msg, formatLocale} from './locale.mjs';
 import {grade} from './style-code.mjs';
 import {collectionOf,salePrice,outfitPrice,regionPrizes,unlockedPrizes} from './collection-core.mjs';
 import {readJourney} from './journey-saves.mjs';
-import {owns,regularId,designId,avatarSlots,itemById,studioSkins as skins,faces} from './avatar-data.mjs';
+import {owns,regularId,designId,avatarSlots,itemById} from './avatar-data.mjs';
 import {avatarBalance} from './avatar-core.mjs';
 import {readAvatar,purchaseAndWearAvatar,claimWardrobeRewards,toggleFavorite,setAvatarLook,setAvatarWish,saveLook,loadLook,setAvatarBackground} from './avatar-store.mjs';
 import {renderAvatar,hasAvatarPreview,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v20';
@@ -845,13 +846,7 @@ function render(){
  $('avatar-remove').hidden=!['hat','accessory'].includes(slot)||!outfit[slot];
  $('avatar-remove').textContent=slot==='hat'?msg('모자 벗기'):msg('소품 빼기');
  $('avatar-remove').disabled=!enabled;
- for(const b of document.querySelectorAll('[data-avatar-look]')){
-  const [key,id]=b.dataset.avatarLook.split(':');
-  if(key==='face'&&$('fitting-sheet').open&&!b.closest('[hidden]')){
-   renderAvatar(b.firstElementChild,{...v,face:id},{frame:expressionFrame,thumbnail:true,decorative:true,outfit:v.equipped});
-  }
-  b.setAttribute('aria-pressed',String(v[key]===id));b.disabled=!enabled;
- }
+ appearance.render(model,displayed,enabled,preview&&!comparing,v);
  refreshAvatarBadges();
 }
 async function mutate(action,success,resetDraft=false){
@@ -922,12 +917,8 @@ for(const {id,name}of avatarSlots){
  };
  $('avatar-slots').append(b);
 }
-for(const [key,values]of [['skin',skins],['face',faces]])for(const value of values){const b=document.createElement('button');b.type='button';b.dataset.avatarLook=key+':'+value.id;b.textContent=value.name;if(value.color){
- b.setAttribute('aria-label',value.name);b.title=value.name;b.textContent='';b.style.setProperty('--swatch',value.color);
-}else if(key==='face'){
- const thumb=document.createElement('span');thumb.className='choice-art';thumb.setAttribute('aria-hidden','true');
- b.setAttribute('aria-label',value.name);b.title=value.name;b.prepend(thumb);
-}b.onclick=()=>mutate(()=>setAvatarLook(key,value.id),msg('기본 모습을 저장했어요.'));$(key==='skin'?'avatar-skins':'avatar-faces').append(b);}
+const appearance=mountAppearance(expressionFrame,(key,id,name)=>
+ mutate(()=>setAvatarLook(key,id),language==='en'?name+' saved.':name+' 저장 완료'));
 $('avatar-wish').onclick=()=>{
  const item=itemById(selected);if(!item)return;
  const next=collectionOf(readAvatar().value).wish===item.id?null:item.id;
@@ -951,7 +942,7 @@ $('avatar-remove').onclick=()=>{checkpoint();draft[slot]=null;selected=null;rend
 window.addEventListener('teum-looks-open',render);
 $('fitting-sheet').addEventListener('close',()=>{
  releaseAvatar($('collection-looks'));
- for(const thumb of $('avatar-faces').querySelectorAll('.choice-art'))releaseAvatar(thumb);
+ appearance.release();
  $('collection-backgrounds').replaceChildren();
  sceneryLoader.disconnect();
 });
@@ -989,7 +980,7 @@ function renderLooks(value,enabled){
   load.onclick=()=>{selected=null;void mutate(()=>loadLook(index),msg('저장한 코디로 갈아입었어요.'),true);};
   const stamp=document.createElement('span');stamp.className='look-stamp';
   row.append(stamp,name,save,load);container.append(row);
-  if(look)renderAvatar(stamp,{...value,...look,dyes:look.dyes,fair:{style:look.fabric??value.fair?.style}},{mini:true,decorative:true});
+  if(look)renderAvatar(stamp,{...value,...look,eyeShape:look.eyeShape,dyes:look.dyes,fair:{style:look.fabric??value.fair?.style}},{mini:true,decorative:true});
   else{
    save.setAttribute('aria-label',name.textContent+' · '+save.textContent);
    save.title=save.textContent;

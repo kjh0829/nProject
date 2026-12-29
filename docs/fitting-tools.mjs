@@ -28,7 +28,9 @@ export function openPanel(key){
   panel.hidden=id!==key;
   if(panel.matches('details'))panel.open=id===key;
  }
- $('fitting-title').textContent=sections.get(key).title;
+ const editing=key==='avatar-base-look';
+ sheet.classList.toggle('appearance-on',editing);
+ $('fitting-title').textContent=editing?tr('외모 · 무료','Look · Free'):sections.get(key).title;
  $('fitting-message').textContent='';
  if(!sheet.open)sheet.showModal();
  sheet.scrollTop=0;
@@ -77,8 +79,8 @@ function drawFirst(){
  const items=[look.hair,...Object.values(starterPatch(look.body,look.set))];
  const overlap=items.filter(id=>v.owned.includes(id)).length;
  $('first-state').textContent=overlap?
-  tr('이미 보유한 '+overlap+'개 제외 · 한 번만 선택해요.',overlap+' already owned · One choice only.'):
-  tr('한 번만 선택할 수 있어요.','One gift per save.');
+  tr('이미 보유한 '+overlap+'개 제외 · 선물은 한 번만 받아요.',overlap+' owned · One gift only.'):
+  tr('선물은 한 번, 표정과 피부 톤은 언제든 바꿔요.','One gift. Change expression and skin anytime.');
  for(const b of buttons)b.disabled=true;
  const outfit={...v.equipped,...starterPatch(look.body,look.set),hair:look.hair};
  const model={...v,skin:look.skin,face:look.face};

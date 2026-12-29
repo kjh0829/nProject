@@ -38,6 +38,7 @@ const assert=require('node:assert/strict');
    await p.click('#star-close');
    await p.click('header nav a[href="#avatar"]');
    await p.click('[data-sheet=avatar-base-look]');
+   await p.click('[aria-controls=appearance-more]');
    await p.waitForSelector('#fabric-tools .star-choices');
    assert.equal(await p.locator('#fabric-tools .star-choices button').count(),4);
    await p.locator('#fabric-tools .star-choices button').nth(3).click();

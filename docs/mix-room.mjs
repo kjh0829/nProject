@@ -89,7 +89,10 @@ export function openMix(mode,initial,part,accept){
   focus.textContent=full?t('자세히','Detail'):t('전신','Full');
   apply.disabled=true;
   const look=original?initial:outfit;
-  renderAvatar(model,{...v,dyes:original?v.dyes:dyes},{outfit:look,
+  // Both sides of the dye comparison need visible irises. Never change
+  // the wallet expression or the outfit preview outside this dialog.
+  const face=coloring&&channel==='eyes'&&v.face==='calm'?'smile':v.face;
+  renderAvatar(model,{...v,face,dyes:original?v.dyes:dyes},{outfit:look,
    frame:full?undefined:detailFrame(channel,look),onReady:()=>{apply.disabled=original;}});
   if(!coloring){
    const cost=outfitPrice(v,outfit);
@@ -113,7 +116,7 @@ export function openMix(mode,initial,part,accept){
    Array.from(fade.children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===(dyes.fade??0))));
    current.textContent=labels[channel]+' · '+(names[dyes[channel]]||t('기본색','Original'));
    note.textContent=channel==='tips'?t('머리색에서 끝 색으로 부드럽게 이어져요.','Blend hair color into a second shade at the tips.'):
-    channel==='eyes'&&v.face==='calm'?t('눈을 뜬 표정에서 보여요.','Choose an open-eyed expression to see the color.'):
+    channel==='eyes'&&v.face==='calm'?t('눈 색을 볼 때만 잠시 눈을 떠요.','Eyes open only for this color preview.'):
     t('색상만 무료로 저장해요. 옷을 바꿔도 유지돼요.','Colors are free and stay on when you change clothes.');
    original=false;draw();
   };

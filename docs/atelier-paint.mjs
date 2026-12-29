@@ -6,35 +6,6 @@ import {finishHat} from './hat-details.mjs';
 const clamp=v=>Math.min(1,Math.max(0,v));
 const ease=t=>t*t*(3-2*t);
 
-// Studio camera coordinates, including the perspective of the far eye.
-// Work on the face plate before fringe, frames and jewellery are composited.
-export function finishFace(pixels,x,y,width,expression,eyes,density=1,male=false){
- const iris=rgb(eyes);
- if(!iris || expression==='calm')return;
- // Each row is the visible iris centre and radii in the 1x fitting frame.
- const tall=expression==='sparkle';
- const regions=male
-  ? [[326.6,171.9,4.55,tall?4.45:3.95],[364.7,tall?174.35:174,3.4,tall?3.55:3.1]]
-  : [[327,171,6.4,6.3],[365.5,176.7,4.65,6.2]];
- for(const [cx,cy,rx,ry] of regions){
-  const left=Math.max(0,Math.floor((cx-rx-x)*density)),right=Math.min(width,Math.ceil((cx+rx-x)*density));
-  const top=Math.max(0,Math.floor((cy-ry-y)*density)),bottom=Math.min(pixels.length/(4*width),Math.ceil((cy+ry-y)*density));
-  for(let j=top;j<bottom;j++)for(let i=left;i<right;i++){
-   const a=(x+(i+.5)/density-cx)/rx,b=(y+(j+.5)/density-cy)/ry;
-   const k=4*(width*j+i),l=(pixels[k]+2*pixels[k+1]+pixels[k+2])/4;
-   // Preserve the ink, catchlights, and gold stars on the bright expression.
-   const amount=clamp((1-a*a-b*b)*6)*clamp((210-l)/45)*clamp((l-30)/25);
-   for(let c=0;c<3;c++){
-    // Dark limbal ring and a soft pool of reflected light below the pupil.
-    const rim=1-.26*ease(clamp((a*a+b*b-.42)*2));
-    const bounce=clamp(1-a*a*2-(b-.48)**2*9);
-    const colour=iris[c]*(.20+l/180)*rim+Math.max(0,l-112)*.83+bounce*[18,21,23][c];
-    pixels[k+c]+=amount*(colour-pixels[k+c]);
-   }
-  }
- }
-}
-
 // Five of the earlier bare heads have a temple pin baked into the colour
 // plate. Trace the ornaments in the same 680 × 1060 camera as pack_couture,
 // leaving the lock beneath the chain and around the ribbon dyeable. The

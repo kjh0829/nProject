@@ -50,7 +50,7 @@ function render() {
   }
  }
  for(const el of document.querySelectorAll('[data-home-avatar]')) {
-  if(document.body.dataset.view==='home')renderAvatar(el,value,{decorative:true});
+  if(document.body.dataset.view==='home')renderAvatar(el,value,{decorative:true,pose:'wave'});
   else releaseAvatar(el);
  }
  const badge=document.getElementById('home-region-badge');

@@ -26,6 +26,11 @@ const {join}=require('node:path');
    for(const [width,height] of sizes){
     await p.setViewportSize({width,height});
     await p.waitForTimeout(230);
+    // Crossing 860px fetches a new 4- or 6-outfit page. Test the
+    // complete grid, including all controls, instead of racing the response.
+    if(name==='looks'||name==='plaza'){
+     await p.waitForFunction(n=>document.querySelectorAll('#hub .gallery .tile').length===n,height>=860?6:4);
+    }
     const failures=await p.evaluate(({buttons,panels,minimum,fit})=>{
      const bad=[];
      const doc=document.documentElement;
