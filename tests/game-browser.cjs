@@ -14,16 +14,20 @@ const {chromium,webkit}=require('playwright');
   browser=await (process.env.BROWSER==='webkit'?webkit.launch():chromium.launch({executablePath:process.env.BROWSER_PATH||'/usr/bin/chromium'}));
   const p=await browser.newPage({isMobile:true,hasTouch:true,viewport:{width:375,height:812},reducedMotion:'reduce',locale:'ko-KR'});
   const errors=[];
-  p.on('pageerror',err=>errors.push(err.message));
+  p.on('pageerror',err=>errors.push(p.url()+' · '+err.message));
   p.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())});
   p.on('dialog',d=>d.accept());
   p.setDefaultTimeout(10000);
   const shot=async tag=>{if(process.env.GAME_OUTPUT)await p.screenshot({path:process.env.GAME_OUTPUT+'/'+tag+'.png'})};
   let visit=0;
+  // The map draws before the club read has hydrated the member summary.
+  // Wait for that read before replacing its document, including the reload test.
+  const memberReady=()=>p.waitForFunction(()=>window.runway?.summary?.level>0);
   const go=async hash=>{
    // Hydrate server progress after the verified setup claims.
    await p.goto(origin+'/?lang=ko&visit='+(++visit)+'#'+hash);
    await p.waitForSelector('#rp-gift',{state:'attached'});
+   if(hash==='journey')await memberReady();
   };
   // Increase the rendered text, including labels that use explicit px sizes.
   async function largerControls(selector){
@@ -66,7 +70,11 @@ const {chromium,webkit}=require('playwright');
   await p.fill('#user','모바일회원');await p.fill('#pass','test-game-2026');
   await p.tap('[value=register]');await p.waitForSelector('#rp-gift');
   await p.waitForFunction(()=>window.runway?.value.routine);
-  if(await p.locator('#first-skip').isVisible())await p.tap('#first-skip');
+  await memberReady();
+  if(await p.locator('#first-skip').isVisible()){
+   await p.tap('#first-skip');
+   await p.waitForFunction(()=>window.runway.value.welcomeLook===false);
+  }
   await p.setViewportSize({width:320,height:568});
   await go('journey');
   await p.waitForSelector('#journey-map .journey-node');
@@ -170,7 +178,7 @@ const {chromium,webkit}=require('playwright');
   await advance(5);
   await go('challenge?journey=6');await finish(6,true);
   assert.equal(await p.locator('#puzzle-stars').getAttribute('aria-label'),'별 2개');
-  await p.goto(origin+'/#journey');
+  await p.goto(origin+'/#journey');await memberReady();
   await p.reload();await p.waitForSelector('#journey-progress');
   assert.equal(await p.evaluate(()=>runway.records[6].stars),2);
   assert.match(await p.locator('#journey-progress').innerText(),/지역 별 2\/15/);
@@ -258,7 +266,7 @@ const {chromium,webkit}=require('playwright');
   assert((await p.locator('#avatar-item-name').innerText()).includes(fullName));
   await largerControls('#rack-detail .sheet-head button:visible');
   await p.tap('#rack-detail .sheet-head button');
-  await p.goto(origin+'/?lang=en#home');await p.waitForSelector('#sale-link');
+  await p.goto(origin+'/?lang=en#home');await memberReady();await p.waitForSelector('#sale-link');
   assert(!/[가-힣]/.test(await p.locator('.rp-shortcuts').innerText()));
   await p.tap('#rp-dock a[href*=social]');
   await p.waitForSelector('.contest-draft');
