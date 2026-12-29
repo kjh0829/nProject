@@ -168,6 +168,7 @@ function framing(options, outfit, layers, train, cuts, fit) {
         x=Math.min(x,a);
         y=Math.min(y,b);
       }
+      if(options.focusSlot==='bottom'&&fit.lower.crop)h=fit.lower.crop+3-y;
       const top = options.focusSlot==='bottom' && fit.lower.bib ? layers[fit.lower.bib][2] : y;
       const pad = Math.max(8, Math.max(w,y+h-top)*.065);
       return [x-pad, top-pad, w+2*pad, y+h-top+2*pad];
@@ -258,7 +259,7 @@ function fitCollection(items,outfit,layers,tailored,fabric,male){
   return cuts;
 }
 
-function dressCollection(order,cuts,outfit,male){
+function dressCollection(order,cuts,outfit,male,fit){
   const pair=outfit.top+'_'+outfit.bottom;
   const upper=male||!order.includes(pair)?outfit.top:pair;
   const lower=male||!order.includes(pair)?outfit.bottom:pair;
@@ -271,6 +272,12 @@ function dressCollection(order,cuts,outfit,male){
     if(cuts.top.back)order.unshift(cuts.top.back);
   }
   if(!male)after(lower,cuts.bottom?.part);
+  // Flares break over low shoes and ankle boots. Taller shafts take
+  // precedence and receive the same tucked cuff as straight trousers.
+  if(fit.lower.flare && !bootRims[cuts.shoes?.part] && order.includes(lower) && order.includes(outfit.shoes)){
+    order.splice(order.indexOf(outfit.shoes),1);
+    order.splice(order.indexOf(lower),0,outfit.shoes);
+  }
   after(outfit.shoes,cuts.shoes?.part);
 }
 
@@ -477,7 +484,7 @@ async function paint(value, options) {
     const pairIndex=order.indexOf(joint);
     const drape=pairIndex>=0 && fit.coatFront && layers[fit.coatFront] && fit.coatFront;
     if(drape)order.splice(pairIndex,1,outfit.bottom,outfit.top);
-    dressCollection(order,cuts,outfit,male);
+    dressCollection(order,cuts,outfit,male,fit);
     if(top.trim){
       const body=order.indexOf(order.includes(joint)?joint:outfit.top);
       if(body>=0){
@@ -517,11 +524,14 @@ async function paint(value, options) {
       const id=openFront?drape:hands?'mens-hands-'+sourceSkin:male && portrait?key+'-male':coveredHood?'mens-jacket3-yoke':key;
       const plate=layers[id];
       const [sheet, left, top, sx, sy, width, height] = plate;
-      // Move the men's clasp with the turned chest, clear of its zipper.
+      // Pin the jewellery to the outer fabric, clear of ties and drawstrings.
       // Product cards keep the origin of the isolated enamel plate.
       const clasp=key===outfit.accessory && pin?.style==='pin';
-      const offset=clasp && male && options.framing!=='slot'?19:0;
-      if (left+offset+width <= x || left+offset >= x+w || top+height <= y || top >= y+h) continue;
+      const worn=clasp && (options.framing!=='slot'||options.focusSlot!=='accessory');
+      const offset=worn ? male ? 19 : fit.upper.type==='hoodie' ? -54 :
+        fit.upper.type==='split-jacket' ? 9 : coat ? 21 : 0 : 0;
+      const lift=worn && !male && fit.upper.type==='hoodie' ? -9 : 0;
+      if (left+offset+width <= x || left+offset >= x+w || top+lift+height <= y || top+lift >= y+h) continue;
       current();
       if(options.separate)ctx=options.separate(key,base);
       const capped=outfit.hat && key===wornHair(outfit);
@@ -582,13 +592,15 @@ async function paint(value, options) {
         const plain=train && (key===cut || key===train) && dye;
         if(clasp){
           ctx.save();
-          ctx.translate(offset,0);
+          ctx.translate(offset,lift);
           ctx.shadowOffsetY=1.65*scale;
           ctx.shadowOffsetX=.7*scale;
           ctx.shadowBlur=1.5*scale;
           ctx.shadowColor='rgba(39,17,29,.42)';
         }
-        paintMenswear(ctx,bitmap,high?hd:plate,item,plain?{color:dye.color}:dye,high?2:1,finish);
+        const ankle=male && key===outfit.bottom && fit.lower.crop
+          ? {start:fit.lower.crop,skin:options.framing==='slot' ? null : skins.find(s=>s.id===skin).color} : null;
+        paintMenswear(ctx,bitmap,high?hd:plate,item,plain?{color:dye.color}:dye,high?2:1,finish,ankle);
         if(clasp)ctx.restore();
       }else if(propStyle==='glasses'||propStyle==='brooch'){
         drawSmallAccessory(ctx,bitmap,plate,propFinish,scale);

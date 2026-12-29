@@ -205,6 +205,8 @@ export async function drawFabric(ctx,bitmap,sprite,upper,finish,pair={}){
     mask=c.getImageData(0,0,w,h).data;
    }
    const a=upper&&weave(upper,wool,pair.upperBlock),b=lower&&weave(lower,null,fit?.replaceSkirt?null:pair.lowerBlock);
+   const hoodieBib=bib&&pair.upperBlock==='top-mint';
+   const edge=(hoodieBib||bibFit)&&new Uint8ClampedArray(4);
    const inset=8*density;
    const bibEnd=coat&&bib ? bib[2]+bib[6] : 0;
    for(let j=0;j<h;j++)for(let i=0;i<w;i++){
@@ -221,6 +223,23 @@ export async function drawFabric(ctx,bitmap,sprite,upper,finish,pair={}){
     // from the card. Keep the colour test near sleeves and coat lapels.
     const insideBib=bib&&!coat&&i>=inset&&i<w-inset&&mask[k+3]>=128&&
       mask[k+3-inset*4]>=128&&mask[k+3+inset*4]>=128;
+    // The solo bib extends behind the far sleeve of the hooded pullover.
+    // Its *undeyed* mint and cream passes separate at the turned side seams.
+    // Inspect the original plate before applying either user-selected dye.
+    if(edge&&py<445&&(x+i/density<322||x+i/density>390)&&mask[k+3]){
+     // Mint and cream differ by about -40 and +18 in the red-green
+     // channel. Knits already have an antialiased visibility stencil.
+     const coverage=hoodieBib?ramp((d[k]-d[k+1]+34)/49):mask[k+3]/255;
+     const u=x+(i+.5)/density,v=y+(j+.5)/density;
+     if(coverage===0){a?.(d,k,u,v);continue;}
+     if(coverage<1){
+      for(let n=0;n<3;n++)edge[n]=d[k+n];
+      a?.(d,k,u,v);
+      b?.(edge,0,u,v);
+      for(let n=0;n<3;n++)d[k+n]+=(edge[n]-d[k+n])*coverage;
+      continue;
+     }
+    }
     const isBottom=visible ? py>=660||mask[k+3]>=128 :
      bibFit&&py<bibFit[2]+bibFit[6] ? mask[k+3]>=128 : insideBib ||
      !covered&&mask&&mask[k+3]>0&&(py>hem||

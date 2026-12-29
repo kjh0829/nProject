@@ -158,7 +158,33 @@ shot.append(caption.parentElement,button);
 button.setAttribute('aria-label',button.textContent);
 button.dataset.short=t('촬영','Create');
 live.className='photo-live';bar.className='photo-tools';strip.className='photo-strip';
-live.setAttribute('role','img');live.setAttribute('aria-label',t('촬영 미리보기','Photo preview'));
+live.setAttribute('role','button');live.tabIndex=0;live.setAttribute('aria-haspopup','dialog');
+live.dataset.enlarge=t('크게 보기','Enlarge');
+live.setAttribute('aria-label',t('촬영할 코디 크게 보기','Enlarge photo preview'));
+const zoom=document.createElement('dialog'),zoomTitle=document.createElement('h2');
+const print=document.createElement('div'),closeZoom=document.createElement('button');
+zoom.id='photo-enlarged';zoomTitle.id='photo-enlarged-title';
+zoom.setAttribute('aria-labelledby',zoomTitle.id);
+closeZoom.type='button';closeZoom.textContent=t('닫기','Close');
+closeZoom.onclick=()=>zoom.close();
+zoom.append(zoomTitle,print,closeZoom);document.body.append(zoom);
+zoom.onclose=()=>{clearCanvas(print);if(live.isConnected&&sheet.open)live.focus({preventScroll:true});};
+live.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();live.click();}};
+live.onclick=async()=>{
+ if(!visible()||zoom.open)return;
+ const avatar=readAvatar().value,pair=duo.getPair?.(),name=caption.value;
+ const prize=unlockedPrizes(readJourney().value).find(p=>p.id===collectionOf(avatar).background);
+ const current=()=>zoom.open&&visible()&&id===ticket;
+ const id=ticket;
+ zoomTitle.textContent=(pair?t('두 명의 화보','Duo'):t('저장 코디','Saved look'))+' · '+(name.trim().slice(0,20)||msg('나의 별빛 코디'));
+ print.textContent=t('불러오는 중…','Loading…');zoom.showModal();
+ try{
+  const image=await paintCard(avatar,name,prize,pair,values(),.85,current);
+  if(!current()){image.width=image.height=0;return;}
+  image.setAttribute('role','img');image.setAttribute('aria-label',zoomTitle.textContent);
+  print.replaceChildren(image);
+ }catch{if(current())print.textContent=t('미리보기를 불러오지 못했어요.','Preview unavailable.');}
+};
 // Never merge temporary items into the print source or the duo models.
 const proof=document.createElement('div');
 proof.className='photo-proof';
@@ -183,6 +209,7 @@ function clearCanvas(host){
  host.replaceChildren();
 }
 function clearPhoto(){
+ if(zoom.open)zoom.close();
  clearTimeout(timer);ticket++;
  clearCanvas(live);clearCanvas(strip);releaseAvatar(trialArt);
 }
@@ -214,6 +241,7 @@ function updatePhoto(){
  schedulePhoto();
 }
 function schedulePhoto(){
+ if(zoom.open)zoom.close();
  clearTimeout(timer);
  if(!visible())return;
  const id=++ticket;

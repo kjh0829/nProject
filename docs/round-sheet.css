@@ -92,7 +92,14 @@
  padding-inline:4px;font-size:15px;grid-column:auto
 }
 #challenge .round-sheet #puzzle-result .round-details summary{overflow-wrap:anywhere}
-#challenge .puzzle-tile.gift-path{outline:2px dashed #fff6af;outline-offset:-3px}
+#challenge .round-sheet #round-choose{
+ display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:4px 8px;
+ border-radius:14px;color:#006356;background:#d7faf1;font-size:16px;font-weight:750;text-decoration:none
+}
+@media(orientation:landscape) and (max-height:520px){
+ #challenge .round-sheet #round-choose{grid-column:2}
+ #challenge .round-sheet #puzzle-result:has(#round-choose) .round-main{grid-row:1/5}
+}
 #challenge .lane-mark.delivery-exit{background:#fff7c7;color:#503460;font-weight:900;font-size:16px;line-height:18px;border-radius:7px;z-index:4;pointer-events:none}
 #challenge .puzzle-tile.phase-weak{outline:3px solid #a9ffea;outline-offset:-3px}
 /* Keep victory particles inside the card during the entrance transition.

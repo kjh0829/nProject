@@ -84,7 +84,9 @@ try{
  for(const actor of [a,b]){
   const {currentStyle,week}=await actor.call('club');
   await actor.call('publish',{style:currentStyle});
-  await actor.act('entry',{week});
+  await assert.rejects(actor.act('entry',{week,style:currentStyle+'-stale'}),{status:409});
+  await actor.act('entry',{week,style:currentStyle});
+  await assert.rejects(actor.act('entry',{week,style:currentStyle}),{status:409});
  }
  const {day,week}=calendar();
  await b.act('vote',{week,target:admin.owner});

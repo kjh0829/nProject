@@ -3,7 +3,7 @@ import {language} from './locale.mjs';
 const t=(ko,en)=>language==='en'?en:ko;
 
 // Relocate live controls, so pricing, rewards and selection stay in avatar.mjs.
-export function mountRack(render){
+export function mountRack(render,{clearFilter,toggleColor,toggleHeart}){
  const $=id=>document.getElementById(id);
  const rack=$('avatar-items'),shop=rack.closest('.avatar-shopping'),tabs=shop.querySelector('.avatar-tabs');
  const filter=$('rack-filters');
@@ -50,6 +50,16 @@ export function mountRack(render){
  actions.prepend($('avatar-preview-cancel'),info);
  summary.append(actions.querySelector('.outfit-summary'),$('avatar-wish'),$('outfit-goal'));
  bar.append($('avatar-undo'),$('avatar-before'),$('avatar-resume'),$('avatar-remove'));
+ const clear=button(bar,'',clearFilter);
+ clear.id='rack-clear';
+ const color=button(bar,'',toggleColor);
+ color.id='rack-color';
+ const heart=button(actions,'',toggleHeart);
+ heart.id='rack-heart';
+ const parts=document.createElement('div');
+ parts.className='rack-parts';
+ $('avatar-slots').before(parts);
+ parts.append($('avatar-slots'));
  const options=document.createElement('div');
  options.className='rack-options';
  options.append($('favorite-filter'),shop.querySelector('.rack-designs'));
@@ -79,7 +89,7 @@ export function mountRack(render){
  let timeout;
  new MutationObserver(()=>{
   clearTimeout(timeout);
-  if(status.textContent)timeout=setTimeout(()=>status.textContent='',4000);
+  if(status.textContent)timeout=setTimeout(()=>status.textContent='',status.classList.contains('purchase-saved')?2200:4000);
  }).observe(status,{childList:true});
  function count(){return Math.max(3,Math.min(5,Math.floor((shop.clientWidth+4)/91)));}
  let previous=count();
@@ -92,11 +102,44 @@ export function mountRack(render){
    rack.style.setProperty('--rack-count',previous);
    return pageItems('rack:'+key,items,previous,controls,rack,render,focus);
   },
+  filter(label,narrow){
+   clear.hidden=!label;
+   clear.title=t('필터 해제','Clear filter')+(label?' · '+label:'');
+   clear.setAttribute('aria-label',clear.title);
+   const tag=document.createElement('span');
+   tag.textContent=label;
+   clear.replaceChildren(tag,'×');
+   const holder=narrow?parts:tabs;
+   if(clear.parentElement!==holder)holder.append(clear);
+  },
+  color(visible,original,disabled){
+   color.hidden=!visible;
+   color.disabled=disabled;
+   color.textContent=original?t('원래 색 ⇄','Base ⇄'):t('내 염색 ⇄','Dye ⇄');
+   color.setAttribute('aria-pressed',String(original));
+   color.setAttribute('aria-label',original?t('원래 색 표시 중 · 내 염색 보기','Original colors · Show my dyes'):t('내 염색 표시 중 · 원래 색 보기','My dyes · Show original colors'));
+  },
+  heart(item,saved,disabled,preview){
+   heart.hidden=!item;
+   if(!item)return;
+   const holder=preview?actions:bar;
+   if(heart.parentElement!==holder)holder.append(heart);
+   heart.disabled=disabled;
+   heart.dataset.favorite=item.id;
+   heart.textContent=saved?'♥':'♡';
+   heart.setAttribute('aria-pressed',String(saved));
+   heart.title=item.name+' · '+t('즐겨찾기','Favorite');
+   heart.setAttribute('aria-label',heart.title);
+  },
   update({cost,count,shortage}){
    if(actions.hidden)detail.close();
-   const label=shortage>0?t(shortage+' P 부족',shortage+' P short'):count>1?t(count+'개 · 상세',count+' · Info'):t('상세','Info');
-   info.textContent=label;
-   info.setAttribute('aria-label',t('선택 내역 · '+count+'개','Selection · '+count)+(cost?' · '+cost+' P':''));
+   const short=shortage>0;
+   const total=count>1||short?t(count+'벌 ',count+' · ')+(cost?cost+'P':''):'';
+   const deficit=short?t(shortage+'P 부족',shortage+'P short'):'';
+   info.textContent=(total||t('상세','Info'))+(short?' · '+deficit:'')+' ⌄';
+   if(count>1&&!cost)info.textContent=t(count+'개 · 상세',count+' · Info')+' ⌄';
+   info.setAttribute('aria-label',t('선택 내역 · '+count+'개','Selection · '+count+(count===1?' item':' items'))+(cost?' · '+cost+' P':'')+(short?' · '+deficit:''));
+   actions.classList.toggle('rack-short',short);
    launch.classList.toggle('has-gift',!$('unclaimed').hidden);
    $('lookbook-open').textContent=t('도감','Sets');
   }

@@ -33,7 +33,7 @@ function wovenThread(pattern,x,y,r,upper){
 
 // Blender bakes three independent light passes. The dye only changes the fabric,
 // keeping the collar, piping, metal buttons and laces legible across palettes.
-export function paintMenswear(ctx,bitmap,plate,item,override,density=1,finish){
+export function paintMenswear(ctx,bitmap,plate,item,override,density=1,finish,ankle){
  const [,x,y,sx,sy,w,h]=plate;
  const cut=document.createElement('canvas');
  cut.width=w;cut.height=h;
@@ -45,12 +45,22 @@ export function paintMenswear(ctx,bitmap,plate,item,override,density=1,finish){
   const dye=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16));
   const weight=override||!item.edition&&!item.theme?1:item.slot==='bottom'?.56:item.slot==='shoes'?.79:.96;
   const pearl=[255,249,232],metal=[255,203,100],reflection=[0,42,109],pattern=override?.pattern??item.pattern;
+  const skin=ankle?.skin&&[1,3,5].map(i=>parseInt(ankle.skin.slice(i,i+2),16));
   const upper=item.slot==='top';
   const print=item.body==='male' && (upper||item.slot==='bottom') &&
    Number.isInteger(pattern) && pattern>=0 && pattern<=4;
   for(let k=0;k<d.length;k+=4){
    if(!d[k+3])continue;
    const r=d[k]/255,g=d[k+1]/255,b=d[k+2]/255;
+   // The studio photographed the exposed leg in the pearl channel. Keep
+   // the rolled hem opaque, cast a short shadow under it and hide skin on cards.
+   if(ankle && y+Math.floor(k/4/w)/density>=ankle.start+1){
+    if(!skin){d[k+3]=0;continue;}
+    const below=y+Math.floor(k/4/w)/density-ankle.start;
+    const shade=(.24+g*.84)*Math.min(1,.64+below*.034);
+    for(let i=0;i<3;i++)d[k+i]=skin[i]*shade;
+    continue;
+   }
    let thread=0;
    if(print && r>.4 && r>g && r>b){
     const px=x+(k/4%w+.5)/density,py=y+(Math.floor(k/(4*w))+.5)/density;

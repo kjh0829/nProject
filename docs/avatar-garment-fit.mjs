@@ -28,14 +28,25 @@ const trouserFits={
   'look-trouser-dress':'slim','look-trouser-dive':'slim',
   'look-trouser-race':'tapered','look-trouser-messenger':'tapered','look-trouser-watch':'tapered',
   'look-trouser-field':'regular','look-trouser-frost':'regular','look-trouser-safari':'regular',
-  'look-trouser-rider':'regular',
+  'look-trouser-rider':'regular','look-trouser-ranger':'regular',
+  'look-trouser-breeze':'tapered','look-trouser-sprint':'tapered','look-trouser-porter':'tapered',
+  'look-trouser-concert':'wide','look-trouser-disco':'wide','look-trouser-parade':'wide',
+  'look-trouser-supply':'wide',
   'look-trouser-skate':'wide','look-trouser-deck':'wide','look-trouser-hakama':'wide'
 };
+// The photographed skin below a rolled cuff travels with the ankle socket,
+// independent of dyes. The item-only thumbnail ends at the cuff.
+const cropped={'look-trouser-breeze':850,'look-trouser-sprint':876,'look-trouser-porter':862};
+const bells=new Set(['look-trouser-concert','look-trouser-disco','look-trouser-parade']);
 const labels=language==='en'
   ? {slim:'Slim fit',tapered:'Tapered',regular:'Regular',wide:'Wide fit'}
   : {slim:'슬림핏',tapered:'테이퍼드핏',regular:'레귤러핏',wide:'와이드핏'};
 export function trouserFitLabel(item){
-  return labels[lowerFit(item)?.silhouette]||'';
+  const fit=lowerFit(item),en=language==='en';
+  if(fit?.crop)return en?'Tapered · Crop':'크롭 테이퍼드핏';
+  if(fit?.flare)return en?'Wide fit · Flare':'와이드핏 · 부츠컷';
+  if(fit?.gusset)return en?'Cargo · '+labels[fit.silhouette]:'카고 · '+labels[fit.silhouette];
+  return labels[fit?.silhouette]||'';
 }
 const shorts={type:'shorts',legs:true};
 const bib={type:'overalls',legs:false,bib:'overall-bib',tuck:445};
@@ -80,7 +91,8 @@ export function lowerFit(item,cut=design(item)){
   if(item.body==='male'){
     const base=bottoms[block(item)];
     const silhouette=trouserFits[part||block(item)];
-    return base && silhouette && {...base,silhouette};
+    return base && silhouette && {...base,silhouette,crop:cropped[part],flare:bells.has(part),
+      gusset:part==='look-trouser-ranger'||part==='look-trouser-supply'};
   }
   if(!part?.startsWith('look-skirt-'))return bottoms[block(item)];
   const skirt=skirts[part.slice('look-skirt-'.length)];

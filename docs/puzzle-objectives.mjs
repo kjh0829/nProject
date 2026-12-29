@@ -60,16 +60,16 @@ export function retryAdvice(state,config=configFor(state)) {
 
 export function objectiveHint(state,suggestion) {
  if(!suggestion)return msg('새 판으로 다시 시작해 주세요.');
- if(state.mode==='score')return msg('힌트: 점선 두 조각을 바꾸면 점수를 얻을 수 있어요.');
+ if(state.mode==='score')return msg('힌트: 화살표 양쪽 조각을 바꾸면 점수를 얻을 수 있어요.');
  const config=configFor(state);
  if(config.mission&&state.missionCount<config.mission.target){
   const turn=applyMove(state,...suggestion.pair);
-  if(turn.state.missionCount>state.missionCount)return msg('힌트: 점선 두 조각을 바꾸면 이 수의 연쇄에서 “')+config.mission.label+msg('” 목표를 늘릴 수 있어요.');
+  if(turn.state.missionCount>state.missionCount)return msg('힌트: 화살표 양쪽 조각을 바꾸면 이 수의 연쇄에서 “')+config.mission.label+msg('” 목표를 늘릴 수 있어요.');
  }
- if(suggestion.ice)return msg('힌트: 점선 두 조각을 바꾸면 얼음을 깰 수 있어요.');
- if(suggestion.collected)return msg('힌트: 점선 두 조각을 바꾸면 목표 조각을 모을 수 있어요.');
+ if(suggestion.ice)return msg('힌트: 화살표 양쪽 조각을 바꾸면 얼음을 깰 수 있어요.');
+ if(suggestion.collected)return msg('힌트: 화살표 양쪽 조각을 바꾸면 목표 조각을 모을 수 있어요.');
  if(suggestion.specials)return msg('힌트: 이 수로 특수 조각을 만들어보세요.');
- return msg('힌트: 점선 두 조각을 바꿔 다음 배치를 열어봐요.');
+ return msg('힌트: 화살표 양쪽 조각을 바꿔 다음 배치를 열어봐요.');
 }
 
 function remainingLabel(goal,config){

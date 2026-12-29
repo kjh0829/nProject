@@ -67,6 +67,18 @@ const {chromium,webkit}=require('playwright');
   await p.tap('[value=register]');await p.waitForSelector('#rp-gift');
   await p.waitForFunction(()=>window.runway?.value.routine);
   if(await p.locator('#first-skip').isVisible())await p.tap('#first-skip');
+  await p.setViewportSize({width:320,height:568});
+  await go('journey');
+  await p.waitForSelector('#journey-map .journey-node');
+  assert(await p.locator('#journey-map').evaluate(map=>{
+   const bounds=map.getBoundingClientRect(),nodes=map.querySelectorAll('.journey-node');
+   return nodes.length===5&&[...nodes].every(node=>{
+    const rect=node.getBoundingClientRect();
+    return rect.top>=bounds.top-1&&rect.bottom<=bounds.bottom+1&&rect.width>=44;
+   });
+  }),'short route fits in the map');
+  await shot('mapSmall');
+  await p.setViewportSize({width:375,height:812});
   await go('challenge?journey=1');await finish(1);
   const summary=p.locator('.round-details summary');
   assert.match(await summary.innerText(),/귤빛 슈즈.*별 2개/);
@@ -112,16 +124,49 @@ const {chromium,webkit}=require('playwright');
   await p.waitForTimeout(350);
   await shot('prize2');
   await summary.tap();
-  await p.tap('.avatar-reward-offer.just-unlocked');
+  const detailHref=await p.locator('.avatar-reward-offer.just-unlocked').getAttribute('href');
+  await summary.tap();
+  const choose=p.locator('#round-choose');
+  assert.equal(await choose.evaluate(el=>el.href),new URL(detailHref,p.url()).href);
+  assert.match(await choose.innerText(),/신발 고르기/);
+  const fits=selector=>p.locator(selector).evaluate(el=>el.scrollHeight<=el.clientHeight+1&&el.scrollWidth<=el.clientWidth+1);
+  for(const [width,height] of [[667,315],[320,568]]){
+   await p.setViewportSize({width,height});
+   await p.waitForTimeout(180);
+   assert(await fits('.round-sheet'),'reward result '+width);
+   await shot('shoeResult'+width);
+  }
+  await choose.tap();
   await p.waitForSelector('#reward-choice[open]');
   const shoe=p.locator('#reward-choice .choice-row button').first();
   const id=await shoe.getAttribute('data-piece');
+  const confirm=p.locator('#reward-choice .choice-confirm');
+  assert(await confirm.isDisabled());
+  assert(await fits('#reward-choice'),'small reward choice');
+  const artwork=()=>shoe.locator('canvas[data-body=female]').evaluate(el=>el.toDataURL());
+  const original=await artwork();
+  await shoe.tap();
+  assert.match(await confirm.innerText(),/귤빛 슈즈 받기/);
+  await shot('shoeClose');
+  await p.locator('input[name=choice-design]').nth(1).tap();
+  const themed=await artwork();
+  assert(themed!==original,'theme changes the garment');
+  await shot('shoeTheme');
+  await p.locator('input[name=choice-frame]').nth(1).tap();
+  assert(await artwork()!==themed,'full look changes the frame');
+  assert.equal(await shoe.getAttribute('aria-pressed'),'true');
   assert(!await p.evaluate(id=>runway.value.owned.includes(id),id));
-  await shoe.tap();await p.tap('#reward-choice .choice-confirm');
+  await shot('shoeFull');
+  await p.setViewportSize({width:667,height:315});
+  await p.waitForTimeout(180);
+  assert(await fits('#reward-choice'),'landscape reward choice');
+  await shot('shoeLandscape');
+  await confirm.tap();
   await p.waitForFunction(id=>runway.value.owned.includes(id),id);
   assert.notEqual(await p.evaluate(()=>runway.value.equipped.shoes),id);
   await p.waitForSelector('#reward-choice',{state:'hidden'});
   assert.match(await p.locator('#rp-dock a').nth(1).innerText(),/다음 3/);
+  await p.setViewportSize({width:375,height:812});
   await advance(5);
   await go('challenge?journey=6');await finish(6,true);
   assert.equal(await p.locator('#puzzle-stars').getAttribute('aria-label'),'별 2개');
@@ -140,6 +185,11 @@ const {chromium,webkit}=require('playwright');
   await p.waitForSelector('#hub a[href*="view=ranks"]');
   assert.match(await p.locator('#rp-stars').getAttribute('aria-label'),/별 토큰/);
   await advance(26);
+  await p.setViewportSize({width:320,height:568});
+  await go('journey');
+  await p.waitForSelector('#journey-progress .map-pan-hint');
+  await shot('longMap');
+  await p.setViewportSize({width:375,height:812});
   for(const [n,selector] of [[25,'.gift-path .delivery-exit'],[27,'.phase-weak']]){
    const id=order[n-1];
    await go('challenge?journey='+id);
@@ -159,9 +209,39 @@ const {chromium,webkit}=require('playwright');
    // Danger and the phase change may be visible at the same time.
    assert.equal(await notice.evaluate(e=>getComputedStyle(e).color),'rgb(51, 35, 67)');
    await shot('stage'+n);
+   await p.setViewportSize({width:320,height:568});
+   await p.tap('#puzzle-hint');
+   const tiles=p.locator('#puzzle-board .hinted');
+   assert.equal(await tiles.count(),2);
+   const pair=await tiles.evaluateAll(nodes=>nodes.map(node=>Number(node.dataset.puzzleIndex)));
+   assert.equal(await tiles.locator('.swap-direction').getAttribute('data-axis'),pair[1]-pair[0]===1?'row':'column');
+   assert(await tiles.evaluateAll(nodes=>nodes.every(el=>getComputedStyle(el).outlineStyle==='solid'&&el.getAttribute('aria-label').includes('교환'))));
+   if(n===25){
+    const path=p.locator('#puzzle-board .gift-path');
+    assert(await path.count()>2);
+    assert(await path.evaluateAll(nodes=>nodes.every(el=>getComputedStyle(el).outlineStyle!=='dashed')));
+   }
+   await shot('hint'+n);
+   if(process.env.GAME_OUTPUT){
+    const filter=await p.addStyleTag({content:'#puzzle-board{filter:grayscale(1)}'});
+    await shot('hintMono'+n);
+    await filter.evaluate(node=>node.remove());
+   }
+   await p.setViewportSize({width:667,height:315});
+   await p.waitForTimeout(180);
+   assert(await p.locator('#puzzle-board').evaluate(board=>{
+    const box=board.getBoundingClientRect(),tile=board.querySelector('button').getBoundingClientRect();
+    return box.top>=0&&box.bottom<=innerHeight+1&&Math.min(tile.width,tile.height)>=30;
+   }),'landscape board '+n);
+   await shot('landscape'+n);
+   await turn(pair);
+   await ready();
+   await p.setViewportSize({width:375,height:812});
   }
   await p.setViewportSize({width:320,height:568});
   await p.goto(origin+'/?lang=en&play=1#challenge?journey=1&retry=1');
+  await p.waitForSelector('#rp-gift',{state:'attached'});
+  await p.waitForFunction(()=>window.runway?.records?.[1]?.stars);
   await finish(1);
   assert.equal(await p.locator('#round-payment').innerText(),'Already paid');
   assert(!/[가-힣]/.test(await p.locator('.round-sheet').innerText()),await p.locator('.round-sheet').innerText());
@@ -184,7 +264,25 @@ const {chromium,webkit}=require('playwright');
   await p.waitForSelector('.contest-draft');
   assert.match(await p.locator('.contest-draft').innerText(),/Your outfit preview/);
   await largerControls('.contest-draft a:visible,#rp-dock a');
+  // A complete preview is not permission to claim the unselected rows.
+  await go('avatar');
+  await p.waitForSelector('#avatar-stage canvas');
+  const prior=await p.evaluate(async()=>{
+   const {chooseRewards}=await import('/reward-choice.mjs');
+   const {itemById}=await import('/avatar-data.mjs');
+   const {claimWardrobeRewards}=await import('/avatar-store.mjs');
+   const value=runway.value;
+   chooseRewards(value,['citrus-lane-top','citrus-lane-skirt'].map(id=>itemById(id)),'귤빛 골목',claimWardrobeRewards);
+   return value.equipped;
+  });
+  await p.locator('[data-piece="m-citrus-lane-top"]').tap();
+  await p.waitForSelector('#reward-choice canvas[data-body=male]');
+  await shot('multiReward');
+  await confirm.tap();
+  await p.waitForFunction(()=>runway.value.owned.includes('m-citrus-lane-top'));
+  assert(await p.evaluate(()=>!['citrus-lane-top','citrus-lane-skirt','m-citrus-lane-skirt'].some(id=>runway.value.owned.includes(id))));
+  assert.deepEqual(await p.evaluate(()=>runway.value.equipped),prior);
   assert.deepEqual(errors,[]);
-  console.log('PASS region rewards, stage return, hint persistence, missions, tokens, stage 25 and 27, English plaza');
+  console.log('PASS region rewards, explicit single and multi claims, stage return, hints, missions, tokens, landscape swaps, English plaza');
  }finally{await browser?.close();app.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});

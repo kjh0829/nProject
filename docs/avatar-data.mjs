@@ -1,5 +1,5 @@
 import {themePieces} from './theme-pieces.mjs';
-import {tailor,mensHair,defaultHair} from './menswear.mjs';
+import {tailor,mensHair,defaultHair,themeGarmentName} from './menswear.mjs';
 import {editionById,editionItems,editions} from './editions.mjs';
 import {collectionCut} from './collection-cuts.mjs';
 import {language,msg} from './locale.mjs';
@@ -138,10 +138,11 @@ export const maleStarter={...starterOutfit,hair:defaultHair('male'),top:'m-top-s
 // Only pieces that actually have an additional cut get a companion.
 export const themedItems=[];
 for(const source of [...studioItems,...editionItems,...mensItems,...themePieces]){
- if(!collectionCut(source))continue;
+ const cut=collectionCut(source);
+ if(!cut)continue;
  const original=itemById(source.id);
  const item={...original,id:source.id+'-theme',regular:source.id,
-   name:(language==='en'?'Theme · ':'테마 · ')+original.name};
+   name:(language==='en'?'Theme · ':'테마 · ')+themeGarmentName(original,cut.part)};
  if(source.source)item.source=source.source+'-theme';
  studioIndex.set(item.id,item);
  themedItems.push(item);

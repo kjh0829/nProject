@@ -4,6 +4,8 @@
 const ink='#180f2b',light='#fff6e5',cool='#c6eaff';
 const styles={
  'mens-pants0':'jeans','mens-pants1':'sport','mens-pants2':'cargo','mens-pants3':'dress',
+ breeze:'jeans',sprint:'sport',porter:'jeans',concert:'dress',disco:'jeans',parade:'sport',
+ ranger:'utility',supply:'utility',
  race:'sport',frost:'sport',dive:'sport',field:'cargo',safari:'cargo',
  messenger:'jeans',skate:'jeans',deck:'jeans',
  watch:'dress',rider:'dress',dress:'dress',hakama:'dress'
@@ -252,6 +254,10 @@ export function trouserFinish(b,key,item){
  // Origin of the trouser crop (185,430) relative to the material window.
  c.translate(40,200);
  waist(b,style,cut);
+ // Exposed ankles are finished by the skin pass, never by denim or seam tools.
+ if(['breeze','sprint','porter'].includes(cut)){
+  c.beginPath();c.rect(-40,0,310,390);c.clip();
+ }
  if(style==='dress')pressed(b,cut,item.edition==='rose-silk');
  if(style==='sport')sport(b,cut);
  if(style==='jeans')twill(b,cut);

@@ -52,7 +52,7 @@ def block(key, make, upper):
     return mesh
 
 
-def shoot():
+def shoot(city=False):
     uppers={}
     for style in range(5):
         for prefix in ('jacket','look-jacket-'):
@@ -62,12 +62,13 @@ def shoot():
     key='mantle-starlight-station'
     uppers[key]=block(key,station.conductor,True)
     legs={}
-    for style in range(4):
+    for style in range(0 if city else 4):
         key='pants'+str(style)
         legs['mens-'+key]=block(key,lambda:m.trousers(style),False)
-    for kind in collection.TROUSERS:
+    make=collection.city_trousers if city else collection.trousers
+    for kind in collection.CITY if city else collection.TROUSERS:
         key='look-trouser-'+kind
-        legs[key]=block(key,lambda:collection.trousers(kind),False)
+        legs[key]=block(key,lambda:make(kind),False)
     m.layout.clear()
     # Linked meshes share a single orthographic camera and depth buffer.
     for j,(top,shirt) in enumerate(uppers.items()):
@@ -86,4 +87,4 @@ def shoot():
 
 
 if __name__=='__main__':
-    shoot()
+    shoot('--city' in sys.argv)

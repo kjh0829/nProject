@@ -59,10 +59,27 @@ export function chapterOffers(game,value){
     .filter(item=>item&&!chosenPiece(value,item));
 }
 
+function offerLocation(item){
+  return '#avatar?item='+item.id+(item.reward?'&choose=1':'');
+}
+
+// Use the same chooser and return-to-stage route as the full details. This
+// shortcut never claims an item, selects a model, or changes the wallet.
+export function quickChoice(item,level){
+  const link=document.createElement('a');
+  link.id='round-choose';
+  link.href=offerLocation(item)+'&fromStage='+level;
+  const labels=language==='en'?{shoes:'Choose shoes',top:'Choose a top',bottom:'Choose bottoms'}:
+    {shoes:'신발 고르기',top:'상의 고르기',bottom:'하의 고르기'};
+  link.textContent=labels[item.slot]+' ›';
+  link.setAttribute('aria-label',labels[item.slot]+' · '+item.name);
+  return link;
+}
+
 function offerCard(item) {
   const link = document.createElement('a');
   link.className = 'avatar-reward-offer';
-  link.href = '#avatar?item=' + item.id + (item.reward?'&choose=1':'');
+  link.href=offerLocation(item);
   link.dataset.rewardItem = item.id;
   const art = document.createElement('span');
   art.className = 'avatar-reward-art';

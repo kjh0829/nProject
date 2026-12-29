@@ -297,6 +297,58 @@ TROUSERS={
 }
 
 
+# Second trouser shoot. The upper hip still uses the published camera and
+# pose. Register an assembled waist for every block in menswear_outfits.py.
+# The last two columns specify the roll-up height and flare allowance.
+CITY={
+    'breeze': (0,(.4,1.3,.1,0),850,0),
+    'sprint': (1,(1.2,2.3,-.1,0),876,0),
+    'concert':(3,(1,3.2,6.7,0),0,3),
+    'disco':  (0,(1.3,3.3,7.1,0),0,7),
+    'ranger': (2,(1.1,1.4,.9,.2),0,0),
+    'supply': (2,(1.6,3.1,3.6,1.4),0,0),
+    'porter': (0,(1.5,1.6,.2,0),862,0),
+    'parade': (1,(2.1,3.6,5.4,0),0,5),
+}
+
+
+def city_trousers(kind):
+    style,ease,cropped,flare=CITY[kind]
+    m.trousers(style,ease_at=ease,patch=False,cropped=cropped,flare=flare)
+    for side in (-1,1):
+        near=side<0
+        if kind in ('ranger','supply','porter') and (near or kind!='porter'):
+            # A projecting box pleat with a separate side gusset. Position the
+            # mass below the hand, folding back inward as the thigh narrows.
+            y={'ranger':612,'supply':604,'porter':608}[kind]
+            x=272-.194*(y-600) if near else 375+.05*(y-600)
+            extend={'ranger':44,'supply':49,'porter':42}[kind]
+            h={'ranger':59,'supply':70,'porter':52}[kind]
+            def flap(*coords):
+                return [(x+side*u+(-.184 if near else .056)*v,y+v+side*u*.078) for u,v in coords]
+            end=extend-6
+            panel(flap((4,0),(extend-2,-1),(extend,6),(extend-1,h-4),(end-5,h+3),(4,h)),64,dark)
+            panel(flap((end,1),(extend-1,4),(extend-2,h-6),(end,h)),65,shade)
+            panel(flap((5,0),(end,0),(end,h-4),(end-6,h),(5,h-2)),66,cloth)
+            panel(flap((14,7),(21,7),(21,h-4),(14,h-2)),67,shade)
+            stitch(flap((8,3),(8,h-6),(end-6,h-4),(end-3,h-8),(end-3,4)),69,.79,silk)
+            panel(flap((3,0),(end,0),(end+1,17),(20,23),(3,16)),70,shade)
+            panel(flap((3,-2),(end,-2),(end,13),(20,20),(3,13)),71,silk if kind=='porter' else cloth)
+            stitch(flap((4,11),(20,18),(end,11)),72,.83,gold if kind=='ranger' else shade)
+            stud(*flap((20,11))[0],2.65,75)
+        if kind in ('parade','concert'):
+            # Double braid curls slightly inward at the two welt buttons.
+            x=225 if near else 386
+            for z in (0,12,24):
+                stud(x+side*(22-z*.08),903-z,2.45,72)
+            if kind=='parade':
+                stitch([(x-28,899),(x,907),(x+28,899)],73,1.3,gold)
+        if kind=='supply':
+            x=237 if near else 384
+            band(x,809,25,side*2,shade,12,87)
+            stud(x+side*13,809,3,90)
+
+
 def trousers(kind):
     style,thigh,knee,calf,hem=TROUSERS[kind]
     m.trousers(style,ease_at=(thigh,knee,calf,hem),patch=kind!='safari')
@@ -357,6 +409,8 @@ def lower(group):
               (138,470,390,402),skirt,4)
     elif group=='hip':
         shoot(group,'purse utility cravat bow lace flare',(202,470,284,138),hip,3)
+    elif group=='city':
+        shoot('trouser',' '.join(CITY),(154,416,308,554),city_trousers,4)
     elif group=='trouser':
         shoot(group,' '.join(TROUSERS),
               (154,416,308,554),trousers,4)

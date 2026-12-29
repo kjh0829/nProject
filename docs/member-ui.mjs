@@ -155,6 +155,10 @@ function later(){
  paint();
  clearTimeout(timer);timer=setTimeout(()=>refresh().catch(()=>{}),200);
 }
+window.addEventListener('runway-debut-deferred',()=>notice(en?'Your first look is in Rewards.':'보상함에서 첫 코디를 받을 수 있어요.'));
+window.addEventListener('runway-debut-claimed',()=>{
+ load(true).then(()=>notice(en?'First look added to your closet.':'첫 코디와 헤어를 옷장에 담았어요.')).catch(e=>notice(e.message));
+});
 window.addEventListener('hashchange',route);
 window.addEventListener('teum-avatar-changed',later);
 window.addEventListener('teum-profile-changed',later);

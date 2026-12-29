@@ -1,4 +1,4 @@
-import {starterPatch,validTarget} from './debut.mjs';
+import {starterPatch,validTarget,firstGiftAvailable} from './debut.mjs';
 import {openBox} from './theme-boxes.mjs';
 import {changeModel,stampOutfit} from './runway-core.mjs';
 import {currentFair,updateFair} from './fair-core.mjs';
@@ -101,15 +101,15 @@ export const setAvatarBackground=(id,storage,journeyStorage)=>transact(v=>{
  return {ok:true,value:{...v,collection:{...collectionOf(v),background:id}}};
 },storage);
 
-export const saveFirstLook=({body,hair,face,skin,set='berry'},storage)=>transact(current=>{
+export const saveFirstLook=({body,hair,face,skin,set='berry',keepOutfit=false},storage)=>transact(current=>{
  body??=current.body||'female';
  const switched=changeModel(current,body),v=switched.value;
  const patch=starterPatch(body,set);
- if(!switched.ok||!patch||!v.welcomeLook||v.firstHair||v.spent>(v.club?.debit||0)||!firstCuts(body).includes(hair))
+ if(!switched.ok||!patch||!firstGiftAvailable(current)||!firstCuts(body).includes(hair))
   return {ok:false,value:current,reason:'invalid'};
- const owned=[...new Set([...v.owned,hair,...Object.values(patch)])];
- return {ok:true,value:{...v,owned,skin,face,firstHair:hair,debut:{body,set},welcomeLook:false,
-  equipped:{...v.equipped,...patch,hair}}};
+ const next=keepOutfit===true?current:{...v,skin,face,equipped:{...v.equipped,...patch,hair}};
+ const owned=[...new Set([...next.owned,hair,...Object.values(patch)])];
+ return {ok:true,value:{...next,owned,firstHair:hair,debut:{body,set},welcomeLook:false}};
 },storage);
 export const skipFirstLook=storage=>transact(v=>({ok:true,value:v.welcomeLook?{...v,welcomeLook:false}:v}),storage);
 

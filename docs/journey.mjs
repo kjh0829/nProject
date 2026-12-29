@@ -212,8 +212,11 @@ function render(){
  chapters.forEach((c,i)=>{select.options[i].textContent=String(i+1).padStart(2,'0')+'  '+c.name;});
  select.value=chapter.id;
  const stars=chapter.levelIds.reduce((sum,id)=>sum+(v.records[id]?.stars||0),0);
- $('journey-progress').textContent=msg('{0}~{1} 스테이지 · ★ {2}/{3}',stageNumber(chapter.firstLevel),stageNumber(chapter.lastLevel),stars,chapter.levelIds.length*3);
- if(window.runway)$('journey-progress').textContent=$('journey-progress').textContent.replace('★',language==='en'?'Stars':'지역 별');
+ const progress=$('journey-progress'),longRoute=m.visibleLevels.length>5;
+ const first=stageNumber(chapter.firstLevel),last=stageNumber(chapter.lastLevel),max=chapter.levelIds.length*3;
+ progress.textContent=longRoute?first+'~'+last+' · ★ '+stars+'/'+max:msg('{0}~{1} 스테이지 · ★ {2}/{3}',first,last,stars,max);
+ if(window.runway)progress.textContent=progress.textContent.replace('★',language==='en'?'Stars':'지역 별');
+ if(longRoute)progress.append(element('span','map-pan-hint',language==='en'?' ↕ Scroll':' ↕ 위아래'));
  setLink($('journey-region-prev'),chapterIndex>0?mapURL(chapters[chapterIndex-1].id):null);
  setLink($('journey-region-next'),chapterIndex<chapters.length-1?mapURL(chapters[chapterIndex+1].id):null);
  for(const [side,index] of [['prev',chapterIndex-1],['next',chapterIndex+1]]){

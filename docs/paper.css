@@ -186,25 +186,58 @@
  .phone #avatar .garment .avatar-item-art{height:50px;padding-block:0}
 }
 
-#reward-choice{width:min(420px,94vw);max-height:94dvh;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;padding:16px;border:1px solid #e9bac1;border-radius:24px;background:#fffaf4;color:#49263f;box-shadow:0 20px 80px #310f3544}
-#reward-choice::backdrop{background:#29163388;backdrop-filter:blur(4px)}
+/* Claiming and trying on are separate. Keep the full card and its label tappable. */
+#avatar .reward-runway.has-status{grid-template-rows:minmax(0,1fr) 32px}
+#reward-choice{width:min(420px,94vw);max-height:calc(100dvh - 22px - env(safe-area-inset-top) - env(safe-area-inset-bottom));box-sizing:border-box;overflow:auto;overscroll-behavior:contain;padding:14px;border:1px solid #ebdfe9;border-radius:24px;background:white;color:#352542;box-shadow:0 12px 46px #310f3530}
+#reward-choice::backdrop{background:#29163385;backdrop-filter:blur(4px)}
 #reward-choice header{position:static;display:flex;align-items:center;justify-content:space-between;padding:0;background:none;border:none;box-shadow:none}
-#reward-choice h2{font-size:19px;margin:0}
-#reward-choice header button{min-height:36px;width:36px;padding:0;font-size:23px;line-height:1;border-radius:50%;background:#f5e6e4;color:#743751}
-#reward-choice p{margin:5px 0 10px;font-size:13px;line-height:1.45;color:#785268}
-#reward-choice .choice-models,#reward-choice .choice-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;text-align:center}
-#reward-choice .choice-models>div{background:radial-gradient(ellipse at 50% 38%,#fffdf6,#f8e4dc);border-radius:18px;padding:6px}
-#reward-choice .choice-models>div+div{background:radial-gradient(ellipse at 50% 38%,#fffdf6,#e2e9f4)}
-#reward-choice .choice-figure{height:clamp(135px,32dvh,295px);display:grid;place-items:center}
-#reward-choice canvas{height:100%;width:100%;min-height:0;object-fit:contain}
+#reward-choice h2{font-size:20px;margin:0}
+#reward-choice header button{min-height:44px;width:44px;padding:0;font-size:24px;line-height:1;border:0;border-radius:50%;background:#f4edff;color:#53376a}
+#reward-choice p{margin:4px 0 8px;font-size:13px;line-height:1.4;color:#604963;word-break:keep-all}
+#reward-choice .choice-switch,#reward-choice .choice-row,#reward-choice .choice-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;text-align:center}
+#reward-choice .choice-switch{margin-top:5px;border-radius:15px;background:#f6f1fb;padding:3px}
+#reward-choice .choice-switch label{display:block;position:relative;margin:0;cursor:pointer}
+#reward-choice .choice-switch input{position:absolute;opacity:0;width:100%;height:100%;inset:0;margin:0;cursor:pointer}
+#reward-choice .choice-switch span{display:grid;place-content:center;min-height:44px;padding:0 3px;border-radius:12px;color:#624c72;font:650 14px/1.2 system-ui}
+#reward-choice .choice-switch input:checked+span{color:#a81549;background:white;box-shadow:0 1px 5px #49263f1a}
+#reward-choice .choice-switch input:focus-visible+span{outline:3px solid #644499}
+#reward-choice :is(.choice-row,.choice-cards) button{
+ display:block;position:relative;margin-top:8px;color:#352542;border:2px solid #e7deed;border-radius:14px;
+ min-height:44px;min-width:0;line-height:1.3;font-size:13px;word-break:keep-all;overflow-wrap:anywhere;
+ padding:6px 4px;background:white;box-shadow:none;white-space:normal
+}
+#reward-choice .choice-cards button{border-radius:18px;background:#fff4f7}
+#reward-choice .choice-cards button+button{background:#f0f5ff}
+#reward-choice .choice-figure{height:clamp(90px,19dvh,180px);display:grid;place-items:center;margin-bottom:4px;pointer-events:none}
+#reward-choice.single-choice .choice-figure{height:clamp(120px,29dvh,265px)}
+#reward-choice canvas{height:100%;width:100%;min-width:0;min-height:0;object-fit:contain}
+#reward-choice small,#reward-choice strong{display:block}
+#reward-choice small{font-size:12px;color:#694d68}
 #reward-choice strong{font-size:14px}
-#reward-choice .choice-row button{margin-top:8px;color:#552e49;border:1px solid #dfc7d0;border-radius:12px;min-height:48px;line-height:1.3;font-size:13px;word-break:keep-all;overflow-wrap:anywhere;padding:7px 5px;background:white}
-#reward-choice .choice-row [aria-pressed=true]{border-color:#a2285b;box-shadow:inset 0 0 0 1px #a2285b;background:#ffe6ef;color:#7b1546}
+#reward-choice .choice-row [aria-pressed=true]{border-color:#c81b54;box-shadow:inset 0 0 0 1px #c81b54;background:#ffedf3;color:#9f1446}
 #reward-choice .choice-row [aria-pressed=true]::before{content:'✓ ';font-weight:900}
-#reward-choice .choice-confirm{background:#9b285a;color:white;width:100%;min-height:46px;border-radius:14px}
-#reward-choice .choice-confirm:disabled{background:#ecdce3;color:#744f62;opacity:1}
-@media(max-width:355px),(max-height:640px){
+#reward-choice .choice-cards [aria-pressed=true]::before{position:absolute;top:6px;right:6px;border-radius:50%;background:#be174b;color:white;line-height:24px;width:24px}
+#reward-choice .choice-footer{position:sticky;bottom:0;background:white;padding-top:8px}
+#reward-choice .choice-note:empty{display:none}
+#reward-choice .choice-confirm{border:0;background:#c71b54;color:white;width:100%;min-height:46px;font-size:15px;font-weight:750;white-space:normal;overflow-wrap:anywhere;border-radius:14px}
+#reward-choice .choice-confirm:disabled{background:#ede7f3;color:#665472;opacity:1}
+@media(max-height:640px),(max-width:355px){
  #reward-choice{padding:10px}
- #reward-choice .choice-figure{height:25dvh}
- #reward-choice .choice-row button{font-size:12px;min-height:42px}
+ #reward-choice .choice-switch span{font-size:13px}
+ #reward-choice:not(.single-choice) .choice-intro{display:grid;grid-template-columns:45% 1fr;column-gap:5px}
+ #reward-choice:not(.single-choice) .choice-intro :is(header,p){grid-column:1/-1}
+ #reward-choice:not(.single-choice) .choice-switch{margin-top:0;gap:2px}
+ #reward-choice:not(.single-choice) .choice-figure{height:clamp(88px,16dvh,112px)}
+ #reward-choice.single-choice .choice-figure{height:clamp(104px,26dvh,163px)}
+}
+@media(orientation:landscape) and (max-height:500px) and (min-width:510px){
+ #reward-choice[open].single-choice{
+  width:min(95vw,750px);display:grid;grid-template-columns:minmax(208px,42%) minmax(0,1fr);column-gap:12px;
+  grid-template-areas:'intro choices' 'intro claim';padding:9px 12px;align-items:center
+ }
+ #reward-choice .choice-intro{grid-area:intro}
+ #reward-choice .choice-cards{grid-area:choices}
+ #reward-choice .choice-footer{grid-area:claim}
+ #reward-choice .choice-cards button{margin-top:0}
+ #reward-choice.single-choice .choice-figure{height:min(40dvh,190px)}
 }

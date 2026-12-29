@@ -8,6 +8,7 @@ import {pager} from './pager.mjs';
 import {avatarBalance} from './avatar-core.mjs';
 import {currentWeek,period} from './week-core.mjs';
 import {claimWeek} from './avatar-store.mjs';
+import {firstGiftAvailable} from './debut.mjs';
 import {decodeStyle} from './style-code.mjs';
 import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v20';
 
@@ -77,6 +78,10 @@ export function notice(msg){
  clearTimeout(timer);toast.textContent=msg;toast.hidden=false;
  timer=setTimeout(()=>toast.hidden=true,3500);
 }
+window.addEventListener('hashchange',()=>{
+ clearTimeout(timer);
+ document.getElementById('rp-notice').hidden=true;
+});
 async function api(path,body){
  const opts={cache:'no-store'};
  if(body)Object.assign(opts,{method:'POST',headers:{'Content-Type':'application/json','X-Player':member.owner},body:JSON.stringify({owner:member.owner,...body})});
@@ -90,7 +95,7 @@ async function act(action,fields={},msg=t('저장했어요','Saved'),path='club'
  await load(true);notice(msg);return out;
 }
 function open(title,fields,submit,caption=t('확인','Confirm')){
- const region=$('#fields');region.replaceChildren();$('dialog h2').textContent=title;$('dialog [role=alert]').textContent='';
+ const region=$('#fields');clearArt(region);region.replaceChildren();$('dialog h2').textContent=title;$('dialog [role=alert]').textContent='';
  const controls={};
  for(const [name,label,type,initial] of fields){
   if(!name){node(region,type||'p',label);continue;}
@@ -116,6 +121,7 @@ function open(title,fields,submit,caption=t('확인','Confirm')){
  if(!dialog.open)dialog.showModal();
 }
 $('#cancel').onclick=()=>dialog.close();
+dialog.addEventListener('close',()=>{if(!dialog.open)clearArt($('#fields'));});
 dialog.oncancel=e=>{if($('#cancel').disabled)e.preventDefault();};
 const confirmAction=(title,note,fn)=>open(title,[[null,note]],fn);
 const eligible=q=>q.n>=q.goal&&!q.claimed;
@@ -160,10 +166,15 @@ function rewards(){
   rewardTimer=setTimeout(tick,Math.min(60000,deadlineAt-clock()+100));
  }
  tick();
- const ready=data.missions.filter(eligible);
+ const ready=data.missions.filter(eligible),gift=firstGiftAvailable(member.value);
  const header=box(root,'reward-top');
  node(header,'h1',t('보상함','Rewards'));
- button(header,ready.length?t('모두 받기 · ','Claim all · ')+ready.length:t('받을 보상 없음','Nothing to claim'),ready.length?()=>collect(ready):null,true);
+ const claimGift=parent=>{
+  const openGift=()=>document.getElementById('first-open').click();
+  button(parent,t('첫 코디 받기','First look'),openGift,true).classList.add('debut-gift');
+ };
+ if(!ready.length&&gift)claimGift(header);
+ else button(header,ready.length?t('모두 받기 · ','Claim all · ')+ready.length:t('받을 보상 없음','Nothing to claim'),ready.length?()=>collect(ready):null,true);
  const names={day:t('일일','Daily'),week:t('주간','Weekly'),season:t('시즌','Season'),set:t('수집','Sets'),growth:t('성장','Growth'),mail:t('선물','Gifts')};
  const filter=view();
  if(!Object.hasOwn(names,filter)){
@@ -178,13 +189,17 @@ function rewards(){
    const line=box(a);
    node(line,'b',name);
    if(claim)node(line,'em',t(claim+'개 받기','Claim '+claim));
-   node(a,'small',key==='mail'?(claim?t('새 선물 도착','New gifts'):t('새 선물 없음','No new gifts')):batch.length?
+   node(a,'small',key==='mail'?(claim?t('새 선물 도착','New gifts'):gift?t('첫 코디와 헤어','First outfit & hair'):t('새 선물 없음','No new gifts')):batch.length?
     (done===batch.length?t('모두 받았어요','All claimed'):(done+claim)+' / '+batch.length+t(' 달성',' done')):t('진행 중인 미션 없음','No active missions'));
    if(key!=='mail'&&batch.length)bar(a,done+claim,batch.length,name);
    a.setAttribute('aria-description',a.innerText.replace(name,''));
   }
   const links=box(root,'actions');
-  link(links,t('자동 지급 · 내역','History'),'#hub?tab=history');
+  if(gift&&ready.length){
+   links.classList.add('gift-links');
+   claimGift(links);
+  }
+  link(links,gift?t('지급 내역','History'):t('자동 지급 · 내역','History'),'#hub?tab=history');
   link(links,t('의상 직접 선택','Choose outfit'),'#avatar?gifts=1');
   return;
  }
@@ -192,6 +207,7 @@ function rewards(){
  const s=section(sectionName[filter]);s.className='mission-panel';
  const heading=box(s,'mission-heading');heading.append(s.firstElementChild);
  link(heading,t('‹ 전체','‹ All'),'#hub?tab=rewards').setAttribute('aria-label',t('보상함 전체','All rewards'));
+ if(filter==='mail'&&gift&&ready.length)claimGift(s);
  const routine=currentWeek(member.value,clock());
  if(filter==='day'){
   node(s,'small',t('출석 '+routine.total+'일 · 매일 자동 지급 · 7회마다 추가 보너스',routine.total+' visits · Daily gifts and a bonus every 7 visits'));
@@ -210,7 +226,7 @@ function rewards(){
  }
  const next=data.missions.find(q=>q.step!==undefined&&!q.claimed);
  const progress=readJourney().value;
- if(!list.length)node(s,'p',filter==='mail'?t('받을 선물이 없어요.','No gifts yet.'):t('진행 중인 미션이 없어요.','No active missions.'));
+ if(!list.length&&!(gift&&filter==='mail'))node(s,'p',filter==='mail'?t('받을 선물이 없어요.','No gifts yet.'):t('진행 중인 미션이 없어요.','No active missions.'));
  const received=list.filter(q=>q.claimed);
  const pending=box(s,'mission-rows');
  const done=received.length?section(t('받은 보상 · ','Claimed · ')+received.length,true,s):null;
@@ -336,28 +352,95 @@ async function social(token){
   state.locate=id;
   return send().finally(()=>{delete state.locate;});
  }
- function enlarge(parent,style,nick){
-  const look=art(parent,style);
+ const nickOf=r=>en?r.nick.replace(/^모델 ([a-f0-9]{6})$/,'Model $1'):r.nick;
+ function voteControl(parent,r,list){
+  const votes='♥ '+(r.votes??r.points);
+  if(r.owner===member.owner){node(parent,'small',votes+t(' · 내 코디',' · Yours'));return;}
+  const submit=()=>respond(r.owner,()=>weekly?
+   act(r.voted?'unvote':'vote',{target:r.owner,week:list.week}):
+   act(r.voted?'undo':'vote',{season:list.season,other:r.owner},t('반영했어요','Saved'),'season'));
+  const vote=button(parent,votes+(r.voted?t(' 취소',' Undo'):t(' 투표',' Vote')),()=>{
+   if(dialog.open)dialog.close();
+   return !r.voted&&list.voted?
+    confirmAction(t('투표 변경','Change vote'),t('기존 한 표를 이 코디로 옮깁니다.','Move your vote to this look?'),submit):submit();
+  },!!r.voted);
+  vote.setAttribute('aria-pressed',String(!!r.voted));
+  vote.setAttribute('aria-label',nickOf(r)+' · '+votes+(r.voted?t(' 투표 취소',' Undo vote'):t(' 투표',' Vote')));
+ }
+ function enlarge(parent,r,index){
+  const style=decodeStyle(r.style),look=art(parent,style);
   if(!style)return;
   look.tabIndex=0;
   look.setAttribute('role','button');
-  look.setAttribute('aria-label',nick+t(' 코디 확대',' · Enlarge outfit'));
+  look.setAttribute('aria-label',nickOf(r)+t(' 코디 확대',' · Enlarge outfit'));
   look.setAttribute('aria-haspopup','dialog');
+  function show(list,i){
+   const item=list.rows[i],model=decodeStyle(item.style);
+   if(!model)return;
+   open(nickOf(item),[],null);
+   const fields=$('#fields'),position=list.index*size+i;
+   const mannequin=box(fields,'full-look');
+   renderAvatar(mannequin,model,{mini:false,decorative:true});
+   const info=box(fields,'look-details'),controls=box(info,'look-nav');
+   const navigate=async step=>{
+    let next=list,j=i+step;
+    if(j<0||j>=list.rows.length){
+     const params=new URLSearchParams({...state,section:mode,page:list.index+step,size});
+     next=await api('community?'+params);
+     if(!dialog.open||token!==sequence||!info.isConnected)return;
+     if(!next.rows.length||next.week!==list.week||next.season!==list.season){
+      dialog.close();return load();
+     }
+     j=step>0?0:next.rows.length-1;
+    }
+    show(next,j);
+    $('#fields .look-nav button:not(:disabled)').focus({preventScroll:true});
+   };
+   const prev=button(controls,'‹',position>0?()=>navigate(-1):null);
+   prev.setAttribute('aria-label',t('이전 코디','Previous outfit'));
+   node(controls,'b',(position+1)+' / '+list.count).setAttribute('aria-live','polite');
+   const next=button(controls,'›',position+1<list.count?()=>navigate(1):null);
+   next.setAttribute('aria-label',t('다음 코디','Next outfit'));
+   if(weekly||seasonal)voteControl(controls,item,list);
+   node(info,'p',Object.values(model.equipped).map(id=>itemById(id)?.name).filter(Boolean).join(' · '));
+  }
   look.onclick=()=>{
-   open(nick,[],null);
-   const mannequin=box($('#fields'),'full-look');
-   renderAvatar(mannequin,style,{mini:false,decorative:true});
-   node($('#fields'),'p',Object.values(style.equipped).map(id=>itemById(id)?.name).filter(Boolean).join(' · '));
-   dialog.addEventListener('close',()=>{releaseAvatar(mannequin);if(look.isConnected)look.focus({preventScroll:true});},{once:true});
+   show(d,index);
+   dialog.addEventListener('close',()=>{if(look.isConnected&&!dialog.open)look.focus({preventScroll:true});},{once:true});
   };
   look.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();look.click();}};
  }
+ const published=data.style,worn=data.currentStyle;
+ function previewLook(code,label,active=false){
+  const group=$('#fields .entry-looks')||box($('#fields'),'entry-looks');
+  const card=box(group,active?'entry-selected':'');
+  const style=decodeStyle(code);
+  art(card,style,{mini:false});
+  node(card,'b',label);
+ }
+ function updatePublic(){
+  open(t('코디 공개','Publish'),[],()=>act('publish',{style:worn},t('공개했어요','Published'),'publish'),t('이 코디 공개','Publish look'));
+  previewLook(worn,t('현재 착용','Wearing'),true);
+  node($('#fields'),'p',t('다른 회원에게 닉네임과 이 코디가 보입니다. 기존 출품작과 득표는 유지돼요.','Others will see your nickname and this look. Existing entries and votes stay unchanged.'));
+ }
+ function enter(){
+  open(weekly?t('주간 출품 확인','Weekly entry'):t('시즌 출품 확인','Season entry'),[],()=>weekly?
+   act('entry',{week:d.week,style:published},t('주간 대회에 출품했어요','Entered the weekly contest')):
+   act('enter',{season:d.season,style:published},t('시즌 대회에 출품했어요','Entered the season contest'),'season'),
+   t('이 코디로 출품','Enter this look'));
+  previewLook(published,t('출품할 코디','Your entry'),true);
+  if(published!==worn){
+   previewLook(worn,t('지금 입은 옷','Wearing'));
+   button($('#fields'),t('지금 입은 옷으로 공개본 갱신','Update public look first'),updatePublic);
+  }
+  node($('#fields'),'p',t('출품 후 옷을 바꿔도 출품작은 그대로예요.','Changing clothes later will not change this entry.'));
+ }
  function publish(){
   const line=box(root,'my-style');
-  art(line,member.value);
+  art(line,decodeStyle(published||worn));
   const info=box(line);
   node(info,'b',en&&!data.nick?data.display.replace(/^모델 /,'Model '):data.display);node(info,'small',data.style?t('대표 코디 공개 중','Published'):t('나만 보기','Private'));
-  button(line,data.style?t('갱신','Update'):t('코디 공개','Publish'),()=>confirmAction(t('코디 공개','Publish'),t('다른 회원에게 닉네임과 착용 의상이 표시됩니다.','Other members will see your nickname and outfit.'),()=>act('publish',{style:data.currentStyle},t('공개했어요','Published'),'publish')),true);
+  button(line,published?t('갱신','Update'):t('코디 공개','Publish'),updatePublic,true);
   if(data.style)button(line,t('비공개','Hide'),()=>confirmAction(t('공개 중지','Stop sharing'),t('주간·시즌 코디와 득표는 삭제됩니다. 시즌 참가와 퍼즐 순위는 유지돼요.','Removes weekly and season outfits and their votes. Season membership and puzzle ranks remain.'),()=>act('publish',{style:null},t('공개를 중지했어요','Now private'),'publish')));
  }
  if(mode==='ranks'){
@@ -399,17 +482,20 @@ async function social(token){
  const participate=(action,other)=>act(action,{season:d.season,other},'반영했어요','season');
  if(weekly){
   if(d.entered)button(head,t('출품 취소','Withdraw'),()=>confirmAction(t('출품 취소','Withdraw'),t('이번 주 득표도 삭제됩니다.','This also removes votes for this week.'),()=>act('withdraw',{week:d.week})));
-  else if(data.style===data.currentStyle&&data.style)button(head,t('대표 코디 출품','Enter look'),()=>act('entry',{week:d.week},t('주간 대회에 출품했어요','Entered the weekly contest')),true);
+  else if(data.style===data.currentStyle&&data.style)button(head,t('대표 코디 출품','Enter look'),enter,true);
   const ready=!!data.style&&data.style===data.currentStyle;
   const step=d.entered?t('출품 완료 · 투표 변경 가능','Entered · Change your vote anytime'):
    ready?t('2/2 · 대표 코디 출품','2/2 · Enter your outfit'):
    data.style?t('1/2 · 새 코디 갱신 후 출품','1/2 · Update before entering'):t('1/2 · 공개 후 출품','1/2 · Publish to enter');
-  node(main,'small',step+' · '+time(d.ends)+t(' 마감',' deadline'));
+  const note=node(main,'small',step+' · '+time(d.ends)+t(' 마감',' deadline'));
+  if(d.rows.some((r,i)=>i&&r.votes===d.rows[i-1].votes)){
+   note.append(t(' · 동점은 출품순',' · Ties by entry time'));
+  }
  }else if(seasonal){
   if(data.ranksHidden)link(head,t('순위 공개 설정','Ranking privacy'),'#hub?tab=social&view=ranks');
   else if(!d.joined)button(head,t('시즌 참가','Join season'),()=>participate('join'));
   else{
-   if(!d.entered&&data.style)button(head,t('고정 코디 출품','Enter saved look'),()=>participate('enter'));
+   if(!d.entered&&data.style)button(head,t('고정 코디 출품','Enter saved look'),enter);
    button(head,t('참가 취소','Leave'),()=>confirmAction(t('시즌 취소','Leave season'),t('시즌 점수 순위와 출품, 득표를 삭제합니다.','Removes your season rank, entry and votes.'),()=>participate('withdraw')));
   }
   node(main,'small',time(d.ends)+t(' 마감 · 1~3위 5·3·1토큰 · 동점은 시즌 참가순 · 0점 제외',' · Top 3 get 5/3/1 tokens · Earlier signup wins ties · Positive scores only'));
@@ -421,21 +507,12 @@ async function social(token){
  const cards=box(main,'gallery');
  for(const [i,r] of d.rows.entries()){
   const c=box(cards,'tile');
-  const nickname=en?r.nick.replace(/^모델 ([a-f0-9]{6})$/,'Model $1'):r.nick;
-  enlarge(c,decodeStyle(r.style),nickname);
+  const nickname=nickOf(r);
+  enlarge(c,r,i);
   if(weekly||seasonal){
-   node(c,'b',(en?'#':'')+(r.rank||d.index*size+i+1)+t('위 · ',' · ')+nickname);
-   const votes='♥ '+(r.votes??r.points);
-   if(r.owner===member.owner)node(c,'small',votes+t(' · 내 코디',' · Yours'));
-   else {
-    const submitVote=()=>respond(r.owner,()=>weekly?
-     act(r.voted?'unvote':'vote',{target:r.owner,week:d.week}):
-     participate(r.voted?'undo':'vote',r.owner));
-    const vote=button(c,votes+(r.voted?t(' 취소',' Undo'):t(' 투표',' Vote')),()=>!r.voted&&d.voted?
-     confirmAction(t('투표 변경','Change vote'),t('기존 한 표를 이 코디로 옮깁니다.','Move your vote to this look?'),submitVote):submitVote(),!!r.voted);
-    vote.setAttribute('aria-pressed',String(!!r.voted));
-    vote.setAttribute('aria-label',nickname+' · '+votes+(r.voted?t(' 투표 취소',' Undo vote'):t(' 투표',' Vote')));
-   }
+   const title=node(c,'b',(en?'#':'')+(r.rank||d.index*size+i+1)+t('위 · ',' · ')+nickname.replace(/^(모델|Model) ([a-f0-9]{6})$/,'$2'));
+   title.title=nickname;
+   voteControl(c,r,d);
   }else{
    node(c,'b',nickname);
    const connect=(kind,on)=>act('connect',{kind,other:r.id,on},'반영했어요','connect');

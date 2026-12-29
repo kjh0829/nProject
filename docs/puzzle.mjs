@@ -20,7 +20,7 @@ import {openingTip,createObjectiveFeedback,objectiveHint,puzzleObjectives,failur
 import {updateScoreChase} from './score-journal.mjs';
 import {createPuzzleDrag} from './puzzle-drag.mjs?v=4';
 import {createPuzzleGuide} from './puzzle-guide.mjs?v=2';
-import {chapterOffers,syncAvatarReward,refreshAvatarBadges} from './avatar-rewards.mjs?canvas=studio-wrap-v21';
+import {chapterOffers,quickChoice,syncAvatarReward,refreshAvatarBadges} from './avatar-rewards.mjs?canvas=studio-wrap-v21';
 import {stageNumber,journeyLevels,chapters,nextJourneyLevel,isJourneyChapterEnd} from './campaign.mjs';
 import {readJourney,saveJourney,unlockedLevel} from './journey-saves.mjs';
 import {specialNames} from './puzzle-specials.mjs';
@@ -137,6 +137,20 @@ function paintBoard(board=state.board,ice=state.ice,damage=state.missionCount){
   b.setAttribute('aria-pressed',String(selected===i));
   const name=[pieces[t.color]?.name,terrainLabels[t.terrain],weak.includes(i)?msg('약점 · 피해 2'):''].filter(Boolean).join(' ');
   b.setAttribute('aria-label',msg("{0}행 {1}열 {2}{3}{4}", (i/cols|0)+1,i%cols+1,name,t.special?', '+specialNames[t.special]:'',ice[i]===2?msg(', 두 겹 얼음'):ice[i]?msg(', 얼음'):''));
+  if(hints.length===2&&hints.includes(i)){
+   const other=hints[0]===i?hints[1]:hints[0];
+   const direction=other-i;
+   const label=language==='en'?{1:'right','-1':'left',down:'down',up:'up'}:{1:'오른쪽으로','-1':'왼쪽으로',down:'아래로',up:'위로'};
+   const where=label[direction]||label[direction>0?'down':'up'];
+   b.setAttribute('aria-label',b.getAttribute('aria-label')+(language==='en'?', swap '+where:', '+where+' 교환'));
+   if(direction>0){
+    const arrow=document.createElement('span');
+    arrow.className='swap-direction';arrow.setAttribute('aria-hidden','true');
+    arrow.dataset.axis=direction===1?'row':'column';
+    arrow.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M3 12h18M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg>';
+    b.append(arrow);
+   }
+  }
   b.addEventListener('click',()=>choose(i));
   b.addEventListener('keydown',e=>{
    const offset={ArrowLeft:-1,ArrowRight:1,ArrowUp:-cols,ArrowDown:cols}[e.key];
@@ -289,13 +303,18 @@ function result(){
    const chapter=chapters[config.chapter],end=isJourneyChapterEnd(config.id);
    $('puzzle-result').style.setProperty('--region-tone',chapter.color);
    outfitLink(prize,progress,end&&id?id:config.id);
-   const wallet=readAvatar().value;
+   const {value:wallet,writable}=readAvatar();
    if(!prize.hidden)dressSample(prize,wallet);
    if(window.runway){
-    const ready=chapterOffers({kind:mode,state},wallet)[0];
+    const ready=writable?chapterOffers({kind:mode,state},wallet):[];
     if(!prize.hidden)prize.href+='&fromStage='+config.id;
     const summary=$('puzzle-result').querySelector('.round-details summary');
-    if(ready)summary.textContent=ready.name+(language==='en'?' · Choose':' · 받기');
+    if(ready.length===1){
+     summary.parentElement.before(quickChoice(ready[0],config.id));
+     summary.textContent=ready[0].name+(language==='en'?' · Claim details':' · 받기 안내');
+    }else if(ready.length){
+     summary.textContent=language==='en'?'Choose rewards · '+ready.length:'보상 선택 · '+ready.length+'개';
+    }
     else if(!prize.hidden){
      const label=prize.querySelector('small').textContent.split(' · ')[0];
      summary.textContent=prize.querySelector('strong').textContent.replace(' ›','')+' · '+label;

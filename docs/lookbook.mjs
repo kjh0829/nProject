@@ -108,10 +108,8 @@ function display(){
    if(filter===3){
     dialog.close();location.hash='avatar?item='+designPatch(set.patch,themed)[missing[0].slot];return;
    }
-   const picker=document.getElementById('edition-picker');
-   dialog.close();picker.value=set.id;
-   picker.dispatchEvent(new Event('change'));
-   document.getElementById('edition-set').dispatchEvent(new CustomEvent('teum-preview-set',{detail:{themed}}));
+   dialog.close();
+   document.getElementById('edition-set').dispatchEvent(new CustomEvent('teum-preview-set',{detail:{themed,setId:set.id}}));
    document.getElementById('avatar-stage').scrollIntoView({block:'center',behavior:'instant'});
   };
   const box=set.chapter&&boxState(wallet,journey,set.id,ledger);

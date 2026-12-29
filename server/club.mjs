@@ -311,6 +311,7 @@ export function createClub(db,find,derive){
   if(b.action==='entry'){
    const style=one('SELECT style FROM players WHERE id=?',id).style;
    check(style&&style===styleCode(JSON.parse(find(id).wallet)),409);
+   if(b.style!==undefined)check(style===b.style&&!one('SELECT 1 FROM shows WHERE week=? AND owner=?',week,id),409);
    run('INSERT INTO shows VALUES(?,?,?,?) ON CONFLICT(week,owner) DO UPDATE SET style=excluded.style,entered=excluded.entered',week,id,style,Date.now());
    run('DELETE FROM likes WHERE week=? AND candidate=?',week,id);
   }else if(b.action==='withdraw')run('DELETE FROM shows WHERE week=? AND owner=?',week,id);

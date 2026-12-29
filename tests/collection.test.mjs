@@ -101,7 +101,13 @@ assert.equal((await saveFirstLook({...look,hair:'hair-peach'},fresh)).ok,false);
 assert.equal((await saveFirstLook(look,storage)).ok,false);
 fresh.map.clear();
 await ensureAvatar(fresh);
-await skipFirstLook(fresh);
+// Deferring now hides only the home invitation. Claiming consumes the offer.
+const later=await skipFirstLook(fresh);
+assert.equal(later.value.welcomeLook,false);
+assert.deepEqual(later.value.owned,base.owned);
+const delayed=await saveFirstLook(look,fresh);
+assert(delayed.ok&&validAvatar(delayed.value));
+assert.equal(delayed.value.firstHair,look.hair);
 assert.equal((await saveFirstLook(look,fresh)).ok,false);
 const quests=[1,2,3].map(id=>({id,hour:1,writable:true,paid:false}));
 const travel={records:{},slots:{}};

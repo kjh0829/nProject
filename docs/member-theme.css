@@ -219,3 +219,60 @@ body :is(#lookbook,#challenge #play-menu,#avatar,#backup-dialog,#quest-dialog,#d
   filter:brightness(.94);transition-duration:0s
  }
 }
+
+/* Keep the first invitation prominent until the player starts or defers it. */
+body[data-view=home] #rp-gift [data-ready] { display:none }
+#home #welcome-look #first-skip{color:var(--rp-muted);min-height:44px;padding-inline:5px;white-space:nowrap}
+#home #welcome-look #first-open{min-height:44px;padding-inline:6px;white-space:nowrap}
+#home #welcome-look:not([hidden])~.lobby-main .play-mode-stage{
+ background:var(--rp-blush);color:var(--rp-berry);border-color:#f4c4d6
+}
+#home .rp-shortcuts>[data-art] span{transform:none;box-shadow:none}
+#first-dialog.action-sheet {background:white;color:var(--rp-ink);border-color:var(--rp-line)}
+#first-dialog .debut-actions{background:white}
+#first-dialog .debut-actions #first-save,#first-dialog .debut-actions #first-play{
+ box-shadow:none;color:white;background:var(--rp-pink);border:0;border-radius:14px;text-shadow:none
+}
+#first-dialog .debut-actions:has(#first-play:not([hidden])) #first-save{
+ background:var(--rp-lilac);color:var(--rp-ink)
+}
+#first-dialog .debut-row button[aria-pressed=true],#first-dialog .debut-parts button[aria-pressed=true]{
+ background:var(--rp-blush);color:var(--rp-berry);border-color:var(--rp-pink);box-shadow:none
+}
+@media(max-height:609px){
+ #home .catwalk #home-prize:not([hidden]){
+  display:grid;grid-template-columns:30px minmax(0,1fr);grid-template-rows:auto auto 3px;gap:0 2px;
+  max-width:36%;padding:4px 5px;right:2%;top:4px
+ }
+ #home #home-prize .sewn-sample{grid-area:1/1/4/2;width:30px;height:32px}
+ #home #home-prize strong{grid-area:1/2;position:static;clip-path:none;display:block;width:auto;height:auto;font-size:11px;line-height:1.35;text-overflow:ellipsis}
+ #home #home-prize b{grid-area:2/2;font-size:11px;line-height:1.4}
+ #home #home-prize .outfit-track{grid-area:3/2}
+}
+#hub .gift-links.actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#hub .gift-links.actions>*{min-width:0;min-height:44px;padding:4px;font-size:13px;text-align:center}
+#hub .entry-looks{display:flex;gap:8px;align-items:stretch}
+#hub .entry-looks>div{flex:1;min-width:0;border-radius:16px;padding:6px 2px;background:var(--rp-lilac);text-align:center;font-size:14px}
+#hub .entry-looks .entry-selected{background:var(--rp-blush);color:var(--rp-berry);box-shadow:inset 0 0 0 2px var(--rp-pink)}
+#hub .entry-looks .art{background:none;width:100%;height:clamp(136px,40dvh,336px)}
+#hub .entry-looks canvas{max-height:none}
+#hub #fields:has(.entry-looks) p,#hub .look-details p{margin:0;text-align:center;font-size:14px;line-height:1.5}
+#hub .look-nav{display:flex;gap:4px;align-items:center;justify-content:space-evenly;margin-bottom:8px}
+#hub .look-nav button{min-width:44px;min-height:44px;padding:5px 9px}
+#hub .look-nav button:is(:first-child,:nth-child(3)){font-size:24px;line-height:1}
+#hub .look-nav b{font-size:14px;white-space:nowrap}
+#hub form:has(.full-look,.entry-looks){padding:14px;gap:8px}
+#hub form:has(.full-look,.entry-looks) h2{margin:0;font-size:18px;overflow-wrap:anywhere}
+#hub #fields:has(.full-look){grid-template-rows:minmax(0,1fr) auto;gap:8px}
+#hub .full-look{height:clamp(150px,calc(85dvh - 237px),435px)}
+@media(orientation:landscape) and (max-height:540px){
+ #hub dialog:has(.entry-looks,.full-look){width:min(96vw,640px);max-height:98dvh}
+ #hub form:has(.entry-looks,.full-look){max-height:97dvh;gap:5px;padding:8px 12px}
+ #hub #fields:has(.entry-looks,.full-look){grid-template-columns:46% 1fr;grid-template-rows:auto auto;align-items:center;gap:6px}
+ #hub .entry-looks,#hub .full-look{grid-row:1/3}
+ #hub .entry-looks .art{height:calc(90dvh - 140px)}
+ #hub .full-look{height:calc(90dvh - 110px)}
+ #hub .look-details{grid-row:1/3}
+ #hub .gift-links.actions{grid-template-columns:1fr 1fr}
+ #hub .gift-links.actions>button{grid-column:1/-1}
+}

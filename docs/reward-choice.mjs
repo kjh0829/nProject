@@ -3,7 +3,7 @@ import {language} from './locale.mjs';
 import {currentModel,otherModel} from './runway-core.mjs';
 import {activeItem} from './wardrobe-core.mjs';
 import {garmentSlots,isFor} from './menswear.mjs';
-import {itemById} from './avatar-data.mjs';
+import {itemById,designId,regularId} from './avatar-data.mjs';
 import {choiceKey} from './outfit-choices.mjs';
 import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v20';
 
@@ -32,7 +32,10 @@ export function showPrizeLook(value,pieces){
  const show=el('div','','reward-runway');
  show.setAttribute('aria-hidden','true');
  const stage=el('div','','reward-lineup');
- show.append(stage,el('b',t('✦ 옷장에 담았어요','✦ In your closet')));
+ show.append(stage);
+ // The member rack already announces the receiving closet in its status bar.
+ if(window.runway&&document.getElementById('avatar-status')?.textContent)show.classList.add('has-status');
+ else show.append(el('b',t('✦ 옷장에 담았어요','✦ In your closet')));
  document.querySelector('#avatar .avatar-room').append(show);
  const events=new AbortController();
  function dismiss(){
@@ -72,60 +75,106 @@ export function showPrizeLook(value,pieces){
 // starts unselected, including when a player tries on a complete set.
 export function chooseRewards(v,items,region,save){
  if(dialog.open||!items.length)return;
- const head=el('header'),heading=el('h2',t('보상 선택','Choose rewards'));
+ const single=items.length===1;
+ const heading=el('h2',t('보상 선택','Choose rewards'));
  heading.id='choice-heading';
- const close=el('button','×');
+ const head=el('header'),close=el('button','×');
  close.setAttribute('aria-label',t('닫기','Close'));
  close.onclick=()=>dialog.close();
  head.append(heading,close);
- const sub=el('p',region+' · '+t('부위마다 한쪽을 고르면 일반·테마 의상을 함께 받아요. 선택은 바꿀 수 없어요.','Choose one model per piece to get both designs. Claims are final.'));
- const preview=el('div','','choice-models');
+ const intro=el('div','','choice-intro');
+ const sub=el('p',region+' · '+(single?t('한쪽을 고르면','Pick one for'):t('부위별로 고르면','Pick per piece for'))+
+  t(' 일반·테마 2종을 받아요. 확정 후 변경할 수 없어요.',' both designs. Claims are final.'));
+ intro.append(head,sub);
  const models=[currentModel(v),otherModel(v)].sort((a,b)=>a.body===b.body?0:a.body==='female'?-1:1);
- const selected=new Map(), rows=[];
+ const selected=new Map(),rows=[];
+ const preview=el('div','',single?'choice-row choice-cards':'choice-cards');
  const confirm=el('button','','choice-confirm'),status=el('p','','choice-note');
  status.setAttribute('role','status');
- dialog.replaceChildren(head,sub,preview);
+ const footer=el('div','','choice-footer');
+ footer.append(status,confirm);
+ dialog.classList.toggle('single-choice',single);
+ dialog.replaceChildren(intro,preview);
+ let focused=items[0],themed=false,whole=!single,waiting=false;
+ // The switches change only the illustration. They never change a claim.
+ function options(name,label,labels,index,change){
+  const group=el('div','','choice-switch');
+  group.setAttribute('role','group');group.setAttribute('aria-label',label);
+  for(const [i,text] of labels.entries()){
+   const input=el('input'),caption=el('label');
+   input.type='radio';input.name=name;input.value=String(i);input.checked=i===index;
+   input.onchange=()=>{change(i);paint();};
+   caption.append(input,el('span',text));group.append(caption);
+  }
+  intro.append(group);return group;
+ }
+ options('choice-design',t('디자인','Design'),[t('일반','Original'),t('테마','Theme')],0,i=>themed=!!i);
+ const view=options('choice-frame',t('보기','View'),['',t('전신','Full look')],+whole,i=>whole=!!i);
+ const piece=(item,model)=>itemById(regularId(activeItem(item,model).id));
+ const cards=models.map(model=>{
+  const button=el('button'),art=el('span','','choice-figure'),name=el('strong');
+  button.append(art,el('small',captions[model.body]),name);
+  button.onclick=()=>select(focused,model);
+  preview.append(button);
+  if(single)rows.push({button,item:focused,model});
+  return {button,art,name,model};
+ });
+ function paint(){
+  view.querySelector('span').textContent=slots[focused.slot]+t(' 확대',' close-up');
+  for(const {button,art,name,model} of cards){
+   const ready=piece(focused,model);
+   name.textContent=ready.name;
+   button.setAttribute('aria-label',captions[model.body]+' · '+ready.name);
+   if(single)button.dataset.piece=ready.id;
+   const outfit={...model.equipped,hat:null,accessory:null};
+   for(const item of items)outfit[item.slot]=designId(piece(item,model).id,themed);
+   // Keep the feet in frame, including the hems and both soles.
+   const crop=whole?{}:focused.slot==='shoes'?{frame:[264,1219,488,320]}:{framing:'slot',focusSlot:focused.slot};
+   renderAvatar(art,{...model,equipped:outfit,dyes:undefined},{outfit,decorative:true,...crop});
+  }
+ }
  function update(){
-  for(const {button,key,id} of rows)button.setAttribute('aria-pressed',String(selected.get(key)===id));
-  const mixed=new Set([...selected.values()].map(id=>id.startsWith('m-'))).size>1;
-  status.textContent=mixed?t('세트 효과는 한 캐릭터가 같은 테마의 세 부위를 입어야 발동해요.','Set effects require one character to wear all three pieces of a theme.'):'';
-  confirm.disabled=!selected.size;
-  confirm.textContent=selected.size?t(selected.size+'개 받기','Claim '+selected.size):t('받을 의상을 골라 주세요','Select a piece');
+  for(const {button,item,model} of rows){
+   button.setAttribute('aria-pressed',String(selected.get(choiceKey(item))===piece(item,model).id));
+  }
+  const ids=[...selected.values()];
+  const mixed=new Set(ids.map(id=>id.startsWith('m-'))).size>1;
+  status.textContent=mixed?t('같은 모델이 한 테마의 세 부위를 입어야 세트 효과가 나요.','Wear one theme on one model for the set effect.'):'';
+  confirm.disabled=!ids.length;
+  confirm.textContent=!ids.length?t('받을 의상을 골라 주세요','Select a piece'):
+   ids.length===1?t(itemById(ids[0]).name+' 받기','Claim '+itemById(ids[0]).name):t(ids.length+'개 받기','Claim '+ids.length);
  }
- for(const model of models){
-  const cell=el('div'),stage=el('div','','choice-figure');
-  cell.append(stage,el('strong',captions[model.body]));preview.append(cell);
-  const outfit={...model.equipped,hat:null,accessory:null};
-  for(const item of items)outfit[item.slot]=activeItem(item,model).id;
-  renderAvatar(stage,{...model,equipped:outfit,dyes:undefined},{outfit,decorative:true});
+ function select(item,model){
+  if(waiting)return;
+  const key=choiceKey(item),{id}=piece(item,model);
+  if(selected.get(key)===id)selected.delete(key);else selected.set(key,id);
+  if(focused!==item){focused=item;paint();}
+  update();
  }
- for(const item of items){
-  const row=el('div','','choice-row'),key=choiceKey(item);
+ if(!single)for(const item of items){
+  const row=el('div','','choice-row');
   row.setAttribute('role','group');row.setAttribute('aria-label',slots[item.slot]);
   for(const model of models){
-   const {id,name}=activeItem(item,model);
+   const {id,name}=piece(item,model);
    const button=el('button',name);
    button.dataset.piece=id;
    button.setAttribute('aria-label',captions[model.body]+' · '+name);
-   button.onclick=()=>{
-    if(selected.get(key)===id)selected.delete(key);else selected.set(key,id);
-    update();
-   };
-   rows.push({button,key,id});
-   row.append(button);
+   button.onclick=()=>select(item,model);
+   rows.push({button,item,model});row.append(button);
   }
   dialog.append(row);
  }
  confirm.onclick=async()=>{
-  confirm.disabled=true;
-  for(const {button} of rows)button.disabled=true;
+  if(waiting||!selected.size)return;
+  waiting=true;confirm.disabled=true;
   const ids=[...selected.values()];
   const result=await save(ids);
-  if(!dialog.open)return;
+  if(!dialog.open||!confirm.isConnected)return;
   if(result?.ok){dialog.close();showPrizeLook(result.value,ids.map(itemById));return;}
+  waiting=false;update();
   status.textContent=result?.reason==='chosen'?t('다른 창에서 이미 받았어요.','Already claimed in another tab.'):
     t('저장하지 못했어요. 보상 목록을 다시 확인해 주세요.','Could not save. Check your rewards and retry.');
  };
- dialog.append(status,confirm);update();
- dialog.showModal();dialog.scrollTop=0;
+ dialog.append(footer);
+ update();dialog.showModal();dialog.scrollTop=0;paint();
 }

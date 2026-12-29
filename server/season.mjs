@@ -45,6 +45,7 @@ export function participate(db,user,season,body,check){
    db.prepare('INSERT OR IGNORE INTO entries VALUES(?,?,NULL,?)').run(season,id,Date.now());break;
   case 'enter':
    check(!!user.style);
+   if(body.style!==undefined)check(body.style===user.style,409);
    check(db.prepare('UPDATE entries SET style=? WHERE season=? AND owner=? AND style IS NULL').run(user.style,season,id).changes,409);break;
   case 'withdraw':
    db.prepare('DELETE FROM entries WHERE season=? AND owner=?').run(season,id);break;

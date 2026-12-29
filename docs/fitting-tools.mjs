@@ -1,5 +1,5 @@
 import {changeModel} from './runway-core.mjs';
-import {starterPatch} from './debut.mjs';
+import {starterPatch,firstGiftAvailable} from './debut.mjs';
 import {msg,language} from './locale.mjs';
 import {openEarnings} from './earn.mjs';
 import {readAvatar,ensureAvatar,saveFirstLook,skipFirstLook} from './avatar-store.mjs';
@@ -58,6 +58,10 @@ window.addEventListener('hashchange',()=>{
 });
 const tr=(ko,en)=>language==='en'?en:ko;
 let look,committing=false;
+function suggestedHair(body){
+ const v=readAvatar().value,cuts=firstCuts(body);
+ return cuts.find(id=>!v.owned.includes(id))??cuts[0];
+}
 // Use the same model, skin and studio hair layers as the full preview.
 function drawCuts(model,outfit){
  if($('first-hair').hidden)return;
@@ -70,6 +74,11 @@ function drawFirst(){
  if(!first.open)return;
  const v=changeModel(readAvatar().value,look.body).value;
  const buttons=[$('first-save'),$('first-play')];
+ const items=[look.hair,...Object.values(starterPatch(look.body,look.set))];
+ const overlap=items.filter(id=>v.owned.includes(id)).length;
+ $('first-state').textContent=overlap?
+  tr('이미 보유한 '+overlap+'개 제외 · 한 번만 선택해요.',overlap+' already owned · One choice only.'):
+  tr('한 번만 선택할 수 있어요.','One gift per save.');
  for(const b of buttons)b.disabled=true;
  const outfit={...v.equipped,...starterPatch(look.body,look.set),hair:look.hair};
  const model={...v,skin:look.skin,face:look.face};
@@ -107,7 +116,7 @@ function choices(group,items,key=group){
   b.onclick=()=>{
    if(committing)return;
    if(key==='body'&&look.body!==it.id){
-    look.hair=firstCuts(it.id)[0];
+    look.hair=suggestedHair(it.id);
     choices('hair',firstCuts(it.id).map(itemById));
    }
    look[key]=it.id;drawFirst();
@@ -137,28 +146,44 @@ choices('sets',[{id:'berry',name:tr('베리','Berry')},{id:'lagoon',name:tr('라
 choices('skin',studioSkins);
 choices('face',faces);
 $('first-title').textContent=tr('첫 코디와 헤어 선물','A free outfit & hairstyle');
-$('first-play').textContent=tr('이 모습으로 1판 시작','Save & play stage 1');
-$('first-save').textContent=tr('저장하고 홈으로','Save & go home');
+if(window.runway){
+ $('first-skip').textContent=tr('나중에 받기','Later');
+ $('first-open').textContent=tr('첫 코디 입기','First look');
+}
+let fromRewards=false;
 $('first-open').onclick=()=>{
  const v=readAvatar().value;
+ if(!firstGiftAvailable(v)||first.open)return;
+ fromRewards=location.hash.startsWith('#hub?tab=rewards');
  const body=v.body||'female';
  choices('hair',firstCuts(body).map(itemById));
- look={body,set:'berry',skin:v.skin,face:v.face,hair:firstCuts(body)[0]};
- $('first-play').hidden=!!readJourney().value.records[1];
- $('first-state').textContent=tr('한 번만 선택할 수 있어요.','One gift per save.');
+ look={body,set:'berry',skin:v.skin,face:v.face,hair:suggestedHair(body)};
+ $('first-play').hidden=!fromRewards&&!!readJourney().value.records[1];
+ $('first-play').textContent=fromRewards?tr('옷장에만 받기','Keep current look'):tr('이 모습으로 1판 시작','Save & play stage 1');
+ $('first-save').textContent=fromRewards?tr('받고 입기','Claim & wear'):tr('저장하고 홈으로','Save & go home');
+
  showPart(parts[0]);first.showModal();first.scrollTop=0;drawFirst();
 };
-$('first-skip').onclick=async()=>{if(!(await skipFirstLook()).ok)$('welcome-look').hidden=true;};
+$('first-skip').onclick=async()=>{
+ const b=$('first-skip'),start=location.hash;
+ b.disabled=true;
+ try{
+  const result=await skipFirstLook();
+  if(!result.ok||!window.runway||start!==location.hash)return;
+  window.dispatchEvent(new Event('runway-debut-deferred'));
+ }finally{b.disabled=false;}
+};
 async function finishFirst(play){
  if(committing||!hasAvatarPreview($('first-art')))return;
  committing=true;
  $('first-play').disabled=$('first-save').disabled=true;
- const result=await saveFirstLook({...look});
+ const result=await saveFirstLook({...look,keepOutfit:fromRewards&&play});
  committing=false;
  if(!first.open)return;
  if(result.ok){
   first.close();
-  if(play)location.hash='challenge?journey=1';
+  if(fromRewards)window.dispatchEvent(new Event('runway-debut-claimed'));
+  else if(play)location.hash='challenge?journey=1';
  }else {$('first-state').textContent=msg('저장하지 못했어요. 포인트를 차감하거나 착장을 바꾸지 않았습니다.');drawFirst();}
 }
 $('first-play').onclick=()=>finishFirst(true);
@@ -170,7 +195,7 @@ window.addEventListener('teum-avatar-art-ready',e=>{if(!e.detail?.target)drawFir
 export {availableGifts};
 function refresh(){
  const {value,writable}=readAvatar();
- $('welcome-look').hidden=!writable||!value.welcomeLook||value.spent>(value.club?.debit||0);
+ $('welcome-look').hidden=!writable||!value.welcomeLook||!firstGiftAvailable(value);
  const count=writable?availableGifts(value,readJourney().value).length:0;
  const dot=$('gift-dot'),button=$('unclaimed');
  button.hidden=dot.hidden=!count;

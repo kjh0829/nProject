@@ -23,7 +23,7 @@ export function validAvatar(v){
  if((rose(v)||rose(v.partner)||v.collection?.looks.some(rose)||v.partner?.looks.some(rose))&&signature(v).level<2)return false;
  const gifts=giftItems(v);
  if(!gifts||v.collection?.target!==undefined&&!validTarget(v,v.collection.target))return false;
- if(v.firstHair!==undefined&&((!welcomeHair.includes(v.firstHair)&&!mensWelcome.includes(v.firstHair))||!v.owned.includes(v.firstHair)||Object.hasOwn(v.purchases,v.firstHair)))return false;
+ if(v.firstHair!==undefined&&((!welcomeHair.includes(v.firstHair)&&!mensWelcome.includes(v.firstHair))||!v.owned.includes(v.firstHair)||(!v.debut&&Object.hasOwn(v.purchases,v.firstHair))))return false;
 
  if(!avatarItems.filter(i=>!i.price).every(i=>v.owned.includes(i.id)))return false;
  if(Object.keys(v.equipped).length!==avatarSlots.length||!avatarSlots.every(({id})=>{const value=v.equipped[id];return ['hat','accessory'].includes(id)&&value===null||owns(v.owned,value)&&itemById(value)?.slot===id;}))return false;

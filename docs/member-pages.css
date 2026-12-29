@@ -154,7 +154,32 @@ body #avatar #avatar-items .avatar-item{
 }
 body #avatar #avatar-items .avatar-item-art{min-height:0;flex:1;width:100%;height:auto;aspect-ratio:auto}
 body #avatar #avatar-items .avatar-item :is(strong,small){font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;line-height:1.35}
-body #avatar #avatar-items .favorite{inset:0 0 auto auto;width:44px;height:44px;min-width:44px;min-height:44px;display:grid;place-items:start end;padding:2px 4px}
+/* The entire garment is a fitting target. Favorite markers never intercept taps. */
+body #avatar #avatar-items .avatar-item .item-mark{
+ position:absolute;inset:2px auto auto 2px;border:1px solid #f3c9d7;background:#fff9fc;color:#a5134a;
+ padding:1px 3px;font-size:11px;font-weight:750;line-height:1.2;border-radius:8px;pointer-events:none
+}
+#avatar .rack-parts{display:contents}
+#avatar .rack-parts:has(#rack-clear:not([hidden])){display:flex;align-items:center;gap:4px}
+body #avatar .rack-parts #avatar-slots{flex:1 1 0;min-width:0}
+body #avatar .rack-parts #rack-clear:not([hidden]),body #avatar .avatar-shopping .avatar-tabs #rack-clear:not([hidden]){
+ display:flex;align-items:center;gap:3px;
+ flex:0 1 auto;min-width:44px;min-height:44px;max-width:44%;padding:4px 8px;border:0;
+ border-radius:12px;background:var(--rp-lilac);color:#673791;font-size:13px;font-weight:750;line-height:1.2
+}
+body #avatar #rack-clear span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body #avatar .avatar-shopping .avatar-tabs #rack-clear:not([hidden]){max-width:26%;padding:2px 4px}
+@media(max-width:407px),(orientation:landscape) and (max-height:540px){
+ body #avatar .avatar-shopping .avatar-tabs:has(#rack-clear:not([hidden])){gap:2px}
+ body #avatar .avatar-shopping .avatar-tabs:has(#rack-clear:not([hidden])) button:not(#filter-toggle):not([hidden]){font-size:12px}
+ html body #avatar .avatar-shopping .avatar-tabs:has(#rack-clear:not([hidden])) [data-avatar-tab]::before{display:none}
+ body #avatar .avatar-shopping .avatar-tabs #rack-clear:not([hidden]){max-width:min(26%,100% - 242px);padding:2px;gap:1px}
+ body #avatar .avatar-shopping .avatar-tabs #rack-clear span{white-space:normal;overflow-wrap:anywhere;word-break:keep-all;max-height:2.4em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+}
+body #avatar #rack-filters .rack-scroll #edition-set{
+ min-height:44px;min-width:44px;border:0;border-radius:12px;padding:5px 12px;box-shadow:none;
+ background:var(--rp-blush);color:#a5134a;font-size:14px;font-weight:750
+}
 #avatar .rack-pages{display:flex;align-items:center;justify-content:center;gap:3px}
 #avatar .rack-pages:has(>div[hidden]):not(:has(>button:not([hidden]))){display:none}
 #avatar .rack-pages .rp-pager{gap:4px;font-size:12px;margin-right:auto}
@@ -234,6 +259,35 @@ body.phone #avatar .avatar-shopping .avatar-tabs,body.phone #avatar .avatar-shop
 body.phone #avatar .rack-pages button{flex-shrink:0}
 body.phone #avatar .rack-pages #avatar-before::before{display:none}
 body #avatar .rack-panel .sheet-head button{font-size:0}
+body #avatar .rack-pages{flex-wrap:wrap}
+body #avatar .rack-pages #rack-color{
+ background:var(--rp-lilac);color:#673791;white-space:normal;overflow-wrap:anywhere;padding:3px 5px;min-width:44px
+}
+@media(max-width:359px){
+ body #avatar .rack-pages #rack-color,body #avatar .rack-pages #avatar-before{max-width:54px;padding:2px;font-size:12px}
+}
+body #avatar .rack-pages #rack-color[aria-pressed=true]{background:var(--rp-mint);color:#00665a}
+html body #avatar .avatar-shopping #avatar-item-detail:not([hidden]):has(#rack-heart:not([hidden])){
+ grid-template-columns:44px minmax(44px,auto) 44px minmax(0,1fr)
+}
+html:lang(en) body #avatar .avatar-shopping #avatar-item-detail:not([hidden]):has(#rack-heart:not([hidden])){
+ grid-template-columns:52px minmax(44px,auto) 44px minmax(0,1fr)
+}
+html body #avatar .avatar-shopping #avatar-item-detail:has(#rack-heart:not([hidden])) .collection-item-actions{grid-area:1/4}
+body #avatar #avatar-item-detail #rack-heart,body #avatar .rack-pages #rack-heart{
+ grid-area:1/3;padding:0;min-width:44px;min-height:44px;font-size:23px;color:#ad1652
+}
+body #avatar #avatar-item-detail #rack-heart[aria-pressed=true],body #avatar .rack-pages #rack-heart[aria-pressed=true]{color:white;background:#bd1754}
+body #avatar .avatar-shopping #avatar-item-detail.rack-short .collection-item-actions #avatar-go{font-size:12px;padding:2px}
+html.illustrated body #avatar #avatar-item-detail.rack-short #avatar-go::before{display:none}
+body #avatar #avatar-item-detail.rack-short>button[aria-haspopup]{
+ max-width:clamp(106px,42vw,185px);font-size:12px;padding:3px;white-space:normal;word-break:keep-all
+}
+html body #avatar #avatar-status.purchase-saved:not(:empty){
+ position:fixed;inset:calc(env(safe-area-inset-top) + 4px) auto auto 50%;z-index:100;
+ width:max-content;padding:8px 14px;box-shadow:0 0 0 4px var(--rp-base);font-weight:700
+}
+
 body #avatar .rack-content #avatar-item-description{overflow-wrap:anywhere}
 body #avatar .rack-options #favorite-filter{border:0;border-radius:12px}
 body #avatar .rack-panel .sheet-head button:not(:has(svg)){min-width:44px}

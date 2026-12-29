@@ -47,7 +47,7 @@ function update(announce=false){
   !f.daily?t('오늘의 퍼즐 +20 P','Daily puzzle +20 P'):f.damage<100?t('주간 보스 ','Weekly boss ')+f.damage+'/100':t('시즌 진행 ','Season ')+f.stages+'/4';
  if(announce){
   const fresh=wallet.owned.filter(i=>!old.has(i)&&!included.has(i)).map(itemById);
-  if(fresh.length&&!document.querySelector('dialog[open]')){
+  if(fresh.length&&!$('avatar').dataset.purchasing&&!document.querySelector('dialog[open]')){
    flash('✦ '+fresh[0].name+(fresh.length>1?' +'+(fresh.length-1):'')+t(' 획득',' unlocked'));
   }
  }

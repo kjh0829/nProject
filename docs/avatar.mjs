@@ -33,6 +33,33 @@ let tab='wardrobe',slot='top',draft={},selected=null,pose='idle',busy=false,read
 let comparing=false,detail=false,themed=false,zoomView='full';
 // Keep an explicit camera choice while comparing items of the same type.
 let manualCamera=null;
+let albumOrigin=null,originalColors=false;
+function snapshotRack(){
+ return {tab,slot,themed,filter,favoritesOnly,group:picker.value,search:$('avatar-search').value,sort:$('avatar-sort').value,
+  selected,draft:{...draft},manualCamera,detail,originalColors,first:grid.querySelector('[data-avatar-item]')?.dataset.avatarItem};
+}
+let restoreFirst;
+function restoreRack(state){
+ ({tab,slot,themed,filter,favoritesOnly,selected,manualCamera,detail,originalColors}=state);
+ draft={...state.draft};
+ picker.value=state.group;$('avatar-search').value=state.search;$('avatar-sort').value=state.sort;
+ comparing=false;reveal=false;restoreFirst=state.first;
+}
+function originalOutfit(v){
+ const {top,bottom,shoes,...dyes}=v.dyes||{};
+ return {...v,dyes,fair:v.fair?{...v.fair,style:0}:v.fair};
+}
+const customColors=v=>setSlots.some(s=>v.dyes?.[s]!==undefined)||!!v.fair?.style;
+function favoriteSelection(){
+ const piece=itemById(selected);
+ return piece?.slot===slot?piece:itemById(draft[slot]);
+}
+function toggleFavoriteSelection(){
+ const piece=favoriteSelection();
+ if(!piece)return;
+ const saved=collectionOf(readAvatar().value).favorites?.includes(piece.id);
+ return mutate(()=>toggleFavorite(piece.id),saved?msg('즐겨찾기에서 뺐어요.'):msg('즐겨찾기에 추가했어요.'));
+}
 const designs=document.createElement('div');
 designs.className='rack-designs';
 designs.setAttribute('role','group');
@@ -84,12 +111,12 @@ function keepPreview(outfit){
 }
 function checkpoint(){
  // Undo clothing changes, never a camera choice made afterwards.
- undo.push({draft:{...draft},selected,tab,slot,themed});
+ undo.push(pages?{...snapshotRack(),albumOrigin}:{draft:{...draft},selected,tab,slot,themed});
  if(undo.length>20)undo.shift();
  comparing=false;
 }
 function resetTools(){
- manualCamera=null;
+ manualCamera=null;albumOrigin=null;originalColors=false;
  comparing=detail=false;undo.length=0;
 }
 function previewOutfit(outfit){
@@ -115,7 +142,10 @@ mountStudio(async body=>{
   }
  }
 });
-$('mix-dye').onclick=()=>openMix('dye',{...readAvatar().value.equipped,...draft},slot);
+$('mix-dye').onclick=()=>{
+ if(originalColors){originalColors=false;render();}
+ openMix('dye',{...readAvatar().value.equipped,...draft},slot);
+};
 $('mix-random').onclick=()=>openMix('shuffle',{...readAvatar().value.equipped,...draft},slot,previewOutfit);
 $('avatar-before').onclick=()=>{comparing=!comparing;render();};
 $('avatar-preview-label').onclick=()=>{manualCamera=slot;detail=!detail;render();};
@@ -124,13 +154,21 @@ $('avatar-undo').setAttribute('aria-label',msg('이전 선택으로 되돌리기
 $('avatar-undo').onclick=()=>{
  const previous=undo.pop();
  if(!previous)return;
+ if(pages){
+  restoreRack({...previous,manualCamera,detail:previous.slot===slot&&detail});
+  albumOrigin=previous.albumOrigin;
+  browse();return;
+ }
  if(previous.slot!==slot)detail=false;
  ({draft,selected,tab,slot,themed}=previous);
  comparing=false;resetFilters();browse();
 };
 window.addEventListener('teum-game-restored',()=>{keepPreview(null);resetTools();draft={};selected=null;});
 let filter='all',favoritesOnly=false,reveal=false;
-const say=text=>{$('avatar-status').textContent=text;$('fitting-message').textContent=text;};
+const say=(text,purchase=false)=>{
+ $('avatar-status').classList.toggle('purchase-saved',purchase);
+ $('avatar-status').textContent=text;$('fitting-message').textContent=text;
+};
 export const currentSelection=()=>document.body.dataset.view==='avatar'&&Object.keys(draft).length?{...draft}:null;
 export const showGifts=()=>{
  const gifts=availableGifts(readAvatar().value,readJourney().value);
@@ -148,7 +186,7 @@ $('rack-toggle').onclick=()=>{
  $('rack-toggle').title=$('rack-toggle').textContent=open?msg('한 줄 보기'):msg('전체 보기');
  grid.scrollLeft=grid.scrollTop=0;
 };
-const currentSet=()=>setsFor(readAvatar().value).find(s=>s.id===picker.value);
+const currentSet=(id=picker.value)=>setsFor(readAvatar().value).find(s=>s.id===id);
 const setOptions=new Map();
 picker.append(new Option('',''),new Option(msg('기본 컬렉션'),'classic'));
 for(const [title,sets] of [
@@ -182,22 +220,35 @@ filterSheet.innerHTML=`<div class="sheet-head"><h2 id="rack-filter-title">${msg(
 $('avatar').append(filterSheet);
 filterButton.setAttribute('aria-controls',filterSheet.id);
 filterButton.setAttribute('aria-haspopup','dialog');
-const pages=globalThis.runway?mountRack(render):null;
+const pages=globalThis.runway?mountRack(render,{
+ clearFilter(){
+  // A set already being worn has no checkout bar. Its chip still leads back.
+  if(albumOrigin&&$('avatar-item-detail').hidden){cancelPreview();return;}
+  resetFilters();browse();
+ },
+ toggleColor(){originalColors=!originalColors;comparing=false;say('');render();},
+ toggleHeart:toggleFavoriteSelection
+}):null;
 const filterTag=document.createElement('span');
 filterTag.className='filter-tag';
 if(pages)filterSheet.querySelector('.rack-scroll').append(filterTag);else filterButton.before(filterTag);
 function showFilterState(){
  const open=!filterPanel.hidden;
  const toggle=filterButton;
- const active=filter!=='all'||picker.value||$('avatar-search').value.trim()||$('avatar-sort').value!=='catalog';
+ const active=filter!=='all'||favoritesOnly||picker.value||$('avatar-search').value.trim()||$('avatar-sort').value!=='catalog';
  availability.hidden=tab!=='shop'||(!open&&filter!=='claim');
  toggle.classList.toggle('filtered',!!active);
  toggle.textContent=filter==='affordable'?msg('구매 가능'):filter==='rewards'?(language==='en'?'Rewards':msg('도전 보상')):msg('필터');
- const applied=[filter!=='all'&&availability.querySelector('[data-availability="'+filter+'"]').textContent,
+ const applied=[favoritesOnly&&msg('즐겨찾기'),filter!=='all'&&availability.querySelector('[data-availability="'+filter+'"]').textContent,
   $('avatar-search').value.trim(),picker.value&&picker.selectedOptions[0]?.textContent,
   $('avatar-sort').value!=='catalog'&&$('avatar-sort').selectedOptions[0].textContent].filter(Boolean).join(' · ');
  filterTag.hidden=!active||filter==='claim';
  filterTag.textContent=applied;
+ if(pages){
+  const set=currentSet();
+  const narrow=filter!=='claim'&&!!(filter==='rewards'||set?.chapter||set?.prices);
+  pages.filter(set?.name||applied.split(' · ')[0]||'',narrow);
+ }
  toggle.title=msg('검색·필터')+(applied?' · '+applied:'');
  toggle.setAttribute('aria-label',toggle.title);
 }
@@ -245,7 +296,7 @@ function browse(){
 }
 function switchTab(next){
  if(next===tab)return;
- tab=next;comparing=false;manualCamera=null;detail=false;
+ tab=next;comparing=false;manualCamera=null;detail=false;albumOrigin=null;originalColors=false;
  // Never offer an unowned purchase in the owned-only view.
  if(tab==='wardrobe'){
   const {owned,equipped}=readAvatar().value;
@@ -395,7 +446,8 @@ function renderItems(v,outfit,progress,enabled){
  grid.replaceChildren();
  $('avatar-slots').hidden=filter==='claim';
  const visible=pages?pages.slice(items,JSON.stringify([tab,v.body,slot,themed,filter,favoritesOnly,picker.value,$('avatar-search').value,$('avatar-sort').value]),
-  reveal?items.findIndex(i=>i.id===selected):-1):items;
+  restoreFirst?items.findIndex(i=>i.id===restoreFirst):reveal?items.findIndex(i=>i.id===selected):-1):items;
+ restoreFirst=undefined;
  for(const it of visible){
   const worn=v.equipped[it.slot]===it.id,chosen=outfit[it.slot]===it.id;
   const reward=rewardStatus(it,progress,v);
@@ -435,19 +487,33 @@ function renderItems(v,outfit,progress,enabled){
   }
   b.append(name,label);
   b.onclick=()=>tryItem(it);
-  const star=document.createElement('button');
-  star.type='button';
-  star.className='favorite';
-  star.dataset.favorite=it.id;
-  const saved=favorites.includes(it.id);
-  star.textContent=saved?'♥':'♡';
-  star.disabled=!enabled;
-  star.setAttribute('aria-label',it.name+' · '+msg('즐겨찾기'));
-  star.setAttribute('aria-pressed',String(saved));
-  star.onclick=()=>mutate(()=>toggleFavorite(it.id),saved?msg('즐겨찾기에서 뺐어요.'):msg('즐겨찾기에 추가했어요.'));
-  card.append(b,star);
+  if(pages){
+   const dyed=!originalColors&&setSlots.includes(it.slot)&&(v.dyes?.[it.slot]!==undefined||!!v.fair?.style);
+   const saved=favorites.includes(it.id);
+   if(dyed||saved){
+    const badge=document.createElement('span');
+    badge.className='item-mark';
+    badge.setAttribute('aria-hidden','true');
+    badge.textContent=[saved?'♥':'',dyed?labels('염색','Dye'):''].filter(Boolean).join(' ');
+    b.append(badge);
+    b.setAttribute('aria-label',b.getAttribute('aria-label')+(dyed?labels(' · 내 염색',' · Dyed'):'')+(saved?' · '+msg('즐겨찾기'):''));
+   }
+   card.append(b);
+  }else{
+   const star=document.createElement('button');
+   star.type='button';
+   star.className='favorite';
+   star.dataset.favorite=it.id;
+   const saved=favorites.includes(it.id);
+   star.textContent=saved?'♥':'♡';
+   star.disabled=!enabled;
+   star.setAttribute('aria-label',it.name+' · '+msg('즐겨찾기'));
+   star.setAttribute('aria-pressed',String(saved));
+   star.onclick=()=>mutate(()=>toggleFavorite(it.id),saved?msg('즐겨찾기에서 뺐어요.'):msg('즐겨찾기에 추가했어요.'));
+   card.append(b,star);
+  }
   grid.append(card);
-  renderAvatar(art,v,{outfit:{...outfit,[it.slot]:it.id},thumbnail:true,decorative:true,framing:'slot',
+  renderAvatar(art,originalColors?originalOutfit(v):v,{outfit:{...outfit,[it.slot]:it.id},thumbnail:true,decorative:true,framing:'slot',
    focusSlot:it.slot,onReady:()=>{
     if(art.isConnected)art.parentElement.disabled=busy||!hasAvatarPreview($('avatar-stage'));
    }});
@@ -518,6 +584,10 @@ function renderCheckout(v,outfit,progress,enabled){
   detail.scrollTop=0;
  }
  detail.hidden=!changes.length;
+ if(pages){
+  const focus=favoriteSelection();
+  pages.heart(focus,!!collectionOf(v).favorites?.includes(focus?.id),!enabled,changes.length>0);
+ }
  pages?.update({cost,count:changes.length,shortage:locked||exclusive||claimable.length?0:shortage});
  $('avatar-preview-cancel').hidden=detail.hidden;
  if(detail.hidden)return;
@@ -529,6 +599,10 @@ function renderCheckout(v,outfit,progress,enabled){
   chip.type='button';
   const name=piece?.name||(part==='hat'?msg('모자 벗기'):msg('소품 빼기'));
   chip.textContent=name+((shortage>0||pending.length>1)&&piece?.price&&!owns(v.owned,piece.id)?' '+salePrice(piece)+' P':'')+' ×';
+  if(pages&&piece?.price&&!owns(v.owned,piece.id)){
+   const price=salePrice(piece);
+   if(price!==null)chip.textContent=name+' · '+price+' P'+(price<piece.price?labels(' ('+(piece.price-price)+' P 할인)',' ('+(piece.price-price)+' P off)'):'')+' ×';
+  }
   chip.setAttribute('aria-label',msg('{0} 선택 취소',name));
   chip.disabled=busy;
   chip.onclick=()=>{
@@ -570,12 +644,18 @@ function renderCheckout(v,outfit,progress,enabled){
  action.hidden=false;
  action.disabled=!enabled||cost===null;
  action.dataset.action=exclusive||locked||claimable.length?'gift':cost?'buy':'wear';
- action.textContent=cost===null&&globalThis.runway?(language==='en'?'Unavailable':'구매 불가'):cost?msg('{0} P로 구매하고 입기',cost):msg('코디 적용');
+ if(cost===null&&pages)action.textContent=labels('구매 불가','Unavailable');
+ else if(cost&&pages)action.textContent=labels(cost+' P 구매·착용','Buy & wear · '+cost+' P');
+ else action.textContent=cost?msg('{0} P로 구매하고 입기',cost):msg('코디 적용');
  const patch={...draft};
  action.disabled ||= !!locked||shortage>0;
  action.onclick=async()=>{
-  const result=await mutate(()=>purchaseAndWearAvatar(patch,globalThis.runway?cost:undefined),cost?msg('코디 구매·착용을 저장했어요.'):msg('코디를 적용했어요.'),true);
-  if(cost&&result?.ok)showPrizeLook(result.value,pending);
+  if(pages&&cost)$('avatar').dataset.purchasing='true';
+  try{
+   const message=cost?(pages?labels('구매·착용 완료 · '+cost+' P','Purchased & worn · '+cost+' P'):msg('코디 구매·착용을 저장했어요.')):msg('코디를 적용했어요.');
+   const result=await mutate(()=>purchaseAndWearAvatar(patch,globalThis.runway?cost:undefined),message,true);
+   if(!pages&&cost&&result?.ok)showPrizeLook(result.value,pending);
+  }finally{delete $('avatar').dataset.purchasing;}
  };
  if(exclusive){
   action.textContent=language==='en'?'View theme box':'테마 상자 보기';
@@ -598,7 +678,7 @@ function renderCheckout(v,outfit,progress,enabled){
   action.hidden=true;
   go.hidden=false;
   go.href='#home';
-  go.textContent=multi?(language==='en'?'Earn P':'P 모으기'):earningLabel();
+  go.textContent=multi||pages?(language==='en'?'Earn P':'P 모으기'):earningLabel();
   go.onclick=event=>{event.preventDefault();openEarnings(patch);};
  }
  if(claimable.length){
@@ -648,6 +728,14 @@ function renderCheckout(v,outfit,progress,enabled){
   const info=price===null?(language==='en'?'Unavailable':'판매 중지'):[(language==='en'?['Basic','Rare','Special']:['기본','레어','스페셜'])[grade(item)],price<item.price?item.price+' → '+price+' P':''].filter(Boolean).join(' · ');
   note=[info,note].filter(Boolean).join(' · ');
  }
+ if(pages&&customColors(v)&&changes.some(k=>setSlots.includes(k))){
+  note=[originalColors?labels('원래 색 체험 중 · 착용 시 내 염색 유지','Viewing originals · Wearing keeps your dyes'):labels('내 염색으로 착용','Wear with my dyes'),note].filter(Boolean).join(' · ');
+  if(originalColors&&!locked&&!exclusive&&!claimable.length&&cost!==null&&!short){
+   action.dataset.action='wear';
+   action.textContent=labels('내 염색 확인','Check my dyes');
+   action.onclick=()=>{originalColors=false;render();};
+  }
+ }
  $('avatar-item-description').textContent=note;
 }
 // Only replay a complete set when it changes or is explicitly requested.
@@ -673,7 +761,9 @@ function render(){
  const progress=readJourney().value;
  const preview=Object.keys(draft).some(key=>draft[key]!==v.equipped[key]);
  if(!preview)comparing=false;
+ if(!customColors(v))originalColors=false;
  const displayed=comparing?v.equipped:outfit;
+ const model=originalColors&&!comparing?originalOutfit(v):v;
  const frame=detail?detailFrame(slot,displayed):undefined;
  const stage=$('avatar-stage');
  stage.classList.toggle('detail',!!frame);
@@ -684,7 +774,7 @@ function render(){
  else if(edition!==previewEdition&&preview)stage.dataset.playWeave=edition;
  if(edition!==previewEdition)stage.parentElement.querySelector('.runway-trim')?.remove();
  previewEdition=edition;
- renderAvatar(stage,v,{outfit:displayed,pose,frame,floor:!frame||slot==='shoes',
+ renderAvatar(stage,model,{outfit:displayed,pose,frame,floor:!frame||slot==='shoes',
   onReady:()=>{
    if(edition&&!frame&&stage.dataset.playWeave===edition){
     delete stage.dataset.playWeave;
@@ -716,10 +806,11 @@ function render(){
   $('zoom-part').textContent=part;
   $('zoom-part').dataset.part=slot;
   for(const b of zoomModes.children)b.setAttribute('aria-pressed',String(b.dataset.zoom===zoomView));
-  renderAvatar($('avatar-zoom-stage'),v,{outfit:displayed,pose,zoom:true,floor:zoomView==='full'||zoomView==='part'&&slot==='shoes',
+  renderAvatar($('avatar-zoom-stage'),model,{outfit:displayed,pose,zoom:true,floor:zoomView==='full'||zoomView==='part'&&slot==='shoes',
    frame:zoomView==='full'?undefined:detailFrame(zoomView==='hair'?'closeup':slot,displayed)});
  }
  const enabled=writable&&exists&&ready&&!busy&&hasAvatarPreview($('avatar-stage'));
+ pages?.color(customColors(v)&&(setSlots.includes(slot)||originalColors),originalColors,busy||comparing);
  updateStudio(v,enabled);
  $('avatar-points').textContent=writable&&exists?avatarBalance(v).toLocaleString(formatLocale):'—';
  $('avatar-owned-count').textContent=msg('수집 {0}/{1}',v.owned.filter(id=>isFor(itemById(id),body)).length,catalog.filter(i=>isFor(i,body)).length);
@@ -776,7 +867,7 @@ async function mutate(action,success,resetDraft=false){
    grid.scrollLeft=grid.scrollTop=0;
    grid.closest('.avatar-shopping').scrollTop=0;
   }
-  say(success);
+  say(success,!!$('avatar').dataset.purchasing);
  }else{
   const reasons={
    price:language==='en'?'Price changed. Check the new price and select again.':'가격이 변경됐어요. 표시된 가격을 확인한 뒤 다시 선택해 주세요.',
@@ -827,15 +918,20 @@ $('avatar-wish').onclick=()=>{
  const next=collectionOf(readAvatar().value).wish===item.id?null:item.id;
  void mutate(()=>setAvatarWish(next),next?msg('구매 목표로 정했어요. 홈과 게임 결과에서 확인해 보세요.'):msg('구매 목표를 해제했어요.'));
 };
-$('avatar-preview-cancel').onclick=()=>{
- checkpoint();rememberPreview(null);selected=null;draft={};detail=false;
+$('avatar-preview-cancel').onclick=cancelPreview;
+function cancelPreview(){
+ checkpoint();rememberPreview(null);selected=null;draft={};detail=false;originalColors=false;
+ if(albumOrigin){
+  restoreRack(albumOrigin);albumOrigin=null;
+  say('');render();return;
+ }
  render();say(msg('저장된 코디를 보여드려요.'));
  // A horizontally scrolled rack already restores its own offset in renderItems.
  // Do not jump to row one if a later row in the expanded rack was selected.
  if(grid.classList.contains('expanded')&&expandedOrigin!==null)grid.closest('.avatar-shopping').scrollTop=expandedOrigin;
  else alignRack(true);
  expandedOrigin=null;
-};
+}
 $('avatar-remove').onclick=()=>{checkpoint();draft[slot]=null;selected=null;render();};
 window.addEventListener('teum-looks-open',render);
 $('fitting-sheet').addEventListener('close',()=>{
@@ -955,11 +1051,18 @@ picker.onchange=()=>{
  browse();
 };
 $('edition-set').onclick=()=>{if(pages)filters(false);previewSet(themed);};
-$('edition-set').addEventListener('teum-preview-set',event=>previewSet(event.detail.themed));
-function previewSet(useTheme){
- const set=currentSet();
- if(!set||busy)return;
+$('edition-set').addEventListener('teum-preview-set',({detail:{themed:design,setId}})=>{
+ previewSet(design,setId);
+});
+function previewSet(useTheme,albumSet){
+ if(busy)return;
+ const set=currentSet(albumSet);
+ if(!set)return;
  checkpoint();
+ if(albumSet&&pages){
+  albumOrigin??=snapshotRack();
+  originalColors=customColors(readAvatar().value);
+ }
  themed=useTheme;
  const {owned}=readAvatar().value;
  tab=set.pieces.every(i=>owns(owned,i.id))?'wardrobe':'shop';

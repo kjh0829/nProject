@@ -74,7 +74,7 @@ const {join}=require('node:path');
   const code=await p.locator('#hub code').textContent();assert.equal(code.length,36);
   await p.tap('#cancel');
   await dock('광장');await p.getByText('주간 런웨이',{exact:false}).waitFor();await check('social');
-  await tap('코디 공개');await p.tap('footer .solid');await tap('대표 코디 출품');
+  await tap('코디 공개');await p.tap('footer .solid');await tap('대표 코디 출품');await p.waitForSelector('.entry-selected canvas');await tap('이 코디로 출품');
   await p.getByText('출품 취소').waitFor();
   await hub('시즌 대회');await p.getByText('시즌 코디 대회').waitFor();
   await hub('순위');await p.getByText('퍼즐 순위').waitFor();

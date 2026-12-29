@@ -57,6 +57,7 @@ export function createPuzzleFinale(section) {
   }
   function updateSummary(state){
     if(!compact||state.status==='playing')return;
+    card.querySelector('#round-choose')?.remove();
     const won=state.status==='won';
     if(!won)details.querySelector('summary').textContent=language==='en'?'Goals & tips':'목표와 공략 보기';
     else details.querySelector('summary').textContent=language==='en'?'Details & styles':'상세 기록과 추천 의상';

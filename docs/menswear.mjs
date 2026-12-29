@@ -7,6 +7,23 @@ const cuts={
  bottom:['pants',t(['테이퍼드 진','트랙 팬츠','카고 팬츠','슬랙스'],['Tapered jeans','Track pants','Cargo pants','Slacks'])],
  shoes:['kicks',t(['로우탑','레이스업 부츠','로퍼'],['Low tops','Lace-up boots','Loafers'])]
 };
+const trouserNames={
+ 'look-trouser-breeze':t('롤업 크롭 진','Cuffed crop jeans'),
+ 'look-trouser-sprint':t('크롭 트랙 팬츠','Cropped track pants'),
+ 'look-trouser-porter':t('포켓 크롭 진','Pocket crop jeans'),
+ 'look-trouser-ranger':t('플리츠 카고','Pleated cargo pants'),
+ 'look-trouser-supply':t('와이드 카고','Wide cargo pants'),
+ 'look-trouser-concert':t('부츠컷 슬랙스','Bootcut slacks'),
+ 'look-trouser-disco':t('부츠컷 진','Bootcut jeans'),
+ 'look-trouser-parade':t('금장 부츠컷','Gilt bootcuts')
+};
+// Retain the original motif and award prefix, even when a theme changes the cut.
+export function themeGarmentName(item,part){
+ const name=trouserNames[part];
+ if(!name)return item.name;
+ const suffix=cuts.bottom[1][Number(item.plate.at(-1))];
+ return item.name.slice(0,-suffix.length)+name;
+}
 const themes={
  blossom:[1,3,2],coast:[0,1,0],starlit:[2,3,2],forest:[3,2,1],cafe:[2,0,2],nocturne:[4,3,1],
  'citrus-lane':[1,1,0],'glass-garden':[0,2,1],'starlight-station':[2,3,2],'prism-workshop':[3,0,0],

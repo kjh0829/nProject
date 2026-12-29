@@ -570,7 +570,7 @@ def jacket(style):
         stitch([(291,326),(321,328)],77,1.65,shade)
         badge(307,312,11 if style==1 else 8)
 
-def trousers(style, *, ease_at=(0,0,0,0), patch=True):
+def trousers(style, *, ease_at=(0,0,0,0), patch=True, cropped=0, flare=0):
     # Half widths for denim, track, cargo and tailored trousers. Set the
     # volume before sewing, so tape, seam and folds share the fitted curve.
     heights=(437,464,492,521,561,600,633,664,689,709,737,774,820,866,884,905,919,943)
@@ -583,7 +583,7 @@ def trousers(style, *, ease_at=(0,0,0,0), patch=True):
     thigh,knee,calf,hem=ease_at
     def allowance(y):
         # Wide cuts keep the extra sweep between knee and hem, not at the
-        # fork. All sixteen cuts reach the same waistband and shoe sockets.
+        # fork. All trouser cuts reach the same waistband and shoe sockets.
         return (thigh*ease(512,619,y)+(knee-thigh)*ease(619,689,y)
                 +(calf-knee)*ease(709,820,y)+(hem-calf)*ease(820,882,y)
                 -hem*ease(888,919,y))
@@ -597,6 +597,19 @@ def trousers(style, *, ease_at=(0,0,0,0), patch=True):
         x1,r1=rows[3][1:]
         x2,r2=rows[4][1:]
         rows[4:4]=[(521+40*t,x1+(x2-x1)*t,r1+(r2-r1)*t) for t in (.35,.6,.7)]
+        if cropped:
+            # The front ankle follows the stride, inside a deep turn-up.
+            # The undyed leg below the cuff has its own lighting channel.
+            x=235 if near and cropped<860 else 229 if near else 386
+            rows=[row for row in rows if row[0]<=820]+[(cropped-8,x,21),(cropped,x,21)]
+            tube([(cropped-6,x,17,5,17),(888,227 if near else 386,15.5,4,16),
+                  (909,225 if near else 386,15,4,16),(928,225 if near else 386,16,6,16),
+                  (947,225 if near else 386,17,6,18)],(0,.96,0))
+        elif flare:
+            # Pressed kick-flare through the calf, then a break over the shoe.
+            rows=[row for row in rows if row[0]<=820]+[
+                (862,231 if near else 385,31+flare*.4),(896,227 if near else 386,33+flare),
+                (929,225 if near else 386,34+flare)]
         tube([(y,x,r,6 if near else -4,r) for y,x,r in rows],fabric,(.32,.29,.36,.23)[style],leg=side,style=style)
         # A press is visible on slacks. Jeans and utility cuts have a flat
         # felled outer seam instead of a long line through the kneecap.
@@ -619,11 +632,31 @@ def trousers(style, *, ease_at=(0,0,0,0), patch=True):
             panel(pocket((-15,553),(14,552),(14,572),(0,577),(-15,573)),60,fabric)
             stitch(pocket((-15,573),(-15,553),(14,552),(14,572),(0,577),(-15,573)),61,.7,shade)
             stud(x-(2 if near else -1),570,2)
-        for y,x,sign in [(684 if near else 699,centres[8],side),(703 if near else 721,centres[9],-side),(893,centres[-2],side)]:
+        folds=[(684 if near else 699,centres[8],side),(703 if near else 721,centres[9],-side)]
+        if not cropped:
+            folds.append((893,centres[-2],side))
+        for y,x,sign in folds:
             a=15 if y>800 else (11 if sign!=side else 17)
             panel([(x+sign*a,y-4),(x-sign*(a-7),y+4),(x+sign*(a-5),y+1)],50,shade,1.69 if near else 1.81)
             stitch([(x+sign*(a-4),y+3),(x-sign*(a-9),y+9)],51,.6,(.67,.085,.035))
+        if cropped:
+            x=rows[-1][1]
+            tube([(cropped-17,x+int(near),23.2,23,25),(cropped-13,x,24,23,25),
+                  (cropped-2,x,23.5,23,25),(cropped+1,x,22.5,23,25)],shade)
+            tube([(cropped-15,x,23.9,29,25),(cropped-3,x,23,29,25)],
+                 (.60,.16,.015) if style==0 else fabric)
+            stitch([(x-22,cropped-6),(x,cropped-4),(x+22,cropped-6)],69,.76,satin)
+            stud(x+side*15,cropped-10,2.1)
+            continue
         x=centres[-1]
+        if flare:
+            # The underturn connects to low shoes without exposing the sock.
+            tube([(914,x,20,12,23),(926,x,20,12,22),(942,x,18,12,20)],shade)
+            r=34+flare
+            tube([(924,x,r,15,38),(933,x,r+.5,15,38),(936,x,r-.5,15,38)],fabric)
+            stitch([(x-r+2,929),(x,931),(x+r-2,929)],73,.8,shade)
+            stitch([(x-r+2,933),(x,935),(x+r-2,933)],73,.7,satin)
+            continue
         cuff=[20.5,20.8,21,19.8][style]
         tube([(913,x,cuff,13,27),(926,x,cuff+.6,13,28),(940,x,20,13,25)],shade)
         tube([(907,x,cuff,32,24),(911,x,cuff+1,32,25),(924,x,cuff,32,25)],fabric)

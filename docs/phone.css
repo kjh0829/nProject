@@ -184,7 +184,14 @@ body.phone[data-view=challenge]{touch-action:pan-y;background:#301439;color:#fff
 .phone #journey .map-info{display:grid;gap:5px;max-height:53%;overflow:auto;overscroll-behavior:contain;flex:none;min-width:0}
 .phone #journey #journey-map{flex:1;min-height:0;max-height:none;overflow:auto;scrollbar-width:thin;container:trail / size}
 .phone #journey .journey-region{min-height:100%}
-.phone #journey .journey-region:not(.extended){height:100%;min-height:221px}
+.phone #journey .journey-region:not(.extended){height:100%;min-height:174px}
+@container trail (height < 236px){
+ /* Keep the crown and the final star ribbon inside the same frame as the road. */
+ .phone #journey .journey-region:not(.extended) :is(.map-road,.journey-path){
+  position:absolute;inset:12px 0 17px;width:100%;height:calc(100% - 29px)
+ }
+ .phone #journey .journey-region:not(.extended) .node-stars{padding:0 4px}
+}
 /* Keep the road, crown, sample and star ribbons together on a short route.
    Extended routes retain their per-stop spacing and scroll position. */
 @container trail (height < 340px) or (width < 360px){
@@ -347,3 +354,23 @@ body.phone[data-view=challenge]{touch-action:pan-y;background:#301439;color:#fff
  .phone #journey .journey-overview .preview-heading{line-height:1.2}
  .phone #journey .map-info{gap:3px}
 }
+/* Give all rows of a tall board the height of the display. The title and
+   menu share the right side with the goals, instructions and controls. */
+@media(orientation:landscape) and (min-width:550px) and (max-height:450px){
+ .phone #challenge:not([hidden]):not(:fullscreen){
+  position:relative;padding:2px 5px;--panel-width:clamp(247px,43%,360px)
+ }
+ .phone #challenge:not(:fullscreen) .puzzle-top{
+  position:absolute;z-index:5;top:2px;right:10px;width:calc(var(--panel-width) - 8px);min-height:44px
+ }
+ .phone #challenge:not(:fullscreen) .puzzle-box{
+  padding:4px 6px;grid-template-columns:minmax(0,1fr) var(--panel-width);
+  grid-template-rows:44px auto auto minmax(0,1fr) 46px;column-gap:8px;row-gap:2px
+ }
+ .phone #challenge:not(:fullscreen) .puzzle-goals{grid-row:2}
+ .phone #challenge:not(:fullscreen) :is(.puzzle-mission,.score-chase){grid-row:3}
+ .phone #challenge:not(:fullscreen) :is(.puzzle-feedback,#puzzle-restart-notice,#puzzle-reopen-result){grid-area:4/2}
+ .phone #challenge:not(:fullscreen) .puzzle-controls{grid-area:5/2}
+ .phone #challenge:not(:fullscreen) #puzzle-board{padding:4px;gap:3px}
+}
+.phone #journey-progress .map-pan-hint{white-space:nowrap;color:#563672}

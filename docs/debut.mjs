@@ -15,6 +15,9 @@ export function starterPatch(body,key){
   return [item.slot,item.id];
  }));
 }
+// welcomeLook controls the home invitation. Older skipped invitations have
+// an explicit false and no receipt. Saves predating the offer have neither.
+export const firstGiftAvailable=v=>typeof v.welcomeLook==='boolean'&&v.firstHair===undefined&&v.debut===undefined;
 export function giftItems(v){
  if(v.debut===undefined)return [];
  const gift=v.debut;
@@ -23,7 +26,8 @@ export function giftItems(v){
  const patch=starterPatch(gift.body,gift.set);
  if(!patch)return null;
  const ids=Object.values(patch);
- return ids.every(id=>owns(v.owned,id)&&!Object.hasOwn(v.purchases,id))?ids:null;
+ // Deferred choices can overlap earlier purchases. Keep their paid receipts.
+ return ids.every(id=>owns(v.owned,id))?ids.filter(id=>!Object.hasOwn(v.purchases,id)):null;
 }
 
 export function validTarget(v,target){
