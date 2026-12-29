@@ -23,7 +23,7 @@ export function settle(db,current){
   db.prepare('DELETE FROM entries WHERE season=?').run(season);
  });
 }
-export function seasonView(db,uid,season){
+export function seasonView(db,uid,season,limit=50){
  const hide=new Set(db.prepare("SELECT CASE WHEN owner=? THEN other ELSE owner END id FROM connections WHERE kind='block' AND (owner=? OR other=?)").all(uid,uid,uid).map(x=>x.id));
  const me=db.prepare('SELECT style FROM entries WHERE season=? AND owner=?').get(season,uid);
  const vote=db.prepare('SELECT candidate FROM ballots WHERE season=? AND voter=?').get(season,uid)?.candidate;
@@ -33,7 +33,7 @@ export function seasonView(db,uid,season){
   const rows=standings(db,season,kind).filter(r=>kind==='style'||r.points>0)
    .map((r,i)=>({owner:r.owner,rank:i+1,points:r.points,...(kind==='style'?{style:r.style,voted:vote===r.owner}:{})}))
    .filter(r=>!hide.has(r.owner));
-  result[kind]=rows.filter((r,i)=>i<50||r.owner===uid||r.owner===vote);
+  result[kind]=rows.filter((r,i)=>i<limit||r.owner===uid||r.owner===vote);
  }
  return result;
 }

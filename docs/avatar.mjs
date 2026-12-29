@@ -10,6 +10,7 @@ import {switchModel} from './avatar-store.mjs';
 import {openMix,detailFrame} from './mix-room.mjs';
 import {trouserFitLabel} from './avatar-garment-fit.mjs?v=2';
 import {earningLabel,openEarnings,rememberPreview,recalledPreview} from './earn.mjs';
+import {mountRack} from './rack-pages.mjs';
 import {openPanel,availableGifts,initialWallet,expressionFrame} from './fitting-tools.mjs';
 import {guardianPortrait} from './guardian.mjs';
 import {runwayTrim} from './runway-motifs.mjs';
@@ -132,7 +133,10 @@ const say=text=>{$('avatar-status').textContent=text;$('fitting-message').textCo
 export const currentSelection=()=>document.body.dataset.view==='avatar'&&Object.keys(draft).length?{...draft}:null;
 export const showGifts=()=>{
  const gifts=availableGifts(readAvatar().value,readJourney().value);
- if(!gifts.length)return;
+ if(!gifts.length){
+  if(globalThis.runway)say('지금 선택할 수 있는 지역 의상이 없어요.');
+  return;
+ }
  resetFilters();themed=false;detail=false;filter='claim';tab='shop';slot=gifts[0].slot;
  browse();
 };
@@ -177,9 +181,10 @@ filterSheet.innerHTML=`<div class="sheet-head"><h2 id="rack-filter-title">${msg(
 $('avatar').append(filterSheet);
 filterButton.setAttribute('aria-controls',filterSheet.id);
 filterButton.setAttribute('aria-haspopup','dialog');
+const pages=globalThis.runway?mountRack(render):null;
 const filterTag=document.createElement('span');
 filterTag.className='filter-tag';
-filterButton.before(filterTag);
+if(pages)filterSheet.querySelector('.rack-scroll').append(filterTag);else filterButton.before(filterTag);
 function showFilterState(){
  const open=!filterPanel.hidden;
  const toggle=filterButton;
@@ -200,10 +205,14 @@ function filters(open){
  picker.hidden=!open&&!currentSet();
  filterButton.setAttribute('aria-expanded',String(open));
  if(open){
-  filterSheet.querySelector('.filter-actions').before(availability,picker,filterPanel);
+  if(pages)filterSheet.querySelector('.rack-scroll').append(availability,picker,filterPanel,$('edition-set'),$('set-progress'));
+  else filterSheet.querySelector('.filter-actions').before(availability,picker,filterPanel);
   filterSheet.showModal();
- }else if(filterPanel.parentElement===filterSheet){
+ }else if(filterSheet.contains(filterPanel)){
   filterSheet.close();
+  if(pages){
+   document.querySelector('#avatar .edition-row').append($('edition-set'),$('set-progress'));
+  }
   $('edition-set').before(picker);
   filterButton.parentElement.after(availability,filterPanel);
   alignRack(true);
@@ -280,7 +289,7 @@ function renderSets(v,outfit){
  }
 }
 function revealRack({showSet=false}={}){
- if($('avatar-item-detail').hidden)return;
+ if(pages||$('avatar-item-detail').hidden)return;
  if(document.body.classList.contains('phone')){
   const shop=grid.closest('.avatar-shopping');
   const info=$('set-progress');
@@ -348,7 +357,7 @@ function tryItem(it){
 }
 let rackHintShown=false;
 function renderItems(v,outfit,progress,enabled){
- if(!rackHintShown&&tab==='shop'&&enabled&&!grid.classList.contains('expanded')){
+ if(!pages&&!rackHintShown&&tab==='shop'&&enabled&&!grid.classList.contains('expanded')){
   rackHintShown=true;
   grid.classList.add('hint-rack');
   setTimeout(()=>grid.classList.remove('hint-rack'),1200);
@@ -377,7 +386,9 @@ function renderItems(v,outfit,progress,enabled){
  const previous=new Map([...grid.querySelectorAll('[data-avatar-item]')].map(b=>[b.dataset.avatarItem,b.firstElementChild]));
  grid.replaceChildren();
  $('avatar-slots').hidden=filter==='claim';
- for(const it of items){
+ const visible=pages?pages.slice(items,JSON.stringify([tab,v.body,slot,themed,filter,favoritesOnly,picker.value,$('avatar-search').value,$('avatar-sort').value]),
+  reveal?items.findIndex(i=>i.id===selected):-1):items;
+ for(const it of visible){
   const worn=v.equipped[it.slot]===it.id,chosen=outfit[it.slot]===it.id;
   const reward=rewardStatus(it,progress,v);
   const card=document.createElement('div');
@@ -433,7 +444,7 @@ function renderItems(v,outfit,progress,enabled){
     if(art.isConnected)art.parentElement.disabled=busy||!hasAvatarPreview($('avatar-stage'));
    }});
  }
- if(tab==='wardrobe'&&items.length&&!favoritesOnly&&!picker.value&&!$('avatar-search').value&&
+ if(!pages&&tab==='wardrobe'&&items.length&&!favoritesOnly&&!picker.value&&!$('avatar-search').value&&
    catalog.some(i=>i.slot===slot&&!i.box&&isFor(i,v.body)&&!owns(v.owned,i.id))){
   const add=document.createElement('button');
   add.type='button';
@@ -445,7 +456,7 @@ function renderItems(v,outfit,progress,enabled){
  grid.scrollLeft=scroll;grid.scrollTop=scrollTop;
  if(reveal){
   const linked=grid.querySelector('[data-avatar-item="'+selected+'"]');
-  if(linked){
+  if(linked&&!pages){
    const box=linked.getBoundingClientRect(),rack=grid.getBoundingClientRect();
    grid.scrollLeft+=box.left-rack.left-4;
    grid.scrollTop+=box.top-rack.top-4;
@@ -499,6 +510,7 @@ function renderCheckout(v,outfit,progress,enabled){
   detail.scrollTop=0;
  }
  detail.hidden=!changes.length;
+ pages?.update({cost,count:changes.length,shortage:locked||exclusive||claimable.length?0:shortage});
  $('avatar-preview-cancel').hidden=detail.hidden;
  if(detail.hidden)return;
  const title=$('avatar-item-name');
@@ -703,7 +715,7 @@ function render(){
  updateStudio(v,enabled);
  $('avatar-points').textContent=writable&&exists?avatarBalance(v).toLocaleString(formatLocale):'—';
  $('avatar-owned-count').textContent=msg('수집 {0}/{1}',v.owned.filter(id=>isFor(itemById(id),body)).length,catalog.filter(i=>isFor(i,body)).length);
- $('avatar-save-note').textContent=writable?msg('포인트·구매한 옷·착장은 이 브라우저에 저장됩니다.'):msg('저장 공간을 읽지 못했어요. 기존 데이터는 보존하며 구매와 착장을 저장할 수 없습니다.');
+ $('avatar-save-note').textContent=writable&&pages?'포인트와 의상은 회원 계정에 저장돼요.':writable?msg('포인트·구매한 옷·착장은 이 브라우저에 저장됩니다.'):msg('저장 공간을 읽지 못했어요. 기존 데이터는 보존하며 구매와 착장을 저장할 수 없습니다.');
  for(const [key,value] of Object.entries({avatarTab:tab,avatarSlot:slot,avatarPose:pose,availability:filter})){
   const attr=key.replace(/[A-Z]/g,c=>'-'+c.toLowerCase());
   for(const b of document.querySelectorAll('[data-'+attr+']'))b.setAttribute('aria-pressed',String(value===b.dataset[key]));
@@ -748,9 +760,11 @@ async function mutate(action,success,resetDraft=false){
    }
    if(shelf&&avatarSlots.every(({id})=>shelf[id]===result.value.equipped[id]))keepPreview(null);
    rememberPreview(null);draft={};selected=null;
-   tab='wardrobe';
-   themed=!!itemById(result.value.equipped[slot])?.regular;
-   resetFilters();
+   if(!pages||tab!=='shop'){
+    tab='wardrobe';
+    themed=!!itemById(result.value.equipped[slot])?.regular;
+    resetFilters();
+   }
    grid.scrollLeft=grid.scrollTop=0;
    grid.closest('.avatar-shopping').scrollTop=0;
   }
@@ -932,7 +946,7 @@ picker.onchange=()=>{
  if((currentSet()?.chapter||currentSet()?.prices)&&!setSlots.includes(slot))slot='top';
  browse();
 };
-$('edition-set').onclick=()=>previewSet(themed);
+$('edition-set').onclick=()=>{if(pages)filters(false);previewSet(themed);};
 $('edition-set').addEventListener('teum-preview-set',event=>previewSet(event.detail.themed));
 function previewSet(useTheme){
  const set=currentSet();
@@ -983,6 +997,7 @@ function loadLinkedItem(){
  grid.scrollLeft=grid.scrollTop=0;
 }
 function alignRack(returning=false){
+ if(pages)return;
  if(document.body.dataset.view!=='avatar'||filter==='claim')return;
  const shop=grid.closest('.avatar-shopping');
  shop.scrollTop=0;

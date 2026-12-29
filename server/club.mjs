@@ -1,4 +1,5 @@
 import {randomUUID,randomBytes,createHash,timingSafeEqual} from 'node:crypto';
+import {readPage} from './pages.mjs';
 import {transaction} from './database.mjs';
 import {summarize} from '../docs/profile-core.mjs';
 import {validNickname} from '../docs/profile-store.mjs';
@@ -204,23 +205,52 @@ export function createClub(db,find,derive){
   }
   return {ok:true,points,stars};
  }
- function home(id,sid){
-  const p=profile(id),summary=stats(id),now=Date.now(),m=find(id),{week}=calendar(now);
-  const logins=all(`SELECT l.id,l.at,l.device,l.session=? current,s.expires FROM logins l LEFT JOIN sessions s ON s.hash=l.session AND s.expires>? WHERE l.owner=? ORDER BY l.at DESC LIMIT 30`,sid,now,id);
-  const history=all(`SELECT at,action,detail,delta,balance FROM activity WHERE owner=? AND (delta<>0 OR detail<>'') ORDER BY id DESC LIMIT 80`,id);
-  return {owner:id,frame:!!one("SELECT 1 FROM inventory WHERE owner=? AND sku='moon-frame'",id),nick:p.nick,display:label(id),title:p.title,summary,missions:rewards(id,summary,now),pricing:prices(now),rev:m.rev,starHistory:all('SELECT ref,at,delta FROM ledger WHERE owner=? AND unit=? ORDER BY at DESC LIMIT 80',id,'star'),
-   theme:avatarThemes[week%avatarThemes.length].name,week,stars:balance(db,id),history,logins,
-   style:one('SELECT style FROM players WHERE id=?',id).style,currentStyle:styleCode(JSON.parse(m.wallet)),
-   recovery:!!p.recovery,joined:p.joined,testing:!!p.test,wardrobe:all('SELECT sku,acquired,source FROM closet WHERE owner=? ORDER BY acquired DESC',id)};
+ function records(id,sid,query){
+  const kind=query.get('kind');
+  const read=(...args)=>readPage(db,query,'page',kind==='logins'||kind==='members'?5:10,...args);
+  if(kind==='logins')return read('l.id,l.at,l.device,l.session=? current,s.expires',
+   'FROM logins l LEFT JOIN sessions s ON s.hash=l.session AND s.expires>? WHERE l.owner=?','l.at DESC,l.rowid DESC',[Date.now(),id],[sid]);
+  if(kind==='points')return read('at,action,detail,delta,balance',"FROM activity WHERE owner=? AND (delta<>0 OR detail<>'')",'id DESC',[id]);
+  if(kind==='stars')return read('ref,at,delta',"FROM ledger WHERE owner=? AND unit='star'",'at DESC,rowid DESC',[id]);
+  if(kind==='closet')return read('sku,acquired,source','FROM closet WHERE owner=?','acquired DESC,sku',[id]);
+  admin(id);
+  const term=(query.get('q')||'').trim();
+  const days=Number(query.get('days')||0);
+  check(term.length<=60&&[0,1,7,30,90].includes(days));
+  const since=days?Date.now()-days*dayMs:0;
+  const search="instr(lower(m.name||' '||coalesce(p.nick,'')),lower(?))>0";
+  if(kind==='transactions')return read('a.*,m.name','FROM activity a JOIN members m USING(owner) JOIN profiles p USING(owner) WHERE a.at>=? AND '+search,'a.id DESC',[since,term]);
+  if(kind==='audit')return read('a.*,s.name actorName,m.name targetName',`FROM audit a LEFT JOIN members s ON s.owner=a.actor
+   LEFT JOIN members m ON m.owner=a.target LEFT JOIN profiles p ON p.owner=a.target
+   WHERE a.at>=? AND (instr(lower(coalesce(s.name,'')||' '||a.action||' '||a.reason),lower(?))>0 OR ${search})`,'a.id DESC',[since,term,term]);
+  if(kind==='reports')return read('r.*,m.name','FROM reports r JOIN members m ON m.owner=r.other WHERE resolved=0','r.at DESC,r.id DESC');
+  check(kind==='members');
+  const page=read(`m.owner,m.name,m.admin,m.rev,m.wallet,p.test,p.nick,p.leaveAt,
+    EXISTS(SELECT 1 FROM barred WHERE owner=m.owner) blocked,
+    (SELECT max(at) FROM logins WHERE owner=m.owner) last,
+    (SELECT count(*) FROM sessions WHERE owner=m.owner AND expires>?) sessions`,
+    'FROM members m JOIN profiles p USING(owner) WHERE '+search,'m.rowid DESC',[term],[Date.now()]);
+  page.rows=page.rows.map(({wallet,...row})=>{
+   const v=JSON.parse(wallet);
+   return {...row,points:avatarBalance(v),owned:v.owned,gifts:all("SELECT sku FROM closet WHERE owner=? AND source='give'",row.owner).map(i=>i.sku).filter(s=>!Object.values(v.equipped).includes(s)&&!Object.values(v.partner?.equipped||{}).includes(s))};
+  });
+  return page;
  }
- function show(id){
+ function home(id){
+  const p=profile(id),summary=stats(id),now=Date.now(),m=find(id),{week}=calendar(now);
+  return {owner:id,frame:!!one("SELECT 1 FROM inventory WHERE owner=? AND sku='moon-frame'",id),nick:p.nick,display:label(id),title:p.title,summary,missions:rewards(id,summary,now),pricing:prices(now),rev:m.rev,
+   theme:avatarThemes[week%avatarThemes.length].name,week,stars:balance(db,id),
+   style:one('SELECT style FROM players WHERE id=?',id).style,currentStyle:styleCode(JSON.parse(m.wallet)),
+   recovery:!!p.recovery,joined:p.joined,testing:!!p.test};
+ }
+ function show(id,names=true){
   const {week}=calendar(),rows=all(`SELECT s.owner,s.style,count(l.voter) votes,max(l.voter=?) voted FROM shows s
    LEFT JOIN likes l ON l.week=s.week AND l.candidate=s.owner AND l.voter NOT IN (SELECT owner FROM barred)
    WHERE s.week=? AND s.owner NOT IN (SELECT owner FROM barred)
    AND s.owner NOT IN (SELECT owner FROM profiles WHERE test=1)
    AND NOT EXISTS(SELECT 1 FROM connections WHERE kind='block' AND ((owner=? AND other=s.owner) OR (other=? AND owner=s.owner)))
    GROUP BY s.owner ORDER BY votes DESC,s.entered,s.owner`,id,week,id,id);
-  return {week,ends:(week*7+4)*dayMs,theme:avatarThemes[week%avatarThemes.length].name,rows:rows.map(r=>({...r,nick:label(r.owner)}))};
+  return {week,ends:(week*7+4)*dayMs,theme:avatarThemes[week%avatarThemes.length].name,rows:names?rows.map(r=>({...r,nick:label(r.owner)})):rows};
  }
  function erasePublic(id){
   run('UPDATE players SET style=NULL WHERE id=?',id);
@@ -238,29 +268,22 @@ export function createClub(db,find,derive){
   }else if(b.action==='withdraw')run('DELETE FROM shows WHERE week=? AND owner=?',week,id);
   else if(b.action==='unvote')run('DELETE FROM likes WHERE week=? AND voter=?',week,id);
   else{
-   check(id!==b.target&&show(id).rows.some(row=>row.owner===b.target),403);
+   check(id!==b.target&&show(id,false).rows.some(row=>row.owner===b.target),403);
    run('INSERT INTO likes VALUES(?,?,?) ON CONFLICT(week,voter) DO UPDATE SET candidate=excluded.candidate',week,id,b.target);
   }
  }
  function manage(id){
   admin(id);
-  const members=all(`SELECT m.owner,m.name,m.admin,m.rev,m.wallet,p.test,p.nick,p.leaveAt,
-    EXISTS(SELECT 1 FROM barred WHERE owner=m.owner) blocked,
-    (SELECT max(at) FROM logins WHERE owner=m.owner) last,
-    (SELECT count(*) FROM sessions WHERE owner=m.owner AND expires>?) sessions
-    FROM members m JOIN profiles p USING(owner) ORDER BY m.rowid DESC`,Date.now()).map(({wallet,...row})=>{
-    const v=JSON.parse(wallet);
-    return {...row,points:avatarBalance(v),owned:v.owned,gifts:all("SELECT sku FROM closet WHERE owner=? AND source='give'",row.owner).map(i=>i.sku).filter(s=>!Object.values(v.equipped).includes(s)&&!Object.values(v.partner?.equipped||{}).includes(s))};
-   });
-  return {members,items:items.map(({id,name,price})=>({id,name,price})),
+  const first=records(id,null,new URLSearchParams({kind:'members'}));
+  const totals=one(`SELECT (SELECT count(*) FROM sessions WHERE expires>?) sessions,
+   (SELECT count(*) FROM reports WHERE resolved=0) reports`,Date.now());
+  return {members:first.rows,totals:{...totals,members:first.count},items:items.map(({id,name,price})=>({id,name,price})),
    offers:all('SELECT * FROM offers WHERE untilAt>?',Date.now()),events:all('SELECT * FROM festivals ORDER BY starts DESC LIMIT 30'),
-   audit:all('SELECT * FROM audit ORDER BY id DESC LIMIT 100'),
-   reports:all('SELECT * FROM reports WHERE resolved=0 ORDER BY at DESC LIMIT 100'),
    stages:all(`SELECT level,count(*) attempts,sum(won) wins,round(avg(points)) score
     FROM rounds JOIN profiles USING(owner) WHERE kind='journey' AND test=0 GROUP BY level ORDER BY attempts DESC`)
     .map(r=>({...r,level:stageNumber(r.level)})),
-   transactions:all('SELECT * FROM activity ORDER BY id DESC LIMIT 500'),
-   failures:all('SELECT owner, sum(delta) total FROM activity GROUP BY owner').filter(r=>avatarBalance(JSON.parse(find(r.owner).wallet))!==r.total),
+   failures:all('SELECT owner,sum(delta) total,wallet FROM activity JOIN members USING(owner) GROUP BY owner')
+    .filter(r=>avatarBalance(JSON.parse(r.wallet))!==r.total).map(({owner,total})=>({owner,total})),
    max:order.length};
  }
  function operate(id,b){
@@ -387,7 +410,7 @@ export function createClub(db,find,derive){
   });
  }
  async function call(id,sid,b){
-  if(!b)return {body:home(id,sid)};
+  if(!b)return {body:home(id)};
   check(b.owner===id,403);
   const {action}=b;
   if(['recovery','password','leave'].includes(action))return {body:await security(id,sid,b)};
@@ -440,5 +463,5 @@ export function createClub(db,find,derive){
   run('UPDATE members SET salt=?,verifier=? WHERE owner=?',salt,verifier,id);
   run('DELETE FROM sessions WHERE owner=?',id);
  }
- return {init,prices,purchase,profile,record,call,manage,show,login,label,purge,reset};
+ return {init,prices,purchase,profile,record,call,records,manage,show,login,label,purge,reset};
 }

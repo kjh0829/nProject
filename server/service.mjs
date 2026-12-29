@@ -1,3 +1,4 @@
+import {pageIndex} from './pages.mjs';
 import {members} from './member.mjs';
 import {seasonView,participate,settle} from './season.mjs';
 import {recordScore,balance,exchangeFrame,weekBoard,scoreBoard,claimMail} from './account.mjs';
@@ -99,11 +100,12 @@ export function service({path,origin,cloud=false,env=process.env,login=providers
   }
   requireOk(user,401);
   if(member&&route==='wallet'&&body)return member.mutate(uid,sid,body);
-  if(member&&route==='admin')return member.admin(uid,body);
+  if(member&&route==='admin')return member.admin(uid,body,query);
   if(member){
    if(route==='delete')requireOk(false,403);
    if(route==='club')return member.club.call(uid,sid,body);
    if(route==='show'&&!body)return {body:member.club.show(uid)};
+   if(route==='records'&&!body)return {body:member.club.records(uid,sid,query)};
    if(route==='manage'&&!body)return {body:member.club.manage(uid)};
    if(route==='loss'&&body)return member.loss(uid,body);
    if(body&&['score','season','publish','connect','report'].includes(route))requireOk(!member.club.profile(uid).test,403);
@@ -129,14 +131,52 @@ export function service({path,origin,cloud=false,env=process.env,login=providers
    return {body:{id:uid,revision:row.revision,copy:JSON.parse(row.save)}};
   }
   if(route==='community'&&!body){
+   const compact=member&&query.has('section');
+   const section=query.get('section');
+   const start=week*7-3;
+   function gallery(list,extra={}){
+    const size=section==='ranks'?10:query.get('size')==='6'?6:4;
+    const total=Math.max(1,Math.ceil(list.length/size));
+    const locate=query.get('locate');
+    const found=locate?list.findIndex(r=>(r.owner||r.id)===locate):-1;
+    const index=found>=0?Math.floor(found/size):Math.min(pageIndex(query),total-1);
+    const rows=list.slice(index*size,(index+1)*size);
+    for(const r of rows)r.nick=member.club.label(r.id||r.owner);
+    return {body:{...extra,rows,index,total,count:list.length}};
+   }
+   if(compact){
+    requireOk(!member.club.profile(uid).test,403);
+    if(section==='ranks'){
+     const mode=query.get('period');
+     if(mode==='season')settle(db,season);
+     const board=mode==='season'?seasonView(db,uid,season,Number.MAX_SAFE_INTEGER).score:
+      scoreBoard(db,mode==='week'?start:day,mode==='week'?start+7:day+1,uid,Number.MAX_SAFE_INTEGER);
+     return gallery(board,{mine:board.find(r=>r.owner===uid)});
+    }
+    if(section==='week'){
+     const {rows,...meta}=member.club.show(uid,false);
+     return gallery(rows,{...meta,entered:rows.some(r=>r.owner===uid)});
+    }
+    if(section==='season'){
+     settle(db,season);
+     const {style,ends,entered,joined}=seasonView(db,uid,season,Number.MAX_SAFE_INTEGER);
+     return gallery(style,{season,ends,entered,joined});
+    }
+    requireOk(section==='friends'||section==='looks');
+   }
    const list=rows(`SELECT p.id,p.style,
     (SELECT count(*) FROM connections WHERE other=p.id AND kind='vote' AND owner NOT IN (SELECT owner FROM barred)) votes,
     EXISTS(SELECT 1 FROM connections WHERE owner=? AND other=p.id AND kind='vote') voted,
-    EXISTS(SELECT 1 FROM connections WHERE owner=? AND other=p.id AND kind='friend') sent,
-    EXISTS(SELECT 1 FROM connections WHERE owner=p.id AND other=? AND kind='friend') received
+    EXISTS(SELECT 1 FROM connections WHERE owner=p.id AND other=? AND kind='friend') received,
+    EXISTS(SELECT 1 FROM connections WHERE owner=? AND other=p.id AND kind='friend') sent
     FROM players p WHERE p.style IS NOT NULL AND p.id<>? AND NOT EXISTS(SELECT 1 FROM barred WHERE owner=p.id)
     AND NOT EXISTS(SELECT 1 FROM connections WHERE kind='block' AND ((owner=? AND other=p.id) OR (owner=p.id AND other=?)))
-    ORDER BY (sent AND received) DESC,received DESC,votes DESC,p.id LIMIT 50`,uid,uid,uid,uid,uid,uid);
+    ORDER BY (sent AND received) DESC,received DESC,votes DESC,p.id LIMIT ?`,uid,uid,uid,uid,uid,uid,compact?-1:50);
+   if(compact){
+    const group=query.get('group');
+    const filtered=list.filter(r=>group==='friends'?r.sent&&r.received:group==='sent'?r.sent&&!r.received:group==='received'?r.received&&!r.sent:true);
+    return gallery(filtered,{blocked:rows("SELECT other FROM connections WHERE owner=? AND kind='block'",uid)});
+   }
    const board=scoreBoard(db,day,day+1,uid);
    const blocked=rows("SELECT other FROM connections WHERE owner=? AND kind='block'",uid);
    const ranks=weekBoard(db,week,uid);

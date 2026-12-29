@@ -176,6 +176,7 @@ const assert=require('node:assert/strict');
   await p.waitForSelector('.reward-top button:disabled');
   await p.reload();await p.waitForSelector('.reward-top button:disabled');
   await p.goto(opts.origin+'/admin');
+  await p.getByText('거래와 활동',{exact:true}).tap();
   await p.waitForSelector('#history .row');
   await p.waitForSelector('#files .row');
   await Promise.all([p.waitForEvent('load'),p.tap('#backup')]);

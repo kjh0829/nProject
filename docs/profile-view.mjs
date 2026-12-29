@@ -70,11 +70,32 @@ export function mount(root){
   if(await updateProfile({type:'nickname',value}))close();
   else say(failure);
  };
- title.onclick=()=>select(1,true);
+
  const extras=document.getElementById('profile-stats-extra');
  panel.after(extras);
  const labels=[t('업적','Achievements'),t('칭호','Titles'),t('통계','Stats')];
- labels.forEach((label,i)=>tabs.append(button(label,()=>select(i))));
+ let dialog;
+ if(globalThis.runway){
+  dialog=node('dialog',null,'profile-sheet');
+  dialog.setAttribute('aria-label','내 기록');
+  const main=node('div',null,'profile-body');
+  const close=button('닫기',()=>dialog.close());
+  const head=node('div',null,'profile-head');
+  head.append(tabs,close);
+  main.append(panel,extras,$('.pass-rules'));
+  dialog.append(head,main);
+  root.append(dialog);
+ }
+ function openTab(i,focus=false){
+  select(i);
+  if(dialog){
+   if(!dialog.open)dialog.showModal();
+   dialog.lastElementChild.scrollTop=0;
+  }
+  if(focus)tabs.children[i].focus();
+ }
+ title.onclick=()=>openTab(1,true);
+ labels.forEach((label,i)=>tabs.append(button(label,()=>openTab(i))));
  function select(i,focus=false){
   tab=i;extras.hidden=i!==2;
   titlesKey=null;
@@ -123,6 +144,9 @@ export function mount(root){
   heading(t('획득한 칭호','Unlocked titles'),all.filter(a=>a.earned).length+' / '+all.length);
   panel.append(node('p',t('획득한 칭호를 눌러 착용하고, 한 번 더 눌러 해제하세요.','Tap an unlocked title to wear it. Tap again to remove it.')));
   const list=node('div',null,'pass-titles');
+  const locked=node('details',null,'pass-locked');
+  locked.append(node('summary',t('미획득 칭호','Locked titles')+' · '+all.filter(a=>!a.earned).length));
+  const more=node('div',null,'pass-titles');locked.append(more);
   for(const a of [...all.filter(a=>a.earned),...all.filter(a=>!a.earned)]){
    const on=model.profile.title===a.id&&a.earned;
    const b=button(a.title,async()=>{
@@ -131,9 +155,10 @@ export function mount(root){
    });
    b.dataset.title=a.id;b.disabled=!a.earned;b.setAttribute('aria-pressed',on);
    b.append(node('small',on?t('✓ 착용 중','✓ Equipped'):a.earned?t('착용하기','Equip'):a.condition));
-   list.append(b);
+   (dialog&&!a.earned?more:list).append(b);
   }
   panel.append(list);
+  if(more.childElementCount)panel.append(locked);
  }
  function listFocus(id){panel.querySelector('[data-title="'+id+'"]')?.focus({preventScroll:true});}
  function showStats(){
@@ -153,10 +178,15 @@ export function mount(root){
   stat(t('최대 연쇄','Longest chain'),s.chain?'×'+s.chain:'—');
   stat(t('한 수 최고 점수','Best single move'),s.chain?number(s.turnBest):'—');
   heading(t('의상 수집률','Wardrobe collection'),s.owned+' / '+model.collection.reduce((sum,r)=>sum+r.total,0));
+  const collection=dialog?node('details'):panel;
+  if(dialog){
+   collection.append(node('summary',t('부위별 상세','By category')));
+   panel.append(collection);
+  }
   for(const r of model.collection){
    const row=node('div',r.name,'pass-stat');
    row.append(meter(r.percent),node('span',r.count+' / '+r.total),node('strong',r.percent+'%'));
-   panel.append(row);
+   collection.append(row);
   }
  }
  function paint(){
@@ -184,6 +214,6 @@ export function mount(root){
   paint();
   if(tab!==1||titlesKey!==titleState())select(tab);
  }
- function leave(){releaseAvatar(portrait);edit.hidden=true;say('');tab=group=0;}
+ function leave(){dialog?.close();releaseAvatar(portrait);edit.hidden=true;say('');tab=group=0;}
  return {render,leave};
 }

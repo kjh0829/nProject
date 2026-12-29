@@ -1,3 +1,4 @@
+import {pageItems} from './pager.mjs';
 import {signature} from './showcase-core.mjs';
 import {boxState,boxLedger} from './theme-boxes.mjs';
 import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v20';
@@ -33,6 +34,9 @@ function clearStamps(){
  stamps.clear();
 }
 dialog.addEventListener('close',clearStamps);
+const compact=!!globalThis.runway;
+let selectedSet;
+const albumSize=()=>innerHeight>=740?9:6;
 function display(){
  clearStamps();
  const wallet=readAvatar().value,journey=readJourney().value;
@@ -68,7 +72,10 @@ function display(){
  const ledger=boxLedger(wallet);
  const sorted=rows.filter(r=>filter===0||(filter===1?!!r.set.chapter:filter===2?r.count===3:r.count===2))
   .sort((a,b)=>Number(b.featured)-Number(a.featured)||((b.count%3)-(a.count%3)));
- for(const {set,count,cost,featured} of sorted){
+ const controls=make('div');
+ const page=compact?pageItems('album:'+filter,sorted,albumSize(),controls,list,display):sorted;
+ const selected=selectedSet&&sorted.find(r=>r.set.id===selectedSet);
+ for(const {set,count,cost,featured} of selected?[selected]:page){
   const b=make('button',null,'album-row');
   b.dataset.set=set.id;
   b.style.setProperty('--swatch',set.color);
@@ -108,6 +115,31 @@ function display(){
    document.getElementById('avatar-stage').scrollIntoView({block:'center',behavior:'instant'});
   };
   const box=set.chapter&&boxState(wallet,journey,set.id,ledger);
+  if(compact){
+   if(!selected){
+    b.setAttribute('aria-label',set.name+' · '+count+'/3'+(box?.unlocked&&box.free&&box.draw.length?' · 무료 상자':''));
+    b.title=set.name;
+    copy.replaceChildren(make('strong',set.name));
+    if(box?.unlocked&&box.free&&box.draw.length)copy.append(make('em','무료'));
+    else if(featured)copy.append(make('em','추천'));
+    b.onclick=()=>{selectedSet=set.id;display();dialog.querySelector('.album-back').focus();};
+    list.append(b);continue;
+   }
+   const apply=make('button',filter===3?'마지막 의상 보기':'세트 입어보기','album-apply');
+   apply.onclick=b.onclick;
+   const back=make('button','‹ 목록','album-back');
+   back.onclick=()=>{
+    selectedSet=null;display();
+    [...dialog.querySelectorAll('[data-set]')].find(b=>b.dataset.set===set.id)?.focus({preventScroll:true});
+   };
+   header.prepend(back);
+   const card=make('div',null,'album-info');
+   card.append(badge,copy,progress);
+   for(const piece of set.pieces)copy.append(make('small',(wallet.owned.includes(piece.id)?'✓ ':'○ ')+piece.name));
+   controls.replaceChildren(apply);controls.hidden=false;controls.className='album-choice';
+   list.append(card);
+   if(!box)continue;
+  }
   if(!box){list.append(b);continue;}
   const pair=make('div',null,'album-pair');
   const action=make('button',null,'album-box');
@@ -116,7 +148,8 @@ function display(){
   const label=!box.unlocked?t('상자 보기','View box'):box.free?t('무료 상자','Free box'):box.canPick?t('선택 상자','Choose'):t('상자','Box');
   action.append(make('strong',label),make('small',box.have+' / '+box.total));
   action.setAttribute('aria-label',set.name+' · '+label+' '+box.have+'/'+box.total);
-  pair.append(b,action);list.append(pair);
+  if(compact)controls.append(action);
+  else{pair.append(b,action);list.append(pair);}
  }
  if(!sorted.length)list.append(make('p',t('상의·하의·신발을 모아 첫 테두리를 열어 보세요.','Collect a top, bottom and shoes from one set to unlock your first frame.')));
  if(filter===3&&!sorted.length)list.append(make('p',t('두 벌을 모은 세트가 여기에 표시돼요.','Sets with two pieces appear here.')));
@@ -132,9 +165,20 @@ function display(){
   designs.append(button);
  }
  const hint=make('p',t('한 부위를 얻으면 일반과 테마 디자인을 함께 입을 수 있어요.','Unlock a piece once to wear both designs.'));
- dialog.replaceChildren(header,summary,hint,designs,tabs,list);dialog.scrollTop=0;
+ if(compact){
+  const progress=make('details',null,'album-stats');
+  progress.append(make('summary','완성 '+total+' / '+rows.length+' · '+tiers[tier]+' 테두리'),summary,hint);
+  const body=make('div',null,'album-body');
+  if(!selected)body.append(progress,designs,tabs);
+  body.append(list);
+  dialog.replaceChildren(header,body,controls);
+  dialog.classList.toggle('album-detail',!!selected);
+  dialog.style.setProperty('--album-rows',albumSize()/3);
+ }else dialog.replaceChildren(header,summary,hint,designs,tabs,list);
+ dialog.scrollTop=0;
 }
-button.onclick=()=>{filter=0;themed=document.querySelector('[data-design=theme]')?.getAttribute('aria-pressed')==='true';display();dialog.showModal();};
+if(compact)window.addEventListener('resize',()=>{if(dialog.open)display();});
+button.onclick=()=>{if(!compact)filter=0;selectedSet=null;themed=document.querySelector('[data-design=theme]')?.getAttribute('aria-pressed')==='true';display();dialog.showModal();};
 window.addEventListener('hashchange',()=>{if(dialog.open)dialog.close();});
 function decorate(){
  const wallet=readAvatar().value;

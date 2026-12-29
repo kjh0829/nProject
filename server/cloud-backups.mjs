@@ -36,12 +36,16 @@ export function cloudBackups(path){
    }
   });
  }
- async function list(){
-  if(memory)return [];
+ async function list(page=0,size=Infinity){
+  if(memory)return Number.isFinite(size)?{rows:[],index:0,total:1}:[];
   return schedule(async()=>{
    const entries=[];
-   for(const file of readdirSync(dir).filter(f=>f.endsWith('.sqlite'))){
-    const src=join(dir,file),at=statSync(src).mtimeMs;
+   const files=readdirSync(dir).filter(f=>f.endsWith('.sqlite'))
+    .map(file=>({file,at:statSync(join(dir,file)).mtimeMs})).sort((a,b)=>b.at-a.at||a.file.localeCompare(b.file));
+   const total=Math.max(1,Math.ceil(files.length/size)),index=Math.min(page,total-1);
+   const visible=Number.isFinite(size)?files.slice(index*size,(index+1)*size):files;
+   for(const {file,at} of visible){
+    const src=join(dir,file);
     try{
      await verifySnapshot(src);
      const db=new DatabaseSync(src,{readOnly:true});
@@ -51,7 +55,7 @@ export function cloudBackups(path){
      }finally{db.close();}
     }catch{entries.push({file,at,ok:false});}
    }
-   return entries.sort((a,b)=>b.at-a.at);
+   return Number.isFinite(size)?{rows:entries,index,total}:entries;
   });
  }
  return {automatic,list,manual:()=>schedule(()=>write('release',new Date())),get failure(){return failure;}};

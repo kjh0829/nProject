@@ -156,7 +156,7 @@ function layout(){
   for(const node of [shop.querySelector('.edition-row'),byId('set-progress')]){
    place(node,shop,byId('avatar-status'));
   }
-  for(const node of document.querySelectorAll('#avatar .avatar-art-credit,#avatar>.avatar-earning,#avatar>.small'))place(node,shop);
+  if(!globalThis.runway)for(const node of document.querySelectorAll('#avatar .avatar-art-credit,#avatar>.avatar-earning,#avatar>.small'))place(node,shop);
  }else{
   exit();
   summary.removeAttribute('aria-haspopup');

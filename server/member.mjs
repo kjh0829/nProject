@@ -1,6 +1,7 @@
 import {randomBytes,randomUUID,scrypt,timingSafeEqual,createHash} from 'node:crypto';
 import {promisify} from 'node:util';
 import {createClub} from './club.mjs';
+import {readPage,pageIndex} from './pages.mjs';
 import {cloudBackups} from './cloud-backups.mjs';
 import {transaction} from './database.mjs';
 
@@ -159,21 +160,25 @@ export function members(db,path,cookie){
   }
   return {body:{...result,...view(find(uid))}};
  }
- async function admin(uid,body){
+ async function admin(uid,body,query){
   check(find(uid)?.admin,403);
   if(body){
    check(body.action==='backup'&&body.owner===uid);
    check(!backing,409);backing=true;
    try{return {body:{file:await backups.manual()}};}finally{backing=false;}
   }
-  const users=db.prepare('SELECT name,admin,wallet FROM members ORDER BY rowid DESC').all().map(({name,admin,wallet})=>{
+  const users=readPage(db,query,'users',5,'name,admin,wallet','FROM members','rowid DESC');
+  const history=readPage(db,query,'history',10,'at,name,action,detail,delta,balance,unit',
+   `FROM (SELECT at,name,action,detail,delta,balance,'P' unit,id seq FROM activity JOIN members USING(owner)
+   UNION ALL SELECT at,name,ref,'',delta,NULL,unit,ledger.rowid FROM ledger JOIN members USING(owner))`,
+   'at DESC,unit,seq DESC');
+  const files=await backups.list(pageIndex(query,'files'),5);
+  const meta=({index,total})=>({index,total});
+  return {body:{users:users.rows.map(({name,admin,wallet})=>{
    const v=JSON.parse(wallet);
    return {name,admin,points:avatarBalance(v),owned:v.owned.length};
-  });
-  const history=db.prepare(`SELECT at,name,action,detail,delta,balance,'P' unit FROM activity JOIN members USING(owner)
-   UNION ALL SELECT at,name,ref,'',delta,NULL,unit FROM ledger JOIN members USING(owner)
-   ORDER BY at DESC LIMIT 300`).all();
-  return {body:{users,history,backups:await backups.list(),backupFailure:backups.failure}};
+  }),history:history.rows,backups:files.rows,backupFailure:backups.failure,
+   pages:{users:meta(users),history:meta(history),files:meta(files)}}};
  }
  function loss(id,b){
   check(b.owner===id&&b.kind==='journey'&&typeof b.run==='string'&&b.run.length===36);

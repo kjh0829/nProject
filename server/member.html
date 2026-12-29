@@ -8,6 +8,11 @@
 *{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:radial-gradient(ellipse at top,#ffdfeb,transparent 58%),#f6f1ff;font:16px/1.55 system-ui,sans-serif;color:#42173f;min-height:100svh;display:grid;align-items:center;padding:24px 16px;word-break:keep-all}
 main{width:min(100%,390px);margin:auto;min-width:0}img{display:block;margin:0 auto 18px;width:165px;max-height:120px;object-fit:contain}section{background:#fff;border-radius:26px;box-shadow:0 12px 44px #58265f14;padding:clamp(18px,6vw,30px)}h1,h2,p{margin:0 0 12px}h1{font-size:24px}h2{font-size:18px;margin-top:24px}p,small,output{font-size:14px;color:#72536e}label{font-weight:650;font-size:14px}button,input{display:block;margin:6px 0 16px;width:100%;border:1px solid #ddd1e2;background:#fcf9fc;border-radius:14px;font:inherit;padding:13px;color:inherit}
 button{background:#81215f;color:white;cursor:pointer;font-weight:750;border:0;margin:8px 0}button+button{background:#f8eafa;color:#70215b}button:disabled{opacity:.6}output{display:block;color:#a42246;overflow-wrap:anywhere}a{color:#7e2360}main.wide{width:min(100%,800px)}.row{padding:12px 0;border-bottom:1px solid #eee;font-size:14px;overflow-wrap:anywhere}b{display:block}small{font-size:12px}
+#desk .rp-pager{display:flex;align-items:center;gap:8px;justify-content:space-between}
+#desk .rp-pager[hidden]{display:none}
+.rp-pager button{width:55px;padding:0;height:44px;font-size:23px}
+#desk details{margin-top:10px}#desk summary{font-weight:bold;line-height:44px}
+#desk .row{padding:7px 0}#desk{padding:16px}
 </style>
 <main>
 <img src="/icons/runway-logo.webp" alt="런웨이팝">
@@ -28,12 +33,13 @@ button{background:#81215f;color:white;cursor:pointer;font-weight:750;border:0;ma
 <a href="/#read">← 게임으로</a>
 <h1>운영실</h1>
 <a href="/#hub?tab=manage">회원 · 포인트 · 의상 · 이벤트 관리 →</a>
-<h2>회원별 잔액과 의상</h2><div id="users"></div>
+
 <h2>DB 백업</h2>
 <button id="backup">현재 상태 백업하기</button>
 <output id="result"></output>
 <div id="files"></div>
-<h2>최근 거래와 활동 · 최대 300건</h2><div id="history"></div>
+<details><summary>회원별 잔액과 의상</summary><div id="users"></div></details>
+<details><summary>거래와 활동</summary><div id="history"></div></details>
 </section>
 </main>
 <script>
@@ -78,15 +84,35 @@ async function desk(){
  if(!member?.admin)return;
  document.querySelector('main').className='wide';
  $('access').hidden=true;$('desk').hidden=false;
- const {users,history,backups,backupFailure}=await (await fetch('/api/admin')).json();
+ const {pager}=await import('/pager.mjs');
+ const query=new URLSearchParams();
+ let sequence=0;
+ async function show(key){
+ const token=++sequence;
+ const res=await fetch('/api/admin?'+query,{cache:'no-store'});
+ if(!res.ok)throw Error();
+ const {users,history,backups,backupFailure,pages}=await res.json();
+ if(token!==sequence)return;
+ for(const id of ['files','users','history']){
+  $(id).replaceChildren();
+  const nav=document.createElement('div');
+  $(id).append(nav);
+  pager(nav,$(id),pages[id],index=>{
+   query.set(id,index);
+   show(id).catch(()=>$('result').textContent='목록을 불러오지 못했어요.');
+  });
+ }
+ if(key)$(key).scrollIntoView({block:'nearest'});
  for(const u of users)row('users',u.name+(u.admin?' · 운영자':''),u.points+' P · 보유 '+u.owned+'개');
  const latest=backups.find(f=>f.ok&&f.members);
  const time=at=>new Date(at).toLocaleString('ko-KR');
  $('result').textContent=backupFailure?'백업 실패 · '+time(backupFailure)+' · 다시 백업해 주세요.':
-  latest?'회원 기록이 있는 최근 정상 백업 · '+time(latest.at):'회원 기록이 있는 정상 백업이 없습니다.';
+  latest?'이 페이지의 최근 정상 백업 · '+time(latest.at):'이 페이지에 회원 기록이 있는 정상 백업이 없습니다.';
  for(const f of backups)row('files',time(f.at)+' · '+(f.ok?'검증 완료 · 회원 '+f.members+'명 · 활동 '+f.activities+'건 · 별 거래 '+f.stars+'건':'검증 실패 · 복원 금지'),f.file);
  const labels={claimVisit:'출석',register:'가입',purchaseAvatar:'구매',purchaseAndWearAvatar:'코디 적용',claimAvatarGame:'게임 보상',saveFirstLook:'첫 코디',openThemeBox:'상자',equipAvatar:'착용',claimWardrobeRewards:'의상 보상',saveFair:'이벤트',claimWeek:'주간 보상'};
  for(const h of history)row('history',h.name+' · '+(labels[h.action]||h.action)+' · '+(h.delta>0?'+':'')+h.delta+' '+h.unit+(h.balance===null?'':' → '+h.balance+' P'),new Date(h.at).toLocaleString('ko-KR')+' '+h.detail);
+ }
+ await show();
  $('backup').onclick=async()=>{
   $('backup').disabled=true;
   try{

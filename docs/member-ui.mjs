@@ -7,6 +7,13 @@ import {load,refresh,notice} from './club.mjs';
 
 const $=s=>document.querySelector(s),m=window.runway;
 const paths={
+ medal:'M8 14 6 22l6-3 6 3-2-8M19 9a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z',
+ title:'M4 17 2 6l6 4 4-7 4 7 6-4-2 11H4Zm1 4h14',
+ stats:'M4 20V10h4v10H4Zm6 0V4h4v16h-4Zm6 0v-7h4v7h-4Z',
+ lock:'M6 10h12q2 0 2 2v7q0 2-2 2H6q-2 0-2-2v-7q0-2 2-2Zm1 0V7a5 5 0 0 1 10 0v3m-5 4v3',
+ backup:'M6 18a5 5 0 0 1-1-10 7 7 0 0 1 14 2 4 4 0 0 1-1 8m-6 3V11m-4 4 4-4 4 4',
+ settings:'M3 7h4m5 0h9M3 17h9m5 0h4M7 7a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0Zm5 10a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0Z',
+ help:'M22 12a10 10 0 1 0-20 0 10 10 0 0 0 20 0ZM9 9a3 3 0 1 1 5 2l-2 2v1m0 3h.1',
  home:'M3 11 12 3l9 8v10h-6v-7H9v7H3Z',
  play:'M8 6h8q4 0 5 6l1 6q-1 5-6-1H8q-5 6-6 1l1-6q1-6 5-6ZM6 12h4m-2-2v4m7-3h.1m2.9 2h.1',
  hanger:'M9 6a3 3 0 1 1 3 3v2l9 6q2 2-1 2H4q-3 0-1-2l9-6',
@@ -34,11 +41,34 @@ quest.querySelector('button').onclick=()=>quest.close();
 quest.onclose=()=>{if(location.hash==='#play?quests=1')location.replace('#play');};
 const tools=$('header .player-tools');
 tools.insertAdjacentHTML('afterbegin','<a href="#read?profile=1" id="rp-level"></a>');
-tools.insertAdjacentHTML('beforeend','<a href="#hub?tab=history" id="rp-stars" aria-label="별 거래 내역"></a><a id="rp-gift" href="#hub?tab=rewards" aria-label="보상함">'+icon('gift')+'<em data-ready></em></a>');
-$('.player-heading').after(Object.assign(document.createElement('div'),{id:'rp-profile',
- innerHTML:'<a href="#hub?tab=history">거래 내역</a><a href="#hub?tab=account">계정·보안</a>'+(m.admin?'<a href="#hub?tab=manage">운영실</a>':'')}));
-$('#edition-picker').after(Object.assign(document.createElement('a'),{id:'rp-sets',href:'#hub?tab=rewards&view=set',textContent:'수집 보상'}));
-
+tools.insertAdjacentHTML('beforeend','<a href="#hub?tab=history&view=stars" id="rp-stars" aria-label="별 거래 내역"></a><a id="rp-gift" href="#hub?tab=rewards" aria-label="보상함">'+icon('gift')+'<em data-ready></em></a>');
+const mine=document.createElement('div');
+mine.id='rp-profile';
+mine.innerHTML=`<div class="rp-tools">
+ <button data-panel="0">업적</button><button data-panel="1">칭호</button>
+ <button data-panel="2">통계</button><a href="#hub?tab=history">거래 내역</a>
+ <a href="#hub?tab=account">계정·보안</a><button data-backup>데이터 관리</button>
+ <a href="#read">설정</a><a href="#read?help=1">도움말</a>
+</div>${m.admin?'<a href="#hub?tab=manage">운영실</a>':''}`;
+[...mine.querySelector('.rp-tools').children].forEach((tile,i)=>{
+ tile.insertAdjacentHTML('afterbegin',icon(['medal','title','stats','quest','lock','backup','settings','help'][i]));
+});
+m.rewardIcon=key=>icon(({day:'quest',week:'flag',season:'cup',set:'hanger',growth:'stats',mail:'gift'})[key]);
+$('#player-profile').after(mine);
+mine.querySelector('[data-backup]').onclick=()=>$('#backup-open').click();
+for(const b of mine.querySelectorAll('[data-panel]'))b.onclick=()=>$('.pass-tabs')?.children[b.dataset.panel].click();
+const options=$('.profile-options');
+for(const [label,selectors] of [
+ ['소리와 화면','#profile-sound,#profile-music,#star-options,[data-tool-labels]'],
+ ['언어와 소식','.locale-choice,[data-week="news"]']
+]){
+ const group=document.createElement('details');
+ group.className='rp-preferences';
+ const summary=document.createElement('summary');
+ summary.textContent=label;group.append(summary);
+ for(const control of options.querySelectorAll(selectors))group.append(control);
+ $('#backup-open').before(group);
+}
 for(const el of document.querySelectorAll('[data-art]')){
  const key=el.dataset.art;
  const art=key==='boss'?guardianPortrait(currentFair(m.value).week%4):key==='day'?pieceArt(0):icon(key);
@@ -66,7 +96,11 @@ function route(){
  [...$('#rp-dock').children].forEach((link,i)=>{
   if(i===active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
  });
- $('#rp-profile').hidden=location.hash!=='#read?profile=1';
+ mine.hidden=location.hash!=='#read?profile=1';
+ $('#read').classList.toggle('rp-my',!mine.hidden);
+ const help=location.hash==='#read?help=1';
+ $('#read').classList.toggle('rp-help',help);
+ if(view==='read')$('#profile-help').open=help;
  if(location.hash==='#play?quests=1')quest.showModal();else quest.close();
  if(location.hash==='#avatar?daily=1'){
   const until=performance.now()+5000;
