@@ -1,3 +1,4 @@
+import {guardDialog} from './dialog-back.mjs';
 import {pieceArt} from './soft-graphics.mjs';
 import {language,msg} from './locale.mjs';
 import {avatarBalance} from './avatar-core.mjs';
@@ -139,5 +140,9 @@ export function openEarnings(patch=null){
   shop.className='panel-icon earn-shop';
   shop.onclick=()=>modal.close();body.append(shop);
  }
- if(!modal.open)modal.showModal();
+ if(!modal.open){
+  const opener=document.activeElement;
+  modal.showModal();
+  if(globalThis.runway)guardDialog(modal,opener?.matches('button,a')?opener:document.querySelector('.player-coins'));
+ }
 }

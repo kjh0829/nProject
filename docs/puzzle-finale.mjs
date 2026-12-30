@@ -53,7 +53,8 @@ export function createPuzzleFinale(section) {
     card.replaceChildren(main,actions,details,share,copy);
     // Keep a single accessible title and the same star, award and action nodes.
     // Restore them synchronously on close so another round can render immediately.
-    const positions=[title,stars,actions].map(node=>{
+    const goals=card.querySelector('#puzzle-result-objectives');
+    const positions=[title,stars,actions,goals].map(node=>{
       const mark=document.createComment('summary');
       node.before(mark);
       return [node,mark];
@@ -65,6 +66,7 @@ export function createPuzzleFinale(section) {
         skipAnimation();
         tools.prepend(title);
         stats.prepend(stars);
+        if(card.classList.contains('quest-won'))card.append(goals);
         card.append(actions);
       }else{
         for(const [node,mark] of positions)mark.after(node);
@@ -78,6 +80,7 @@ export function createPuzzleFinale(section) {
     if(!compact||state.status==='playing')return;
     card.querySelector('#round-choose')?.remove();
     const won=state.status==='won';
+    card.classList.toggle('quest-won',won&&state.mode==='quest');
     if(!won)details.querySelector('summary').textContent=language==='en'?'Goals & tips':'목표와 공략 보기';
     else details.querySelector('summary').textContent=language==='en'?'Details & styles':'상세 기록과 추천 의상';
     const score=card.querySelector('#round-score'),payment=card.querySelector('#round-payment');

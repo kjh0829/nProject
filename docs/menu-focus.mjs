@@ -26,11 +26,16 @@ function refresh(){
  action.classList.toggle('visually-muted',entry.label===msg('시작하기'));
  const score=readScore(),run=score.value.run?.state;
  const playing=run?.status==='playing'&&run.turns.length>0,finished=run?.status==='won';
- for(const a of document.querySelectorAll('[data-menu-score-action]'))a.href=freePlayLink(run);
+ const summary=playing&&window.runway?
+  (language==='en'?'Resume · '+run.moves+' left':'이어하기 · '+run.moves+'수'):
+  (playing?msg('{0}수 남음',run.moves):msg('{0}수',20))+' · +40~80 P';
+ for(const a of document.querySelectorAll('[data-menu-score-action]')){
+  a.href=freePlayLink(run);
+  a.querySelector('[data-menu-score-summary]').textContent=summary;
+ }
  const scoreAction=document.querySelector('[data-menu-score-label]');
  scoreAction.textContent=playing?msg('이어하기'):finished?msg('새 판 시작'):msg('실패 없이 20수');
  scoreAction.classList.toggle('visually-muted',!playing&&!finished);
- document.querySelector('[data-menu-score-summary]').textContent=(playing?msg('{0}수 남음',run.moves):msg('{0}수',20))+' · +40~80 P';
  const rewarded=Object.hasOwn(avatar.value.claims,'journey:'+id);
  const reward = document.querySelector('[data-menu-reward]');
  if (!avatar.writable || !journey.writable) {

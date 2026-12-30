@@ -18,13 +18,13 @@ import {openPanel,availableGifts,initialWallet,expressionFrame} from './fitting-
 import {guardianPortrait} from './guardian.mjs';
 import {runwayTrim} from './runway-motifs.mjs';
 import {outfitEffect} from './editions.mjs';
-import {catalog,wearables,designPatch,wardrobeSets,setsFor,activeItem,setSlots,collectionCount,rewardStatus,visibleItems} from './wardrobe-core.mjs';
+import {catalog,cardName,garmentQuery,matchesItem,designPatch,wardrobeSets,setsFor,activeItem,setSlots,collectionCount,rewardStatus,visibleItems} from './wardrobe-core.mjs';
 import {language,msg, formatLocale} from './locale.mjs';
 import {grade} from './style-code.mjs';
 import {collectionOf,salePrice,outfitPrice,regionPrizes,unlockedPrizes} from './collection-core.mjs';
 import {readJourney} from './journey-saves.mjs';
 import {owns,regularId,designId,avatarSlots,itemById} from './avatar-data.mjs';
-import {avatarBalance} from './avatar-core.mjs';
+import {avatarBalance,saveAvatarLook} from './avatar-core.mjs';
 import {readAvatar,purchaseAndWearAvatar,claimWardrobeRewards,toggleFavorite,setAvatarLook,setAvatarWish,saveLook,loadLook,setAvatarBackground} from './avatar-store.mjs';
 import {renderAvatar,hasAvatarPreview,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v20';
 import {refreshAvatarBadges} from './avatar-rewards.mjs?canvas=studio-wrap-v21';
@@ -447,8 +447,8 @@ function renderItems(v,outfit,progress,enabled){
  let items=visibleItems({value:v,themed,tab,slot,filter,group:picker.value,favoritesOnly,
   query:$('avatar-search').value,sort:$('avatar-sort').value,balance});
  if(filter==='claim'){
-  const ready=availableGifts(v,progress);
-  items=ready.filter(i=>(!favoritesOnly||v.collection?.favorites?.includes(i.id))&&i.name.toLowerCase().includes($('avatar-search').value.trim().toLowerCase()));
+  const ready=availableGifts(v,progress),term=garmentQuery($('avatar-search').value);
+  items=ready.filter(i=>(!favoritesOnly||v.collection?.favorites?.includes(i.id))&&matchesItem(i,term));
  }
  const favorites=collectionOf(v).favorites||[];
  const scroll=grid.scrollLeft,scrollTop=grid.scrollTop,focus=document.activeElement;
@@ -482,9 +482,7 @@ function renderItems(v,outfit,progress,enabled){
   b.setAttribute('aria-pressed',String(chosen));
   const art=previous.get(it.id)||document.createElement('span'),name=document.createElement('strong'),label=document.createElement('small');
   art.className='avatar-item-art';
-  // A shorter label must never be the official name of a different item.
-  const brief=pages&&language==='ko'?it.name.replace(' 런웨이 ',' '):it.name;
-  name.textContent=brief!==it.name&&wearables.some(entry=>entry.name===brief)?it.name:brief;
+  name.textContent=pages?cardName(it):it.name;
   name.title=it.name;
   const fit=it.slot==='bottom'?trouserFitLabel(it):'';
   if(tab==='wardrobe'){
@@ -1051,7 +1049,58 @@ $('avatar-remove').onclick=()=>{checkpoint();draft[slot]=null;selected=null;rend
 const looksPanel=document.querySelector('.collection-looks');
 const lookModes=document.createElement('div');
 const availableScenes=document.createElement('button');
-let savingLook=false;
+let savingLook=false,pendingLook=null,lookEdit=0;
+const lookInput=$('collection-look-name');
+lookInput.addEventListener('input',()=>lookEdit++);
+function lookStatus(text){
+ if($('fitting-sheet').open&&!looksPanel.hidden)$('fitting-message').textContent=text;
+}
+function finishLook(job,ok){
+ if(job!==pendingLook)return;
+ pendingLook=null;
+ if(ok&&job.edit===lookEdit&&lookInput.value===job.text)lookInput.value='';
+ lookStatus(ok?labels((job.index+1)+'번 칸에 코디를 저장했어요.','Saved to slot '+(job.index+1)+'.'):
+  labels('저장이 확인되지 않았어요. 이 칸을 확인하고 다시 저장하세요.','Save not confirmed. Review the slot and save again.'));
+ render();
+}
+// A lost response can mean the save actually succeeded. Never replay a write,
+// especially when the slot may already hold a different outfit.
+async function checkLook(){
+ const job=pendingLook;
+ if(!job||job.phase!=='waiting')return;
+ job.phase='checking';
+ render();
+ if(!await window.runway.confirmWallet()){
+  job.phase='waiting';render();return;
+ }
+ const saved=collectionOf(window.runway.value).looks[job.index];
+ const same=window.runway.rev>job.rev&&saved&&JSON.stringify(saved)===JSON.stringify(job.expected);
+ finishLook(job,!!same);
+}
+async function storeLook(index,name){
+ const patch={...draft},text=lookInput.value,edit=lookEdit;
+ if(!pages){
+  const r=await mutate(()=>saveLook(index,name,patch),msg('코디를 저장했어요.'));
+  if(r?.ok&&lookEdit===edit&&lookInput.value===text)lookInput.value='';
+  return;
+ }
+ if(busy||pendingLook)return;
+ const preview=saveAvatarLook(window.runway.value,index,name,patch);
+ if(!preview.ok){lookStatus(msg('미리 입은 옷을 구매한 뒤 코디를 저장해 주세요.'));return;}
+ const job={index,expected:preview.value.collection.looks[index],rev:window.runway.rev,text,edit,phase:'saving'};
+ pendingLook=job;busy=true;
+ render();
+ const result=await saveLook(index,name,patch);
+ busy=false;
+ if(result.reason==='pending'){
+  job.phase='waiting';
+  return checkLook();
+ }
+ finishLook(job,result.ok);
+}
+window.addEventListener('online',checkLook);
+window.addEventListener('pageshow',checkLook);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkLook();});
 if(pages){
  lookModes.className='look-modes';lookModes.hidden=true;
  lookModes.setAttribute('role','group');
@@ -1082,7 +1131,7 @@ if(pages){
 }
 window.addEventListener('teum-looks-open',()=>{
  if(pages&&!looksPanel.hidden){
-  savingLook=!collectionOf(readAvatar().value).looks.some(Boolean);
+  savingLook=!!pendingLook||!collectionOf(readAvatar().value).looks.some(Boolean);
   $('fitting-title').textContent=labels('내 코디','My outfits');
   lookModes.hidden=false;
  }
@@ -1101,6 +1150,12 @@ function renderLooks(value,enabled){
  const container=$('collection-looks');releaseAvatar(container);
  const looks=collectionOf(value).looks;
  if(pages){
+  if(pendingLook){
+   const n=pendingLook.index+1;
+   const phase=pendingLook.phase;
+   lookStatus(phase==='waiting'?labels('연결 후 '+n+'번 칸을 다시 확인해 주세요.','Reconnect and check slot '+n+'.'):
+    phase==='saving'?labels(n+'번 칸에 저장 중…','Saving to slot '+n+'…'):labels(n+'번 칸 확인 중…','Checking slot '+n+'…'));
+  }
   const count=looks.filter(Boolean).length;
   const [load,save]=lookModes.children;
   load.disabled=!count;load.setAttribute('aria-pressed',String(!savingLook));
@@ -1132,12 +1187,18 @@ function renderLooks(value,enabled){
   const save=document.createElement('button');save.type='button';save.textContent=look?msg('덮어 저장'):msg('이 칸에 저장');save.disabled=!enabled||unpaid||comparing;
   save.dataset.saveLook=index;
   save.onclick=async()=>{
+   if(pendingLook)return;
+   const rev=window.runway?.rev;
    if(look){
     if(pages)save.focus({preventScroll:true});
     if(!await confirmAction(msg('“{0}” 코디를 현재 미리보기로 덮어 저장할까요?', look.name),msg('덮어 저장')))return;
    }
-   const name=$('collection-look-name').value.trim()||look?.name||msg('코디 ')+(index+1);
-   void mutate(()=>saveLook(index,name,{...draft}),msg('코디를 저장했어요.')).then(r=>{if(r?.ok)$('collection-look-name').value='';});
+   if(rev!==window.runway?.rev){
+    lookStatus(labels('기록이 바뀌었어요. 코디를 다시 확인해 주세요.','Outfits changed. Review this slot again.'));
+    render();return;
+   }
+   const name=lookInput.value.trim()||look?.name||msg('코디 ')+(index+1);
+   void storeLook(index,name);
   };
   const load=document.createElement('button');load.type='button';load.textContent=msg('입기');load.disabled=!enabled||!look;load.dataset.loadLook=index;
   load.onclick=()=>{selected=null;void mutate(()=>loadLook(index),msg('저장한 코디로 갈아입었어요.'),true);};
@@ -1154,6 +1215,17 @@ function renderLooks(value,enabled){
    save.title=save.textContent;
    save.textContent='＋  '+String(index+1).padStart(2,'0');
    row.classList.add('empty-look');row.replaceChildren(save);
+  }
+  if(pendingLook){
+   save.disabled=true;
+   if(index===pendingLook.index){
+    load.disabled=true;
+    const phase=pendingLook.phase;
+    save.textContent=phase==='waiting'?labels('다시 확인','Check again'):phase==='saving'?labels('저장 중…','Saving…'):labels('확인 중…','Checking…');
+    save.setAttribute('aria-label',(index+1)+' · '+save.textContent);
+    save.disabled=phase!=='waiting';
+    save.onclick=checkLook;
+   }
   }
  });
 }

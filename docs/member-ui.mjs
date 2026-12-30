@@ -1,3 +1,4 @@
+import {firstGiftAvailable} from './debut.mjs';
 import {guardDialog} from './dialog-back.mjs';
 import {language} from './locale.mjs';
 import {avatarThemes} from './avatar-data.mjs';
@@ -114,7 +115,7 @@ if(en){
   '보상함':'Rewards','미션 · 선물':'Missions · Gifts','주간 보스':'Weekly boss','패션 대회':'Runway',
   '출품 · 투표':'Enter · Vote','스테이지':'Stages','자유 플레이':'Free play','20수 · 40~80 P':'20 moves · 40–80 P',
   '오늘의 퍼즐':'Daily puzzle','계절 스테이지':'Season stages','오늘의 코디':'Daily look','컬러 챌린지':'Color challenge',
-  '이벤트':'Events','기간 미션 · 시즌':'Timed · Season','업적':'Badges','칭호':'Titles','통계':'Stats',
+  '시즌 보상':'Season rewards','기간 미션 · 패스':'Missions · Pass','업적':'Badges','칭호':'Titles','통계':'Stats',
   '거래 내역':'History','계정·보안':'Account','데이터 관리':'Data','설정':'Settings','도움말':'Help','운영실':'Admin',
   '시간별 도전':'Hourly challenges','닫기':'Close','메인 메뉴':'Main menu','별 거래 내역':'Token history'
  }));
@@ -158,6 +159,9 @@ window.addEventListener('runway-fair-draft',paintEvents);
 window.addEventListener('teum-local-day',paintEvents);
 function paint(){
  paintEvents();
+ const gift=shortcuts.querySelector('[data-art=gift]');
+ const later=m.value.welcomeLook===false&&firstGiftAvailable(m.value)&&!Number(gift.querySelector('[data-ready]').textContent);
+ gift.querySelector('small').textContent=later?(en?'First look ready':'첫 코디 선물 대기 중'):(en?'Missions · Gifts':'미션 · 선물');
  $('#play-stage').textContent=stageNumber(currentLevel(readJourney().value))+' / '+order.length+(en?' · Map':' · 지도');
  $('#rp-level').textContent='Lv. '+(m.summary?.level||1);
  $('#sale-link').textContent=en?'20% off · '+(avatarThemes.find(a=>a.id===m.pricing.themeId)?.name||'Weekly sale')+' ›':'이번 주 특가  ·  '+m.pricing.theme+'  20% 할인  ›';
@@ -205,8 +209,10 @@ function later(){
  clearTimeout(timer);timer=setTimeout(()=>refresh().catch(()=>{}),200);
 }
 window.addEventListener('runway-debut-deferred',()=>notice(en?'Your first look is in Rewards.':'보상함에서 첫 코디를 받을 수 있어요.'));
-window.addEventListener('runway-debut-claimed',()=>{
- load(true).then(()=>notice(en?'First look added to your closet.':'첫 코디와 헤어를 옷장에 담았어요.')).catch(e=>notice(e.message));
+window.addEventListener('runway-debut-claimed',({detail})=>{
+ const show=()=>notice(en?detail.name+' · Added to your closet':detail.name+' 코디와 헤어를 받았어요.');
+ if(location.hash.startsWith('#hub?tab=rewards'))load(true).then(show).catch(show);
+ else show();
 });
 window.addEventListener('hashchange',route);
 window.addEventListener('teum-avatar-changed',later);

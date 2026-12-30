@@ -1,3 +1,4 @@
+import {navigateTo} from './navigation.mjs';
 import {guardDialog} from './dialog-back.mjs';
 import {changeModel} from './runway-core.mjs';
 import {starterPatch,firstGiftAvailable} from './debut.mjs';
@@ -63,7 +64,16 @@ window.addEventListener('hashchange',()=>{
  for(const d of [sheet,first,$('earn-dialog')])if(d.open)d.close();
 });
 const tr=(ko,en)=>language==='en'?en:ko;
-let look,committing=false;
+let look,committing=false,awaitingGift=null,giftStatus='';
+const setName=id=>$('first-sets').querySelector('button[value="'+id+'"]')?.textContent||tr('첫 코디','First look');
+function giftActions(){
+ const verify=!!awaitingGift;
+ $('first-play').hidden=verify||(!fromRewards&&!!readJourney().value.records[1]);
+ $('first-play').textContent=fromRewards?tr('옷장에만 받기','Keep current look'):tr('이 모습으로 1판 시작','Save & play stage 1');
+ $('first-save').textContent=verify?tr('지급 내역 확인','Check gift'):(fromRewards?tr('받고 입기','Claim & wear'):tr('저장하고 홈으로','Save & go home'));
+ $('first-skip').disabled=verify;
+ for(const b of first.querySelectorAll('[data-choice]'))b.disabled=verify;
+}
 function suggestedHair(body){
  const v=readAvatar().value,cuts=firstCuts(body);
  return cuts.find(id=>!v.owned.includes(id))??cuts[0];
@@ -82,9 +92,9 @@ function drawFirst(){
  const buttons=[$('first-save'),$('first-play')];
  const items=[look.hair,...Object.values(starterPatch(look.body,look.set))];
  const overlap=items.filter(id=>v.owned.includes(id)).length;
- $('first-state').textContent=overlap?
+ $('first-state').textContent=giftStatus||(overlap?
   tr('이미 보유한 '+overlap+'개 제외 · 선물은 한 번만 받아요.',overlap+' owned · One gift only.'):
-  tr('선물은 한 번, 표정과 피부 톤은 언제든 바꿔요.','One gift. Change expression and skin anytime.');
+  tr('선물은 한 번, 표정과 피부 톤은 언제든 바꿔요.','One gift. Change expression and skin anytime.'));
  for(const b of buttons)b.disabled=true;
  const outfit={...v.equipped,...starterPatch(look.body,look.set),hair:look.hair};
  const model={...v,skin:look.skin,face:look.face};
@@ -120,7 +130,8 @@ function choices(group,items,key=group){
    else b.append(document.createElement('span'));
   }
   b.onclick=()=>{
-   if(committing)return;
+   if(committing||awaitingGift)return;
+   giftStatus='';
    if(key==='body'&&look.body!==it.id){
     look.hair=suggestedHair(it.id);
     choices('hair',firstCuts(it.id).map(itemById));
@@ -161,14 +172,13 @@ $('first-open').onclick=()=>{
  const v=readAvatar().value;
  if(!firstGiftAvailable(v)||first.open)return;
  fromRewards=location.hash.startsWith('#hub?tab=rewards');
- const body=v.body||'female';
+ const body=awaitingGift?.look.body||v.body||'female';
  choices('hair',firstCuts(body).map(itemById));
- look={body,set:'berry',skin:v.skin,face:v.face,hair:suggestedHair(body)};
- $('first-play').hidden=!fromRewards&&!!readJourney().value.records[1];
- $('first-play').textContent=fromRewards?tr('옷장에만 받기','Keep current look'):tr('이 모습으로 1판 시작','Save & play stage 1');
- $('first-save').textContent=fromRewards?tr('받고 입기','Claim & wear'):tr('저장하고 홈으로','Save & go home');
-
+ look=awaitingGift?.look||{body,set:'berry',skin:v.skin,face:v.face,hair:suggestedHair(body)};
+ if(!awaitingGift)giftStatus='';
+ giftActions();
  showPart(parts[0]);first.showModal();first.scrollTop=0;drawFirst();
+ if(window.runway)guardDialog(first,fromRewards?()=>document.querySelector('.debut-gift'):$('first-open'));
 };
 $('first-skip').onclick=async()=>{
  const b=$('first-skip'),start=location.hash;
@@ -179,22 +189,65 @@ $('first-skip').onclick=async()=>{
   window.dispatchEvent(new Event('runway-debut-deferred'));
  }finally{b.disabled=false;}
 };
-async function finishFirst(play){
- if(committing||!hasAvatarPreview($('first-art')))return;
+function giftMessage(text){
+ giftStatus=text;
+ $('first-state').textContent=text;
+ $('first-play').disabled=$('first-save').disabled=committing;
+}
+function giftDone(value){
+ const order=awaitingGift;
+ const play=order?.play&&first.open&&order.origin===location.hash&&
+  value.debut?.body===order.look.body&&value.debut?.set===order.look.set&&value.firstHair===order.look.hair;
+ awaitingGift=null;committing=false;giftStatus='';
+ first.close();
+ if(play)navigateTo('#challenge?journey=1');
+ else if(window.runway)window.dispatchEvent(new CustomEvent('runway-debut-claimed',{detail:{name:setName(value.debut?.set)}}));
+}
+function giftFailed(){
+ awaitingGift=null;committing=false;
+ giftActions();
+ giftMessage(tr('미지급 · 선택한 코디로 다시 시도하세요.','Not received. Try again.'));
+}
+// A lost response can mean that the one-time gift was already claimed.
+// Keep the original choice until the account confirms whether it was granted.
+async function checkGift(){
+ if(!awaitingGift||committing)return;
  committing=true;
- $('first-play').disabled=$('first-save').disabled=true;
+ giftMessage(tr('첫 코디 지급 확인 중…','Checking first look…'));
+ const confirmed=await window.runway.confirmWallet();
+ if(confirmed){
+  const {value}=readAvatar();
+  if(!firstGiftAvailable(value))giftDone(value);
+  else giftFailed();
+ }else{
+  committing=false;
+  giftMessage(tr('연결 후 지급 내역을 확인하세요.','Reconnect to check your gift.'));
+ }
+}
+async function finishFirst(play){
+ if(committing)return;
+ if(awaitingGift)return checkGift();
+ if(!hasAvatarPreview($('first-art')))return;
+ committing=true;
+ awaitingGift={look:{...look},play:play&&!fromRewards,origin:location.hash};
+ giftActions();
+ giftMessage(setName(look.set)+tr(' 코디 저장 중…',' · Saving…'));
  const result=await saveFirstLook({...look,keepOutfit:fromRewards&&play});
  committing=false;
- if(!first.open)return;
- if(result.ok){
-  first.close();
-  if(fromRewards)window.dispatchEvent(new Event('runway-debut-claimed'));
-  else if(play)location.hash='challenge?journey=1';
- }else {$('first-state').textContent=msg('저장하지 못했어요. 포인트를 차감하거나 착장을 바꾸지 않았습니다.');drawFirst();}
+ if(result.ok||window.runway&&result.value&&!firstGiftAvailable(result.value))giftDone(result.value);
+ else if(window.runway&&['pending','stale'].includes(result.reason))await checkGift();
+ else giftFailed();
+}
+if(window.runway){
+ window.addEventListener('online',checkGift);
+ window.addEventListener('teum-avatar-changed',()=>{
+  if(awaitingGift&&!committing&&!firstGiftAvailable(window.runway.value))giftDone(window.runway.value);
+ });
 }
 $('first-play').onclick=()=>finishFirst(true);
 $('first-save').onclick=()=>finishFirst(false);
 first.onclose=()=>{
+ if(awaitingGift)awaitingGift.play=false;
  for(const n of first.querySelectorAll('.choice-art'))releaseAvatar(n);
  releaseAvatar($('first-hair'));releaseAvatar($('first-art'));releaseAvatar($('first-portrait'));};
 window.addEventListener('teum-avatar-art-ready',e=>{if(!e.detail?.target)drawFirst();});

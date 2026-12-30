@@ -141,23 +141,39 @@ export const openThemeBox=send('openThemeBox',1);
 let checkout=null,checking=null,checkTimer;
 m.purchasePending=()=>!!checkout;
 const unresolved=()=>({ok:false,value:m.value,reason:'checking'});
-async function verifyPurchase(){
- const order=checkout;
- if(!order)return;
+// One read-only reconciliation path for purchases, saved looks and first gifts.
+// Do not replace a newer wallet or let a response cross account/test boundaries.
+async function readWallet(){
+ const owner=m.owner,epoch=m.testEpoch;
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),8000);
  try{
   const r=await fetch('/api/profile',{cache:'no-store',signal:controller.signal});
-  if(r.status===401){m.signOut();return unresolved();}
-  if(!r.ok)return unresolved();
+  if(r.status===401){m.signOut();return false;}
+  if(!r.ok)return false;
   const {member}=await r.json();
-  if(!member||member.owner!==m.owner||member.testEpoch!==m.testEpoch){
-   location.replace('/');return unresolved();
+  if(!member||member.owner!==owner||member.testEpoch!==epoch||m.owner!==owner||m.testEpoch!==epoch){
+   location.replace('/');return false;
   }
-  if(!Number.isSafeInteger(member.rev)||member.rev<order.rev)return unresolved();
+  if(!Number.isSafeInteger(member.rev)||member.rev<m.rev||!member.value)return false;
   if(member.rev>m.rev){
    Object.assign(m,member);
    try{localStorage.setItem(AVATAR_KEY,JSON.stringify(m.value));}catch{}
   }
+  return true;
+ }catch{return false;}
+ finally{clearTimeout(timeout);}
+}
+m.confirmWallet=()=>enqueue(async()=>{
+ const rev=m.rev;
+ if(!await readWallet())return false;
+ if(m.rev!==rev)window.dispatchEvent(new Event('teum-avatar-changed'));
+ return true;
+});
+async function verifyPurchase(){
+ const order=checkout;
+ if(!order)return;
+ try{
+  if(!await readWallet()||m.rev<order.rev)return unresolved();
   const owned=order.items.every(id=>owns(m.value.owned,id));
   const worn=!order.patch||Object.entries(order.patch).every(([key,id])=>m.value.equipped[key]===id);
   checkout=null;
@@ -165,7 +181,6 @@ async function verifyPurchase(){
   return {ok:owned&&worn,reason:owned?'owned':'unconfirmed',value:m.value,reconciled:true};
  }catch{return unresolved();}
  finally{
-  clearTimeout(timeout);
   if(checkout===order&&navigator.onLine){
    clearTimeout(checkTimer);
    checkTimer=setTimeout(recheck,order.delay);

@@ -158,7 +158,7 @@ export function createClub(db,find,derive){
   add('week:'+week,'주간 퍼즐 완주',total(fromWeek),5,60,fromWeek+7*dayMs);
   add('stars:3','별 세 개로 첫 클리어',summary.stats.triples,1,20);
   for(let n=2;n<=Math.min(50,summary.level+1);n++){
-   if(!prizes.has('level:'+n))add('level:'+n,'레벨 '+n+' 달성',summary.level,n,20);
+   add('level:'+n,'레벨 '+n+' 달성',summary.level,n,20);
   }
   for(const f of all('SELECT * FROM festivals WHERE starts<=? AND ends>?',now,now))
    add('event:'+f.id,f.label,total(f.starts),1,f.points,f.ends);
@@ -250,7 +250,8 @@ export function createClub(db,find,derive){
    run('DELETE FROM held_rewards WHERE owner=? AND ref=?',id,q.ref);
    points+=q.amount;
   }
-  return {ok:true,points,stars,skipped:refs.length-batch.length};
+  return {ok:true,points,stars,skipped:refs.length-batch.length,
+   received:batch.map(({ref,name,amount})=>({ref,name,amount}))};
  }
  function records(id,sid,query){
   const kind=query.get('kind');
@@ -259,7 +260,9 @@ export function createClub(db,find,derive){
    'FROM logins l LEFT JOIN sessions s ON s.hash=l.session AND s.expires>? WHERE l.owner=?','l.at DESC,l.rowid DESC',[Date.now(),id],[sid]);
   if(kind==='tickets')return read('id,at,category,resolved,closed','FROM report_tickets WHERE owner=?','id DESC',[id]);
   if(kind==='points')return read('at,action,detail,delta,balance',"FROM activity WHERE owner=? AND (delta<>0 OR detail<>'')",'id DESC',[id]);
-  if(kind==='stars')return read('ref,at,delta',"FROM ledger WHERE owner=? AND unit='star'",'at DESC,rowid DESC',[id]);
+  if(kind==='stars')return read('l.ref,l.at,l.delta,m.ko AS gift,m.en AS giftEn',
+   `FROM ledger l LEFT JOIN mail m ON m.owner=l.owner AND m.id=substr(l.ref,6) AND l.ref LIKE 'mail:%'
+    WHERE l.owner=? AND l.unit='star'`,'l.at DESC,l.rowid DESC',[id]);
   if(kind==='closet')return read('sku,acquired,source','FROM closet WHERE owner=?','acquired DESC,sku',[id]);
   admin(id);
   const term=(query.get('q')||'').trim();

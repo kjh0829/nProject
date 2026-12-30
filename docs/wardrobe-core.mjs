@@ -10,6 +10,16 @@ import {language,msg} from './locale.mjs';
 
 export const catalog=[...avatarItems,...longHair,...editionItems,...nocturne,...runwayHair,...mensItems,...themePieces];
 export const wearables=[...catalog,...themedItems];
+// The short label shown on a phone must remain searchable, and must
+// never replace another garment's official name.
+const officialNames=new Set(wearables.map(i=>i.name));
+export function cardName(item){
+ const brief=language==='ko'?item.name.replace(' 런웨이 ',' '):item.name;
+ return officialNames.has(brief)?item.name:brief;
+}
+export const garmentQuery=text=>text.trim().replace(/\s+/g,' ').toLowerCase();
+const terms=new Map(wearables.map(i=>[i.id,[...new Set([i.name,i.legacyName,cardName(i)].filter(Boolean))].map(garmentQuery)]));
+export const matchesItem=(item,term)=>!term||terms.get(item.id).some(name=>name.includes(term));
 export const designPatch=(patch,themed)=>Object.fromEntries(Object.entries(patch).map(([slot,id])=>[slot,designId(id,themed)]));
 const waltz={id:'nocturne',name:msg('밤의 왈츠'),color:'#8572bb',prices:nocturne.slice(0,3).map(i=>i.price)};
 export const setSlots=['top','bottom','shoes'];
@@ -49,7 +59,7 @@ export function rewardStatus(item,progress,value){
 }
 export function visibleItems({value,tab,slot,filter,group,favoritesOnly,query,sort,balance,themed=false}){
  const favorites=value.collection?.favorites||[];
- const term=query.trim().toLowerCase();
+ const term=garmentQuery(query);
  // Keep a shared piece accessible when its set uses the original cut.
  const source=themed&&setSlots.includes(slot)&&group!=='classic'
   ?group?catalog.filter(i=>i.edition===group||i.theme===group).map(i=>itemById(designId(i.id,true))):themedItems
@@ -61,9 +71,14 @@ export function visibleItems({value,tab,slot,filter,group,favoritesOnly,query,so
   if(favoritesOnly&&!favorites.includes(i.id))return false;
   if(tab==='shop'&&filter==='affordable'&&(i.reward||salePrice(i)>balance))return false;
   if(tab==='shop'&&filter==='rewards'&&!i.reward)return false;
-  return i.name.toLowerCase().includes(term)||i.legacyName?.toLowerCase().includes(term);
+  return matchesItem(i,term);
  });
- const order={'price-up':(a,b)=>salePrice(a)-salePrice(b),'price-down':(a,b)=>salePrice(b)-salePrice(a),
+ // Challenge rewards cost no points but cannot be bought for 0 P.
+ const byPrice=(a,b,direction)=>{
+  if(tab==='shop'&&(a.reward||b.reward))return Number(!!a.reward)-Number(!!b.reward);
+  return direction*(salePrice(a)-salePrice(b));
+ };
+ const order={'price-up':(a,b)=>byPrice(a,b,1),'price-down':(a,b)=>byPrice(a,b,-1),
   name:(a,b)=>a.name.localeCompare(b.name)};
  const rank=i=>tab==='shop'&&salePrice(i)<i.price?0:favorites.includes(i.id)?1:2;
  return items.sort((a,b)=>Number(value.equipped[slot]===b.id)-Number(value.equipped[slot]===a.id)||

@@ -225,7 +225,15 @@ const {chromium,webkit}=require('playwright');
   await p.waitForSelector('.count-rule');
   assert.match(await p.locator('.count-rule').innerText(),/첫 성공/);
   await go('hub?tab=history&view=stars');
+  // With zero tokens, the frame shows the missing amount first. Its guide
+  // must still reach ranking settings without silently opting the player in.
+  await p.waitForSelector('.moon-redeem small:has-text("5개 더 필요")');
+  await p.tap('.moon-redeem button:has-text("모으는 법")');
   await p.waitForSelector('#hub a[href*="view=ranks"]');
+  assert.match(await p.innerText('#fields'),/닉네임과 점수/);
+  await p.tap('#hub #cancel');
+  await p.waitForFunction(()=>!history.state?.runwayDialog);
+  assert.equal(new URL(p.url()).hash,'#hub?tab=history&view=stars');
   assert.match(await p.locator('#rp-stars').getAttribute('aria-label'),/별 토큰/);
   await advance(26);
   await p.setViewportSize({width:320,height:568});

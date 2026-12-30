@@ -133,3 +133,15 @@ body.moon-frame #read #pass-picture{outline:3px double #8972a8;outline-offset:3p
  #star-fair .fair-notice .fair-art{display:none}
  #star-fair:has(.fair-notice) .star-head{min-height:44px}
 }
+
+#fair-exit button.fair-pause{background:#d9f8f0;color:#075e54;margin-bottom:10px}
+#fair-exit button.fair-quit{background:#fff1f5;color:#9b2351}
+#star-fair .fair-actions{display:flex;gap:8px;margin-top:10px}
+#star-fair .fair-actions button{margin:0;min-height:48px;flex:1;word-break:keep-all}
+#star-fair .fair-actions .fair-list{flex:0 0 36%}
+@media(max-height:390px){
+ #fair-exit:has(.fair-pause){padding:10px 16px}
+ #fair-exit:has(.fair-pause) :is(strong,h2){display:inline;font-size:16px;margin-right:4px}
+ #fair-exit:has(.fair-pause) p{margin:5px 0 8px;font-size:14px}
+ #fair-exit:has(.fair-pause) button{min-height:48px;margin-bottom:5px}
+}

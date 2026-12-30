@@ -111,6 +111,27 @@ function showReset(reset){
  document.querySelector('output').textContent=reset?t('마이 → 계정·보안에서 미리 발급한 일회용 코드를 입력하세요. 모든 기기에서 로그아웃됩니다.','Use the code saved from Me → Account. All sessions will end.'):'';
 }
 $('switch').onclick=()=>showReset($('recover').hidden);
+function enterGame(){
+ const target=new URL(location.href);
+ if(en||requested)target.searchParams.set('lang',en?'en':'ko');
+ if(target.href===location.href)location.reload();else location.replace(target.href);
+}
+// A response can disappear after the account was created. Only check this
+// browser's session. Never submit the registration or password a second time.
+async function checkRegistration(name,out){
+ out.textContent=t('가입 결과를 확인하고 있어요…','Checking your registration…');
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),5000);
+ try{
+  const r=await fetch('/api/profile',{cache:'no-store',signal:controller.signal});
+  if(r.ok){
+   const {member}=await r.json();
+   if(member?.name===name.toLowerCase()){enterGame();return;}
+  }
+ }catch{/* Keep the entered ID so a manual sign-in is easy. */}
+ finally{clearTimeout(timeout);}
+ out.textContent=t('가입 여부를 확인하지 못했어요. 연결 후 입력한 정보로 먼저 로그인해 보세요.','Registration not confirmed. Reconnect and try signing in with these details first.');
+ document.querySelector('[value=login]').textContent=t('로그인해 보기','Try signing in');
+}
 document.querySelector('form').onsubmit=async e=>{
  e.preventDefault();
  if($('switch').disabled)return;
@@ -136,15 +157,17 @@ document.querySelector('form').onsubmit=async e=>{
     out.textContent=t('새 비밀번호로 로그인 후 복구 코드를 새로 발급하세요.','Sign in with your new password and get a new recovery code.');
     return;
    }
-   const target=new URL(location.href);if(en||requested)target.searchParams.set('lang',en?'en':'ko');if(target.href===location.href)location.reload();else location.replace(target.href);
+   enterGame();
    return;
   }
+  if(action==='register'&&(r.status>=500||r.status===408))return await checkRegistration(data.name,out);
   if(en){
-   out.textContent=({403:'Account restricted.',401:action==='reset'?'Check your ID and unused recovery code.':'Check your ID and password.',409:'ID already taken.',429:'Retry in one minute.'})[r.status]||'Check your input and try again.';
+   out.textContent=({403:'Account restricted.',401:action==='reset'?'Check your ID and unused recovery code.':'Check your ID and password.',409:'ID already registered. If it is yours, try signing in.',429:'Retry in one minute.'})[r.status]||'Check your input and try again.';
    return;
   }
-  out.textContent=({403:'이용이 제한된 계정입니다.',401:action==='reset'?'아이디와 복구 코드를 확인하세요.':'아이디와 비밀번호를 확인하세요.',409:'이미 가입된 아이디입니다.',429:'1분 뒤 다시 시도해 주세요.'})[r.status]||'입력 내용과 접속 주소를 확인하세요.';
+  out.textContent=({403:'이용이 제한된 계정입니다.',401:action==='reset'?'아이디와 복구 코드를 확인하세요.':'아이디와 비밀번호를 확인하세요.',409:'이미 가입된 아이디입니다. 본인 계정이면 로그인해 보세요.',429:'1분 뒤 다시 시도해 주세요.'})[r.status]||'입력 내용과 접속 주소를 확인하세요.';
  }catch{
+  if(action==='register')return await checkRegistration(data.name,out);
   out.textContent=action==='reset'?
    t('변경 결과를 확인하지 못했어요. 연결 후 새 비밀번호로 로그인해 보세요.','Reset not confirmed. Reconnect and try signing in with your new password.'):
    t('연결이 끊겼습니다. 다시 시도하세요.','Connection lost. Try again.');

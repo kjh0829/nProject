@@ -1,5 +1,5 @@
 import {guardDialog} from './dialog-back.mjs';
-import {savedRound,rememberRound,clearRound} from './fair-session.mjs';
+import {savedRound,rememberRound,clearRound,pauseRound} from './fair-session.mjs';
 import {language} from './locale.mjs';
 import {mountGoals} from './week.mjs';
 import {readAvatar,saveFair} from './avatar-store.mjs';
@@ -43,22 +43,44 @@ dialog.addEventListener('cancel',event=>{
  event.preventDefault();
  leave(()=>dialog.close());
 });
-function confirmRoundExit(mode,remaining,exit){
+function confirmRoundExit(round,serial,exit){
+ const {mode}=round,remaining=round.moves-round.path.length;
  const title=make('h2',mode==='boss'?t('이번 공격을 그만할까요?','Stop this attack?'):t('이번 판을 그만할까요?','Leave this round?'));
  title.id='fair-exit-title';
  const copy=make('p',mode==='boss'?
   t('지금 나가면 이번 공격의 피해가 누적되지 않아요.','If you leave now, this attack’s damage will not count.'):
   t('지금 나가면 이번 판의 진행 기록이 사라져요.','If you leave now, this round will be lost.'));
  copy.id='fair-exit-note';
+ copy.setAttribute('role','status');
+ if(window.runway)copy.textContent=mode==='boss'?
+  t('이번 주에 이 기기에서 이어할 수 있어요. 피해는 완주하면 반영돼요.','Resume here this week. Finish the attack to count its damage.'):
+  t('이벤트가 끝나기 전까지 이 기기에서 이어할 수 있어요.','Resume on this device before the event ends.');
  const resume=button(t('남은 '+remaining+'수 계속하기','Continue · '+remaining+' moves left'),()=>confirmExit.close(),'fair-resume');
- const quit=button(t('기록 없이 나가기','Leave without saving'),()=>{confirmExit.close();clearRound();exit();});
- confirmExit.replaceChildren(make('strong',names[mode]),title,copy,resume,quit);
+ const quit=button(t('기록 없이 나가기','Leave without saving'),()=>{
+  if(clearRound()===false){
+   copy.textContent=t('기기 기록을 지울 수 없어요. 다시 시도해 주세요.','Could not discard the saved round. Try again.');
+   return;
+  }
+  confirmExit.close();exit();
+ },'fair-quit');
+ confirmExit.replaceChildren(make('strong',names[mode]),title,copy,resume);
+ if(window.runway){
+  const pause=button(t('저장하고 나가기','Save & leave'),()=>{
+   if(!pauseRound(round,serial,currentFair(readAvatar().value))){
+    copy.textContent=t('기기 저장을 확인할 수 없어요. 이 판을 계속하거나 다시 시도하세요.','Could not verify the save. Continue playing or try again.');
+    return;
+   }
+   confirmExit.close();exit();
+  },'fair-pause');
+  confirmExit.append(pause);
+ }
+ confirmExit.append(quit);
  confirmExit.showModal();
  resume.focus({preventScroll:true});
 }
 function page(title,back){
  release();body.classList.remove('fair-finished','fair-notice');body.replaceChildren();status.textContent='';$('star-title').textContent=title;
- if(back)body.append(button('‹ '+t('이벤트','Events'),()=>leave(()=>show('play')),'star-back'));
+ if(back)body.append(button('‹ '+(window.runway?t('플레이','Play'):t('이벤트','Events')),()=>leave(()=>show('play')),'star-back'));
  dialog.scrollTop=0;
 }
 function saved(result){
@@ -197,15 +219,17 @@ function pass(f){
   body.append(row);
  }
 }
+function resetTime(f){
+ // calendar() measures full weeks from Monday at UTC midnight.
+ const date=new Date(((f.week+1)*7-3)*86400000);
+ return date.toLocaleString(language==='en'?'en':'ko-KR',{month:'long',day:'numeric',weekday:'short',hour:'2-digit',minute:'2-digit'});
+}
 function victory(f){
  page(names.boss);
  body.classList.add('fair-notice');
- // calendar() measures full weeks from Monday at UTC midnight.
- const date=new Date(((f.week+1)*7-3)*86400000);
- const reset=date.toLocaleString(language==='en'?'en':'ko-KR',{month:'long',day:'numeric',weekday:'short',hour:'2-digit',minute:'2-digit'});
  body.append(art(guardianPortrait(f.week%4)),make('h3',bosses[f.week%4]+t(' 격파 완료!',' defeated!')),
   make('p',t('누적 피해 ','Total damage ')+bossHP+' / '+bossHP+' · +80 P'),
-  make('p',t('다음 보스 · ','Next boss · ')+reset),
+  make('p',t('다음 보스 · ','Next boss · ')+resetTime(f)),
   historyButton());
 }
 function play(mode){
@@ -236,7 +260,7 @@ function play(mode){
  requestExit=exit=>{
   if(busy){queuedExit=exit;return;}
   if(r.status!=='playing'||!r.path.length){exit();return;}
-  confirmRoundExit(mode,r.moves-r.path.length,exit);
+  confirmRoundExit(r,serial,exit);
  };
  const board=make('div','','festival-board'),bar=make('div','','fair-count'),text=make('p','','fair-rule'),alert=make('div','','fair-alert');
  const hint=button(t('다음 수 힌트','Hint'),()=>{
@@ -333,8 +357,20 @@ function play(mode){
    body.append(note);
   }
   await commit(action,()=>{
-   body.append(button(t('이벤트로 돌아가기','Back to events'),
-    ()=>show('play'),'gold-btn'));
+   if(window.runway){
+    body.querySelector('.star-back')?.remove();
+    const actions=make('div','','fair-actions');
+    const list=button(t('플레이 목록','Play menu'),()=>show('play'),'gold-btn');
+    if(mode==='boss'){
+     const latest=currentFair(readAvatar().value),hp=bossHP-latest.damage;
+     if(hp>0){
+      list.className='fair-list';
+      actions.append(button(t('다시 공격 · 체력 '+hp,'Attack again · '+hp+' HP'),()=>play('boss'),'gold-btn'));
+     }else body.append(make('small',t('다음 보스 · ','Next boss · ')+resetTime(latest)));
+    }
+    actions.append(list);
+    body.append(actions);
+   }else body.append(button(t('이벤트로 돌아가기','Back to events'),()=>show('play'),'gold-btn'));
    window.dispatchEvent(new CustomEvent('star-finished',{detail:{mode,key,path:r.path,score:r.progress}}));
   },started);
  }

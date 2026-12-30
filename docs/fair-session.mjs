@@ -5,8 +5,9 @@ import {advance,bossHP,roundKey,startRound} from './fair-core.mjs';
 const slot='fair-round-v1';
 export function clearRound(){
  if(!window.runway)return;
- try{localStorage.removeItem(slot);}catch{}
+ try{localStorage.removeItem(slot);}catch{return false;}
  window.dispatchEvent(new Event('runway-fair-draft'));
+ return true;
 }
 export function rememberRound({mode,key,path},serial){
  if(!window.runway)return;
@@ -34,4 +35,15 @@ export function savedRound(f){
  }catch{}
  // Malformed, completed, superseded or from another event period.
  try{localStorage.removeItem(slot);}catch{}
+}
+
+// Verify that the same move sequence can be replayed before dismissing the
+// board. Saving on the device never advances the server serial or pays out.
+export function pauseRound(round,serial,f){
+ if(f.serial!==serial||roundKey(round.mode,f)!==round.key||window.runway.pendingFair?.())return false;
+ if(!rememberRound(round,serial))return false;
+ const draft=savedRound(f);
+ if(!draft||draft.mode!==round.mode||JSON.stringify(draft.path)!==JSON.stringify(round.path))return false;
+ window.dispatchEvent(new Event('runway-fair-draft'));
+ return true;
 }

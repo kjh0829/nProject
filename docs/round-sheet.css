@@ -16,7 +16,7 @@
 #challenge .round-sheet #puzzle-result .finish-stage:has(.victory:not([hidden])) {
  --dais:clamp(116px,21dvh,182px);border-radius:32px 32px 14px 14px;
 }
-#challenge .round-sheet #puzzle-result .finish-stage:not(:has(.victory:not([hidden]))) {
+#challenge .round-sheet #puzzle-result:not(.show-details) .finish-stage:not(:has(.victory:not([hidden]))) {
  display:grid;align-content:center;min-height:94px;background:#ffe2e3;padding:12px;border-radius:18px;
 }
 #challenge .round-sheet #puzzle-result .finish-stage:not(:has(.victory:not([hidden]))) h2 {
@@ -130,6 +130,9 @@
 }
 #challenge .round-sheet #puzzle-result.show-details #result-prize:not([hidden]){margin-block:4px 0}
 #challenge .round-sheet #puzzle-result.show-details .avatar-game-reward{padding:4px 8px 6px;margin-top:6px}
+#challenge .round-sheet .avatar-reward-art .avatar-render-fallback{
+ min-height:0;height:100%;padding:0;line-height:1.2;font-size:11px;overflow:hidden
+}
 #challenge .round-sheet #puzzle-result.show-details{row-gap:5px}
 #challenge .round-sheet #puzzle-result.show-details .avatar-game-reward p:has(+.avatar-reward-offers):not(.stage-prize-count){display:none}
 @media(orientation:landscape) and (max-height:520px){
@@ -141,4 +144,14 @@
   overflow:auto;overscroll-behavior:contain
  }
  #challenge .round-sheet #puzzle-result.show-details #round-choose{grid-column:1}
+}
+
+/* Expanded quest results use the score column for goals on short screens. */
+#challenge .round-sheet #puzzle-result.show-details.quest-won .result-awards{padding-block:3px;line-height:1.35}
+#challenge .round-sheet #puzzle-result.show-details.quest-won .avatar-game-reward{margin-top:4px;padding-block:2px 4px}
+#challenge .round-sheet #puzzle-result.show-details #puzzle-result-objectives{padding:6px 10px;margin-block:0}
+#challenge .round-sheet #puzzle-result.show-details #puzzle-result-objectives p{margin-top:3px}
+@media(orientation:landscape) and (max-height:520px){
+ #challenge .round-sheet #puzzle-result.show-details>#puzzle-result-objectives{grid-area:3/1}
+ #challenge .round-sheet #puzzle-result.show-details:has(>#puzzle-result-objectives) .result-actions{grid-area:4/1}
 }

@@ -144,7 +144,11 @@ export function service({path,origin,cloud=false,env=process.env,login=providers
     const index=found>=0?Math.floor(found/size):Math.min(pageIndex(query),total-1);
     const rows=list.slice(index*size,(index+1)*size);
     for(const r of rows)r.nick=member.club.label(r.id||r.owner);
-    return {body:{...extra,rows,index,total,count:list.length}};
+    const incoming=one(`SELECT count(*) n FROM connections c WHERE c.other=? AND c.kind='friend'
+     AND NOT EXISTS(SELECT 1 FROM connections WHERE owner=? AND other=c.owner AND kind='friend')
+     AND c.owner NOT IN (SELECT owner FROM barred)
+     AND NOT EXISTS(SELECT 1 FROM connections WHERE kind='block' AND ((owner=c.owner AND other=?) OR (owner=? AND other=c.owner)))`,uid,uid,uid,uid).n;
+    return {body:{...extra,rows,index,total,count:list.length,incoming}};
    }
    if(compact){
     requireOk(!member.club.profile(uid).test,403);
@@ -166,18 +170,23 @@ export function service({path,origin,cloud=false,env=process.env,login=providers
     }
     requireOk(section==='friends'||section==='looks');
    }
+   // A private outfit is never part of the public gallery. Pending requests
+   // and mutual friends still need an identity even after unpublishing.
+   const group=compact&&query.get('group');
+   const contacts=['friends','sent','received'].includes(group);
    const list=rows(`SELECT p.id,p.style,
     (SELECT count(*) FROM connections WHERE other=p.id AND kind='vote' AND owner NOT IN (SELECT owner FROM barred)) votes,
     EXISTS(SELECT 1 FROM connections WHERE owner=? AND other=p.id AND kind='vote') voted,
     EXISTS(SELECT 1 FROM connections WHERE owner=p.id AND other=? AND kind='friend') received,
     EXISTS(SELECT 1 FROM connections WHERE owner=? AND other=p.id AND kind='friend') sent
-    FROM players p WHERE p.style IS NOT NULL AND p.id<>? AND NOT EXISTS(SELECT 1 FROM barred WHERE owner=p.id)
+    FROM players p WHERE (p.style IS NOT NULL OR (? AND (received OR sent))) AND p.id<>? AND NOT EXISTS(SELECT 1 FROM barred WHERE owner=p.id)
     AND NOT EXISTS(SELECT 1 FROM connections WHERE kind='block' AND ((owner=? AND other=p.id) OR (owner=p.id AND other=?)))
-    ORDER BY (sent AND received) DESC,received DESC,votes DESC,p.id LIMIT ?`,uid,uid,uid,uid,uid,uid,compact?-1:50);
+    ORDER BY (sent AND received) DESC,received DESC,votes DESC,p.id LIMIT ?`,uid,uid,uid,Number(contacts),uid,uid,uid,compact?-1:50);
    if(compact){
-    const group=query.get('group');
     const filtered=list.filter(r=>group==='friends'?r.sent&&r.received:group==='sent'?r.sent&&!r.received:group==='received'?r.received&&!r.sent:true);
-    return gallery(filtered,{blocked:rows("SELECT other FROM connections WHERE owner=? AND kind='block'",uid)});
+    const blocked=rows("SELECT other FROM connections WHERE owner=? AND kind='block'",uid)
+     .map(({other})=>({other,nick:member.club.label(other)}));
+    return gallery(filtered.map(r=>r.style?r:{id:r.id,style:null,sent:r.sent,received:r.received}),{blocked});
    }
    const board=scoreBoard(db,day,day+1,uid,50,cloud);
    const blocked=rows("SELECT other FROM connections WHERE owner=? AND kind='block'",uid);
@@ -209,15 +218,39 @@ export function service({path,origin,cloud=false,env=process.env,login=providers
    });
   }else if(route==='connect'){
    requireOk(['vote','friend','block'].includes(body.kind)&&body.other!==uid&&typeof body.on==='boolean');
-   requireOk(one('SELECT 1 FROM players WHERE id=? AND (style IS NOT NULL OR ?)',body.other,Number(body.kind==='block'&&!body.on)));
-   if(body.kind!=='block')requireOk(!one("SELECT 1 FROM connections WHERE kind='block' AND ((owner=? AND other=?) OR (owner=? AND other=?))",uid,body.other,body.other,uid),403);
-   if(body.kind==='block'&&body.on){
-    if(member)run('DELETE FROM likes WHERE (voter=? AND candidate=?) OR (candidate=? AND voter=?)',uid,body.other,uid,body.other);
-    run('DELETE FROM ballots WHERE (voter=? AND candidate=?) OR (candidate=? AND voter=?)',uid,body.other,uid,body.other);
-    run("DELETE FROM connections WHERE kind IN ('friend','vote') AND ((owner=? AND other=?) OR (owner=? AND other=?))",uid,body.other,body.other,uid);
-   }
-   if(body.on)run('INSERT OR IGNORE INTO connections VALUES(?,?,?)',uid,body.other,body.kind);
-   else run('DELETE FROM connections WHERE owner=? AND other=? AND kind=?',uid,body.other,body.kind);
+   const {other,kind,on,intent}=body;
+   requireOk(typeof other==='string');
+   if(member&&body.owner!==undefined)requireOk(body.owner===uid,403);
+   transaction(db,()=>{
+    const target=one('SELECT style FROM players WHERE id=?',other);
+    const friend=(a,b)=>!!one("SELECT 1 FROM connections WHERE owner=? AND other=? AND kind='friend'",a,b);
+    const sent=friend(uid,other),received=friend(other,uid);
+    const known=member&&(sent||received);
+    requireOk(target&&(target.style!==null||(kind==='block'&&!on)||(known&&(kind==='friend'||kind==='block'))));
+    if(kind!=='block')requireOk(!one("SELECT 1 FROM connections WHERE kind='block' AND ((owner=? AND other=?) OR (owner=? AND other=?))",uid,other,other,uid),403);
+    if(kind==='friend'&&member){
+     // Validate the displayed relationship before changing it. A stale
+     // decline/withdraw action must never break an accepted friendship.
+     if(intent!==undefined){
+      const expected=on?(received?'accept':'request'):sent?(received?'remove':'withdraw'):'decline';
+      requireOk(intent===expected&&(on?!sent:sent||received),409);
+     }
+     if(on)requireOk(!one('SELECT 1 FROM barred WHERE owner=?',other),403);
+     if(!on){
+      if(intent==='decline'||(sent&&received))
+       run("DELETE FROM connections WHERE owner=? AND other=? AND kind='friend'",other,uid);
+      if(sent)run("DELETE FROM connections WHERE owner=? AND other=? AND kind='friend'",uid,other);
+      return;
+     }
+    }
+    if(kind==='block'&&on){
+     if(member)run('DELETE FROM likes WHERE (voter=? AND candidate=?) OR (candidate=? AND voter=?)',uid,other,uid,other);
+     run('DELETE FROM ballots WHERE (voter=? AND candidate=?) OR (candidate=? AND voter=?)',uid,other,uid,other);
+     run("DELETE FROM connections WHERE kind IN ('friend','vote') AND ((owner=? AND other=?) OR (owner=? AND other=?))",uid,other,other,uid);
+    }
+    if(on)run('INSERT OR IGNORE INTO connections VALUES(?,?,?)',uid,other,kind);
+    else run('DELETE FROM connections WHERE owner=? AND other=? AND kind=?',uid,other,kind);
+   });
   }else if(route==='score'){
    requireOk(body.key===day);
    const round=replay('daily',day,body.path);
@@ -227,6 +260,7 @@ export function service({path,origin,cloud=false,env=process.env,login=providers
    recordScore(db,uid,day,round.progress);
    if(member)return {body:{ok:true,stars:balance(db,uid),added:balance(db,uid)-before}};
   }else if(route==='exchange'){
+   if(member&&body.owner!==undefined)requireOk(body.owner===uid,403);
    requireOk(balance(db,uid)>=5,409);
    requireOk(exchangeFrame(db,uid),409);
   }else if(route==='report'){

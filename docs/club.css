@@ -59,3 +59,32 @@
 #hub [role=alert]:empty{display:none}
 @media(max-width:365px){#hub{padding-inline:9px}#hub section,#hub details,#hub .hero{padding:12px}#hub nav a{font-size:14px}#hub .row{gap:6px}}
 @media(orientation:landscape) and (max-height:500px){#hub nav{position:static}#hub form{padding:12px;gap:6px}}
+
+/* Member relationships are independent of whether a look is public. */
+#hub .private-look{position:relative;overflow:hidden;background:var(--rp-lilac)}
+#hub .private-look::before,#hub .private-look::after{content:"";background:#77539a;position:absolute;border-radius:50%}
+#hub .private-look::before{width:16px;height:16px;top:calc(50% - 16px)}
+#hub .private-look::after{width:31px;height:15px;top:calc(50% + 2px);border-radius:20px 20px 5px 5px}
+#hub .plaza-tabs [data-incoming]{position:relative}
+#hub .plaza-tabs [data-incoming]::after{
+ content:attr(data-incoming);position:absolute;top:-1px;right:0;background:#961343;color:white;
+ font:750 11px/16px system-ui;border-radius:9px;min-width:16px;border:1px solid white;text-align:center
+}
+#hub article .gallery .request-tile.tile{grid-template-columns:30px minmax(0,1fr) 44px}
+#hub article .gallery .request-tile.tile>.art{grid-area:1/1;border-radius:9px}
+#hub article .gallery .request-tile.tile>button{grid-area:1/3;min-width:44px;font-size:19px}
+#hub article .gallery .request-tile.tile>.actions button{flex:1;font-size:13px}
+#hub article .gallery .tile>.actions small{flex:1;text-align:center}
+#hub article .claim-total{display:grid;gap:0;justify-items:center;padding:4px 10px}
+#hub article .claim-total small{color:inherit;font-size:12px;line-height:1.3}
+#hub .recent-claim{background:var(--rp-mint);color:var(--rp-teal)}
+#hub .moon-redeem{
+ display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:12px;
+ border-radius:14px;padding:10px;background:var(--rp-lilac)
+}
+#hub .moon-redeem .art{width:44px;height:44px;border-radius:50%;background:white;outline:3px double #8972a8;outline-offset:2px;overflow:hidden}
+#hub .moon-redeem .art canvas{max-height:44px}
+#hub .moon-redeem .art .avatar-render-fallback,#hub .gallery .tile .art .avatar-render-fallback{display:none}
+#hub .moon-redeem .art:has(.avatar-render-fallback)::before{content:"☾";color:#77539a;font-size:25px}
+#hub .moon-redeem button,#hub .moon-redeem a{padding:6px 9px}
+#hub .moon-redeem small{font-size:12px}
