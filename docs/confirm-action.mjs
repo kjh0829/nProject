@@ -1,3 +1,4 @@
+import {guardDialog} from './dialog-back.mjs';
 import {language} from './locale.mjs';
 
 // Keep the caller's modal open and give focus back to its trigger on cancel.
@@ -25,6 +26,8 @@ export function confirmAction(message,action){
    dialog.remove();
    resolve(dialog.returnValue==='ok');
   };
+  const opener=document.activeElement;
   dialog.showModal();
+  if(globalThis.runway)guardDialog(dialog,opener);
  });
 }

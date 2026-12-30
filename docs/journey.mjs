@@ -229,6 +229,7 @@ function render(){
  locate.setAttribute('aria-label',msg('현재 위치')+' · '+stageNumber(current));
  locate.title=locate.getAttribute('aria-label');
  locate.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg>';
+ if(window.runway)locate.append(language==='en'?'Locate':'현재 위치');
  renderMap(m,v);
 
  const paging=$('journey-page-nav');

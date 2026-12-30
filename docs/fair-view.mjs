@@ -1,3 +1,4 @@
+import {guardDialog} from './dialog-back.mjs';
 import {language} from './locale.mjs';
 import {mountGoals} from './week.mjs';
 import {readAvatar,saveFair} from './avatar-store.mjs';
@@ -17,12 +18,45 @@ const names={daily:t('오늘의 퍼즐','Daily puzzle'),boss:t('주간 보스','
 const make=(tag,txt='',cls='')=>{const el=document.createElement(tag);el.className=cls;el.textContent=txt;return el;};
 const button=(txt,fn,cls='')=>{const b=make('button',txt,cls);b.type='button';b.onclick=fn;return b;};
 function art(svg){const el=make('span','','fair-art');el.innerHTML=svg;el.setAttribute('aria-hidden','true');return el;}
-let version=0,locked=false;
-function release(){version++;}
-dialog.addEventListener('close',release);
+let version=0,locked=false,requestExit;
+const confirmExit=make('dialog');
+confirmExit.id='fair-exit';
+confirmExit.setAttribute('aria-labelledby','fair-exit-title');
+confirmExit.setAttribute('aria-describedby','fair-exit-note');
+document.body.append(confirmExit);
+function release(){
+ version++;
+ requestExit=null;
+ if(confirmExit.open)confirmExit.close();
+}
+dialog.addEventListener('close',()=>{if(!dialog.open)release();});
+function leave(exit){
+ if(confirmExit.open){confirmExit.close();return;}
+ if(requestExit)requestExit(exit);
+ else exit();
+}
+$('star-close').onclick=()=>leave(()=>dialog.close());
+dialog.addEventListener('cancel',event=>{
+ if(!requestExit)return;
+ event.preventDefault();
+ leave(()=>dialog.close());
+});
+function confirmRoundExit(mode,remaining,exit){
+ const title=make('h2',mode==='boss'?t('이번 공격을 그만할까요?','Stop this attack?'):t('이번 판을 그만할까요?','Leave this round?'));
+ title.id='fair-exit-title';
+ const copy=make('p',mode==='boss'?
+  t('지금 나가면 이번 공격의 피해가 누적되지 않아요.','If you leave now, this attack’s damage will not count.'):
+  t('지금 나가면 이번 판의 진행 기록이 사라져요.','If you leave now, this round will be lost.'));
+ copy.id='fair-exit-note';
+ const resume=button(t('남은 '+remaining+'수 계속하기','Continue · '+remaining+' moves left'),()=>confirmExit.close(),'fair-resume');
+ const quit=button(t('기록 없이 나가기','Leave without saving'),()=>{confirmExit.close();exit();});
+ confirmExit.replaceChildren(make('strong',names[mode]),title,copy,resume,quit);
+ confirmExit.showModal();
+ resume.focus({preventScroll:true});
+}
 function page(title,back){
  release();body.classList.remove('fair-finished');body.replaceChildren();status.textContent='';$('star-title').textContent=title;
- if(back)body.append(button('‹ '+t('이벤트','Events'),()=>show('play'),'star-back'));
+ if(back)body.append(button('‹ '+t('이벤트','Events'),()=>leave(()=>show('play')),'star-back'));
  dialog.scrollTop=0;
 }
 async function commit(action,after){
@@ -55,10 +89,19 @@ async function commit(action,after){
 export function show(tab){
  if(window.runway){
   if(['daily','boss','season'].includes(tab)){
-   if(!dialog.open)dialog.showModal();
+   if(!dialog.open){
+    const opener=document.activeElement;
+    dialog.showModal();
+    guardDialog(dialog,opener);
+   }
    play(tab);
   }else{
-   dialog.close();location.hash=tab==='pass'?'hub?tab=rewards':'play';
+   dialog.close();
+   const route=tab==='pass'?'#hub?tab=rewards':'#play';
+   if(location.hash!==route){
+    if(history.state?.runwayDialog)location.replace(route);
+    else location.hash=route;
+   }
   }
   return;
  }
@@ -105,7 +148,14 @@ function play(mode){
  if(mode==='boss'&&f.damage>=bossHP){show('play');return;}
  page(names[mode],true);
  const token=version;
- let r=startRound(mode,key),active=-1,busy=false;
+ let r=startRound(mode,key),active=-1,busy=false,queuedExit;
+ // A running animation has already accepted the move. Resolve it before
+ // reporting remaining moves or allowing an exit on the last turn.
+ requestExit=exit=>{
+  if(busy){queuedExit=exit;return;}
+  if(r.status!=='playing'||!r.path.length){exit();return;}
+  confirmRoundExit(mode,r.moves-r.path.length,exit);
+ };
  const board=make('div','','festival-board'),bar=make('div','','fair-count'),text=make('p','','fair-rule'),alert=make('div','','fair-alert');
  const hint=button(t('다음 수 힌트','Hint'),()=>{
   const pair=bestMove(r);
@@ -118,7 +168,7 @@ function play(mode){
  const attacks=[t('가로 봉인','Row seal'),t('세로 봉인','Column seal'),t('대각선 봉인','Diagonal seal'),t('십자 봉인','Cross seal')];
  text.textContent={
   daily:t('같은 시작판에서 10수로 최고 점수를 올리세요.','Score as much as you can in 10 moves.'),
-  boss:bosses[r.theme]+' · '+t('한 수마다 피해 1, ★ 제거 +4, 연쇄 +1~4. 피해는 누적돼요.','1 damage per move, +4 for ★, +1–4 for chains. Damage carries over.'),
+  boss:bosses[r.theme]+' · '+t('한 수마다 피해 1, ★ 제거 +4, 연쇄 +1~4. 완주하면 피해가 누적돼요.','1 damage per move, +4 for ★, +1–4 for chains. Finish to save damage.'),
   season:seasons[r.theme]+' · '+t('이동하는 ★ 제거 +2, 특수 조각 발동 +1.','Hit moving ★ for +2. Trigger a special for +1.'),
  }[mode];
  body.append(hero,text,board,alert,hint);
@@ -169,7 +219,11 @@ function play(mode){
   }
   if(token!==version)return;
   r=step.next;draw();busy=false;hint.disabled=false;
-  if(r.status==='playing')return;
+  if(r.status==='playing'){
+   if(queuedExit){requestExit(queuedExit);queuedExit=null;}
+   return;
+  }
+  requestExit=null;
   hint.remove();
   if(window.runway){
    board.remove();text.remove();

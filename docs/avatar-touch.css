@@ -1,0 +1,134 @@
+/* Private member wardrobe. The server owns the quote and wardrobe slots. */
+html body #avatar .avatar-shopping #avatar-item-detail:not([hidden]):has(#rack-heart:not([hidden])) {column-gap:8px}
+#avatar .rack-panel #avatar-item-name .rack-price-line {
+ display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;
+ color:var(--rp-ink);font-size:14px;line-height:1.45;overflow-wrap:anywhere
+}
+#avatar .rack-panel #avatar-item-name .rack-price-line button {min-width:50px;min-height:44px;padding:4px 8px}
+#wear-checkout[open]{
+ display:flex;flex-direction:column;gap:12px;background:#fffcfa;color:var(--rp-ink);
+ inset:auto var(--edge-r,0px) var(--edge-b,0px) var(--edge-l,0px);
+ width:min(440px,calc(100vw - var(--edge-l,0px) - var(--edge-r,0px)));
+ max-height:calc(100dvh - var(--edge-t,0px) - var(--edge-b,0px) - 6px);padding:18px;
+ border-radius:24px 24px 0 0;box-sizing:border-box
+}
+#wear-checkout h2 {font-size:20px;line-height:1.35}
+#wear-checkout ul {margin:0;padding:0;overflow:auto;overscroll-behavior:contain;min-height:46px}
+#wear-checkout li {display:flex;align-items:center;gap:14px;padding:3px 0;font-size:16px}
+#wear-checkout li span {flex:none;width:48px;height:48px;background:#f7eded;border-radius:12px;display:grid;place-items:center}
+#wear-checkout li:only-child span {width:68px;height:68px}
+#wear-checkout li canvas {width:100%;height:100%;object-fit:contain}
+#wear-checkout li b {white-space:nowrap;margin-left:auto}
+#wear-checkout p {margin:0;text-align:center;font-size:15px;line-height:1.45}
+#wear-checkout p strong {color:var(--rp-berry);white-space:nowrap}
+#wear-checkout form {display:grid;grid-template-columns:1fr 1.35fr;gap:12px}
+#wear-checkout button {padding:6px;min-height:50px;font-size:15px;line-height:1.3;background:#f7ebf0;color:#76284a}
+#wear-checkout #wear-confirm {background:var(--rp-pink);color:white}
+#wear-checkout #wear-confirm:disabled {opacity:.62}
+@media(max-height:360px){
+ #wear-checkout[open]{padding:10px 14px;gap:7px}
+ #wear-checkout li:only-child span{width:48px;height:48px}
+}
+
+/* Keep outfit modes separate. Only the list scrolls, and no load can overwrite a slot. */
+#avatar #fitting-sheet[open]:is(:has(.look-modes:not([hidden])),.card-ready,:has(.collection-prizes:not([hidden]))) {
+ inset:auto var(--edge-r,0px) var(--edge-b,0px) var(--edge-l,0px);
+ max-height:min(95dvh,calc(100dvh - var(--edge-t,0px) - var(--edge-b,0px) - 8px));
+ max-width:calc(100vw - var(--edge-l,0px) - var(--edge-r,0px));overflow:hidden
+}
+#fitting-sheet .look-modes {display:grid;grid-template-columns:1fr 1fr;gap:10px;flex:none;margin:6px 0}
+#fitting-sheet :is(.look-modes button,#available-scenes) {
+ min-height:46px;font-size:15px;line-height:1.25;background:var(--rp-lilac);color:#603c62;
+ border:1px solid transparent;border-radius:13px
+}
+#fitting-sheet :is(.look-modes button,#available-scenes)[aria-pressed=true] {
+ color:#a31249;background:var(--rp-blush);border-color:var(--rp-pink)
+}
+#fitting-sheet #available-scenes {width:100%;margin-bottom:10px}
+#avatar #fitting-sheet .sheet-content .collection-looks {margin:0;padding:0 3px}
+#avatar #fitting-sheet #collection-looks {display:grid;grid-template-columns:1fr;gap:0}
+#avatar #fitting-sheet #collection-looks:has(.empty-look) {grid-template-columns:1fr 1fr;gap:8px}
+#avatar #fitting-sheet .collection-look {margin:0;min-width:0}
+#avatar #fitting-sheet .collection-look:not(.empty-look) {
+ display:grid;grid-template-columns:38px minmax(0,1fr) minmax(70px,auto);
+ gap:10px;padding:5px 0;align-items:center
+}
+#avatar #fitting-sheet .collection-look strong {font-size:14px;line-height:1.35;color:#4a3a52;overflow-wrap:anywhere}
+#avatar #fitting-sheet .collection-look button {min-height:48px;font-size:14px;padding:5px 7px}
+#avatar #fitting-sheet .look-stamp {width:36px;height:clamp(52px,calc((95dvh - 210px) / 6),78px)}
+#avatar #fitting-sheet .look-stamp canvas {width:100%;height:100%;object-fit:contain}
+#avatar #fitting-sheet #collection-look-name {min-height:46px;margin:4px 0 8px}
+#avatar #fitting-sheet #collection-look-note {margin:2px 0;font-size:13px}
+@media(orientation:landscape) and (min-width:535px){
+ #avatar #fitting-sheet[open]:has(.look-modes:not([hidden])) {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr) auto;
+  column-gap:12px;width:min(100%,680px)
+ }
+ #avatar #fitting-sheet:has(.look-modes:not([hidden])) .sheet-head {grid-area:1/2;padding:2px 0}
+ #fitting-sheet:has(.look-modes:not([hidden])) #fitting-title {position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+ #avatar #fitting-sheet .look-modes {grid-area:1/1;margin:2px 0}
+ #avatar #fitting-sheet:has(.look-modes:not([hidden])) .sheet-content {grid-area:2/1/3/-1}
+ #avatar #fitting-sheet:has(.look-modes:not([hidden])) #fitting-message {grid-area:3/1/4/-1}
+ #avatar #fitting-sheet #collection-looks {grid-template-columns:1fr 1fr;column-gap:12px}
+ #avatar #fitting-sheet .collection-look:not(.empty-look) {grid-column:auto;grid-template-columns:32px minmax(0,1fr) minmax(54px,auto);gap:6px}
+ #avatar #fitting-sheet .look-stamp {width:32px}
+ #avatar #fitting-sheet #collection-looks:has(.empty-look):not(:has(.look-stamp)) {grid-template-columns:repeat(3,minmax(0,1fr))}
+ #avatar #fitting-sheet #collection-look-name {margin-block:2px 6px;padding:5px}
+}
+
+/* A reset never commits a change. Show the two scopes over the palette. */
+#mix-room.rack-dye .mix-actions {
+ display:grid;grid-template-columns:1fr .84fr 1.15fr;gap:10px
+}
+#mix-room.rack-dye .mix-actions button {min-height:48px;padding:4px;font-size:14px}
+#mix-room.rack-dye .mix-actions .mix-cancel {background:white;border:1px solid #e1cfcf;color:#543f59}
+#mix-room.rack-dye .mix-reset-options {
+ position:absolute;bottom:calc(100% + 6px);left:0;right:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:8px;padding:10px 4px;border-radius:15px;background:white;box-shadow:0 -4px 18px #43275621
+}
+#mix-room.rack-dye :is(.mix-parts,.mix-swatches) {gap:clamp(4px,calc(6.5vw - 17px),8px)}
+#mix-room.rack-dye .mix-swatches button[aria-pressed=true] {position:relative}
+#mix-room.rack-dye .mix-swatches button[aria-pressed=true]::after {
+ content:"✓";position:absolute;display:grid;place-items:center;background:#fff;
+ width:19px;height:19px;border-radius:50%;color:var(--rp-ink);font-size:14px;font-weight:bold
+}
+@media(max-width:350px){
+ #mix-room.rack-dye :is(.mix-parts,.mix-swatches) button {min-width:44px}
+ #mix-room.rack-dye .mix-actions button {font-size:13px}
+}
+@media(orientation:landscape) and (min-width:535px) and (max-height:520px) {
+ #mix-room.rack-dye .mix-actions {position:relative;gap:8px}
+ #mix-room.rack-dye :is(.mix-parts,.mix-swatches) {gap:4px}
+ #mix-room.rack-dye .mix-color {margin:2px 0}
+}
+
+/* The export uses the existing Blob, download and native share handlers.
+   Only the image flexes when rotating. The actions stay in the safe area. */
+#avatar #fitting-sheet.card-ready .sheet-content {flex:auto;display:flex}
+#avatar #fitting-sheet.card-ready .outfit-export {
+ display:flex;flex-direction:column;flex:1;min-width:0;min-height:0;
+ margin:0;padding:6px;gap:8px;background:none;border:0
+}
+#fitting-sheet.card-ready .outfit-export>:not(#outfit-export-preview,#outfit-export-status) {display:none!important}
+#avatar #fitting-sheet.card-ready #outfit-export-status {font-size:13px;line-height:1.35;margin:0;text-align:center}
+#avatar #fitting-sheet.card-ready #outfit-export-preview {
+ display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;flex:1;gap:10px
+}
+#avatar #fitting-sheet.card-ready .print-frame {position:relative;min-height:0;min-width:0}
+#avatar #fitting-sheet.card-ready #outfit-export-preview img {
+ position:absolute;inset:0;width:100%;height:100%;min-height:0;max-height:none;object-fit:contain;margin:auto
+}
+#avatar #fitting-sheet.card-ready .print-actions {gap:10px;padding:0}
+#avatar #fitting-sheet.card-ready .print-actions>* {min-height:50px;font-size:14px;margin:0;padding:4px;line-height:1.25}
+#avatar #fitting-sheet.card-ready .print-actions:has(button:last-child) svg {display:none}
+
+@media(orientation:landscape){
+ #avatar #fitting-sheet.card-ready .outfit-export {
+  display:grid;grid-template-columns:minmax(0,1fr) 60%;grid-template-rows:minmax(0,1fr) auto;
+  column-gap:14px
+ }
+ #avatar #fitting-sheet.card-ready #outfit-export-preview {display:contents}
+ #avatar #fitting-sheet.card-ready .print-frame {grid-area:1/1/3/2}
+ #avatar #fitting-sheet.card-ready .print-actions {grid-area:2/2}
+ #avatar #fitting-sheet.card-ready #outfit-export-status {grid-area:1/2;align-self:center}
+}

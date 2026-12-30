@@ -40,6 +40,7 @@ export function mountRack(render,{clearFilter,toggleColor,toggleHeart}){
  const detail=sheet(t('선택 내역','Selection'),'rack-detail'),summary=detail.lastElementChild;
  tabs.append($('lookbook-open'));
  const launch=button(tabs,t('스튜디오','Studio'),()=>studio.showModal());
+ launch.id='rack-studio-open';
  launch.setAttribute('aria-haspopup','dialog');
  tabs.append($('filter-toggle'));
  tabs.querySelector('[data-avatar-tab=wardrobe]').textContent=t('옷장','Closet');

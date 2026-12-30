@@ -1,3 +1,4 @@
+import {guardDialog} from './dialog-back.mjs';
 import {motionAllowed,playGesture} from './studio-movement.mjs';
 import {regions} from './journey-content/expansion.mjs';
 import {msg} from './locale.mjs';
@@ -218,6 +219,7 @@ live.onclick=async()=>{
  const id=ticket;
  zoomTitle.textContent=(pair?t('두 명의 화보','Duo'):t('저장 코디','Saved look'))+' · '+(name.trim().slice(0,20)||msg('나의 별빛 코디'));
  print.textContent=t('불러오는 중…','Loading…');zoom.showModal();
+ if(globalThis.runway)guardDialog(zoom,live);
  try{
   const image=await paintCard(avatar,name,prize,pair,values(),.85,current);
   if(!current()){image.width=image.height=0;return;}
@@ -257,7 +259,7 @@ function clearPhoto(){
  clearTimeout(timer);ticket++;
  clearCanvas(live);clearCanvas(strip);releaseAvatar(trialArt);
 }
-function visible(){return sheet.open&&!document.hidden&&!controls.closest('[hidden]');}
+function visible(){return sheet.open&&!document.hidden&&!sheet.classList.contains('card-ready')&&!controls.closest('[hidden]');}
 function updatePhoto(){
  if(!visible())return;
  refreshSets();
@@ -361,6 +363,7 @@ function discard(){
  revision++;
  if(imageURL)URL.revokeObjectURL(imageURL);
  imageURL=null;preview.hidden=true;preview.replaceChildren();status.textContent='';
+ sheet.classList.remove('card-ready');
 }
 controls.addEventListener('change',discard);
 caption.addEventListener('input',discard);
@@ -396,9 +399,24 @@ button.addEventListener('click',async()=>{
    actions.append(share);
   }
   status.textContent=msg('카드를 만들었어요. 휴대폰에서는 이미지를 길게 눌러 저장할 수도 있어요.');
-  // Wait for intrinsic image dimensions so the download action is on screen.
+  // Only use the finished image once its dimensions are known.
   await image.decode();
-  if(snapshot===revision)preview.scrollIntoView({block:'end'});
+  if(snapshot!==revision)return;
+  if(!globalThis.runway){preview.scrollIntoView({block:'end'});return;}
+  clearPhoto();
+  sheet.classList.add('card-ready');
+  // Keep the PNG's intrinsic aspect ratio out of WebKit's grid track sizing.
+  const frame=document.createElement('div');
+  frame.className='print-frame';preview.prepend(frame);frame.append(image);
+  sheet.querySelector('.sheet-content').scrollTop=0;
+  const again=document.createElement('button');
+  again.type='button';again.id='photo-edit';again.textContent=t('다시 꾸미기','Edit');
+  again.onclick=()=>{
+   discard();updatePhoto();
+   button.focus();
+  };
+  actions.prepend(again);
+  save.focus({preventScroll:true});
  }catch(error){if(snapshot===revision)status.textContent=error.message||msg('카드를 만들지 못했어요. 다시 시도해 주세요.');}
  finally{button.disabled=false;}
 });

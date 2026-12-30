@@ -1,3 +1,5 @@
+@import "./touch-dialog.css";
+@import "./avatar-touch.css";
 /* Shared by the private sign-in page and the signed-in game. Public pages keep their own theme. */
 :root {
  --rp-base:#fcfaff; --rp-ink:#332343; --rp-muted:#665c78;
@@ -29,6 +31,9 @@ body :is(#rp-dock,#player-profile,#hub,#avatar,#read,main) :is(button,a,input,su
 #home .catwalk #home-prize:not([hidden]),#home .lobby-main .avatar-entry .home-outfit-link {
  background:#fffffff7;border-color:white;box-shadow:0 2px 6px #79275220;color:var(--rp-ink)
 }
+/* The item sits over a different link. Its round corners must not leak taps. */
+#home .catwalk #home-prize:not([hidden]){overflow:visible}
+#home #home-prize::after{content:"";position:absolute;inset:0;pointer-events:auto}
 #home .play-mode-grid .play-mode-card, #journey .journey-play, #home #welcome-look #first-open {
  background:var(--rp-pink);color:white;box-shadow:none;text-shadow:none;border-color:transparent
 }
@@ -39,6 +44,17 @@ body :is(#rp-dock,#player-profile,#hub,#avatar,#read,main) :is(button,a,input,su
 #home .play-mode-grid .play-mode-card::before{border-color:transparent;box-shadow:none}
 #journey #journey-level-preview,#journey .region-gift summary {
  background:white;box-shadow:var(--rp-shadow);border-color:var(--rp-line)
+}
+/* Keep disjoint targets even with the prize list expanded over the map. */
+#journey .map-footer{--locate:104px}
+#journey .map-footer #journey-current{
+ width:var(--locate);display:flex;gap:5px;align-items:center;justify-content:center;padding:4px;
+ background:var(--rp-lilac);color:#604080;border-radius:13px;font-size:14px;text-decoration:none
+}
+body.phone:has(#rp-dock) #journey .map-footer .region-gift summary,
+#journey .map-footer .region-gift summary{
+ width:calc(100% - var(--locate) - 8px);padding:6px 8px;line-height:1.35;align-content:center;
+ border-radius:13px;background:var(--rp-blush);color:var(--rp-berry);font-size:14px
 }
 #journey .map-heading :is(#journey-region-prev,#journey-region-next),
 #journey #journey-level-preview .stage-controls :is(.stage-prev,.stage-next) {

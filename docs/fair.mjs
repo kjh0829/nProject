@@ -66,7 +66,6 @@ async function open(page){
 $('star-open').onclick=()=>open($('star-open').dataset.tab);
 if(window.runway)window.runway.openEvent=open;
 
-$('star-close').onclick=()=>dialog.close();
 window.addEventListener('hashchange',()=>{$('star-banner').hidden=true;if(dialog.open)dialog.close();});
 window.addEventListener('teum-avatar-changed',()=>update(true));
 window.addEventListener('storage',e=>{if(!e.key||e.key==='teum-avatar-v1')update();});

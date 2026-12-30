@@ -1,6 +1,6 @@
 // Capture the resting grid once. Buttons scale when pressed and the moving
 // button covers its neighbour, so neither is a reliable release target.
-const PREVIEW=8, RIM=.3;
+const PREVIEW=8, CROSSING=10, RIM=.3;
 function slots(board){
  const cols=Number(board.dataset.cols)||6,rows=board.children.length/cols;
  const first=board.firstElementChild.getBoundingClientRect();
@@ -30,6 +30,7 @@ export function createPuzzleDrag(board,{canPlay,onSwap,onTap}) {
   suppressUntil=performance.now()+450;
   cancel();
  }
+ function onVisibility(){if(document.hidden)cancel();}
  function cancel() {
   if(!gesture)return;
   const {tile,id}=gesture;
@@ -38,6 +39,9 @@ export function createPuzzleDrag(board,{canPlay,onSwap,onTap}) {
   board.querySelector('.drag-target')?.classList.remove('drag-target');
   gesture=null;
   document.removeEventListener('pointerdown',interrupt,true);
+  window.removeEventListener('hashchange',cancel);
+  window.removeEventListener('blur',cancel);
+  document.removeEventListener('visibilitychange',onVisibility);
   if(board.hasPointerCapture(id))board.releasePointerCapture(id);
  }
  board.addEventListener('pointerdown',event=>{
@@ -49,6 +53,11 @@ export function createPuzzleDrag(board,{canPlay,onSwap,onTap}) {
   cancel();
   if(event.isTrusted)board.setPointerCapture(event.pointerId);
   if(event.pointerType==='touch')document.addEventListener('pointerdown',interrupt,true);
+  // Event boards are rebuilt every round. Keep global listeners only for
+  // the active gesture so dismissed boards can be collected.
+  window.addEventListener('hashchange',cancel);
+  window.addEventListener('blur',cancel);
+  document.addEventListener('visibilitychange',onVisibility);
   gesture={id:event.pointerId,tile,index,grid,x:event.clientX,y:event.clientY,swiped:false};
  });
  function locate(start,event){
@@ -64,7 +73,9 @@ export function createPuzzleDrag(board,{canPlay,onSwap,onTap}) {
   // On compact boards 22px can exceed half a cell. Use a proportional
   // flick threshold and reserve the first 12px for in-cell tap jitter.
   const flick=Math.min(22,Math.max(12,(horizontal?width:height)*.38));
-  const swipe=hit||distance>=flick;
+  // A fingertip resting on a seam can cross it by a few pixels. Treat
+  // neither that release nor its compatibility click as a second tap.
+  const swipe=hit?distance>=CROSSING:distance>=flick;
   const tile=board.children[next];
   const target=swipe&&tile&&!tile.disabled&&(!horizontal||sameRow(next))?{index:next,tile}:null;
   return {target,horizontal,distance,dx,dy,swipe,here:end===index};
@@ -92,13 +103,13 @@ export function createPuzzleDrag(board,{canPlay,onSwap,onTap}) {
  board.addEventListener('pointerup',event=>{
   if(!gesture||gesture.id!==event.pointerId)return;
   const start=gesture;
-  const {target,distance,swipe,here}=locate(start,event);
+  const {target,swipe,here}=locate(start,event);
   cancel();
   suppressUntil=performance.now()+450;
   if(!canPlay()||start.tile.disabled||board.children[start.index]!==start.tile)return;
   if(swipe){
    if(target)onSwap(start.index,target.index);
-  }else if(!start.swiped&&(here||distance<PREVIEW)){
+  }else if(!start.swiped&&here){
    onTap(start.index);
   }
  });
@@ -111,8 +122,5 @@ export function createPuzzleDrag(board,{canPlay,onSwap,onTap}) {
  },true);
  board.addEventListener('pointercancel',()=>{suppressUntil=performance.now()+450;cancel();});
  board.addEventListener('lostpointercapture',event=>{if(event.target===board&&event.pointerId===gesture?.id)cancel();});
- window.addEventListener('hashchange',cancel);
- window.addEventListener('blur',cancel);
- document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel();});
  return {cancel};
 }

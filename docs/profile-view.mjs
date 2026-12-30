@@ -1,3 +1,4 @@
+import {guardDialog} from './dialog-back.mjs';
 import {text as t,number,sections,awardXP,maxLevel} from './profile-core.mjs';
 import {updateProfile,validNickname} from './profile-store.mjs';
 import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v20';
@@ -65,10 +66,11 @@ export function mount(root){
  const failure=t('저장하지 못했어요. 브라우저 저장 공간을 확인해 주세요.','Could not save. Check browser storage.');
  edit.onsubmit=async e=>{
   e.preventDefault();
-  const value=input.value.trim();
-  if(!validNickname(value)){say(t('닉네임은 1~12자로 입력해 주세요.','Use 1–12 characters.'));return;}
-  if(await updateProfile({type:'nickname',value}))close();
+  const value=input.value.trim(),start=input.selectionStart,end=input.selectionEnd;
+  if(!validNickname(value))say(t('닉네임은 1~12자로 입력해 주세요.','Use 1–12 characters.'));
+  else if(await updateProfile({type:'nickname',value})){close();return;}
   else say(failure);
+  if(!edit.hidden){input.focus({preventScroll:true});input.setSelectionRange(start,end);}
  };
 
  const extras=document.getElementById('profile-stats-extra');
@@ -77,9 +79,9 @@ export function mount(root){
  let dialog;
  if(globalThis.runway){
   dialog=node('dialog',null,'profile-sheet');
-  dialog.setAttribute('aria-label','내 기록');
+  dialog.setAttribute('aria-label',t('내 기록','My records'));
   const main=node('div',null,'profile-body');
-  const close=button('닫기',()=>dialog.close());
+  const close=button(t('닫기','Close'),()=>dialog.close());
   const head=node('div',null,'profile-head');
   head.append(tabs,close);
   main.append(panel,extras,$('.pass-rules'));
@@ -89,7 +91,11 @@ export function mount(root){
  function openTab(i,focus=false){
   select(i);
   if(dialog){
-   if(!dialog.open)dialog.showModal();
+   if(!dialog.open){
+    const opener=focus?title:document.activeElement;
+    dialog.showModal();
+    guardDialog(dialog,opener);
+   }
    dialog.lastElementChild.scrollTop=0;
   }
   if(focus)tabs.children[i].focus();
@@ -167,6 +173,7 @@ export function mount(root){
    const row=node('div',label,'pass-stat');row.append(node('strong',value));panel.append(row);
   }
   heading(t('플레이 기록','Play records'),number(model.xp)+' XP');
+  if(dialog)panel.append(node('small',t('아래에 의상 수집률과 부위별 상세가 있어요 ↓','Scroll for wardrobe details ↓'),'stats-more'));
   stat(t('스테이지 클리어','Stages cleared'),s.clears);
   stat(t('별 3개 클리어','Three-star clears'),s.triples);
   stat(t('스테이지 최고 점수','Best stage clear'),number(s.stageBest));

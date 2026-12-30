@@ -1,3 +1,4 @@
+import {guardDialog} from './dialog-back.mjs';
 import {language} from './locale.mjs';
 import {avatarThemes} from './avatar-data.mjs';
 import {currentFair,bossHP} from './fair-core.mjs';
@@ -33,7 +34,7 @@ const icon=key=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke=
 const shortcuts=document.createElement('div');
 shortcuts.className='rp-shortcuts';
 shortcuts.innerHTML=`
- <a href="#play?quests=1" data-art="quest"><b>퀘스트</b><small data-quest-count></small></a>
+ <a href="#home?quests=1" data-art="quest"><b>퀘스트</b><small data-quest-count></small></a>
  <a href="#hub?tab=rewards" data-art="gift"><b>보상함 <em data-ready></em></b><small>미션 · 선물</small></a>
  <button data-art="boss" data-fair="boss"><b>주간 보스</b><small data-boss-note></small></button>
  <a href="#hub?tab=social" data-art="cup"><b>패션 대회</b><small>출품 · 투표</small></a>
@@ -42,7 +43,36 @@ $('#home').append(shortcuts);
 const quest=$('#quest-dialog');
 quest.append($('.lobby-tasks'));
 quest.querySelector('button').onclick=()=>quest.close();
-quest.onclose=()=>{if(location.hash==='#play?quests=1')location.replace('#play');};
+// Preserve the real route behind the sheet. A direct link has no guaranteed parent.
+const questPages=new Map([['#home?quests=1','#home'],['#play?quests=1','#play']]);
+let questOrigin;
+function showQuests(event){
+ const parent=questPages.get(location.hash);
+ if(parent){
+  const from=event?.oldURL&&new URL(event.oldURL).hash;
+  questOrigin={parent,linked:from===parent||(parent==='#home'&&from==='')};
+  if(!quest.open)quest.showModal();
+  return;
+ }
+ if(quest.open)quest.close();
+ if(questOrigin&&questOrigin.parent===(location.hash||'#home')){
+  $(questOrigin.parent+' [data-art=quest]').focus({preventScroll:true});
+ }
+ questOrigin=null;
+}
+// The rewards list has its own paging and scroll position. Keep it mounted behind the sheet.
+$('#hub').addEventListener('click',event=>{
+ const link=event.target.closest('a[href="#play?quests=1"]');
+ if(!link||event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+ event.preventDefault();
+ quest.showModal();
+ guardDialog(quest,link);
+});
+quest.onclose=()=>{
+ if(quest.open||!questPages.has(location.hash))return;
+ if(questOrigin?.linked)history.back();
+ else location.replace(questPages.get(location.hash));
+};
 const tools=$('header .player-tools');
 tools.insertAdjacentHTML('afterbegin','<a href="#read?profile=1" id="rp-level"></a>');
 tools.insertAdjacentHTML('beforeend','<a href="#hub?tab=history&view=stars" id="rp-stars" aria-label="별 거래 내역"></a><a id="rp-gift" href="#hub?tab=rewards" aria-label="보상함">'+icon('gift')+'<em data-ready></em></a>');
@@ -60,7 +90,10 @@ mine.innerHTML=`<div class="rp-tools">
 m.rewardIcon=key=>icon(({day:'quest',week:'flag',season:'cup',set:'hanger',growth:'stats',mail:'gift'})[key]);
 $('#player-profile').after(mine);
 mine.querySelector('[data-backup]').onclick=()=>$('#backup-open').click();
-for(const b of mine.querySelectorAll('[data-panel]'))b.onclick=()=>$('.pass-tabs')?.children[b.dataset.panel].click();
+for(const b of mine.querySelectorAll('[data-panel]'))b.onclick=()=>{
+ b.focus({preventScroll:true});
+ $('.pass-tabs')?.children[b.dataset.panel].click();
+};
 const options=$('.profile-options');
 for(const [label,selectors] of [
  [en?'Sound & display':'소리와 화면','#profile-sound,#profile-music,#star-options,[data-tool-labels]'],
@@ -114,7 +147,7 @@ function paint(){
  $('#sale-link').textContent=en?'20% off · '+(avatarThemes.find(a=>a.id===m.pricing.themeId)?.name||'Weekly sale')+' ›':'이번 주 특가  ·  '+m.pricing.theme+'  20% 할인  ›';
  count();
 }
-function route(){
+function route(event){
  const view=document.body.dataset.view,tab=new URLSearchParams(location.hash.split('?')[1]).get('tab');
  // Keep the next stage one tap away while trying a result reward.
  const play=$('#rp-dock').children[1],progress=readJourney().value;
@@ -131,7 +164,7 @@ function route(){
  const help=location.hash==='#read?help=1';
  $('#read').classList.toggle('rp-help',help);
  if(view==='read')$('#profile-help').open=help;
- if(location.hash==='#play?quests=1')quest.showModal();else quest.close();
+ showQuests(event);
  if(location.hash==='#read?transfer=1'){
   const transfer=$('.profile-options .online');
   if(transfer){transfer.open=true;transfer.querySelector('summary').focus();}

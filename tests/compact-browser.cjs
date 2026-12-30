@@ -104,6 +104,7 @@ const {join}=require('node:path');
   const sku=await garment.getAttribute('data-avatar-item');
   await garment.tap();
   await p.tap('#avatar-item-action');
+  await p.tap('#wear-confirm');
   await p.waitForFunction(id=>runway.value.owned.includes(id),sku);
   assert.match(await page(),/^2 /);
   await p.evaluate(()=>document.querySelector('dialog[open]')?.close());

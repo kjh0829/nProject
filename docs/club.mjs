@@ -1,3 +1,4 @@
+import {guardDialog} from './dialog-back.mjs';
 import {joined as ranksEnabled,participate as setRanks} from './member-rank.mjs';
 import {language} from './locale.mjs';
 import {readJourney} from './journey-saves.mjs';
@@ -101,6 +102,25 @@ async function act(action,fields={},msg=t('저장했어요','Saved'),path='club'
  }else notice(msg);
  return out;
 }
+// Touch activation on iOS does not necessarily focus the button before it is disabled.
+const leavingPage=Symbol('leavingPage');
+let opener;
+root.addEventListener('click',e=>{opener=e.target.closest('button,[role=button]');},true);
+const viewport=window.visualViewport;
+function fitInputs(){
+ if(!dialog.open||!viewport)return;
+ const top=Math.max(0,viewport.offsetTop);
+ const bottom=Math.max(0,window.innerHeight-top-viewport.height);
+ dialog.style.setProperty('--form-top',top+'px');
+ dialog.style.setProperty('--form-bottom',bottom+'px');
+ dialog.classList.toggle('short-form',viewport.height<425);
+ const area=$('#fields'),focus=document.activeElement;
+ if(area.contains(focus)){
+  const {top:edge,bottom:end}=area.getBoundingClientRect(),r=focus.getBoundingClientRect();
+  if(r.top<edge)area.scrollTop+=r.top-edge-4;
+  else if(r.bottom>end)area.scrollTop+=r.bottom-end+4;
+ }
+}
 function open(title,fields,submit,caption=t('확인','Confirm')){
  const region=$('#fields');clearArt(region);region.replaceChildren();$('dialog h2').textContent=title;$('dialog [role=alert]').textContent='';
  const controls={};
@@ -109,7 +129,11 @@ function open(title,fields,submit,caption=t('확인','Confirm')){
   const wrap=node(region,'label',label);
   const el=Array.isArray(type)?select(wrap,type,label):input(wrap,label,type);
   if(initial!==undefined)el.value=initial;
-  if(type==='password'){el.minLength=8;el.maxLength=128;el.autocomplete=name==='password'?'current-password':'new-password';}
+  if(type==='password'){
+   el.minLength=8;el.maxLength=128;
+   el.autocomplete=name==='password'?'current-password':'new-password';
+   el.placeholder=name==='next'?t('8자 이상','8+ characters'):'';
+  }
   el.required=true;controls[name]=el;
  }
  const ok=$('footer .solid');ok.textContent=caption;ok.hidden=!submit;
@@ -119,16 +143,36 @@ function open(title,fields,submit,caption=t('확인','Confirm')){
   ok.disabled=true;$('#cancel').disabled=true;
   try{
    const result=await submit(Object.fromEntries(Object.entries(controls).map(([k,el])=>[k,el.type==='number'?el.valueAsNumber:el.value])));
+   // A same-document Back during location.replace would abort signing out.
+   if(result===leavingPage)return;
    dialog.close();
    if(result?.code||result?.password)open(t('지금 따로 보관하세요','Save this now'),[[null,t('이 화면을 닫으면 다시 표시되지 않습니다.','This will not be shown again.')],[null,result.code||result.name+' / '+result.password,'code']]);
   }catch(error){$('dialog [role=alert]').textContent=error.message;}
   finally{ok.disabled=false;$('#cancel').disabled=false;}
  };
  region.scrollTop=0;
- if(!dialog.open)dialog.showModal();
+ if(!dialog.open){
+  dialog.showModal();
+  // Saving a change refreshes the account panel and replaces the original buttons.
+  const trigger=opener,index=Array.from(root.querySelectorAll('.account-grid button')).indexOf(trigger);
+  guardDialog(dialog,()=>trigger?.isConnected?trigger:root.querySelectorAll('.account-grid button')[index]);
+ }
+ if(region.querySelector('input')){
+  fitInputs();
+  viewport?.addEventListener('resize',fitInputs);
+  viewport?.addEventListener('scroll',fitInputs);
+ }
 }
 $('#cancel').onclick=()=>dialog.close();
-dialog.addEventListener('close',()=>{if(!dialog.open)clearArt($('#fields'));});
+dialog.addEventListener('close',()=>{
+ if(dialog.open)return;
+ viewport?.removeEventListener('resize',fitInputs);
+ viewport?.removeEventListener('scroll',fitInputs);
+ opener=null;
+ clearArt($('#fields'));
+ $('#fields').replaceChildren();
+ form.onsubmit=null;
+});
 dialog.oncancel=e=>{if($('#cancel').disabled)e.preventDefault();};
 const confirmAction=(title,note,fn)=>open(title,[[null,note]],fn);
 const eligible=q=>q.n>=q.goal&&!q.claimed;
@@ -155,7 +199,11 @@ async function collect(batch){
   notice([points&&'+'+points+' P',stars&&'+'+stars+t(' 토큰',' tokens')].filter(Boolean).join(' · ')+t(' 받았어요',' claimed')+(skipped?t(' · 목록 갱신',' · List updated'):''));
  }catch(e){await load(true);throw e;}
 }
-let rewardTimer;
+let rewardTimer,resizeMissions;
+const shortMissions=matchMedia('(max-height:669px)'),mediumMissions=matchMedia('(max-height:819px)');
+for(const query of [shortMissions,mediumMissions]){
+ query.addEventListener('change',()=>resizeMissions?.());
+}
 function deadline(at,now){
  const min=Math.max(0,Math.ceil((at-now)/60000));
  if(min<=60)return min+t('분 남음',' min left');
@@ -262,21 +310,33 @@ function rewards(){
    link(r,t('이동 ›','Go ›'),route).setAttribute('aria-label',goalName+t(' 이동',' · Go'));
   }
  }
- const entries=[...pending.children],controls=box(s,'mission-pager');
- const size=innerHeight<670?2:innerHeight<820?3:4;
- const show=index=>{
+ // Keep the first visible mission in view across rotation, without a reload.
+ const entries=[...pending.children],tools=box(root,'mission-tools'),controls=box(tools,'mission-pager');
+ const pageSize=()=>shortMissions.matches?2:mediumMissions.matches?3:4;
+ let anchor=0;
+ const show=()=>{
+  const size=pageSize(),index=Math.floor(anchor/size);
   entries.forEach((row,i)=>row.hidden=Math.floor(i/size)!==index);
-  pager(controls,pending,{index,total:Math.ceil(entries.length/size)},show);
+  pager(controls,pending,{index,total:Math.ceil(entries.length/size)},next=>{
+   const focused=controls.contains(document.activeElement);
+   anchor=next*size;
+   show();
+   if(focused){
+    const arrow=next>index?controls.lastElementChild:controls.firstElementChild;
+    (arrow.disabled?controls.querySelector('button:enabled'):arrow)?.focus({preventScroll:true});
+   }
+  });
  };
- show(0);
+ resizeMissions=show;
+ show();
  if(filter==='week'){
-  button(s,routine.trial?t('무료 체험 종료','End trial'):t('이번 주 무료 의상 체험','Try this week’s outfit'),async()=>{
+  button(tools,routine.trial?t('무료 체험 종료','End trial'):t('이번 주 무료 의상 체험','Try this week’s outfit'),async()=>{
    const result=await claimWeek({...period(),key:'trial',enable:!routine.trial});
    if(!result.ok)throw Error('다시 시도해 주세요.');
    await load(true);notice('홈과 스테이지에 적용했어요');
   });
  }
- if(filter==='mail')link(s,t('선물 수령 내역','Gift history'),'#hub?tab=history&view=stars');
+ if(filter==='mail')link(tools,t('선물 수령 내역','Gift history'),'#hub?tab=history&view=stars');
 }
 // Ignore late searches and detached panels, including after a logout or a new tab.
 function records(parent,kind,draw,{search=false,period=false,initial}={}){
@@ -397,7 +457,7 @@ async function social(token){
   look.setAttribute('role','button');
   look.setAttribute('aria-label',nickOf(r)+t(' 코디 확대',' · Enlarge outfit'));
   look.setAttribute('aria-haspopup','dialog');
-  function show(list,i){
+  function show(list,i,direction=0){
    const item=list.rows[i],model=decodeStyle(item.style);
    if(!model)return;
    open(nickOf(item),[],null);
@@ -416,14 +476,17 @@ async function social(token){
      }
      j=step>0?0:next.rows.length-1;
     }
-    show(next,j);
-    $('#fields .look-nav button:not(:disabled)').focus({preventScroll:true});
+    show(next,j,step);
    };
    const prev=button(controls,'‹',position>0?()=>navigate(-1):null);
    prev.setAttribute('aria-label',t('이전 코디','Previous outfit'));
    node(controls,'b',(position+1)+' / '+list.count).setAttribute('aria-live','polite');
    const next=button(controls,'›',position+1<list.count?()=>navigate(1):null);
    next.setAttribute('aria-label',t('다음 코디','Next outfit'));
+   if(direction){
+    const same=direction>0?next:prev,other=direction>0?prev:next;
+    (same.disabled?other:same).focus({preventScroll:true});
+   }
    if(weekly||seasonal)voteControl(controls,item,list);
    node(info,'p',Object.values(model.equipped).map(id=>itemById(id)?.name).filter(Boolean).join(' · '));
   }
@@ -593,17 +656,17 @@ function account(){
  const nick=t('닉네임 변경','Change nickname'),change=t('비밀번호 변경','Change password');
  const actions=box(profile,'account-grid');
  button(actions,nick,()=>open(nick,[['nick',t('공개 닉네임 · 최대 12자','Public name · up to 12 characters'),'text',data.nick||'']],v=>act('nick',v)));
- button(actions,change,()=>open(change,[password,['next',t('새 비밀번호 · 8자 이상','New password · 8+ characters'),'password'],['repeat',t('새 비밀번호 확인','Confirm password'),'password'],[null,t('다른 기기에서 로그아웃되고 이전 복구 코드가 무효화됩니다.','Other sessions will end and your old recovery code will expire.')]],v=>{
+ button(actions,change,()=>open(change,[password,['next',t('새 비밀번호','New password'),'password'],['repeat',t('새 비밀번호 확인','Confirm password'),'password'],[null,t('다른 기기에서 로그아웃되고 이전 복구 코드가 무효화됩니다.','Other sessions will end and your old recovery code will expire.')]],v=>{
   if(v.next!==v.repeat)throw Error(t('새 비밀번호가 일치하지 않아요.','Passwords do not match.'));
   return act('password',v,t('비밀번호를 바꿨어요','Password changed'));
- }));
+ },change));
  button(actions,data.recovery?t('복구 코드 다시 발급','Replace recovery code'):t('복구 코드 발급','Get recovery code'),()=>open(t('일회용 복구 코드','One-time recovery code'),[password,[null,t('아이디와 함께 안전하게 보관하세요. 재발급하면 이전 코드는 만료됩니다.','Store it safely with your ID. A new code replaces the old one.')]],async v=>{
   const result=await api('club',{action:'recovery',...v});await load(true);return result;
  }));
  button(actions,t('기기 이전','Transfer'),()=>open(t('기기 변경과 진행 기록','Switching devices'),[
   [null,t('완주 기록·포인트·의상은 계정에 저장됩니다. 진행 중인 판은 이 기기에 남습니다.','Cleared stages, points and outfits follow your account. Unfinished boards stay on this device.')],
   [null,t('원래 기기에서 기록을 올린 뒤 새 기기에서 두 기록을 비교하세요. 미지급 보상을 먼저 확인하세요.','Upload from your old device, then compare on your new device. Check for pending rewards first.')]],
-  ()=>{location.hash='#read?transfer=1';},t('기록 비교','Compare saves')));
+  ()=>{location.replace('#read?transfer=1');},t('기록 비교','Compare saves')));
  if(!data.recovery)node(profile,'small',t('비밀번호 분실에 대비해 복구 코드를 미리 보관하세요.','Keep a recovery code in case you forget your password.'));
  const log=section(t('최근 로그인','Recent logins'),true);
  records(log,'logins',(list,items)=>{
@@ -621,11 +684,12 @@ function account(){
  const signout=async action=>{
   await api('club',typeof action==='object'?action:{action});
   member.signOut();
+  return leavingPage;
  };
  const bottom=box(root,'account-grid');
  const logout=t('전체 로그아웃','Sign out everywhere');
  button(bottom,logout,()=>confirmAction(logout,t('현재 기기도 로그아웃됩니다.','This includes the current device.'),()=>signout('logoutall')));
- if(!member.admin)button(bottom,t('회원 탈퇴 예약','Schedule deletion'),()=>open(t('회원 탈퇴','Delete account'),[password,[null,t('코디와 출품은 삭제되고 순위는 숨겨집니다. 7일 안에 로그인하면 탈퇴만 취소됩니다. 기기 및 기존 DB 백업은 남을 수 있어요.','Outfits and entries are unpublished and ranks hidden. Signing in within 7 days cancels deletion without republishing. Existing backups may remain.')]],async v=>{await signout({...v,action:'leave'});setRanks(false);}));
+ if(!member.admin)button(bottom,t('회원 탈퇴 예약','Schedule deletion'),()=>open(t('회원 탈퇴','Delete account'),[password,[null,t('코디와 출품은 삭제되고 순위는 숨겨집니다. 7일 안에 로그인하면 탈퇴만 취소됩니다. 기기 및 기존 DB 백업은 남을 수 있어요.','Outfits and entries are unpublished and ranks hidden. Signing in within 7 days cancels deletion without republishing. Existing backups may remain.')]],async v=>{await signout({...v,action:'leave'});setRanks(false);return leavingPage;}));
 }
 async function manage(token){
  if(!member.admin)return;
@@ -780,6 +844,7 @@ export async function refresh(){
 }
 export async function load(keep=false){
  clearTimeout(rewardTimer);
+ resizeMissions=null;
  const token=++sequence,tab=page();
  if(!keep)dialog.close();
  const old=scrollY;

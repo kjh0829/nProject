@@ -576,6 +576,7 @@ async function newScoreRound(){
  const round=state;
  if(state.status==='playing'&&state.turns.length&&!await confirmAction(msg('진행 중인 판 대신 새 판을 시작할까요?'),language==='en'?'New board':'새 판 시작'))return;
  if(mode!=='score'||state!==round)return;
+ $('puzzle-new-round').dispatchEvent(new Event('teum-score-start'));
  restartBackup=null;initialize(true,true);
  $('puzzle-board').scrollIntoView({block:'center',behavior:'instant'});
 }

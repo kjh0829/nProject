@@ -105,3 +105,40 @@
 /* Keep victory particles inside the card during the entrance transition.
    The dialog itself remains scrollable for details and large text. */
 #challenge .round-sheet.is-celebrating #puzzle-result:not(:has(.round-details[open])){overflow:clip}
+
+/* Detailed rewards can grow, but the next move stays within reach. */
+#challenge .round-sheet #puzzle-result.show-details .puzzle-finale-tools{
+ display:flex;justify-content:space-between;gap:8px
+}
+#challenge .round-sheet #puzzle-result.show-details #puzzle-result-title{
+ margin:0;text-align:left;font-size:18px;line-height:1.3;color:var(--rp-ink)
+}
+#challenge .round-sheet #puzzle-result.show-details .finish-stage{display:none}
+#challenge .round-sheet #puzzle-result.show-details .round-stats{
+ padding:6px 0;border-radius:14px;background:#fff5e7
+}
+#challenge .round-sheet #puzzle-result.show-details #puzzle-stars{
+ margin:0;line-height:1;font-size:25px;letter-spacing:1px
+}
+#challenge .round-sheet #puzzle-result.show-details #puzzle-stars svg{width:26px;height:26px}
+#challenge .round-sheet #puzzle-result.show-details .result-actions{
+ position:sticky;bottom:0;z-index:5;background:white;padding-block:6px
+}
+#challenge .round-sheet #puzzle-result.show-details .round-more{margin:0;padding:0}
+#challenge .round-sheet #puzzle-result.show-details :is(.round-more>*,.avatar-reward-header,.avatar-reward-offers){
+ margin-block:0
+}
+#challenge .round-sheet #puzzle-result.show-details #result-prize:not([hidden]){margin-block:4px 0}
+#challenge .round-sheet #puzzle-result.show-details .avatar-game-reward{padding:4px 8px 6px;margin-top:6px}
+#challenge .round-sheet #puzzle-result.show-details{row-gap:5px}
+#challenge .round-sheet #puzzle-result.show-details .avatar-game-reward p:has(+.avatar-reward-offers):not(.stage-prize-count){display:none}
+@media(orientation:landscape) and (max-height:520px){
+ #challenge .round-sheet #puzzle-result.show-details .round-main{grid-area:2/1}
+ #challenge .round-sheet #puzzle-result.show-details .puzzle-finale-tools{grid-area:1/1}
+ #challenge .round-sheet #puzzle-result.show-details .result-actions{grid-area:3/1;align-self:start}
+ #challenge .round-sheet #puzzle-result.show-details .round-details{
+  grid-area:1/2/5/3;align-self:start;max-height:calc(100dvh - 40px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow:auto;overscroll-behavior:contain
+ }
+ #challenge .round-sheet #puzzle-result.show-details #round-choose{grid-column:1}
+}

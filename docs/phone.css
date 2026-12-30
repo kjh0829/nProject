@@ -32,7 +32,7 @@ body.phone[data-view=challenge]{touch-action:pan-y;background:#301439;color:#fff
  padding:0;margin:0;color:#fff6df
 }
 .phone #challenge .puzzle-top>div{min-width:0;text-align:center}
-.phone #challenge #puzzle-title{font-size:clamp(14px,4vw,19px);line-height:1.15;color:#fff2d6;margin:0;text-wrap:balance}
+.phone #challenge #puzzle-title{font-size:clamp(14px,4vw,19px);line-height:1.4;color:#fff2d6;margin:0;text-wrap:balance}
 .phone #challenge .focus-enter,.phone #challenge>#puzzle-result,.phone #challenge #play-menu .puzzle-how{display:none}
 .phone #challenge .play-back,.phone #puzzle-settings summary{
  display:flex;align-items:center;justify-content:center;gap:4px;color:#fff0eb;text-decoration:none;
@@ -325,18 +325,26 @@ body.phone[data-view=challenge]{touch-action:pan-y;background:#301439;color:#fff
 .phone #star-fair .fair-alert+.gold-btn{grid-area:5/1/6/-1;margin:0}
 .phone #star-fair:has(.festival-board) #star-status{margin:2px 0;padding:4px;max-height:15svh;overflow:auto}
 @media(orientation:landscape) and (max-height:570px){
- .phone #star-fair[open]:has(.festival-board){width:min(860px,calc(100vw - var(--edge-l) - var(--edge-r) - 10px))}
- .phone #star-body:has(.festival-board){
-  grid-template-columns:minmax(0,1fr) 72px minmax(0,34%);grid-template-rows:44px minmax(0,1fr) 40px 44px
+ /* Share the header row with the board so every row can use the full height. */
+ .phone #star-fair[open]:has(.festival-board){
+  width:min(860px,calc(100vw - var(--edge-l) - var(--edge-r) - 10px));
+  display:grid;grid-template-columns:49% 72px minmax(0,1fr);
+  grid-template-rows:44px 44px minmax(0,1fr) 40px 48px;gap:4px 8px;align-items:center
  }
- .phone #star-body:has(.festival-board) .star-back{grid-area:1/2}
- .phone #star-body:has(.festival-board) .fair-lead{grid-area:1/3}
- .phone #star-fair .festival-board{grid-area:1/1/-1/2;max-height:100%;align-self:center}
- .phone #star-fair .fair-rule{min-width:0;overflow-wrap:anywhere}
+ .phone #star-body:has(.festival-board){display:contents}
+ .phone #star-fair:has(.festival-board) .star-head{grid-area:1/2/2/-1;position:static}
+ .phone #star-body:has(.festival-board) .star-back{grid-area:2/2}
+ .phone #star-body:has(.festival-board) .fair-lead{grid-area:2/3}
+ .phone #star-fair .festival-board{
+  grid-area:1/1/-1/2;width:100%;height:auto;max-width:calc(100svh - var(--edge-t) - var(--edge-b) - 24px);
+  max-height:100%;align-self:center
+ }
  .phone #star-fair .fair-count{font-size:14px;gap:3px}
- .phone #star-fair .fair-alert{grid-area:3/2/4/-1}
- .phone #star-fair .fair-rule{grid-area:2/2/3/-1}
- .phone #star-fair .fair-alert+.gold-btn{grid-area:4/2/5/-1}
+ .phone #star-fair .fair-rule{grid-area:3/2/4/-1;min-width:0;overflow-wrap:anywhere;font-size:13px}
+ .phone #star-fair .fair-alert{grid-area:4/2/5/-1;font-size:14px}
+ .phone #star-fair .fair-alert+.gold-btn{grid-area:5/2/6/-1;min-height:48px}
+ .phone #star-fair:has(.festival-board) #star-status:not(:empty){grid-area:4/2/5/-1}
+
 }
 .phone #challenge .puzzle-stage.tall-puzzle:has([data-cols="7"]){width:min(100cqw,87.5cqh,480px)}
 @media(orientation:landscape) and (max-height:350px){
@@ -374,3 +382,68 @@ body.phone[data-view=challenge]{touch-action:pan-y;background:#301439;color:#fff
  .phone #challenge:not(:fullscreen) #puzzle-board{padding:4px;gap:3px}
 }
 .phone #journey-progress .map-pan-hint{white-space:nowrap;color:#563672}
+
+/* Keep all three play controls within the same thumb reach on member screens. */
+.phone #challenge .puzzle-top:has(#puzzle-score){grid-template-columns:minmax(44px,1fr) minmax(0,2.4fr) minmax(58px,1fr)}
+.phone #challenge .puzzle-top #puzzle-score{
+ justify-self:end;max-width:100%;padding:6px 7px;font-size:14px;font-weight:700;line-height:1.15;text-align:center;
+ background:#f1e5fa!important;color:#693c83;box-sizing:border-box;overflow-wrap:anywhere
+}
+.phone #challenge .puzzle-controls:has(#puzzle-settings){
+ display:grid;grid-template-columns:1.05fr 1.17fr .9fr;gap:8px
+}
+.phone #challenge .puzzle-controls #puzzle-settings{width:100%;min-width:0}
+.phone #challenge .puzzle-box .puzzle-controls #puzzle-settings summary{
+ display:flex;align-items:center;justify-content:center;background:white;color:var(--rp-ink);border:1px solid #dfd5fe;
+ font-size:14px;box-shadow:none;line-height:1.15;white-space:normal
+}
+.phone #challenge .puzzle-box .puzzle-controls:has(#puzzle-settings) :is(#puzzle-hint,#puzzle-undo,#puzzle-settings summary){
+ box-sizing:border-box;min-height:48px;width:100%;max-width:none;min-width:0;padding:3px;gap:4px;
+ word-break:keep-all;overflow-wrap:anywhere
+}
+@media(max-width:360px),(orientation:landscape) and (max-height:570px){
+ .phone #challenge .puzzle-box .puzzle-controls:has(#puzzle-settings) :is(#puzzle-hint,#puzzle-undo,#puzzle-settings summary){
+  --glyph:21px;gap:2px;padding-inline:1px
+ }
+ .phone #challenge .puzzle-controls #puzzle-settings summary{font-size:13px}
+}
+@media(min-height:660px){
+ .phone #challenge .puzzle-box:has(#puzzle-settings){padding-bottom:16px}
+}
+
+/* The settings panel owns scrolling only when help or long text needs it. */
+.phone #challenge #play-menu.touch-menu[open]{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:6px 12px 14px;
+ max-height:calc(100svh - var(--edge-t) - var(--edge-b) - 16px)
+}
+.phone #challenge #play-menu.touch-menu .sheet-head{
+ grid-column:1/-1;gap:9px;padding:0 0 4px;justify-content:start;position:sticky;top:-6px
+}
+.phone #challenge #play-menu.touch-menu .sheet-head h2{flex:none}
+.phone #challenge #play-menu.touch-menu .sheet-head button{margin-left:auto;flex:none}
+.phone #challenge #play-menu.touch-menu #puzzle-subtitle{margin:0;min-width:0;font-size:13px;line-height:1.3}
+.phone #challenge #play-menu.touch-menu :is(.puzzle-setting-actions,.puzzle-context){display:contents}
+.phone #challenge #play-menu.touch-menu>:is(a,button,details):not([hidden]){margin:0;min-width:0}
+.phone #challenge #play-menu.touch-menu :is(.panel-icon,#puzzle-music,#puzzle-sound,.stage-pills a){
+ min-height:48px;gap:6px;padding:5px;justify-content:center;word-break:keep-all;overflow-wrap:anywhere
+}
+.phone #challenge #play-menu.touch-menu :is(#puzzle-music,#puzzle-sound){grid-column:auto;order:0}
+.phone #challenge #play-menu.touch-menu :is(#puzzle-music,#puzzle-sound)::after{display:none}
+.phone #challenge #play-menu.touch-menu summary{width:100%}
+.phone #challenge #play-menu.touch-menu #puzzle-stages{margin:0;gap:8px;padding:0}
+.phone #challenge #play-menu.touch-menu #puzzle-stages:has(a + a),
+.phone #challenge #play-menu.touch-menu :is(details[open],p[role=status]){grid-column:1/-1}
+.phone #challenge #play-menu.touch-menu .journey-level-label{display:none}
+.phone #challenge #play-menu.touch-menu .stage-pills a{flex:auto;white-space:normal;text-align:center}
+.phone #challenge #play-menu.touch-menu #puzzle-new-round{order:1}
+.phone #challenge #play-menu.touch-menu .puzzle-setting-actions #puzzle-restart:not([hidden]){
+ order:2;background:#fff0f3;color:#a8164a;border:1px solid #eb96ae;box-shadow:none
+}
+.phone #challenge #play-menu.touch-menu:has(#play-help[open]) > :not(.sheet-head,#play-help){display:none}
+@media(orientation:landscape) and (max-height:570px){
+ .phone #challenge #play-menu.touch-menu[open]{
+  width:min(96vw,580px);grid-template-columns:repeat(3,minmax(0,1fr))
+ }
+ .phone #challenge #play-menu.touch-menu .stage-pills:has(a:only-of-type){grid-column-end:-1}
+ .phone #challenge #play-menu.touch-menu .puzzle-setting-actions:has(#puzzle-new-round:not([hidden])) #puzzle-restart{grid-column:span 2}
+}

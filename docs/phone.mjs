@@ -1,4 +1,5 @@
 // The board and its event handlers stay mounted when switching between layouts.
+import {guardDialog} from './dialog-back.mjs';
 import {illustrateHelp} from './match-guide.mjs';
 import {stageMapLink} from './stage-entry.mjs';
 import {language,msg} from './locale.mjs';
@@ -29,6 +30,7 @@ byId('puzzle-restart').classList.add('panel-icon');
 newRound.classList.add('panel-icon');
 const menu=document.createElement('dialog');
 menu.id='play-menu';
+if(window.runway)menu.className='touch-menu';
 menu.setAttribute('aria-labelledby','play-menu-title');
 const heading=document.createElement('div');
 heading.className='sheet-head';
@@ -81,9 +83,12 @@ function dismiss(){
  notice.textContent='';
 }
 close.onclick=dismiss;
+// A new free board can require confirmation. A cancelled choice keeps
+// the settings sheet and its focus, including when Back closes the prompt.
+newRound.addEventListener('teum-score-start',dismiss);
 menu.addEventListener('cancel',event=>{event.preventDefault();dismiss();});
 menu.addEventListener('click',event=>{
- if(event.target.closest('#puzzle-restart,#puzzle-new-round,a'))dismiss();
+ if(event.target.closest('#puzzle-restart,a'))dismiss();
 });
 // With a mouse the menu is a popover above the controls. Dismiss it on
 // replay so the undo notice and the lower rows of the board stay reachable.
@@ -102,6 +107,7 @@ settings.addEventListener('keydown',event=>{
 settings.addEventListener('toggle',()=>{
  if(!mobile.matches||!settings.open||challenge.hidden||menu.open)return;
  menu.showModal();
+ if(window.runway)guardDialog(menu,summary);
  menu.scrollTop=0;
  close.focus({preventScroll:true});
 });
@@ -144,12 +150,14 @@ function layout(){
   top.prepend(back);
   stage.before(frame);
   frame.append(stage);
-  place(settings,top);
+  if(window.runway)place(byId('puzzle-score'),top);
+  else place(settings,top);
   summary.setAttribute('aria-haspopup','dialog');
   place(actions,menu,help);
   place(newRound,actions);
   place(context,menu);
-  place(byId('puzzle-subtitle'),menu,actions);
+  if(window.runway)place(byId('puzzle-subtitle'),heading,close);
+  else place(byId('puzzle-subtitle'),menu,actions);
   const shop=byId('avatar').querySelector('.avatar-shopping');
   // Keep part tabs next to the cards when the purchase drawer needs space.
   place(byId('avatar-slots'),shop,byId('avatar-items'));

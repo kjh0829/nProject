@@ -1,3 +1,4 @@
+import {guardDialog} from './dialog-back.mjs';
 import {garmentFrame} from './avatar-garment-fit.mjs?v=2';
 import {signature} from './showcase-core.mjs';
 import {isFor} from './menswear.mjs';
@@ -132,11 +133,34 @@ export function openMix(mode,initial,part,accept){
    b.title=names[index];b.value=index;swatches.append(b);
   }
   choices.append(parts,current,swatches,fade);
-  foot.append(button(t('이 부위 초기화','Reset part'),()=>{delete dyes[channel];if(channel==='tips')delete dyes.fade;update();}),
-    button(t('전체 초기화','Reset all'),()=>{dyes={};update();}));
+  const partReset=button(t('이 부위 초기화','Reset part'),()=>{delete dyes[channel];if(channel==='tips')delete dyes.fade;update();});
+  const allReset=button(t('전체 초기화','Reset all'),()=>{dyes={};update();});
+  if(globalThis.runway){
+   const reset=button(t('초기화 ▾','Reset ▾'),()=>toggle(menu.hidden));
+   const cancel=button(t('취소','Cancel'),()=>dialog.close(),'mix-cancel');
+   const back=button(t('돌아가기','Back'),null,'mix-cancel');
+   reset.setAttribute('aria-expanded','false');
+   const menu=make('div','','mix-reset-options');
+   menu.hidden=true;
+   menu.id='mix-reset-options';reset.setAttribute('aria-controls',menu.id);
+   menu.append(partReset,allReset,back);
+   function toggle(open){
+    reset.setAttribute('aria-expanded',String(open));
+    menu.hidden=!open;
+    (open?back:reset).focus({preventScroll:true});
+   }
+   // Reset changes the preview only. Saving still requires an explicit tap.
+   menu.addEventListener('click',()=>toggle(false));
+   foot.onkeydown=event=>{
+    if(event.key==='Escape'&&!menu.hidden){event.preventDefault();toggle(false);}
+   };
+   foot.append(menu,reset,cancel);
+  }else foot.append(partReset,allReset);
   tools.append(choices);
   dialog.replaceChildren(head,preview,tools,note,foot);
-  foot.append(apply);dialog.showModal();update();return;
+  foot.append(apply);dialog.showModal();
+  if(globalThis.runway)guardDialog(dialog,document.querySelector('#fitting-sheet[open] #appearance-dye')||document.getElementById('mix-dye'));
+  update();return;
  }
  const locks=make('div','','mix-locks');
  for(const {id,name} of avatarSlots){

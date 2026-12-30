@@ -1,3 +1,4 @@
+import {guardDialog} from './dialog-back.mjs';
 import {scenery} from './landscape.mjs';
 import {confirmAction} from './confirm-action.mjs';
 import {targetFor} from './debut.mjs';
@@ -577,6 +578,59 @@ bundle.onclick=()=>{
  expandBundle(open);
  if(!open)revealRack();
 };
+// The quote is informational. The wallet still checks ownership, prices,
+// balance and revision when the confirmed patch reaches the server.
+function confirmWear(value,outfit,items,total){
+ const dialog=document.createElement('dialog');
+ dialog.id='wear-checkout';
+ dialog.className='action-sheet';
+ dialog.setAttribute('aria-labelledby','wear-question');
+ dialog.setAttribute('aria-describedby','wear-balance');
+ const heading=document.createElement('h2');
+ heading.id='wear-question';
+ heading.textContent=items.length===1?labels('이 옷을 구매할까요?','Buy this item?'):
+  labels(items.length+'개를 구매할까요?','Buy '+items.length+' items?');
+ const list=document.createElement('ul');
+ for(const item of items){
+  const row=document.createElement('li'),art=document.createElement('span'),name=document.createElement('strong');
+  name.textContent=item.name;row.append(art,name);
+  if(items.length>1){
+   const unit=document.createElement('b');unit.textContent=salePrice(item)+' P';row.append(unit);
+  }
+  list.append(row);
+ }
+ const balance=avatarBalance(value);
+ const summary=document.createElement('p'),after=document.createElement('strong');
+ summary.id='wear-balance';
+ after.textContent=labels('잔액 ','Remaining ')+(balance-total).toLocaleString(formatLocale)+' P';
+ summary.append(labels('보유 ','Balance ')+balance.toLocaleString(formatLocale)+' P  →  ',after);
+ const form=document.createElement('form');form.method='dialog';
+ const cancel=document.createElement('button'),buy=document.createElement('button');
+ cancel.textContent=labels('계속 입어보기','Try more');cancel.value='cancel';cancel.autofocus=true;
+ buy.textContent=labels(total+' P 구매·착용','Buy & wear · '+total+' P');
+ buy.value='buy';buy.id='wear-confirm';
+ // A second tap from the rack must not authorize an accidental purchase,
+ // even when rotation or a short screen puts both controls in the same spot.
+ buy.disabled=true;
+ form.append(cancel,buy);dialog.append(heading,list,summary,form);
+ (document.fullscreenElement||document.body).append(dialog);
+ dialog.showModal();
+ guardDialog(dialog,$('avatar-item-action'));
+ const arm=setTimeout(()=>{buy.disabled=false;},300);
+ const leave=()=>dialog.close('cancel');
+ window.addEventListener('hashchange',leave);
+ items.forEach((item,index)=>renderAvatar(list.children[index].firstElementChild,value,{
+  outfit:item.slot==='hair'?{...outfit,hat:null}:outfit,thumbnail:true,decorative:true,framing:'slot',focusSlot:item.slot
+ }));
+ return new Promise(resolve=>{
+  dialog.onclose=()=>{
+   clearTimeout(arm);
+   window.removeEventListener('hashchange',leave);
+   releaseAvatar(list);dialog.remove();
+   resolve(dialog.returnValue==='buy');
+  };
+ });
+}
 function renderCheckout(v,outfit,progress,enabled){
  const changes=Object.keys(draft).filter(key=>outfit[key]!==v.equipped[key]);
  const pending=changes.map(k=>itemById(outfit[k])).filter(i=>i&&!owns(v.owned,i.id));
@@ -612,19 +666,28 @@ function renderCheckout(v,outfit,progress,enabled){
   const chip=document.createElement('button');
   chip.type='button';
   const name=piece?.name||(part==='hat'?msg('모자 벗기'):msg('소품 빼기'));
-  chip.textContent=name+((shortage>0||pending.length>1)&&piece?.price&&!owns(v.owned,piece.id)?' '+salePrice(piece)+' P':'')+' ×';
-  if(pages&&piece?.price&&!owns(v.owned,piece.id)){
-   const price=salePrice(piece);
-   if(price!==null)chip.textContent=name+' · '+price+' P'+(price<piece.price?labels(' ('+(piece.price-price)+' P 할인)',' ('+(piece.price-price)+' P off)'):'')+' ×';
+  const price=piece?.price&&!owns(v.owned,piece.id)?salePrice(piece):null;
+  if(pages){
+   const row=document.createElement('span'),description=document.createElement('span');
+   row.className='rack-price-line';
+   description.textContent=name;
+   if(price!==null){
+    description.append(' · '+price+' P');
+    if(price<piece.price)description.append(labels(' ('+(piece.price-price)+' P 할인)',' ('+(piece.price-price)+' P off)'));
+   }
+   chip.textContent=labels('빼기','Remove');
+   row.append(description,chip);title.append(row);
+  }else{
+   chip.textContent=name+((shortage>0||pending.length>1)&&price!==null?' '+price+' P':'')+' ×';
+   title.append(chip);
   }
   chip.setAttribute('aria-label',msg('{0} 선택 취소',name));
   chip.disabled=busy;
   chip.onclick=()=>{
    checkpoint();delete draft[part];if(item?.slot===part)selected=null;
    render();revealRack();
-   (detail.hidden?grid.querySelector('.avatar-item'):bundle.hidden?title.firstElementChild:bundle)?.focus({preventScroll:true});
+   (detail.hidden?grid.querySelector('.avatar-item'):bundle.hidden?title.querySelector('button'):bundle)?.focus({preventScroll:true});
   };
-  title.append(chip);
  }
  const wished=item&&collectionOf(v).wish===item.id;
  wish.hidden=!item||item.box||item.reward||owns(v.owned,item.id)||(!wished&&!collectionOf(v).favorites?.includes(item.id));
@@ -669,7 +732,18 @@ function renderCheckout(v,outfit,progress,enabled){
  const patch={...draft};
  action.disabled ||= !!locked||shortage>0;
  action.onclick=async()=>{
-  if(pages&&cost)$('avatar').dataset.purchasing='true';
+  if(busy||$('wear-checkout'))return;
+  if(pages&&cost){
+   const revision=globalThis.runway.rev,origin=location.hash;
+   if(!await confirmWear(v,outfit,pending,cost))return;
+   if(origin!==location.hash)return;
+   const current=readAvatar().value;
+   if(revision!==globalThis.runway.rev||avatarBalance(current)!==avatarBalance(v)||cost!==outfitPrice(current,patch)){
+    render();say(labels('보유 포인트와 가격을 다시 확인해 주세요.','Review the latest balance and price.'));
+    return;
+   }
+   $('avatar').dataset.purchasing='true';
+  }
   try{
    const message=cost?(pages?labels('구매·착용 완료 · '+cost+' P','Purchased & worn · '+cost+' P'):msg('코디 구매·착용을 저장했어요.')):msg('코디를 적용했어요.');
    const result=await mutate(()=>purchaseAndWearAvatar(patch,globalThis.runway?cost:undefined),message,true);
@@ -946,16 +1020,68 @@ function cancelPreview(){
  expandedOrigin=null;
 }
 $('avatar-remove').onclick=()=>{checkpoint();draft[slot]=null;selected=null;render();};
-window.addEventListener('teum-looks-open',render);
+// The fitting sheet is shared by five tools. The controls below are mounted
+// once, so scrolling, rotating or refreshing a wallet never resets the tab.
+const looksPanel=document.querySelector('.collection-looks');
+const lookModes=document.createElement('div');
+const availableScenes=document.createElement('button');
+let savingLook=false;
+if(pages){
+ lookModes.className='look-modes';lookModes.hidden=true;
+ lookModes.setAttribute('role','group');
+ lookModes.setAttribute('aria-label',labels('코디 관리','Manage looks'));
+ for(const save of [false,true]){
+  const b=document.createElement('button');b.type='button';
+  b.dataset.lookMode=save?'save':'load';
+  b.setAttribute('aria-controls','collection-looks');
+  b.textContent=save?labels('현재 코디 저장','Save outfit'):labels('불러오기','Load');
+  b.onclick=()=>{
+   if(busy||savingLook===save)return;
+   savingLook=save;
+   $('fitting-message').textContent='';
+   $('fitting-sheet').querySelector('.sheet-content').scrollTop=0;
+   render();
+  };
+  lookModes.append(b);
+ }
+ $('fitting-sheet').querySelector('.sheet-content').before(lookModes);
+ availableScenes.id='available-scenes';availableScenes.type='button';
+ availableScenes.setAttribute('aria-pressed','true');
+ availableScenes.setAttribute('aria-controls','collection-backgrounds');
+ availableScenes.onclick=()=>{
+  availableScenes.setAttribute('aria-pressed',String(availableScenes.getAttribute('aria-pressed')!=='true'));
+  render();
+ };
+ $('collection-backgrounds').before(availableScenes);
+}
+window.addEventListener('teum-looks-open',()=>{
+ if(pages&&!looksPanel.hidden){
+  savingLook=!collectionOf(readAvatar().value).looks.some(Boolean);
+  $('fitting-title').textContent=labels('내 코디','My outfits');
+  lookModes.hidden=false;
+ }
+ if(pages)$('fitting-sheet').querySelector('.sheet-content').scrollTop=0;
+ render();
+});
 $('fitting-sheet').addEventListener('close',()=>{
+ lookModes.hidden=true;
  releaseAvatar($('collection-looks'));
  appearance.release();
  $('collection-backgrounds').replaceChildren();
  sceneryLoader.disconnect();
 });
 function renderLooks(value,enabled){
- if(!$('fitting-sheet').open||document.querySelector('.collection-looks').hidden)return;
+ if(!$('fitting-sheet').open||looksPanel.hidden)return;
  const container=$('collection-looks');releaseAvatar(container);
+ const looks=collectionOf(value).looks;
+ if(pages){
+  const count=looks.filter(Boolean).length;
+  const [load,save]=lookModes.children;
+  load.disabled=!count;load.setAttribute('aria-pressed',String(!savingLook));
+  load.textContent=labels('불러오기','Load')+' · '+count;
+  save.setAttribute('aria-pressed',String(savingLook));
+  $('collection-look-note').hidden=$('collection-look-name').parentElement.hidden=!savingLook;
+ }
  const temp=$('mix-shelf');temp.replaceChildren();
  const unpaid=Object.values(draft).some(id=>id&&!owns(value.owned,id));
  const option=(label,run)=>{
@@ -973,20 +1099,29 @@ function renderLooks(value,enabled){
   option(msg('임시 코디 입어 보기'),()=>{$('fitting-sheet').close();previewOutfit(shelf);});
   option(msg('임시 보관함 비우기'),()=>{keepPreview(null);render();});
  }
- collectionOf(value).looks.forEach((look,index)=>{
+ looks.forEach((look,index)=>{
+  if(pages&&!savingLook&&!look)return;
   const row=document.createElement('div');row.className='collection-look';
   const name=document.createElement('strong');name.textContent=look?.name||msg('코디 ')+(index+1);
   const save=document.createElement('button');save.type='button';save.textContent=look?msg('덮어 저장'):msg('이 칸에 저장');save.disabled=!enabled||unpaid||comparing;
   save.dataset.saveLook=index;
   save.onclick=async()=>{
-   if(look&&!await confirmAction(msg('“{0}” 코디를 현재 미리보기로 덮어 저장할까요?', look.name),msg('덮어 저장')))return;
+   if(look){
+    if(pages)save.focus({preventScroll:true});
+    if(!await confirmAction(msg('“{0}” 코디를 현재 미리보기로 덮어 저장할까요?', look.name),msg('덮어 저장')))return;
+   }
    const name=$('collection-look-name').value.trim()||look?.name||msg('코디 ')+(index+1);
    void mutate(()=>saveLook(index,name,{...draft}),msg('코디를 저장했어요.')).then(r=>{if(r?.ok)$('collection-look-name').value='';});
   };
   const load=document.createElement('button');load.type='button';load.textContent=msg('입기');load.disabled=!enabled||!look;load.dataset.loadLook=index;
   load.onclick=()=>{selected=null;void mutate(()=>loadLook(index),msg('저장한 코디로 갈아입었어요.'),true);};
   const stamp=document.createElement('span');stamp.className='look-stamp';
-  row.append(stamp,name,save,load);container.append(row);
+  if(pages){
+   const action=savingLook?save:load;
+   action.setAttribute('aria-label',name.textContent+' · '+action.textContent);
+   row.append(stamp,name,action);
+  }else row.append(stamp,name,save,load);
+  container.append(row);
   if(look)renderAvatar(stamp,{...value,...look,eyeShape:look.eyeShape,dyes:look.dyes,fair:{style:look.fabric??value.fair?.style}},{mini:true,decorative:true});
   else{
    save.setAttribute('aria-label',name.textContent+' · '+save.textContent);
@@ -1010,8 +1145,11 @@ function renderBackgrounds(value,enabled){
  if(!$('fitting-sheet').open||container.closest('[hidden]'))return;
  sceneryLoader.disconnect();container.replaceChildren();
  const unlocked=unlockedPrizes(readJourney().value);
+ const onlyAvailable=pages&&availableScenes.getAttribute('aria-pressed')==='true';
+ if(pages)availableScenes.textContent=(onlyAvailable?'✓ ':'')+labels('사용 가능한 배경만 보기','Show unlocked only')+' · '+(unlocked.length+1);
  for(const prize of [{id:'studio',background:msg('기본 피팅룸'),name:msg('기본'),symbol:'○'},...regionPrizes]){
   const available=prize.id==='studio'||unlocked.some(p=>p.id===prize.id);
+  if(onlyAvailable&&!available)continue;
   const button=document.createElement('button');button.type='button';button.dataset.background=prize.id;
   const preview=document.createElement('span');
   preview.className='scene-art';preview.setAttribute('aria-hidden','true');

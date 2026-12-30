@@ -342,10 +342,13 @@ body #avatar .rack-panel .sheet-head button::before{content:"×";display:block;b
  gap:3px 4px;align-items:center;padding:5px
 }
 #hub .gallery .tile:has(.rank-tag){grid-template-rows:auto auto minmax(44px,auto)}
+#hub .gallery:has(.rank-tag) .tile{column-gap:10px}
+#hub .gallery .tile:has(.rank-tag) .art{background:var(--rp-lilac);border-radius:12px}
+#hub .gallery .tile:has(.rank-tag) button[aria-pressed=false]{background:var(--rp-blush);color:var(--rp-berry);border:1px solid #ffc9dc;border-radius:12px}
 #hub .gallery .tile .art{grid-area:1/1/-1/2;height:clamp(90px,calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 420px) / 2),155px);width:100%;max-width:none;min-height:44px;margin:0}
 #hub .gallery .art canvas{width:100%;height:100%;object-fit:contain;max-height:155px}
 #hub .gallery .tile b{text-align:left;align-self:center}
-#hub .gallery .actions{margin-top:auto;gap:4px;flex-wrap:nowrap}
+#hub .gallery .actions{margin-top:auto;gap:8px;flex-wrap:nowrap}
 #hub .gallery .actions button:last-child{flex:0 0 44px;font-size:20px}
 #hub .gallery .tile button{font-size:13px;padding:3px}
 #hub .gallery .tile:has(.actions) .art{grid-row:1;height:clamp(44px,calc(45dvh - 264px),95px)}
@@ -485,7 +488,10 @@ header #rp-stars:not(:empty)::before{
 #hub .mission-panel .row>div:first-child{min-width:90px}
 #hub .mission-panel .expiring{font-size:12px;font-weight:600;color:var(--rp-teal)}
 #hub article section.mission-panel,#hub article section.account-panel{gap:6px;padding:9px 12px}
-#hub article .mission-panel .rp-pager{margin:0}
+#hub .mission-tools{display:grid;gap:8px;align-content:start}
+#hub .mission-tools:has(>.mission-pager[hidden]:only-child){display:none}
+#hub .mission-tools .rp-pager{margin:0}
+#hub .mission-tools .rp-pager button:enabled{background:var(--rp-pink);color:white}
 #hub .mission-panel progress{height:5px;margin:3px 0 0}
 #hub .mission-panel .count-rule{margin:0;padding-block:4px}
 #hub article:has(.account-panel){gap:6px}
@@ -511,8 +517,14 @@ header #rp-stars:not(:empty)::before{
  #hub article:has(.account-panel) button{line-height:1.14;padding-block:4px;min-height:44px}
 }
 @media(orientation:landscape) and (max-height:520px){
- #hub article:has(.mission-panel){grid-template-columns:145px minmax(0,1fr)}
- #hub .reward-top:has(+.mission-panel){flex-direction:column;align-self:start;padding:0}
+ #hub article:has(.mission-panel){grid-template-columns:145px minmax(0,1fr);grid-template-rows:auto 1fr;align-items:start;gap:8px}
+ #hub .reward-top:has(+.mission-panel){flex-direction:column;position:static;padding:0}
+ #hub:has(.mission-panel){padding-block:4px}
+ #hub article section.mission-panel{grid-area:1/2/3/3;gap:3px;padding-block:5px}
+ #hub .mission-panel .row{padding-block:2px}
+ #hub .mission-tools{grid-area:2/1}
+ #hub .mission-tools .rp-pager{border-radius:14px;background:white;padding:5px 2px;box-shadow:var(--rp-shadow);font-size:13px;gap:5px}
+ #hub .mission-tools>button{font-size:13px;padding:6px 10px;word-break:keep-all;line-height:1.35}
  #hub article:has(.account-panel){grid-template-columns:1.1fr 1fr;align-items:start}
  #hub .account-panel{grid-row:span 3}
 }
@@ -605,8 +617,21 @@ header #rp-stars:not(:empty)::before{
 
 
 /* A modal sits in the browser's top layer, outside the padded phone body. */
-body.phone :is(#avatar #rack-detail,#mix-room.rack-dye,#quest-dialog)[open]{
+body.phone :is(#avatar #rack-detail,#mix-room.rack-dye)[open]{
  inset:var(--edge-t) var(--edge-r) var(--edge-b) var(--edge-l);
  max-width:calc(100vw - var(--edge-l) - var(--edge-r) - 8px);
  max-height:min(97dvh,calc(100dvh - var(--edge-t) - var(--edge-b) - 8px))
+}
+
+/* The award may arrive after the dye sheet opens. Keep its footer usable. */
+#mix-room.rack-dye #award-note:not([hidden]){
+ top:calc(var(--edge-t,0px) + 6px);bottom:auto;
+ max-width:calc(100vw - var(--edge-l,0px) - var(--edge-r,0px) - 124px);
+ padding:7px 10px;font-size:12px;line-height:1.35
+}
+@media(max-width:430px){
+ #mix-room.rack-dye:has(#award-note:not([hidden])) #mix-title{opacity:0}
+}
+@media(orientation:landscape) and (max-height:520px){
+ #mix-room.rack-dye:has(#award-note:not([hidden])) .mix-note{opacity:0}
 }

@@ -26,7 +26,7 @@ export function createPuzzleFinale(section) {
 
   // Keep the original controls and reward links so keyboard, share and undo still work.
   const compact=!!window.runway;
-  let details;
+  let details,arrangeDetails;
   if(compact){
     dialog.classList.add('round-sheet');
     const en=language==='en';
@@ -50,10 +50,28 @@ export function createPuzzleFinale(section) {
       if(![actions,share,copy].includes(child))more.append(child);
     }
     card.replaceChildren(main,actions,details,share,copy);
-    details.ontoggle=()=>{
-      if(!details.open)dialog.scrollTop=0;
-      else summary.scrollIntoView({block:'nearest'});
+    // Keep a single accessible title and the same star, award and action nodes.
+    // Restore them synchronously on close so another round can render immediately.
+    const positions=[title,stars,actions].map(node=>{
+      const mark=document.createComment('summary');
+      node.before(mark);
+      return [node,mark];
+    });
+    arrangeDetails=expanded=>{
+      if(expanded===card.classList.contains('show-details'))return;
+      card.classList.toggle('show-details',expanded);
+      if(expanded){
+        skipAnimation();
+        tools.prepend(title);
+        stats.prepend(stars);
+        card.append(actions);
+      }else{
+        for(const [node,mark] of positions)mark.after(node);
+      }
+      dialog.scrollTop=0;
+      details.scrollTop=0;
     };
+    details.ontoggle=()=>arrangeDetails(dialog.open&&details.open);
   }
   function updateSummary(state){
     if(!compact||state.status==='playing')return;
@@ -107,6 +125,7 @@ export function createPuzzleFinale(section) {
 
   function dismiss(restoreFocus = false) {
     if (!dialog.open) return;
+    if(details){details.open=false;arrangeDetails(false);}
     dialog.close();
     if (next.parentElement === card) retry.before(next);
     placeholder.after(card);

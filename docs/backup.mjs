@@ -1,3 +1,4 @@
+import {guardDialog} from './dialog-back.mjs';
 import {gameKeys,readSlots,recoverInterrupted,allowSave} from './backup-guard.mjs';
 import {inspect} from './backup-core.mjs';
 import {checkpoint} from './backup-history.mjs';
@@ -50,6 +51,7 @@ async function show(){
   view??=module.mount(dialog,open,stamp,lock);
   if(document.getElementById('read').hidden)return;
   view.show();
+  if(window.runway)guardDialog(dialog,location.hash==='#read?profile=1'?document.querySelector('#rp-profile [data-backup]'):open);
   void save();
  }catch{overview.textContent=t('데이터 관리를 열 수 없어요. 새로고침해 주세요.','Reload to open data management.');}
  finally{open.disabled=false;}

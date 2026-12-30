@@ -55,7 +55,10 @@ const {join}=require('node:path');
    await page.waitForSelector('.photo-live[aria-busy=false] canvas');
    assert.equal(await page.inputValue('#photo-'+tool),id);
   };
-  const dismiss=()=>tap('#fitting-sheet [data-dismiss]');
+  const dismiss=async()=>{
+   await tap('#fitting-sheet [data-dismiss]');
+   await page.waitForFunction(()=>!document.querySelector('#fitting-sheet').open&&!history.state?.runwayDialog);
+  };
   await page.goto(origin);
   await page.fill('#user','shooting');
   await page.fill('#pass','test-shoot-111');
@@ -127,6 +130,8 @@ const {join}=require('node:path');
     return [canvas.width,canvas.height,canvas.toDataURL()];
    });
    assert.deepEqual(report.slice(0,2),[900,1200]);
+   await tap('#photo-edit');
+   assert.equal(await page.inputValue('#photo-pose'),pose);
    files.add(report[2]);
    assert.deepEqual(await read(900),{...source,width:900});
    assert.deepEqual(await value(),before);
@@ -151,6 +156,7 @@ const {join}=require('node:path');
     assert.equal(crop.framing,'portrait');
     assert(crop.margin>.02&&crop.margin<.24,JSON.stringify(crop));
    }
+   await tap('#photo-edit');
   }
   await pick('camera','portrait');
   await tap('#outfit-export-button');await page.waitForSelector('#outfit-export-preview img');

@@ -93,6 +93,46 @@ function layout({controls,labels}){
   await check('rewards-large','.reward-top button,.reward-grid a,.reward-grid+.actions a','.reward-grid b,.reward-grid small,.reward-grid+.actions a');
 
   // Exercise a full first page of maximum-length Korean nicknames plus the viewer's name.
+  // The prize and the model underneath go to different destinations. A corner
+  // inside the card must select the garment, not open the general wardrobe.
+  await open('home','#home-prize strong');
+  const prize=p.locator('#home-prize'),sku=await prize.getAttribute('data-sample');
+  const card=await prize.boundingBox();
+  await p.touchscreen.tap(Math.round(card.x+3),Math.round(card.y+card.height-3));
+  await p.waitForFunction(sku=>location.hash.includes('item='+sku),sku);
+  await open('journey','.journey-node');
+  const summary=p.locator('.region-gift summary'),locate=p.locator('#journey-current');
+  for(const expanded of [false,true]){
+   const prize=await summary.boundingBox(),current=await locate.boundingBox();
+   assert.ok(current.x-prize.x-prize.width>=7.9,'map actions separated');
+   assert.equal(await summary.evaluate(e=>e.parentElement.open),expanded);
+   await p.touchscreen.tap(Math.round(prize.x+prize.width-5),Math.round(prize.y+prize.height/2));
+   await p.waitForFunction(open=>document.querySelector('.region-gift').open!==open,expanded);
+  }
+  for(const [width,height] of [[667,315],[844,390]]){
+   await p.setViewportSize({width,height});
+   for(const group of ['week','season','set']){
+    const hash='hub?tab=rewards&view='+group;
+    await open(hash,'.mission-pager button:enabled');
+    await check('mission-'+group+'-'+width,'.mission-tools button,.mission-panel .row:not([hidden]) a,.reward-top button,header .logo','.mission-heading h2');
+    const next=p.locator('.mission-pager button:last-child');
+    const r=await next.boundingBox();
+    await p.touchscreen.tap(Math.round(r.x+r.width/2),Math.round(r.y+r.height/2));
+    await p.waitForFunction(()=>document.querySelector('.mission-pager span')?.textContent.startsWith('2 /'));
+    assert.equal(new URL(p.url()).hash,'#'+hash);
+    if(group==='week'){
+     const third=p.locator('.mission-rows>.row').nth(2);
+     assert(await third.isVisible());
+     await p.setViewportSize({width:390,height:844});
+     await p.waitForSelector('.mission-pager[hidden]',{state:'attached'});
+     assert(await third.isVisible());
+     await p.setViewportSize({width,height});
+     await p.waitForSelector('.mission-pager button:first-child:enabled');
+     assert(await third.isVisible());
+    }
+   }
+  }
+  await p.setViewportSize({width:320,height:568});
   await entries();
   await open('hub?tab=social','.showcase .rp-pager');
   const cards=p.locator('.gallery .tile');
@@ -104,6 +144,18 @@ function layout({controls,labels}){
   assert.equal(await p.locator('.my-style b').innerText(),nick);
   assert.deepEqual(await cards.locator('b').allTextContents(),names.slice(0,4));
   assert.deepEqual(await cards.locator('.rank-tag').allTextContents(),['1위','2위','3위','4위']);
+  const first=cards.first(),art=first.locator('.art');
+  const image=await art.boundingBox(),vote=await first.locator('button').boundingBox();
+  assert(vote.x-image.x-image.width>=7.9);
+  await art.tap();
+  const forward=p.locator('.look-nav [aria-label="다음 코디"]');
+  await forward.tap();
+  await p.waitForFunction(()=>document.querySelector('.look-nav b')?.textContent==='2 / 7');
+  assert(await forward.evaluate(el=>el===document.activeElement),'keep focus on next');
+  await p.keyboard.press('Enter');
+  await p.waitForFunction(()=>document.querySelector('.look-nav b')?.textContent==='3 / 7');
+  await p.tap('#cancel');
+  await p.waitForFunction(()=>document.activeElement===document.querySelector('.gallery .art'));
   await p.tap('.my-style button');
   await p.tap('#hub footer .solid');
   await p.waitForSelector('.my-style button+button');
@@ -125,6 +177,6 @@ function layout({controls,labels}){
   await p.getByText('이 기기에서 순위 참가',{exact:true}).waitFor();
   await check('ranks-landscape','#hub article nav a,#hub section button','#hub section button');
   assert.deepEqual(errors,[]);
-  console.log('PASS large profile and rewards, weekly names and voting, landscape ranks');
+  console.log('PASS large profile and rewards, touch targets, rotation, gallery focus and voting, landscape ranks');
  }finally{await browser?.close();app.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

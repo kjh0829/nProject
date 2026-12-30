@@ -76,6 +76,7 @@ const {join}=require('node:path');
   await p.waitForSelector('#rack-heart[aria-pressed=true]');
   assert.deepEqual((await state()).favs,[id]);
   await tap('#avatar-item-action');
+  await tap('#wear-confirm');
   await p.waitForFunction(k=>runway.value.equipped.top===k,id);
   assert.equal((await state()).spent,price);
   await p.waitForSelector('#avatar-status.purchase-saved:not(:empty)');

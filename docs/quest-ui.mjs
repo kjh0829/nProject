@@ -37,7 +37,7 @@ function questRow(slot) {
   const action = paid ? msg('✓ 지급 완료') : completedAt ? msg('보상 받기') :
     s?.status === 'lost' ? msg('재도전') : s?.turns.length ? msg('이어하기') : msg('도전 →');
   const start = row.dataset.status==='new'&&!completedAt;
-  const button = node('span', start ? '›' : action, 'quest-action');
+  const button = node('span', start && !globalThis.runway ? '›' : action, 'quest-action');
   if(start){
     button.setAttribute('aria-hidden','true');
     row.setAttribute('aria-label',[msg('퀘스트 {0}', id), goal.firstChild.textContent, goal.lastChild.textContent, reward.textContent, msg('도전 →')].join(' · '));

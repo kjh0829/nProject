@@ -34,13 +34,19 @@ export function navigateTo(hash){
  if(!views.includes(name)||hash===location.hash||(!location.hash&&hash==='#home'))return false;
  remember();
  transitioning=true;
+ // A route selected inside a sheet should replace its transient Back entry.
+ const replace=history.state?.runwayDialog;
  // Keep WebKit's own history entries across a reload of an in-progress quest.
  // Native fragment navigation dispatches hashchange and supports Back/Forward.
  if(questRoute(hash)||questRoute(location.hash)){
-  location.hash=hash;
+  if(replace)location.replace(hash);else location.hash=hash;
   return true;
  }
- const oldURL=location.href;history.pushState(null,'',hash);window.dispatchEvent(new HashChangeEvent('hashchange',{oldURL,newURL:location.href}));return true;}
+ const oldURL=location.href;
+ if(replace)history.replaceState(null,'',hash);else history.pushState(null,'',hash);
+ window.dispatchEvent(new HashChangeEvent('hashchange',{oldURL,newURL:location.href}));
+ return true;
+}
 document.addEventListener('click',event=>{
  if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
  const a=event.target.closest?.('a[href^="#"]');if(!a||a.hasAttribute('download')||(a.target&&a.target!=='_self'))return;
@@ -49,6 +55,9 @@ document.addEventListener('click',event=>{
  navigateTo(hash);
 });
 window.addEventListener('scroll',remember,{passive:true});
-window.addEventListener('popstate',()=>{remember();transitioning=true;});
+window.addEventListener('popstate',()=>{
+ // Closing a modal pops a same-URL entry. No hashchange follows to end a transition.
+ if(current?.key!==routeFor(location.hash).key){remember();transitioning=true;}
+});
 window.addEventListener('hashchange',display);
 display();

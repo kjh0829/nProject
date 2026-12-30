@@ -92,6 +92,7 @@ const {join}=require('node:path');
   const price=await p.evaluate(id=>runway.pricing.list[id],sku);
   assert((await tile.innerText()).includes(price+' P'));
   await tile.tap();await p.tap('#avatar-item-action');
+  await p.tap('#wear-confirm');
   await p.waitForFunction(id=>runway.value.owned.includes(id),sku);
   assert.equal(await p.evaluate(()=>runway.value.spent),price);
   await mine('계정·보안');await tap('전체 로그아웃');await p.tap('footer .solid');

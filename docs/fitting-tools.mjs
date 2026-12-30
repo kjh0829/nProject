@@ -1,3 +1,4 @@
+import {guardDialog} from './dialog-back.mjs';
 import {changeModel} from './runway-core.mjs';
 import {starterPatch,firstGiftAvailable} from './debut.mjs';
 import {msg,language} from './locale.mjs';
@@ -32,7 +33,10 @@ export function openPanel(key){
  sheet.classList.toggle('appearance-on',editing);
  $('fitting-title').textContent=editing?tr('외모 · 무료','Look · Free'):sections.get(key).title;
  $('fitting-message').textContent='';
- if(!sheet.open)sheet.showModal();
+ if(!sheet.open){
+  sheet.showModal();
+  if(globalThis.runway)guardDialog(sheet,$('rack-studio-open'));
+ }
  sheet.scrollTop=0;
  if(key!=='outfit-export')window.dispatchEvent(new Event('teum-looks-open'));
  if(key==='outfit-export'){
