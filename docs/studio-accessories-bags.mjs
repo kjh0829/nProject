@@ -328,7 +328,10 @@ function carry(id,male,motion){
   roll=-.043*travel*joy;
   lift=4*joy;
  }else if(pose==='runway'){
-  dx=(clearance+6*travel)*step;
+  // On the first step the wide satchels brush the resting hand. Keep
+  // them a little closer to the hip until the wrist swings out.
+  const start=!male&&wide?6:0;
+  dx=start+(clearance+6*travel-start)*step;
   roll=-.043*travel*step;
   lift=3*step;
  }else return;

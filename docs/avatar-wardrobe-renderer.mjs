@@ -139,7 +139,16 @@ function rearHair(hair){
 function headFrame(outfit,options,layers){
   const hat=hatCuts[outfit.hat]?.frame;
   const y=hat?Math.min(38,hat[1]-12):58;
-  if(options.framing==='portrait')return [202,y,268,392-y];
+  if(options.framing==='portrait'){
+    // Compose in the model's camera before the second sitter is mirrored.
+    // Keep space for the raised hand even in the rounded corners of a print.
+    if(options.upperBody){
+      if(options.pose==='wave')return [184,y-12,378,444-y];
+      if(options.pose==='victory')return [93,y-24,402,461-y];
+      return [150,y-12,370,492-y];
+    }
+    return [202,y,268,392-y];
+  }
   if(options.focusSlot==='hat'||options.thumbnail){
     if(hat)return [199,10,270,270];
     return [222,58,224,224];
@@ -162,18 +171,25 @@ function propFrame(id){
 
 function pinPosition(pin,outfit,male,fit,coat){
   const hood=fit.upper.type==='hoodie',long=itemById(outfit.hair)?.style==='long';
-  // Leave room for the tips of the hoodie cords and the brass epaulet.
+  // These front locks reach the left chest. Place the pin just inside
+  // their ends, clear of the hood cords and above the kangaroo pocket.
+  // The photographed ribbon and the enamel pins use different origins.
+  const sideLock=!male&&hood&&long&&[
+    'hair-chocolate','hair-ebony','hair-mist','hair-low','hair-ribbon','hair-plait'
+  ].includes(outfit.hair);
   const brass=!male && itemById(outfit.top)?.edition==='brass-tower';
   if(pin?.style==='brooch'){
     if(brass)return [41,49];
     if(male)return hood?[-19,20]:[-6,6];
-    if(long)return hood?[48,90]:[35,15];
+    if(sideLock)return [21,44];
+    if(long)return hood?[15,34]:[35,15];
     return hood?[-9,19]:[0,0];
   }
   if(pin?.style!=='pin')return [0,0];
   if(brass)return [6,33];
   if(male)return hood?[23,9]:[19,0];
-  if(hood)return long?[-10,81]:[-54,-9];
+  if(sideLock)return [-45,26];
+  if(hood)return long?[-60,18]:[-54,-9];
   return [fit.upper.type==='split-jacket'?9:coat?21:long?-17:0,0];
 }
 
@@ -610,7 +626,7 @@ async function paint(value, options) {
     if(full||pose!=='idle'){
       const dyed=fabric.top?.custom||fabric.top?.fair;
       stage=poseStage(studio,motion,male,skin,fit,dyed?{...items.top,color:fabric.top.color}:items.top,
-        options.floor?step=>groundShoes(studio,male,step):null,crop?null:options.onPoseRig);
+        options.floor?step=>groundShoes(studio,male,step):null,crop?null:options.onPoseRig,equipped.hair);
     }
     const fittedDenim=outfit.bottom==='bottom-denim' && ['tee','knit'].includes(fit.upper.type);
     const waist=(fittedDenim && layers['fitted-denim-waist']) || layers[outfit.top+'-waist'];
@@ -830,7 +846,7 @@ async function paint(value, options) {
     }
     stage?.finish();
     if(crop)return canvas;
-    Object.assign(canvas.dataset, {avatarRenderer:'studio-canvas-v1', avatarStyle:'studio-v45',body:value.body||'female',
+    Object.assign(canvas.dataset, {avatarRenderer:'studio-canvas-v1', avatarStyle:'studio-v46',body:value.body||'female',
       avatarFrame:(options.frame || (!['portrait','slot'].includes(options.framing) ? fullFrame :
         [528+(x-340)/.6183, 1508+(y-1015)/.6183, w/.6183, h/.6183])).join(' '), pose, framing:options.framing || 'full', skin, face,eyeShape});
     for (const [slot,id] of Object.entries(equipped)) {

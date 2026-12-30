@@ -896,6 +896,7 @@
     "studio-pose-arms.mjs",
     "studio-pose-hands.mjs",
     "studio-pose-step.mjs",
+    "studio-pose-swing.mjs",
     "studio-poses.mjs",
     "studio-sleeves.mjs",
     "style-code.mjs",

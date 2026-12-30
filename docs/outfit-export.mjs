@@ -56,7 +56,8 @@ export async function createOutfitCard(value,name,prize,pair,options={}) {
 }
 async function paintCard(value,name,prize,pair,options,scale=1,isCurrent=()=>true,receive){
  const {format,scene,light,face,camera,filter,pose='idle'}=options;
- const cover=format==='cover',phone=format==='phone',close=camera==='portrait';
+ const cover=format==='cover',phone=format==='phone',upperBody=camera==='upper';
+ const close=camera==='portrait'||upperBody;
  const canvas=document.createElement('canvas'),h=phone?1600:1200;canvas.width=900*scale;canvas.height=h*scale;
  const c=canvas.getContext('2d');
  if(!c)throw Error(msg('이미지 저장을 지원하지 않는 브라우저입니다.'));
@@ -120,7 +121,7 @@ async function paintCard(value,name,prize,pair,options,scale=1,isCurrent=()=>tru
    let rig;
    const character=await createAvatarImage(actor,{
     width:Math.round((pair?404:760)*scale),height:Math.round((bottom-start)*scale),
-    isCurrent,pose,floor:!close,highResolution:scale===1,framing:close?'portrait':'full',
+    isCurrent,pose,floor:!close,highResolution:scale===1,framing:close?'portrait':'full',upperBody,
     onPoseRig:animate?r=>{rig=r}:undefined
    });
    actors.push({character,rig,i,cx});
@@ -164,7 +165,7 @@ function picker(key,title,choices){
  options[key]=select;label.append(select);controls.append(label);
 }
 picker('format',t('사진 종류','Format'),{card:t('코디 카드','Card'),cover:t('잡지 표지','Cover'),phone:t('배경화면 9:16','Wallpaper 9:16')});
-picker('camera',t('구도','Camera'),{full:t('전신','Full length'),mirror:t('반대 방향','Reverse'),portrait:t('인물 사진','Portrait')});
+picker('camera',t('구도','Camera'),{full:t('전신','Full length'),mirror:t('반대 방향','Reverse'),portrait:t('인물 사진','Portrait'),upper:t('상반신','Upper body')});
 picker('face',t('표정','Expression'),{current:t('그대로','Saved'),...Object.fromEntries(studioFaces.map(f=>[f.id,f.name]))});
 picker('pose',t('포즈','Pose'),{idle:t('기본','Idle'),wave:t('인사','Wave'),victory:t('승리','Victory'),runway:t('런웨이','Runway')});
 picker('scene',t('촬영 배경','Set'),{current:t('현재 배경','Current'),studio:t('봄빛','Spring'),paper:t('리넨','Linen'),night:t('별밤','Night sky'),studioAurora:t('오로라','Aurora')});

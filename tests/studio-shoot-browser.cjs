@@ -19,10 +19,22 @@ const {join}=require('node:path');
   await page.addInitScript(()=>{
    const draw=CanvasRenderingContext2D.prototype.drawImage;
    window.prints=[];
+   window.crops=[];
    CanvasRenderingContext2D.prototype.drawImage=function(source,...params){
     if(source.dataset?.avatarRenderer&&[288,765,900].includes(this.canvas.width)){
      const {pose,eyeShape,face,body}=source.dataset;
      prints.push({pose,eyeShape,face,body,width:this.canvas.width});
+     if(this.canvas.width===900){
+      // Measure the actual source before the card mirrors the second model.
+      // The raised arm should occupy the outer third, with a clear margin.
+      const {width:w,height:h}=source;
+      const pixels=source.getContext('2d').getImageData(0,0,w,h).data;
+      let margin=w;
+      for(let y=Math.floor(h*.24);y<h*.58;y++)for(let x=0;x<w;x++){
+       if(pixels[(w*y+x)*4+3]>127)margin=Math.min(margin,pose==='wave'?w-1-x:x);
+      }
+      crops.push({pose,body,framing:source.dataset.framing,ratio:w/h,margin:margin/w});
+     }
     }
     return draw.call(this,source,...params);
    };
@@ -69,9 +81,11 @@ const {join}=require('node:path');
    await pick('face','surprise');
    await page.waitForSelector('[data-photo-value=surprise] canvas');
    await shot('mood-'+width);
-   for(const tool of ['face','pose']){
+   for(const tool of ['face','camera','pose']){
+    if(tool==='camera')await pick('camera','upper');
     if(tool==='pose')await pick('pose','victory');
     await page.waitForSelector('.photo-choices button:last-child canvas');
+    if(tool==='camera')await shot('upper-'+width);
     const stats=await page.evaluate(()=>{
      const root=document.querySelector('#fitting-sheet');
      const btns=[...root.querySelectorAll('.photo-tools button,.photo-choices button')];
@@ -91,6 +105,7 @@ const {join}=require('node:path');
    await shot('pose-'+width);
   }
   await page.setViewportSize({width:390,height:844});
+  await pick('camera','full');
   await pick('face','chic');
   const files=new Set();
   for(const pose of ['idle','wave','victory','runway']){
@@ -122,6 +137,26 @@ const {join}=require('node:path');
   const duo=await page.evaluate(()=>prints.filter(p=>p.width===288).slice(-2));
   assert.deepEqual(duo.map(p=>p.pose),['wave','wave']);
   await shot('pair');
+  await pick('camera','upper');
+  for(const pose of ['wave','victory']){
+   await pick('pose',pose);
+   await tap('.photo-live');await page.waitForSelector('#photo-enlarged canvas');
+   await shot('upper-duo-'+pose);
+   await tap('#photo-enlarged button');
+   await tap('#outfit-export-button');await page.waitForSelector('#outfit-export-preview img');
+   const both=await page.evaluate(()=>crops.slice(-2));
+   assert.deepEqual(both.map(p=>p.body).sort(),['female','male']);
+   for(const crop of both){
+    assert.equal(crop.pose,pose);
+    assert.equal(crop.framing,'portrait');
+    assert(crop.margin>.02&&crop.margin<.24,JSON.stringify(crop));
+   }
+  }
+  await pick('camera','portrait');
+  await tap('#outfit-export-button');await page.waitForSelector('#outfit-export-preview img');
+  const lastPair=await page.evaluate(()=>crops.slice(-4));
+  for(let i=0;i<2;i++)assert(lastPair[i].ratio>lastPair[i+2].ratio,'Preserve tighter face portrait');
+  assert.deepEqual(await value(),before);
   await dismiss();
   await openPhoto();
   assert.equal(await page.inputValue('#photo-face'),'current');
@@ -131,7 +166,7 @@ const {join}=require('node:path');
   await page.waitForSelector('#avatar-stage canvas[data-eye-shape=soft][data-face=wink][data-pose=idle]');
   assert.deepEqual(await value(),before);
   assert.deepEqual(errors,[]);
-  console.log('PASS home, wardrobe, photo tools, camera, duo, four distinct PNGs, saved appearance on reload');
+  console.log('PASS home, wardrobe, photo tools, upper-body hands, portrait, duo, four distinct PNGs, saved appearance on reload');
  }catch(e){
   if(page&&process.env.RUNWAY_SHOTS)await page.screenshot({path:join(process.env.RUNWAY_SHOTS,'shoot-fail.png')});
   throw e;

@@ -104,7 +104,60 @@ async function check(){
    fittings++;
   }
  }
- return {bags:bags.length,views,fittings};
+ // Compare the fitted accessory with the same moving pixels underneath.
+ // The crops are in studio coordinates, before the atlas transform.
+ async function layers(equipped,pose,[x,y,width,height],times,skin='peach'){
+  const frame=[528+(x-340)/.6183,1508+(y-1015)/.6183,width/.6183,height/.6183];
+  let rig;
+  const value={body:'female',skin,equipped:{...starterOutfit,...equipped}};
+  const c=await renderAvatarCanvas(value,{width,height,frame,pose,onPoseRig:r=>rig=r});
+  try{
+   const ctx=c.getContext('2d');
+   return times.map(t=>{
+    rig.draw(gestureSample(pose,t));
+    return ctx.getImageData(0,0,width,height).data;
+   });
+  }finally{rig?.close();c.width=c.height=0}
+ }
+ const colourChange=(a,b,i)=>Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2]);
+ let wrists=0,pins=0;
+ for(const [top,bottom,accessory] of [
+  ['meteor-gold-theme','kite-field-skirt','acc-forest'],
+  ['lemon-fair-top-theme','rose-gate-skirt','acc-cafe']
+ ]){
+  const times=[0,.2,.5,1];
+  const sample=(id,skin)=>layers({top,bottom,accessory:id},'runway',[133,492,90,90],times,skin);
+  // Vary only the skin tone to locate the actual fingers in each frame.
+  const bare=await sample(null),shadow=await sample(null,'cocoa'),packed=await sample(accessory);
+  for(const [t,hand] of bare.entries()){
+   let area=0;
+   for(let i=0;i<hand.length;i+=4){
+    if(hand[i+3]<200||colourChange(hand,shadow[t],i)<100)continue;
+    area++;
+    if(colourChange(hand,packed[t],i)>45)throw Error('Bag covers hand '+[accessory,times[t]]);
+   }
+   if(area<1000)throw Error('Missing hand '+accessory);
+   wrists++;
+  }
+ }
+ for(const pose of ['wave','victory','runway'])for(const hair of ['hair-moon','hair-plait']){
+  const sample=accessory=>layers({top:'top-mint',hair,accessory},pose,[190,200,240,260],[.2,1]);
+  const bare=await sample(null);
+  for(const id of ['acc-satin','starlight-station-jewel']){
+   const worn=await sample(id);
+   for(const [t,view] of worn.entries()){
+    let area=0;
+    for(let i=0;i<view.length;i+=4){
+     if(colourChange(view,bare[t],i)<45)continue;
+     if(i>=4*240*(371-200))throw Error('Pin reaches hoodie pocket '+[pose,hair,id]);
+     area++;
+    }
+    if(area<(id==='acc-satin'?1300:590))throw Error('Pin hidden by hair '+[pose,hair,id]);
+    pins++;
+   }
+  }
+ }
+ return {bags:bags.length,views,fittings,wrists,pins};
 }
 async function main(){
  const root=path.resolve(__dirname,'../docs');

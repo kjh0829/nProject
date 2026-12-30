@@ -11,7 +11,7 @@ const assert = require('node:assert/strict');
     const report = await page.evaluate(async () => {
       const {buildAvatarQaPlan} = await import('./avatar-qa.mjs');
       const {avatarItems, runwayHair, skins, studioSkins, longHair, faces, starterOutfit} = await import('./avatar-data.mjs');
-      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=42');
+      const {renderAvatarCanvas} = await import('./avatar-wardrobe-renderer.mjs?v=43');
       const {drawHat}=await import('./studio-hats.mjs');
       const recut=hair=>['hair-blossom','hair-starlit','hair-coast','hair-forest','hair-cafe','hair-bob',
         'hair-ribbon','hair-aurora','hair-plait','hair-princess','hair-part','hair-comma','hair-frost','hair-cloud'].includes(hair);
@@ -1305,7 +1305,7 @@ const assert = require('node:assert/strict');
     // Compare contours with the same pose, hair and dye. Ignore RGB entirely.
     const silhouettes=await page.evaluate(async()=>{
       const {setsFor,designPatch}=await import('./wardrobe-core.mjs');
-      const {renderAvatarCanvas,avatarCanvasStats}=await import('./avatar-wardrobe-renderer.mjs?v=42');
+      const {renderAvatarCanvas,avatarCanvasStats}=await import('./avatar-wardrobe-renderer.mjs?v=43');
       const result={};
       for(const body of ['female','male']){
         const seen=new Map();

@@ -116,6 +116,75 @@ async function check(matrix){
  return {renders,frames};
 }
 
+// A pose flag cannot tell us whether the hand really moved. Measure the
+// outer edge at the fingertips and look for gaps across the wrist itself.
+async function checkSwing(matrix){
+ const {renderAvatarCanvas}=await import('/avatar-wardrobe-renderer.mjs');
+ const {gestureSample}=await import('/studio-movement.mjs');
+ const {runwayArm}=await import('/studio-pose-swing.mjs');
+ const {starterOutfit,maleStarter}=await import('/avatar-data.mjs');
+ const looks=[
+  ['ribbon-post-gold','kite-field-skirt','cocoa-hill-shoe-theme',null],
+  ['brass-tower-top','rose-gate-skirt','lemon-fair-shoe-theme','kite-field-jewel'],
+  ['brass-tower-gold','meteor-skirt','prism-light-shoe-theme','rose-gate-jewel',true],
+  ['cocoa-hill-gold','snow-lake-runway','ribbon-post-shoe-theme',null,true],
+  ['rose-gate-top','ivy-maze-runway','shoes-forest','starlight-station-jewel',true],
+  ['aurora-spotlight','bottom-forest-theme','shoes-starlit','kite-field-jewel'],
+  ['meteor-gold-theme','kite-field-skirt','ribbon-post-shoe','acc-forest'],
+  ['lemon-fair-top-theme','rose-gate-skirt','coral-reef-shoe','acc-cafe'],
+  ['lemon-fair-gold-theme','meteor-skirt','meteor-shoe',null],
+  ['rose-gate-spotlight-theme','snow-lake-runway','glass-garden-shoe','brass-tower-jewel'],
+  ['glass-garden-couture-theme','ivy-maze-runway','shoes-blossom-theme','cocoa-hill-jewel']
+ ];
+ const exposure=[528-230/.6183,1508-595/.6183,170/.6183,180/.6183];
+ let renders=0,frames=0;
+ async function walk([top,bottom,shoes,accessory,dyed],male=false,scale=1){
+  const equipped={...(male?maleStarter:starterOutfit),top,bottom,shoes,accessory};
+  const value={body:male?'male':'female',equipped,dyes:dyed?{top:4,bottom:9,shoes:6}:{}};
+  const width=170*scale,height=180*scale;
+  let rig;
+  const c=await renderAvatarCanvas(value,{frame:exposure,width,height,pose:'runway',onPoseRig:r=>rig=r});
+  try{
+   const ctx=c.getContext('2d');
+   let first,last;
+   for(const t of [0,.2,.5,.72,1]){
+    rig.draw(gestureSample('runway',t));
+    const pixels=ctx.getImageData(0,0,width,height).data;
+    let edge=width;
+    for(let y=40*scale;y<142*scale;y++){
+     let solid=0;
+     for(let x=0;x<119*scale;x++){
+      if(pixels[(y*width+x)*4+3]<145)continue;
+      if(y>111*scale)edge=Math.min(edge,x);
+      solid++;
+     }
+     if(y<96*scale&&solid<6*scale)throw Error('Wrist seam '+[top,bottom,t,y]);
+    }
+    if(edge===width)throw Error('No fingers '+[top,bottom,t]);
+    first??=edge;last=edge;
+    frames++;
+   }
+   if(first-last<4*scale)throw Error('Frozen arm '+[top,bottom,first,last]);
+   renders++;
+  }finally{rig?.close();c.width=c.height=0}
+ }
+ for(const look of looks)await walk(look);
+ // A touching cuff must leave the skirt alone and turn only the wrist.
+ await walk(['aurora-spotlight','rose-gate-skirt','shoes-starlit',null]);
+ await walk(['prism-workshop-top','prism-workshop-skirt','shoes-canvas',null],false,2);
+ await walk(['m-prism-light-top','m-prism-light-skirt','m-shoes-red',null],true,2);
+ if(matrix){
+  const bottoms=new Set(looks.map(r=>r[1]));
+  for(const [top] of looks)for(const bottom of bottoms)await walk([top,bottom,starterOutfit.shoes,null]);
+ }
+ // No safe path through the fingers: never carry a piece of cloth off the skirt.
+ const c=document.createElement('canvas');c.width=460;c.height=866;
+ c.getContext('2d').fillRect(0,534-174,460,3);
+ const plate={c,x:100,y:174,density:1,garment:{id:'top-stripe'}};
+ if(runwayArm(plate,false,{upper:{type:'tee'}}))throw Error('Crossed an opaque garment');
+ return {renders,frames};
+}
+
 async function main(){
  const root=path.resolve(__dirname,'../docs');
  const browser=await chromium.launch({executablePath:process.env.BROWSER_PATH||'/usr/bin/chromium'});
@@ -130,6 +199,7 @@ async function main(){
    return route.fulfill({path:file,...(file.endsWith('.mjs')?{contentType:'text/javascript'}:{})});
   });
   await page.goto('https://runway.test/');
+  console.log('Studio swing',await page.evaluate(checkSwing,process.argv.includes('--matrix')));
   console.log('Studio stride',await page.evaluate(check,process.argv.includes('--matrix')));
  }finally{await browser.close()}
 }

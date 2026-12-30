@@ -51,7 +51,7 @@ function torso(ctx,source,legs,arms,angle){
 
 // A live stage can replay a short gesture from the same dressed plate.
 // Still exports and wardrobe cards never retain these buffers.
-export function poseStage(ctx,motion,male,skin,fit,garment,ground,receive){
+export function poseStage(ctx,motion,male,skin,fit,garment,ground,receive,hair){
  const pose=motion.pose==='idle'?'stance':motion.pose;
  const camera=ctx.getTransform();
  const x=100,y=174,width=460,height=866;
@@ -59,7 +59,7 @@ export function poseStage(ctx,motion,male,skin,fit,garment,ground,receive){
  const c=buffer(width*density,height*density);
  const layer=c.getContext('2d',{willReadFrequently:true});
  layer.setTransform(density,0,0,density,-x*density,-y*density);
- const source={c,x,y,density,skin,garment,motion,print(target){
+ const source={c,x,y,density,skin,garment,hair,motion,print(target){
   target.drawImage(c,x,y,c.width/density,c.height/density);
  }};
  turn(ctx,motion.tilt);

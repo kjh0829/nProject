@@ -1,3 +1,4 @@
+import {runwayArm} from './studio-pose-swing.mjs';
 import {raisedHand,forearm} from './studio-pose-hands.mjs';
 import {dolman,hoodieShoulder,hoodCuff} from './studio-sleeves.mjs';
 
@@ -17,10 +18,13 @@ const dist=([u,v],[x,y])=>Math.hypot(x-u,y-v);
 const angle=([u,v],[x,y])=>Math.atan2(y-v,x-u);
 // The photograph defines both bone lengths. Motion is a change of
 // angle around the two sockets, so buttons and embroidery keep their size.
-export function raisedArm(male,right,{wave=0,joy=1}={}){
+export function raisedArm(male,right,{wave=0,joy=1}={},hair){
  const {s,e,w}=joints[male?'man':'woman'][right?1:0];
  const sway=right?Math.max(-1,Math.min(1,wave)):0;
- const windup=right?0:1-Math.max(0,Math.min(1,joy));
+ // Two hairstyles fall into the starting arc of the fist. Open the
+ // elbow sooner, then meet the same shoulder angle for the final photo.
+ const sweep=!male&&(hair==='hair-silver'||hair==='hair-aurora')?.52:1;
+ const windup=right?0:sweep*(1-Math.max(0,Math.min(1,joy)));
  const upper=right?(male?.575:.435)+sway*.038:(male?2.645:2.72)-windup*.28;
  const fore=right?(male?.105:.14)+sway*(sway>0?.07:.16):(male?-.21:-.12)+windup*.26;
  const arm=dist(s,e),sleeve=dist(e,w);
@@ -40,7 +44,10 @@ const leftCut=(male,id)=>id==='prism-workshop-top'?
 function rightCut(male,fit,{id,trim}){
  const end='L441 512H560V226L456 236Z';
  if(id==='rose-silk-top')return 'M385 252Q407 331 395 392Q401 423 420 462L423 486L429 505'+end;
- if(id==='m-prism-light-top')return 'M390 250Q407 340 405 377Q405 426 410 468L419 486L431 504'+end;
+ // Preserve the pocket square, sailor collar and prism panel on the torso.
+ if(id==='m-top-night')return 'M379 250Q406 264 403 307Q404 342 405 377Q405 426 417 468L419 486L431 504'+end;
+ if(id==='m-deep-sea-top')return 'M424 252L425 293L408 316Q410 350 405 377Q405 426 410 468L419 486L431 504'+end;
+ if(id==='m-prism-light-top')return 'M437 250L440 331L405 314L405 377Q405 426 410 468L419 486L431 504'+end;
  // The near bead on a scalloped mantle belongs to the moving sleeve.
  if(male&&trim==='mantle-2')return 'M403 266Q400 341 398 377Q405 426 417 468L419 486L431 504'+end;
  if(male)return 'M403 266Q404 342 405 377Q405 426 417 468L419 486L431 504'+end;
@@ -68,11 +75,14 @@ function sampled(source,[u,v]){
  return color;
 }
 
+const mirrorSleeves=new Set(['top-stripe','deep-sea-top','kite-field-couture','m-top-night']);
+
 function topPanel(ctx,source,joint,male,right,bare){
  const {s,e,elbow}=joint;
  const d=dist(s,elbow);
+ const sailor=right&&source.garment.id==='m-deep-sea-top';
  const puff=puffs.has(source.garment.id);
- const r=puff?27:source.garment.id==='rose-silk-top'?22:bare?16:male?20:18;
+ const r=sailor?23:puff?27:source.garment.id==='rose-silk-top'?22:bare?16:male?20:18;
  local(ctx,elbow,s,()=>{
   const mask=new Path2D(puff?
    `M-22 7 Q-55 -43 -29 -${d*.83}Q-10 -${d+31} 17 -${d+9}
@@ -82,14 +92,22 @@ function topPanel(ctx,source,joint,male,right,bare){
    L${r} 0Q${r} ${r*.79} 0 ${r*.79}Q-${r} ${r*.79} -${r} 0Z`);
   ctx.fillStyle=sampled(source,[e[0],e[1]-9]);ctx.fill(mask);
   ctx.save();ctx.clip(mask);
-  // On the turned striped tee the far cuff is hidden by the chest.
-  // Use the matching exposed sleeve for that panel of the greeting.
-  const same=right&&(source.garment.id==='top-stripe'||source.garment.id==='deep-sea-top'||source.garment.id==='kite-field-couture');
-  const {e:a,s:b}=same?joints.woman[0]:joint;
-  const k=same?d/dist(b,a):1;
-  ctx.save();ctx.scale(same?-1:1,k);
+  // The far cuff is partly hidden by the chest. Mirror the exposed
+  // sleeve so a lapel or pocket square never gets copied onto the arm.
+  const mirror=right&&mirrorSleeves.has(source.garment.id);
+  const {e:a,s:b}=mirror?joints[male?'man':'woman'][0]:joint;
+  const k=mirror?d/dist(b,a):1;
+  ctx.save();ctx.scale(mirror?-1:1,k);
   ctx.rotate(-angle(a,b)-Math.PI/2);ctx.translate(-a[0],-a[1]);
   source.print(ctx);ctx.restore();
+  if(sailor){
+   // The bent forearm covers the original binding. Carry its navy,
+   // ivory and gold stitching around the visible front of the cuff.
+   ctx.fillStyle='#323452';ctx.fillRect(-25,-33,50,10);
+   ctx.fillStyle='#fffdf4';ctx.fillRect(-25,-31,50,6);
+   ctx.strokeStyle='#daaf7f';ctx.lineWidth=1;ctx.setLineDash([2.1,2.5]);
+   ctx.beginPath();ctx.moveTo(-26,-28);ctx.lineTo(26,-28);ctx.stroke();
+  }
   const fold=ctx.createLinearGradient(-r,0,r,0);
   fold.addColorStop(0,right?'#37152954':'#fff8e535');fold.addColorStop(.47,'#fffaf000');fold.addColorStop(1,right?'#fff9e024':'#38152348');
   ctx.fillStyle=fold;ctx.fill(mask);
@@ -156,46 +174,9 @@ function sleeve(ctx,source,joint,male,right,bare){
   ctx.strokeStyle='#342035cc';ctx.lineWidth=1.42;ctx.stroke(mask);
  });
 }
-// Find an unbroken channel of air between the resting hand and the
-// skirt. The amount of clearance controls the excursion. When cloth
-// touches the fingers the underlying plate cannot be separated safely.
-function runwayArm(source,male,fit){
- const {x,y,density,c,garment}=source;
- const wide=fit.upper.type==='blouse'||garment.id==='m-prism-light-top';
- const left=male?212:208;
- const strip=c.getContext('2d').getImageData(Math.floor((left-x)*density),
-  Math.floor((502-y)*density),Math.ceil(26*density),Math.ceil(84*density));
- const {width,height,data}=strip;
- let longest=0,edge=0,clear=0;
- for(let u=0;u<width;u++){
-  let empty=true;
-  for(let v=0;v<height;v++)if(data[4*(v*width+u)+3]>90){empty=false;break}
-  clear=empty?clear+1:0;
-  if(clear>longest){longest=clear;edge=u+1}
- }
- const gap=longest/density;
- if(gap<2)return null;
- const seam=left+(edge-longest/2)/density;
- const range=(wide?.052:.087)*Math.min(1,.3+gap/16);
- // For balloon sleeves, preserve the volume above the wrist. Shift
- // only the hand where the original cuff has room for a small turn.
- // Keep the red waist sash out of the flamenco jacket's moving sleeve.
- const upper=garment.id==='m-rose-gate-spotlight'?'M130 365H254L246 391L239 432':
-  male?'M130 365H262L245 438':'M127 369H290L268 428';
- const mask=new Path2D((wide?'M127 485H'+(seam+2):upper)+'L'+seam+' 502V585H127Z');
- const px=wide?(male?194:190):male?235:259;
- const py=wide?485:365;
- return {mask,draw(ctx){
-  const excursion=range*(.28+.72*(source.motion?.step??1));
-  ctx.save();ctx.translate(px,py-(wide?1:4));ctx.rotate(excursion);
-  ctx.translate(-px,-py);ctx.clip(mask);source.print(ctx);
-  ctx.restore();
- }};
-}
-
 export function gesture(source,pose,male,fit){
  const right=pose==='wave',raised=right||pose==='victory';
- const joint=raised?raisedArm(male,right,source.motion):null;
+ const joint=raised?raisedArm(male,right,source.motion,source.hair):null;
  const {id,color}=source.garment;
  const remove=raised?new Path2D(right?rightCut(male,fit,source.garment):leftCut(male,id)):null;
  const prism=id==='prism-workshop-top';
