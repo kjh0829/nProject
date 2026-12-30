@@ -1,6 +1,6 @@
 // Move each dressed leg with its own shoe, laces and ankle. The shared
 // camera is 680 × 1060. All measurements below are in that camera.
-const ankle=936;
+const ankle=936,heelAngle=.235;
 const stations=[
  [[557,0,0],[593,3,-9],[623,9,-19],[664,21,-35],[694,36,-45],
   [719,51,-53],[744,67,-60],[773,79,-66],[799,88,-72],[850,100,-83],[897,107,-95],[936,109,-98]],
@@ -14,13 +14,15 @@ const smooth=t=>t*t*(3-2*t);
 // mask is independent of pose, so a moving leg never cuts into the hem.
 function measure(source,male,fit){
  const {c,density}=source;
- const w=332,h=399;
- const q=document.createElement('canvas');q.width=w;q.height=h;
+ // Measure the gaps and the back sole in one read, at the same scale
+ // regardless of the phone's pixel density.
+ const w=332,h=399,depth=504;
+ const q=document.createElement('canvas');q.width=w;q.height=depth;
  const copy=q.getContext('2d');
- copy.drawImage(c,(160-source.x)*density,(526-source.y)*density,w*density,h*density,0,0,w,h);
- const a=copy.getImageData(0,0,w,h).data;
+ copy.drawImage(c,(160-source.x)*density,(526-source.y)*density,w*density,depth*density,0,0,w,depth);
+ const a=copy.getImageData(0,0,w,depth).data;
  q.width=q.height=0;
- const split=[];
+ const split=[],gaps=[];
  for(let y=0;y<h;y++){
   let best=0,mid=0;
   for(let j=0;j<w;){
@@ -30,13 +32,14 @@ function measure(source,male,fit){
    if(left<2||j>=w-1||j-left<best||j<138||left>208)continue;
    best=j-left;mid=160+(j+left)/2;
   }
-  split.push(mid);
+  split.push(mid);gaps.push(best);
  }
  let start=0;
  for(let j=0;j<h-13;j++)if(!split[j]&&!split[j+1]&&!split[j+2])start=j+3;
  // Keep flared and rolled shorts together until the legs clear the hem.
  const broad=a.subarray((54*w+47)*4,(54*w+68)*4).some((v,j)=>j%4===3&&v>80);
- start=Math.min(374,Math.max(start,fit.lower.type==='shorts'||broad?61:male?10:34));
+ start=Math.min(374,Math.max(start,(source.hemPivot||0)-526,
+   fit.lower.type==='shorts'||broad?61:male?10:34));
  const hip=start+526;
  function cut(front){
   const edge=front?88:591;
@@ -57,7 +60,29 @@ function measure(source,male,fit){
   path.closePath();
   return path;
  }
- return {hip,near:cut(true),far:cut(false)};
+ // Thick cuffs and raised decorations compete for space near the ankle.
+ // A puff at the knee calls for a local bend, not a wide stance.
+ function gap(y,n){
+  let sum=0;
+  for(let r=y-526;r<y-526+n;r++)sum+=gaps[r];
+  return sum/n;
+ }
+ const visible=unit((705-hip)/70);
+ const cuff=visible*smooth(unit((98-gap(855,66))/42));
+ const knee=visible*smooth(unit((58-gap(740,55))/22));
+ // Sample the rear outsole as it rolls onto the ball of the foot.
+ const sole=[];
+ for(let x=320;x<486;x++){
+  for(let y=depth-1;y>=445;y--)if(a[4*(y*w+x-160)+3]>125){
+   sole.push([x-390,y+526-ankle]);break;
+  }
+ }
+ const toe=contact(sole,heelAngle);
+ const floor=male?1008:1007;
+ // At full pitch aim to keep the rear toe close to the shadow. The
+ // profile and maximum lift stay fixed for the lifetime of this outfit.
+ const lift=30-Math.min(10,Math.max(0,(floor+9-toe.y)*1.35));
+ return {hip,near:cut(true),far:cut(false),cuff,knee,sole,lift,shaft:fit.bootHeight||0};
 }
 
 function station(joints,y,n){
@@ -68,16 +93,36 @@ function station(joints,y,n){
  return joints.at(-1)[n];
 }
 
-// Shift the feet inwards in the fitting room. On the runway the leading
-// foot comes towards the centre but the trailing toe is still visible.
-// Interpolate from that same resting stance, including the support leg.
-function legTrack(hip,male,front,joy,step){
+// The turning shoe has its own sole profile. Small, rounded soles need
+// less heel lift than a thick platform to keep the toe on the ground.
+function contact(points,angle){
+ const sin=Math.sin(angle),cos=Math.cos(angle);
+ let low=-Infinity,ball=0;
+ for(const [x,y] of points){
+  const h=sin*x+cos*y;
+  if(h>low){low=h;ball=cos*x-sin*y}
+ }
+ return {x:390+ball,y:ankle+low};
+}
+
+function progress(cut,step,trial){
+ const span=1-.4*cut.cuff;
+ const swing=unit(step/.86);
+ const heel=trial?0:smooth(unit((step-.46)/.54));
+ const rise=trial?38*step:24*Math.sin(Math.PI*swing)**2;
+ const advance=trial?step*1.34:smooth(swing);
+ return {span,advance,heel,rise};
+}
+
+function legTrack(cut,male,front,joy,motion){
+ const {hip,knee,shaft}=cut;
+ const {span,advance,heel,rise}=motion;
  const joints=stations[male?1:0],n=front?1:2;
  const origin=station(joints,hip,n),range=station(joints,ankle,n)-origin;
  const width=unit((932-hip)/(male?336:309));
  const bend=Math.max(hip,690);
- const reach=front?36+step*(male?42:48):-18-step*(male?21:24);
- const pitch=width*(front?.205*joy:.235*step);
+ const reach=front?36+advance*(male?42:48)*span:-18-heel*(male?21:24)*span;
+ const pitch=width*(front?(.205-.045*shaft)*joy:heelAngle*heel);
  // A long dress can hide the shin past the normal pivot. Keep the
  // shared hem horizontal all the way to its last solid row.
  const pivot=Math.max(748,hip),turn=Math.min(151,ankle-pivot);
@@ -88,8 +133,11 @@ function legTrack(hip,male,front,joy,step){
   const t=unit((y-bend)/(ankle-bend)),flex=t*t*(2-t);
   const rest=reach*k;
   const cheer=front?-34*flex:-29*travel;
-  const dx=width*(rest+(cheer-rest)*joy);
-  const lift=width*(front?45*joy*flex:30*step*smooth(travel));
+  const bendOut=(front?-1:1)*knee*6*(front?advance:heel);
+  const lead=front?(7-4*shaft)*rise/24:0;
+  const dx=width*(rest+(cheer-rest)*joy+(lead+bendOut)*Math.sin(Math.PI*travel));
+  const lift=width*(front?45*joy*flex+rise*smooth(unit(travel*1.28)):
+                    cut.lift*heel*smooth(travel));
   const angle=pitch*unit((y-pivot)/turn);
   result.push({y,dx,lift,angle});
  }
@@ -100,6 +148,18 @@ function legTrack(hip,male,front,joy,step){
   add(ankle);
  }else{
   for(const [y] of joints)if(y>hip)add(y);
+ }
+ // A stiff boot tilts from below the knee. Preserve the neutral stance
+ // at both ends of a try-on and blend the correction into the first step.
+ const stiffness=shaft*(joy||(front?unit(advance+rise/24):heel));
+ if(stiffness&&hip<748){
+  const j=result.findIndex(a=>a.y>=714),start=result[j],end=result.at(-1);
+  for(let i=j+1;i<result.length-1;i++){
+   const joint=result[i],t=(joint.y-start.y)/(end.y-start.y);
+   for(const key of ['dx','lift','angle']){
+    joint[key]+=stiffness*(start[key]+t*(end[key]-start[key])-joint[key]);
+   }
+  }
  }
  return result;
 }
@@ -135,16 +195,19 @@ export function stepPlan(source,pose,male,fit){
  const joy=pose==='victory'?unit(source.motion?.joy??1):0;
  const step=pose==='runway'?unit(source.motion?.step??1):0;
  // A single dressed plate can be reused for every animation sample.
- const {hip,near,far}=source.legCut??=measure(source,male,fit);
- const leading=legTrack(hip,male,true,joy,step);
- const trailing=legTrack(hip,male,false,joy,step);
+ const cut=source.legCut??=measure(source,male,fit);
+ const {hip,near,far}=cut;
+ const motion=progress(cut,step,source.motion?.pose==='idle');
+ const leading=legTrack(cut,male,true,joy,motion);
+ const trailing=legTrack(cut,male,false,joy,motion);
  function sole(x,y){
   const front=x<310;
   const {dx,lift,angle}=(front?leading:trailing).at(-1);
-  // A raised shoe leaves a lighter shadow on the floor. Move the back
-  // contact towards the ball of the foot as the heel comes up.
-  const offset=front?-Math.sin(angle)*(y-ankle):lift*.36;
-  return [x+dx+offset,y-(front?0:lift*.5),1-lift*.014];
+  if(front)return [x+dx-Math.sin(angle)*(y-ankle),y,Math.max(.28,1-lift*.026)];
+  if(!angle||!cut.sole.length)return [x+dx,y,1];
+  const toe=contact(cut.sole,angle);
+  const roll=angle/heelAngle;
+  return [x+dx+(toe.x-x)*roll,Math.min(y-lift*.5,toe.y-lift+2),1-lift*.009];
  }
  return {hip,sole,draw(ctx){
   limb(ctx,source,far,trailing,390);

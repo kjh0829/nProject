@@ -37,3 +37,11 @@ test('The leading foot arrives before the train settles, and try-ons leave the n
   }
  }
 });
+
+test('The torso shifts over the support foot before following the step',()=>{
+ const lead=gestureSample('runway',.28);
+ assert(lead.tilt>0);
+ assert(gestureSample('runway',.67).tilt<0);
+ assert.equal(gestureSample('runway',.76).tilt,poseFrame('runway').tilt);
+ assert(gestureSample('shoes',.5).tilt>0);
+});

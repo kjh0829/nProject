@@ -558,6 +558,8 @@ async function paint(value, options) {
   const train=cut && layers[cut] && layers[cut+'-back'] ? cut+'-back' : null;
   if(train && male)outfit.top=cut;
   const fit=outfitFit(items,cuts);
+  // Tall shafts bridge most of the calf. Ankle cuffs can flex freely.
+  if(rim)fit.bootHeight=Math.max(0,Math.min(1,(904-rim[0])/74));
   const card=options.framing==='slot'&&garmentSlots.includes(options.focusSlot);
   const propCard=options.framing==='slot' && options.focusSlot==='accessory';
   const isolated=card&&parts[options.focusSlot];
@@ -846,7 +848,7 @@ async function paint(value, options) {
     }
     stage?.finish();
     if(crop)return canvas;
-    Object.assign(canvas.dataset, {avatarRenderer:'studio-canvas-v1', avatarStyle:'studio-v46',body:value.body||'female',
+    Object.assign(canvas.dataset, {avatarRenderer:'studio-canvas-v1', avatarStyle:'studio-v47',body:value.body||'female',
       avatarFrame:(options.frame || (!['portrait','slot'].includes(options.framing) ? fullFrame :
         [528+(x-340)/.6183, 1508+(y-1015)/.6183, w/.6183, h/.6183])).join(' '), pose, framing:options.framing || 'full', skin, face,eyeShape});
     for (const [slot,id] of Object.entries(equipped)) {

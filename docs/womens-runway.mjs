@@ -589,7 +589,7 @@ function shoeTrim(c,b,k){
 // Use the main swatch for the garment only. Lining and hardware retain
 // their contrast and highlights when the player previews a new dye.
 export function womensRunway(item,{atelier,band,litSkin}){
- const k=womensCut(item)?.cut;
+ const design=womensCut(item),k=design?.cut;
  const {id,slot}=item;
  if(k){
   const swatch=(c,color)=>atelier(c,color||item.color);
@@ -603,7 +603,8 @@ export function womensRunway(item,{atelier,band,litSkin}){
   }
   if(slot==='bottom'){
    const hem=k==='bermuda-pleats'?670:Math.max(drapes[k][0],drapes[k][1]);
-   return {bounds:[191,428,306,hem-400],draw:(c,color)=>skirt(c,swatch(c,color),k,band)};
+   return {bounds:[191,428,306,hem-400],overBoot:design.family==='long-skirt',tuckCuff:k==='cacao'||k==='north',
+    draw:(c,color)=>skirt(c,swatch(c,color),k,band)};
   }
   const rim=shafts[k],y=rim?rim[0]-25:858;
   return {bounds:[168,y,308,1029-y],rim,

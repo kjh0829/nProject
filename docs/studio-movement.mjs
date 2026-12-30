@@ -16,9 +16,12 @@ export function gestureSample(kind,t){
    // The shoe arrives first. The back panel settles a little later.
    const step=ease(bound(t/.76));
    const trail=(ease(bound((t-.13)/.87))-step)*.09;
-   return poseFrame(kind,{step,trail});
+   // Shift the shoulders over the supporting leg before landing.
+   const frame=poseFrame(kind,{step,trail});
+   if(step<1)frame.tilt+=.019*Math.sin(Math.PI*step);
+   return frame;
   }
-  case 'shoes':return poseFrame('idle',{step:.42*pulse,sway:-.022*pulse});
+  case 'shoes':return poseFrame('idle',{step:.42*pulse,sway:.018*pulse});
   default:return poseFrame('idle',{sway:.024*pulse,trail:-.018*pulse});
  }
 }

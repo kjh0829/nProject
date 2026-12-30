@@ -53,6 +53,9 @@ function torso(ctx,source,legs,arms,angle){
 // Still exports and wardrobe cards never retain these buffers.
 export function poseStage(ctx,motion,male,skin,fit,garment,ground,receive,hair){
  const pose=motion.pose==='idle'?'stance':motion.pose;
+ // A free hem can straddle the legs without baking either end pose
+ // into the static body and back plates. Stills use the same passes.
+ const drape=motion.drape={};
  const camera=ctx.getTransform();
  const x=100,y=174,width=460,height=866;
  const density=Math.min(1600/height,Math.max(1,camera.a));
@@ -92,16 +95,18 @@ export function poseStage(ctx,motion,male,skin,fit,garment,ground,receive,hair){
  }
  function dressed(frame){
   source.motion=frame;
+  source.hemPivot=drape.pivot;
   const arms=gesture(source,pose,male,fit);
   const legs=stepPlan(source,pose==='stance'&&frame.step<1?'runway':pose,male,fit);
   ctx.save();
   try{
    ctx.setTransform(camera);
+   drape.lining?.(ctx,frame);
    ground?.(legs.sole);
    ctx.save();turn(ctx,frame.tilt);arms.behind(ctx);ctx.restore();
    torso(ctx,source,legs,arms,frame.tilt);
    legs.draw(ctx);
-   if(front)motion.hem?.(ctx,frame);
+   drape.front?.(ctx,frame);
    turn(ctx,frame.tilt);
    arms.front(ctx);
    return arms;

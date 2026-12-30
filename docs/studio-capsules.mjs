@@ -19,6 +19,11 @@ export function partFrame(part){
  return [x-edge,y-edge,w+2*edge,h+2*edge];
 }
 
+// The photographic cuts are shared by regular and runway rewards.
+// Only the solid front of a long skirt goes over the tops of the boots.
+const longFronts=new Set(['look-skirt-gown','look-skirt-clock','look-skirt-moon',
+ 'look-skirt-ball','look-skirt-veil']);
+
 // Resolve the front and back independently. Keep the studio sleeves and
 // waistband for embroidered trims, replace them only for complete new cuts.
 export function tailorOrder(order,{parts,outfit,cuts,front,card,focus,rim}){
@@ -40,12 +45,16 @@ export function tailorOrder(order,{parts,outfit,cuts,front,card,focus,rim}){
    custom[key+'-back']=[slot,part.back];
   }
  }
- if(!card&&(parts.bottom?.overBoot||parts.bottom?.overShoe&&!rim)){
-  // Move the complete shoe behind the hem, keeping waist below the jacket.
+ const hem=cuts.bottom?.part||'pattern-bottom';
+ if(!card&&order.includes(hem)&&(longFronts.has(hem)||parts.bottom?.overBoot||parts.bottom?.overShoe&&!rim)){
+  // Move the complete shoe behind the hem. Do not raise its train or
+  // change the order of the waistband, jacket and exposed legs.
   const footwear=new Set([outfit.shoes,cuts.shoes?.part,'pattern-shoes']);
   const group=order.filter(k=>footwear.has(k));
   for(const key of group)order.splice(order.indexOf(key),1);
-  order.splice(order.indexOf('pattern-bottom'),0,...group);
+  order.splice(order.indexOf(hem),0,...group);
+  if(parts.shoes?.underHem&&(longFronts.has(hem)||parts.bottom?.tuckCuff))
+   custom['pattern-shoes']=['shoes',parts.shoes.underHem];
  }
  return custom;
 }

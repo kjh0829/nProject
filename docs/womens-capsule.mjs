@@ -9,7 +9,7 @@ const entries={
  'deep-sea-top':{bounds:[178,230,313,265],draw:tideTop},
  'prism-light-top':{bounds:[207,219,263,272],draw:prismTop},
  'ice-crystal-skirt':{bounds:[205,428,279,261],draw:frostSkirt},
- 'deep-sea-skirt':{bounds:[170,428,320,459],back:tideTrain,draw:tideSkirt},
+ 'deep-sea-skirt':{bounds:[170,428,320,459],back:tideTrain,draw:tideSkirt,overBoot:true},
  'prism-light-skirt':{bounds:[218,430,262,267],draw:(...a)=>culottes(true,...a)},
  'glass-garden-skirt':{bounds:[218,430,262,270],draw:(...a)=>culottes(false,...a)},
  'evergreen-skirt':{bounds:[149,430,307,554],pants:true,overShoe:true,draw:denim},
