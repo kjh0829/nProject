@@ -283,9 +283,15 @@ html.illustrated body #avatar #avatar-item-detail.rack-short #avatar-go::before{
 body #avatar #avatar-item-detail.rack-short>button[aria-haspopup]{
  max-width:clamp(106px,42vw,185px);font-size:12px;padding:3px;white-space:normal;word-break:keep-all
 }
+/* Leave the live balance visible while confirming the purchase. */
 html body #avatar #avatar-status.purchase-saved:not(:empty){
- position:fixed;inset:calc(env(safe-area-inset-top) + 4px) auto auto 50%;z-index:100;
- width:max-content;padding:8px 14px;box-shadow:0 0 0 4px var(--rp-base);font-weight:700
+ padding:6px 12px;font-weight:700;background:#421732
+}
+@media(orientation:landscape) and (max-height:540px){
+ html body.phone #avatar #avatar-status.purchase-saved:not(:empty){
+  position:fixed;inset:auto auto calc(var(--rp-bottom) + 8px) calc(20% + env(safe-area-inset-left) * .6);
+  max-width:36vw;z-index:100;text-align:center
+ }
 }
 
 body #avatar .rack-content #avatar-item-description{overflow-wrap:anywhere}

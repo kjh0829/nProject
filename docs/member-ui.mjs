@@ -2,12 +2,13 @@ import {guardDialog} from './dialog-back.mjs';
 import {language} from './locale.mjs';
 import {avatarThemes} from './avatar-data.mjs';
 import {currentFair,bossHP} from './fair-core.mjs';
+import {savedRound} from './fair-session.mjs';
 import {stageEntry} from './stage-entry.mjs';
 import {stageNumber,currentLevel,order,nextJourneyLevel} from './campaign.mjs';
 import {readJourney} from './journey-saves.mjs';
 import {guardianPortrait} from './guardian.mjs';
 import {pieceArt} from './soft-graphics.mjs';
-import {load,refresh,notice} from './club.mjs';
+import {load,refresh,notice,retryReads} from './club.mjs';
 
 const $=s=>document.querySelector(s),m=window.runway;
 const en=language==='en';
@@ -137,11 +138,26 @@ function count(){
  for(const el of document.querySelectorAll('[data-quest-count]'))el.textContent=n+(en?' / 3 done':' / 3 완료');
 }
 new MutationObserver(count).observe($('[data-quests]'),{childList:true});
-function paint(){
+function paintEvents(){
  const f=currentFair(m.value);
+ const waiting=m.pendingFair?.(),draft=!waiting&&savedRound(f);
  $('#daily-note').textContent=f.daily?(en?'Best '+f.daily:'최고 '+f.daily+'점'):(en?'First clear +20 P':'첫 완주 +20 P');
  $('#season-note').textContent=f.stages+(en?' / 4 done':' / 4 완료');
- for(const el of document.querySelectorAll('[data-boss-note]'))el.textContent=f.damage===bossHP?(en?'Defeated':'격파 완료'):(en?'HP ':'체력 ')+(bossHP-f.damage)+' / '+bossHP;
+ for(const el of document.querySelectorAll('[data-boss-note]'))el.textContent=f.damage===bossHP?(en?'Won · Reset info':'격파 · 다음 일정'):(en?'HP ':'체력 ')+(bossHP-f.damage)+' / '+bossHP;
+ for(const b of document.querySelectorAll('[data-fair]')){
+  const note=b.querySelector('small'),mode=b.dataset.fair;
+  if(waiting)note.textContent=waiting.mode===mode?(en?'Saving · Check':'저장 대기 · 확인'):(en?'Pending save':'이전 판 저장 대기');
+  else if(draft?.mode===mode){
+   const left=draft.moves-draft.path.length;
+   note.textContent=en?'Resume · '+left+' left':'이어하기 · '+left+'수';
+  }
+ }
+}
+window.addEventListener('runway-pending',paintEvents);
+window.addEventListener('runway-fair-draft',paintEvents);
+window.addEventListener('teum-local-day',paintEvents);
+function paint(){
+ paintEvents();
  $('#play-stage').textContent=stageNumber(currentLevel(readJourney().value))+' / '+order.length+(en?' · Map':' · 지도');
  $('#rp-level').textContent='Lv. '+(m.summary?.level||1);
  $('#sale-link').textContent=en?'20% off · '+(avatarThemes.find(a=>a.id===m.pricing.themeId)?.name||'Weekly sale')+' ›':'이번 주 특가  ·  '+m.pricing.theme+'  20% 할인  ›';
@@ -196,7 +212,7 @@ window.addEventListener('hashchange',route);
 window.addEventListener('teum-avatar-changed',later);
 window.addEventListener('teum-profile-changed',later);
 window.addEventListener('runway-profile',paint);
-window.addEventListener('online',later);
+window.addEventListener('online',()=>{if(!retryReads())later();});
 window.addEventListener('rank-confirmed',()=>{if(location.hash.includes('view=ranks'))load(true);else later();});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)later();});
 route();

@@ -4,7 +4,7 @@ import {language} from './locale.mjs';
 import {regions} from './regions.mjs';
 import {observe} from './online-stats.mjs';
 import {readSlots,epoch,equalSlots} from './backup-guard.mjs';
-import {pack,verify,restore} from './backup-core.mjs';
+import {pack,verify,restore,deviceSummary} from './backup-core.mjs';
 import {styleCode,decodeStyle} from './style-code.mjs';
 import {readAvatar} from './avatar-store.mjs';
 import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v20';
@@ -228,14 +228,20 @@ async function compare(){
  const here=await verify(await pack(before)),there=copy&&!legacy&&await verify(copy);
  if(!menu.open)return;
  clear();
- const summary=s=>s?t('완료 ','Clears ')+s.clears+' · '+s.points+' P · '+s.owned+t('벌',' items'):t('기록 없음','Empty');
- add('p',t('이 기기 · ','Device · ')+summary(here)).className='cloud-card';
- add('p',t('서버 · ','Cloud · ')+summary(there)+(copy?' · '+new Date(copy.at).toLocaleString():'')).className='cloud-card';
+ function summary(s,slots){
+  if(!s)return t('기록 없음','Empty');
+  if(!window.runway)return t('완료 ','Clears ')+s.clears+' · '+s.points+' P · '+s.owned+t('벌',' items');
+  const {stages,best}=deviceSummary(slots);
+  return t('스테이지 저장판 ','Stage saves ')+stages+t(' · 자유 최고 ',' · Best ')+best;
+ }
+ add('p',t('이 기기 · ','Device · ')+summary(here,before)).className='cloud-card';
+ add('p',t('서버 · ','Cloud · ')+summary(there,copy?.slots)+(copy?' · '+new Date(copy.at).toLocaleString():'')).className='cloud-card';
+ if(window.runway)add('p',t('기기 플레이 기록만 옮겨요. 포인트와 보유 의상, 염색과 저장 코디는 계정에 유지돼요.','Only device game saves transfer. Points, items, dyes and saved outfits stay with your account.'));
  let working=false;
  const transfer=mode=>async()=>{
   if(working)return;
   const download=mode==='device',auto=mode==='auto';
-  if(copy&&!confirm(download?t('서버 기록으로 이 기기의 진행과 코디를 바꿀까요?','Replace this device’s progress and outfit with the cloud save?'):
+  if(copy&&!confirm(download&&window.runway?t('이 기기의 플레이 기록을 교체할까요? 계정 기록은 유지돼요.','Replace device game saves? Your account stays unchanged.'):download?t('서버 기록으로 이 기기의 진행과 코디를 바꿀까요?','Replace this device’s progress and outfit with the cloud save?'):
    auto?t('기기 기록으로 서버 기록을 바꾼 뒤 자동 업로드할까요?','Replace the cloud save and turn on automatic uploads?'):
    t('기기 기록으로 서버 기록을 바꿀까요?','Replace the cloud save with this device’s progress?')))return;
   working=true;

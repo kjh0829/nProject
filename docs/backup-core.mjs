@@ -1,7 +1,7 @@
 import {avatarBalance} from './avatar-core.mjs';
 import {AVATAR_KEY} from './avatar-store.mjs';
-import {JOURNEY_KEY} from './journey-saves.mjs';
-import {snapshot} from './profile-store.mjs';
+import {JOURNEY_KEY,readJourney} from './journey-saves.mjs';
+import {snapshot,PROFILE_KEY} from './profile-store.mjs';
 import {parseQuest,questKey} from './quest-saves.mjs';
 import {questIds} from './quest-data.mjs';
 import {gameKeys,validSlots,equalSlots,epoch,replaceSlots,readSlots} from './backup-guard.mjs';
@@ -61,6 +61,36 @@ export async function importFile(file){
  return copy;
 }
 
+// Keep the verified file unchanged. Project only device data onto the current
+// member's wallet, stage records and identity, for both preview and commit.
+export function deviceRestoreSlots(before,slots){
+ if(!account)return slots;
+ const member=globalThis.runway;
+ if(member.owner!==account)throw Error('account');
+ const local={getItem:k=>before[k]},source={getItem:k=>slots[k]};
+ const now=readJourney(local),next=readJourney(source);
+ // member-init includes server records and local wins awaiting verification.
+ const records=before[JOURNEY_KEY]&&now.writable?now.value.records:member.records;
+ const journey={version:1,records,slots:next.value.slots};
+ const current=snapshot(local).profile,{chain,turnBest}=snapshot(source).profile;
+ const profile={...current,nickname:member.nick||current.nickname,title:member.title??null,chain,turnBest};
+ return {...slots,
+  [AVATAR_KEY]:JSON.stringify(member.value),
+  [JOURNEY_KEY]:JSON.stringify(journey),
+  [PROFILE_KEY]:before[PROFILE_KEY]||chain||turnBest||profile.nickname||profile.title?JSON.stringify(profile):null};
+}
+
+// The browser score and in-progress boards can be restored independently.
+export function deviceSummary(slots){
+ const getItem=k=>slots[k];
+ const stages=Object.keys(readJourney({getItem}).value.slots).length;
+ const quests=questIds.filter(id=>JSON.parse(getItem(questKey(id)))?.run).length;
+ const score=JSON.parse(getItem(gameKeys[2]));
+ const profile=JSON.parse(getItem(PROFILE_KEY));
+ return {stages,quests,run:score?.run?.state?.score??null,best:score?.best||0,
+  chain:profile?.chain||0,turnBest:profile?.turnBest||0};
+}
+
 export async function restore(storage,preview){
  await verify(preview.copy);
  const at=Date.now();
@@ -69,7 +99,9 @@ export async function restore(storage,preview){
   // Corrupt source records are kept for crash rollback, never offered as valid saves.
  }
  const id=crypto.getRandomValues(new Uint32Array(4)).join('-');
- replaceSlots(storage,preview.before,preview.copy.slots,preview.epoch,id,at,checksum);
+ const next=deviceRestoreSlots(preview.before,preview.copy.slots);
+ if(account)inspect(next);
+ replaceSlots(storage,preview.before,next,preview.epoch,id,at,checksum);
 }
 
 // Limit history to the latest change, its predecessor and the last snapshot

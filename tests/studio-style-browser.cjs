@@ -112,6 +112,8 @@ const {join}=require('node:path');
   await tap('#avatar-zoom');await ready(true);await shot('style-men-hat');
   await tap('#zoom-hat-toggle');await ready(false);
   await tap('#avatar-zoom-close');
+  // Let the sheet's same-document Back finish before requesting a reload.
+  await p.waitForFunction(()=>!history.state?.runwayDialog);
   await p.reload();await p.waitForSelector('#avatar-stage canvas');
   assert.deepEqual(await state(),saved);
   await act('setDyes',{hair:1});

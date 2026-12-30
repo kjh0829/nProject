@@ -1,3 +1,4 @@
+import {guardDialog} from './dialog-back.mjs';
 import {comparePanel} from './garment-compare.mjs';
 import {pageItems} from './pager.mjs';
 import {language} from './locale.mjs';
@@ -39,7 +40,10 @@ export function mountRack(render,{clearFilter,toggleColor,toggleHeart}){
  const studio=sheet(t('스튜디오','Studio'),'rack-studio'),tools=studio.lastElementChild;
  const detail=sheet(t('선택 내역','Selection'),'rack-detail'),summary=detail.lastElementChild;
  tabs.append($('lookbook-open'));
- const launch=button(tabs,t('스튜디오','Studio'),()=>studio.showModal());
+ const launch=button(tabs,t('스튜디오','Studio'),()=>{
+  studio.showModal();
+  guardDialog(studio,launch);
+ });
  launch.id='rack-studio-open';
  launch.setAttribute('aria-haspopup','dialog');
  tabs.append($('filter-toggle'));
@@ -63,6 +67,7 @@ export function mountRack(render,{clearFilter,toggleColor,toggleHeart}){
   const bundle=$('avatar-bundle');
   if(!bundle.hidden&&bundle.getAttribute('aria-expanded')==='true')bundle.click();
   detail.showModal();
+  guardDialog(detail,info);
   paintComparison();summary.scrollTop=0;
  });
  info.setAttribute('aria-haspopup','dialog');

@@ -67,7 +67,7 @@ $('star-open').onclick=()=>open($('star-open').dataset.tab);
 if(window.runway)window.runway.openEvent=open;
 
 window.addEventListener('hashchange',()=>{$('star-banner').hidden=true;if(dialog.open)dialog.close();});
-window.addEventListener('teum-avatar-changed',()=>update(true));
+window.addEventListener('teum-avatar-changed',e=>update(!(e.detail?.purchase&&document.body.dataset.view==='avatar')));
 window.addEventListener('storage',e=>{if(!e.key||e.key==='teum-avatar-v1')update();});
 window.addEventListener('teum-played-turn',({detail:d})=>{
  if(prefs.buzz&&d.chain>=3&&!motion.matches)navigator.vibrate?.(d.chain>=5?[15,35,28]:16);

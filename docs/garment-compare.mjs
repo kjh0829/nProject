@@ -1,3 +1,4 @@
+import {guardDialog} from './dialog-back.mjs';
 import {avatarSlots,itemById,regularId,designId,owns} from './avatar-data.mjs';
 import {currentModel,otherModel} from './runway-core.mjs';
 import {forBody} from './menswear.mjs';
@@ -114,7 +115,7 @@ export function comparePanel(root,{value,items,switchModel=false,body=value.body
 }
 
 // Rewards and the album keep their own selections while this dialog is open.
-export function openComparison(options){
+export function openComparison(options,opener=document.activeElement){
  const dialog=make('dialog');
  dialog.id='garment-compare';
  const header=make('header'),heading=make('h2','',t('내 옷 비교','Compare looks')),close=make('button','','×');
@@ -125,6 +126,7 @@ export function openComparison(options){
  const panel=make('div','garment-comparison');
  header.append(heading,close);dialog.append(header,panel);
  document.body.append(dialog);dialog.showModal();
+ if(globalThis.runway&&opener)guardDialog(dialog,opener);
  const dispose=comparePanel(panel,options);
  const events=new AbortController();
  for(const type of ['hashchange','teum-game-restored'])window.addEventListener(type,()=>dialog.close(),{signal:events.signal});

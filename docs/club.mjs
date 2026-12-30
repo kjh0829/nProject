@@ -84,12 +84,31 @@ window.addEventListener('hashchange',()=>{
  document.getElementById('rp-notice').hidden=true;
 });
 async function api(path,body){
- const opts={cache:'no-store'};
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
+ const opts={cache:'no-store',signal:controller.signal};
  if(body)Object.assign(opts,{method:'POST',headers:{'Content-Type':'application/json','X-Player':member.owner},body:JSON.stringify({owner:member.owner,...body})});
- const res=await fetch('/api/'+path,opts);
+ let res;
+ try{
+  res=await fetch('/api/'+path,opts);
+  if(res.ok)return await res.json();
+ }catch{
+  // Only reads may be replayed. A write may have reached the server already.
+  if(body)throw Error(t('처리 결과를 확인하지 못했어요. 다시 시도하기 전에 최신 기록을 확인하세요.','Could not confirm the change. Check your latest records before retrying.'));
+  throw Object.assign(Error(t('연결이 끊겼어요. 다시 연결되면 불러올게요.','Disconnected. We’ll reload when you reconnect.')),{retryRead:true});
+ }finally{clearTimeout(timeout);}
  if(res.status===401)location.replace('/');
- if(!res.ok)throw Error(({400:t('입력 내용을 확인하세요.','Check the fields.'),403:t('비밀번호나 권한을 확인하세요.','Check your password or permissions.'),409:t('이미 처리됐거나 조건이 맞지 않아요. 잔액과 최신 기록을 확인하세요.','Check your balance and latest records.'),429:t('잠시 후 다시 시도해 주세요.','Please try again soon.')})[res.status]||t('연결을 확인하고 다시 시도하세요.','Check your connection and retry.'));
- return res.json();
+ throw Error(({400:t('입력 내용을 확인하세요.','Check the fields.'),403:t('비밀번호나 권한을 확인하세요.','Check your password or permissions.'),409:t('이미 처리됐거나 조건이 맞지 않아요. 잔액과 최신 기록을 확인하세요.','Check your balance and latest records.'),429:t('잠시 후 다시 시도해 주세요.','Please try again soon.')})[res.status]||t('연결을 확인하고 다시 시도하세요.','Check your connection and retry.'));
+}
+function readFailed(region,error,read){
+ region.textContent=error.message;
+ const retry=button(region,t('다시 시도','Try again'),read);
+ if(error.retryRead)retry.dataset.retryRead='';
+}
+export function retryReads(){
+ if(!page())return false;
+ const buttons=root.querySelectorAll('button[data-retry-read]:enabled');
+ for(const retry of buttons)retry.click();
+ return buttons.length>0;
 }
 async function act(action,fields={},msg=t('저장했어요','Saved'),path='club'){
  const out=await api(path,{...fields,action});
@@ -136,19 +155,49 @@ function open(title,fields,submit,caption=t('확인','Confirm')){
   }
   el.required=true;controls[name]=el;
  }
- const ok=$('footer .solid');ok.textContent=caption;ok.hidden=!submit;
- $('#cancel').textContent=submit?t('취소','Cancel'):t('닫기','Close');
- form.onsubmit=async e=>{
+ if(controls.repeat)region.oninput=()=>{
+  if(!controls.repeat.hasAttribute('aria-invalid')||controls.repeat.value!==controls.next.value)return;
+  controls.repeat.removeAttribute('aria-invalid');
+  $('dialog [role=alert]').textContent='';
+  fitInputs();
+ };
+ else region.oninput=null;
+ const ok=$('footer .solid'),cancel=$('#cancel'),alert=$('dialog [role=alert]');
+ ok.textContent=caption;ok.hidden=!submit;ok.setAttribute('aria-live','polite');
+ ok.disabled=cancel.disabled=false;
+ cancel.textContent=submit?t('취소','Cancel'):t('닫기','Close');
+ form.onsubmit=async function send(e){
   e.preventDefault();if(ok.disabled||!submit)return;
-  ok.disabled=true;$('#cancel').disabled=true;
+  alert.textContent='';
+  ok.disabled=cancel.disabled=true;
+  ok.textContent=t('처리 중…','Working…');
+  for(const field of Object.values(controls)){
+   field.disabled=true;
+   field.removeAttribute('aria-invalid');
+  }
+  let failed;
   try{
    const result=await submit(Object.fromEntries(Object.entries(controls).map(([k,el])=>[k,el.type==='number'?el.valueAsNumber:el.value])));
+   if(!dialog.open||form.onsubmit!==send)return;
    // A same-document Back during location.replace would abort signing out.
    if(result===leavingPage)return;
    dialog.close();
    if(result?.code||result?.password)open(t('지금 따로 보관하세요','Save this now'),[[null,t('이 화면을 닫으면 다시 표시되지 않습니다.','This will not be shown again.')],[null,result.code||result.name+' / '+result.password,'code']]);
-  }catch(error){$('dialog [role=alert]').textContent=error.message;}
-  finally{ok.disabled=false;$('#cancel').disabled=false;}
+  }catch(error){
+   if(!dialog.open||form.onsubmit!==send)return;
+   alert.textContent=error.message;
+   if(error.field)failed=controls[error.field];
+  }finally{
+   if(form.onsubmit===send){
+    ok.disabled=cancel.disabled=false;ok.textContent=caption;
+    for(const field of Object.values(controls))field.disabled=false;
+    if(failed){
+     failed.setAttribute('aria-invalid','true');
+     failed.focus({preventScroll:true});
+     fitInputs();
+    }
+   }
+  }
  };
  region.scrollTop=0;
  if(!dialog.open){
@@ -171,6 +220,7 @@ dialog.addEventListener('close',()=>{
  opener=null;
  clearArt($('#fields'));
  $('#fields').replaceChildren();
+ $('#fields').oninput=null;
  form.onsubmit=null;
 });
 dialog.oncancel=e=>{if($('#cancel').disabled)e.preventDefault();};
@@ -362,9 +412,8 @@ function records(parent,kind,draw,{search=false,period=false,initial}={}){
    show(result);
    if(scroll)controls.scrollIntoView({block:'nearest'});
   }catch(e){
-   if(ticket!==request)return;
-   list.textContent=e.message;
-   button(list,'다시 시도',()=>fetchPage(index));
+   if(ticket!==request||!parent.isConnected)return;
+   readFailed(list,e,()=>fetchPage(index));
   }
  }
  if(term)term.oninput=()=>{request++;clearTimeout(timer);timer=setTimeout(()=>fetchPage(),200);};
@@ -392,8 +441,15 @@ function historyPage(){
   }
  });
 }
+const fairLabels={
+ 'fair:daily':t('오늘의 퍼즐','Daily puzzle'),'fair:boss':t('주간 보스','Weekly boss'),
+ 'fair:season':t('계절 스테이지','Season stage'),'fair:endless':t('연속 도전','Endless'),
+ 'fair:pass':t('시즌 패스','Season pass'),'fair:return':t('복귀 보상','Welcome back')
+};
 function transaction(parent,h,who=''){
- const detail=h.detail||'',title=who+(labels[h.action]||h.action),when=time(h.at);
+ const event=h.action==='saveFair'&&fairLabels[h.detail?.split(', ')[0]];
+ const detail=event?h.detail.split(', ').slice(1).join(', '):h.detail||'';
+ const title=who+(event||labels[h.action]||h.action),when=time(h.at);
  // Receipts may include a game id before the comma-separated garment ids.
  const parts=detail.split(', '),names=parts.map(id=>itemById(id)?.name);
  const count=names.filter(Boolean).length;
@@ -657,7 +713,7 @@ function account(){
  const actions=box(profile,'account-grid');
  button(actions,nick,()=>open(nick,[['nick',t('공개 닉네임 · 최대 12자','Public name · up to 12 characters'),'text',data.nick||'']],v=>act('nick',v)));
  button(actions,change,()=>open(change,[password,['next',t('새 비밀번호','New password'),'password'],['repeat',t('새 비밀번호 확인','Confirm password'),'password'],[null,t('다른 기기에서 로그아웃되고 이전 복구 코드가 무효화됩니다.','Other sessions will end and your old recovery code will expire.')]],v=>{
-  if(v.next!==v.repeat)throw Error(t('새 비밀번호가 일치하지 않아요.','Passwords do not match.'));
+  if(v.next!==v.repeat)throw Object.assign(Error(t('새 비밀번호가 일치하지 않아요.','Passwords do not match.')),{field:'repeat'});
   return act('password',v,t('비밀번호를 바꿨어요','Password changed'));
  },change));
  button(actions,data.recovery?t('복구 코드 다시 발급','Replace recovery code'):t('복구 코드 발급','Get recovery code'),()=>open(t('일회용 복구 코드','One-time recovery code'),[password,[null,t('아이디와 함께 안전하게 보관하세요. 재발급하면 이전 코드는 만료됩니다.','Store it safely with your ID. A new code replaces the old one.')]],async v=>{
@@ -870,6 +926,6 @@ export async function load(keep=false){
   if(token===sequence)scrollTo(0,keep?old:0);
  }catch(e){
   if(token!==sequence)return;
-  root.textContent=e.message;button(root,'다시 시도',()=>load());
+  readFailed(root,e,()=>load(true));
  }
 }

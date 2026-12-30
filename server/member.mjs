@@ -152,7 +152,10 @@ export function members(db,path,cookie){
   if(next!==m.wallet||journey!==m.journey){
    const after=JSON.parse(next),bal=avatarBalance(after);
    const added=after.owned.filter(id=>!before.owned.includes(id));
-   const detail=[result.receipt?.id||(action==='claimAvatarGame'?args[0].kind:''),...added].filter(Boolean).join(', ');
+   // Only validated event inputs reach the transaction. Keep legacy receipts intact.
+   const fair=action==='saveFair'?args[0]:null;
+   const eventType=fair?.type==='round'?fair.mode:fair&&['pass','return'].includes(fair.type)?fair.type:null;
+   const detail=[eventType?'fair:'+eventType:result.receipt?.id||(action==='claimAvatarGame'?args[0].kind:''),...added].filter(Boolean).join(', ');
    const nextSeed=action==='claimAvatarGame'&&args[0].kind==='score'?seed():m.seed;
    transaction(db,()=>{
     check(one('SELECT 1 FROM sessions WHERE hash=? AND owner=? AND expires>?',sid,uid,Date.now()),401);

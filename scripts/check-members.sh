@@ -18,7 +18,7 @@ if [[ ${1:-all} == chromium || ${1:-all} == all ]]; then
     BROWSER_PATH="$(node -p 'require("playwright").chromium.executablePath()')"
     export BROWSER_PATH
   fi
-  for suite in cloud club compact pastel game touch-play touch-wardrobe touch-dialog member-phone phone-play phone-wardrobe phone-account member-operations member-deadlines looks wardrobe-ux studio-tailoring garment-compare studio-capsule studio-style studio-hats studio-bags studio-face-art fitting-appearance studio-shoot studio-poses studio-sleeves studio-stride studio-gait studio-hem-layers studio-rose studio-bag-motion studio-movement; do
+  for suite in cloud club compact pastel game touch-play touch-wardrobe touch-dialog resume-member resume-account resume-wardrobe resume-play member-phone phone-play phone-wardrobe phone-account member-operations member-deadlines looks wardrobe-ux studio-tailoring garment-compare studio-capsule studio-style studio-hats studio-bags studio-face-art fitting-appearance studio-shoot studio-poses studio-sleeves studio-stride studio-gait studio-hem-layers studio-rose studio-bag-motion studio-movement; do
     node "tests/$suite-browser.cjs"
   done
 fi

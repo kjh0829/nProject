@@ -176,6 +176,20 @@ const say=(text,purchase=false)=>{
  $('avatar-status').classList.toggle('purchase-saved',purchase);
  $('avatar-status').textContent=text;$('fitting-message').textContent=text;
 };
+const checkingPurchase=()=>labels('구매 확인 중…','Checking purchase…');
+const checkAgain=()=>labels('구매 다시 확인','Check purchase');
+const purchaseResult={
+ checking:()=>labels('연결 후 구매 내역을 확인할게요.','We’ll check your purchase when connected.'),
+ unconfirmed:()=>labels('구매가 확인되지 않았어요. 잔액과 보유 의상을 확인해 주세요.','Purchase not confirmed. Check your balance and wardrobe.'),
+ owned:()=>labels('이미 보유한 의상이에요. 옷장에서 확인해 주세요.','Already owned. Check your closet.')
+};
+window.addEventListener('runway-purchase-checking',()=>{render();say(checkingPurchase());});
+window.addEventListener('runway-purchase-checked',({detail:result})=>{
+ render();
+ if(document.body.dataset.view!=='avatar')return;
+ if(result.ok)say(labels('구매 확인 완료 · 잔액 ','Purchase confirmed · Balance ')+avatarBalance(result.value)+' P',true);
+ else say(purchaseResult[result.reason]?.()||purchaseResult.unconfirmed());
+});
 export const currentSelection=()=>document.body.dataset.view==='avatar'&&Object.keys(draft).length?{...draft}:null;
 export const showGifts=()=>{
  const gifts=availableGifts(readAvatar().value,readJourney().value);
@@ -267,6 +281,7 @@ function filters(open){
   if(pages)filterSheet.querySelector('.rack-scroll').append(availability,picker,filterPanel,$('edition-set'),$('set-progress'));
   else filterSheet.querySelector('.filter-actions').before(availability,picker,filterPanel);
   filterSheet.showModal();
+  if(pages)guardDialog(filterSheet,filterButton);
  }else if(filterSheet.contains(filterPanel)){
   filterSheet.close();
   if(pages){
@@ -750,7 +765,18 @@ function renderCheckout(v,outfit,progress,enabled){
    if(!pages&&cost&&result?.ok)showPrizeLook(result.value,pending);
   }finally{delete $('avatar').dataset.purchasing;}
  };
- if(exclusive){
+ if(pages&&cost>0&&globalThis.runway.purchasePending?.()){
+  action.textContent=busy?checkingPurchase():checkAgain();
+  action.dataset.action='check';
+  action.disabled=busy;
+  action.onclick=async()=>{
+   action.disabled=true;action.textContent=checkingPurchase();
+   await globalThis.runway.checkPurchase();
+   render();
+  };
+ }else if(pages&&cost&&busy&&$('avatar').dataset.purchasing){
+  action.textContent=labels('구매 중…','Buying…');
+ }else if(exclusive){
   action.textContent=language==='en'?'View theme box':'테마 상자 보기';
   action.disabled=!enabled;
   action.onclick=()=>window.dispatchEvent(new CustomEvent('teum-box',{detail:itemById(regularId(exclusive.id))}));
@@ -958,7 +984,7 @@ async function mutate(action,success,resetDraft=false){
    grid.scrollLeft=grid.scrollTop=0;
    grid.closest('.avatar-shopping').scrollTop=0;
   }
-  say(success,!!$('avatar').dataset.purchasing);
+  say(result.reconciled?labels('구매 확인 완료 · 잔액 ','Purchase confirmed · Balance ')+avatarBalance(result.value)+' P':success,!!$('avatar').dataset.purchasing);
  }else{
   const reasons={
    price:language==='en'?'Price changed. Check the new price and select again.':'가격이 변경됐어요. 표시된 가격을 확인한 뒤 다시 선택해 주세요.',
@@ -968,7 +994,7 @@ async function mutate(action,success,resetDraft=false){
    locked:msg('이 지역 의상은 아직 잠겨 있어요.'),
    storage:msg('저장하지 못했어요. 포인트를 차감하거나 착장을 바꾸지 않았습니다.')
   };
-  say(reasons[result.reason]||msg('이 아이템을 적용할 수 없어요. 보유한 옷을 확인해 주세요.'));
+  say(purchaseResult[result.reason]?.()||reasons[result.reason]||msg('이 아이템을 적용할 수 없어요. 보유한 옷을 확인해 주세요.'));
  }
  render();
  return result;
@@ -1305,7 +1331,10 @@ $('avatar-zoom-stage').before(zoomModes);
 $('avatar-zoom').onclick=()=>{
  bareHead=false;
  zoomView=detail?'part':'full';
- $('avatar-zoom-dialog').showModal();render();
+ const dialog=$('avatar-zoom-dialog');
+ dialog.showModal();
+ if(pages)guardDialog(dialog,$('avatar-zoom'));
+ render();
 };
 $('avatar-zoom-close').onclick=()=>$('avatar-zoom-dialog').close();$('avatar-zoom-dialog').addEventListener('close',()=>releaseAvatar($('avatar-zoom-stage')));
 window.addEventListener('hashchange',()=>{if(location.hash.slice(1).split('?')[0]!=='avatar'&&$('avatar-zoom-dialog').open)$('avatar-zoom-dialog').close();});

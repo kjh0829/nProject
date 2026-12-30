@@ -743,6 +743,7 @@
     "earn.mjs",
     "editions.mjs",
     "fair-core.mjs",
+    "fair-session.mjs",
     "fair-view.mjs",
     "fair.css",
     "fair.mjs",

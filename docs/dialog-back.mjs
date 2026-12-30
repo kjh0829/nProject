@@ -3,6 +3,17 @@
 const sheets=[];
 let serial=0,waiting=false;
 
+// The browser keeps same-URL entries on reload, while native dialogs close.
+// Unwind only our own transient stack before recording a newly opened sheet.
+if(globalThis.runway&&history.state?.runwayDialog&&performance.getEntriesByType('navigation')[0]?.type==='reload'){
+ const depth=history.state.runwayDepth||1;
+ if(history.length>depth){
+  waiting=true;
+  window.addEventListener('popstate',back);
+  history.go(-depth);
+ }
+}
+
 function reconcile(){
  if(waiting)return;
  // Closing a confirmation may also dismiss its parent. Unwind in stack order
@@ -26,7 +37,7 @@ function reconcile(){
  for(const sheet of sheets){
   if(sheet.recorded||!sheet.dialog.open||sheet.url!==location.href)continue;
   try{
-   history.pushState({...history.state,runwayDialog:sheet.id},'',sheet.url);
+   history.pushState({...history.state,runwayDialog:sheet.id,runwayDepth:sheets.indexOf(sheet)+1},'',sheet.url);
    sheet.recorded=true;
   }catch{/* The close button still works when history is unavailable. */}
  }

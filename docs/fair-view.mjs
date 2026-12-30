@@ -1,4 +1,5 @@
 import {guardDialog} from './dialog-back.mjs';
+import {savedRound,rememberRound,clearRound} from './fair-session.mjs';
 import {language} from './locale.mjs';
 import {mountGoals} from './week.mjs';
 import {readAvatar,saveFair} from './avatar-store.mjs';
@@ -18,7 +19,7 @@ const names={daily:t('오늘의 퍼즐','Daily puzzle'),boss:t('주간 보스','
 const make=(tag,txt='',cls='')=>{const el=document.createElement(tag);el.className=cls;el.textContent=txt;return el;};
 const button=(txt,fn,cls='')=>{const b=make('button',txt,cls);b.type='button';b.onclick=fn;return b;};
 function art(svg){const el=make('span','','fair-art');el.innerHTML=svg;el.setAttribute('aria-hidden','true');return el;}
-let version=0,locked=false,requestExit;
+let version=0,locked=false,requestExit,stopWaiting;
 const confirmExit=make('dialog');
 confirmExit.id='fair-exit';
 confirmExit.setAttribute('aria-labelledby','fair-exit-title');
@@ -27,6 +28,7 @@ document.body.append(confirmExit);
 function release(){
  version++;
  requestExit=null;
+ stopWaiting?.();
  if(confirmExit.open)confirmExit.close();
 }
 dialog.addEventListener('close',()=>{if(!dialog.open)release();});
@@ -49,41 +51,93 @@ function confirmRoundExit(mode,remaining,exit){
   t('지금 나가면 이번 판의 진행 기록이 사라져요.','If you leave now, this round will be lost.'));
  copy.id='fair-exit-note';
  const resume=button(t('남은 '+remaining+'수 계속하기','Continue · '+remaining+' moves left'),()=>confirmExit.close(),'fair-resume');
- const quit=button(t('기록 없이 나가기','Leave without saving'),()=>{confirmExit.close();exit();});
+ const quit=button(t('기록 없이 나가기','Leave without saving'),()=>{confirmExit.close();clearRound();exit();});
  confirmExit.replaceChildren(make('strong',names[mode]),title,copy,resume,quit);
  confirmExit.showModal();
  resume.focus({preventScroll:true});
 }
 function page(title,back){
- release();body.classList.remove('fair-finished');body.replaceChildren();status.textContent='';$('star-title').textContent=title;
+ release();body.classList.remove('fair-finished','fair-notice');body.replaceChildren();status.textContent='';$('star-title').textContent=title;
  if(back)body.append(button('‹ '+t('이벤트','Events'),()=>leave(()=>show('play')),'star-back'));
  dialog.scrollTop=0;
 }
-async function commit(action,after){
- if(locked)return;
+function saved(result){
+ return result.pay?'✦ +'+result.pay+' P':t('저장 완료','Saved');
+}
+function historyButton(){
+ return button(t('거래 내역 보기','View history'),()=>location.replace('#hub?tab=history'),'gold-btn');
+}
+function checkRecord(){
+ page(t('이벤트 기록 확인','Event records'));
+ body.classList.add('fair-notice');
+ body.append(make('h3',t('서버 기록을 다시 불러왔어요','Server progress refreshed')),
+  make('p',t('저장 상태가 바뀌었어요. 거래 내역에서 결과를 확인하세요.','Progress changed. Check the result in your history.')),historyButton());
+}
+function waitForRound(ticket,after){
+ const retry=button(t('저장 다시 시도','Retry save'),()=>{
+  window.runway.retryFair();
+  update();
+ },'gold-btn');
+ retry.dataset.fairRetry='';
+ body.append(retry);
+ function update(){
+  const next=window.runway.pendingFair();
+  if(next?.key!==ticket.key)return;
+  retry.disabled=next.busy;
+  status.textContent=next.busy?t('결과 저장 중…','Saving…'):
+   next.volatile?t('저장 전까지 이 창을 유지하세요.','Keep this window open until saved.'):
+   t('연결되면 자동으로 저장해요.','Saving automatically when connected.');
+ }
+ function settled(event){
+  if(event.detail.key!==ticket.key)return;
+  stopWaiting();
+  if(!dialog.open)return;
+  retry.remove();
+  const result=event.detail.result;
+  if(!result.ok){checkRecord();return;}
+  after(result);
+  status.textContent=saved(result);
+ }
+ stopWaiting=()=>{
+  window.removeEventListener('runway-reward',settled);
+  window.removeEventListener('runway-pending',update);
+  stopWaiting=null;
+ };
+ window.addEventListener('runway-reward',settled);
+ window.addEventListener('runway-pending',update);
+ update();
+}
+function pendingPage(ticket,mode){
+ const prior=names[ticket.mode]||t('이벤트','Event');
+ page(prior);
+ body.classList.add('fair-notice');
+ const title=make('h3',t('이전 판을 먼저 저장할게요','Saving your previous round'));
+ const message=make('p',t('기록이 저장되면 다음 판을 시작할 수 있어요.','Wait until your result is saved before starting a new round.'));
+ body.append(title,message);
+ waitForRound(ticket,()=>{
+  title.textContent=t('결과를 저장했어요','Result saved');
+  message.remove();
+  body.append(button(names[mode]+t(' 열기',' · Open'),()=>play(mode),'gold-btn'));
+ });
+}
+async function commit(action,after,started){
+ if(locked&&!started)return;
  locked=true;
  const id=version;
  try{
-  const result=await saveFair(action);
+  const result=await (started||saveFair(action));
   if(id!==version||!dialog.open)return;
+  if(result.reason==='waiting'){play(action.mode);return;}
   if(result.reason==='pending'&&action.type==='round'){
-   status.textContent=t('연결이 복구되면 자동으로 저장해요.','Automatically retrying when connected.');
-   const settled=event=>{
-    if(event.detail.key!=='reward:fair:'+action.serial)return;
-    window.removeEventListener('runway-reward',settled);
-    if(id!==version||!dialog.open)return;
-    const saved=event.detail.result;
-    if(!saved.ok){status.textContent=t('이벤트 기록을 다시 확인해 주세요.','Check your event record.');return;}
-    after(saved);
-    status.textContent=saved.pay?'✦ +'+saved.pay+' P':t('저장 완료','Saved');
-   };
-   window.addEventListener('runway-reward',settled);
+   const ticket=window.runway?.pendingFair();
+   if(ticket?.mode===action.mode&&ticket.key==='reward:fair:'+action.serial)waitForRound(ticket,after);
+   else checkRecord();
    return;
   }
+  if(window.runway&&result.reason==='stale'&&action.type==='round'){checkRecord();return;}
   if(!result.ok){status.textContent=t('기록이 바뀌었거나 저장할 수 없어요. 다시 열어 주세요.','Save failed or progress changed. Reopen Events.');return;}
   after(result);
-  if(result.pay)status.textContent='✦ +'+result.pay+' P';
-  else if(window.runway&&action.type==='round')status.textContent=t('저장 완료','Saved');
+  if(result.pay||window.runway&&action.type==='round')status.textContent=saved(result);
  }finally{locked=false;}
 }
 export function show(tab){
@@ -143,12 +197,40 @@ function pass(f){
   body.append(row);
  }
 }
+function victory(f){
+ page(names.boss);
+ body.classList.add('fair-notice');
+ // calendar() measures full weeks from Monday at UTC midnight.
+ const date=new Date(((f.week+1)*7-3)*86400000);
+ const reset=date.toLocaleString(language==='en'?'en':'ko-KR',{month:'long',day:'numeric',weekday:'short',hour:'2-digit',minute:'2-digit'});
+ body.append(art(guardianPortrait(f.week%4)),make('h3',bosses[f.week%4]+t(' 격파 완료!',' defeated!')),
+  make('p',t('누적 피해 ','Total damage ')+bossHP+' / '+bossHP+' · +80 P'),
+  make('p',t('다음 보스 · ','Next boss · ')+reset),
+  historyButton());
+}
 function play(mode){
+ const ticket=window.runway?.pendingFair();
+ if(ticket){pendingPage(ticket,mode);return;}
  const f=currentFair(readAvatar().value),key=roundKey(mode,f),serial=f.serial;
- if(mode==='boss'&&f.damage>=bossHP){show('play');return;}
+ if(mode==='boss'&&f.damage>=bossHP){
+  if(window.runway)victory(f);
+  else show('play');
+  return;
+ }
+ const draft=savedRound(f);
+ if(draft&&draft.mode!==mode){
+  // The server has a single serial across all event modes. Don't silently
+  // invalidate a player's unfinished attack by starting a different mode.
+  page(t('이어할 판이 있어요','Unfinished round'));
+  body.classList.add('fair-notice');
+  body.append(make('h3',names[draft.mode]+' · '+(draft.moves-draft.path.length)+t('수 남음',' moves left')),
+   button(t('이어하기','Resume'),()=>play(draft.mode),'gold-btn'),
+   button(t('기록을 포기하고 ','Discard and start ')+names[mode],()=>{clearRound();play(mode);},'fair-discard'));
+  return;
+ }
  page(names[mode],true);
  const token=version;
- let r=startRound(mode,key),active=-1,busy=false,queuedExit;
+ let r=draft||startRound(mode,key),active=-1,busy=false,queuedExit;
  // A running animation has already accepted the move. Resolve it before
  // reporting remaining moves or allowing an exit on the last turn.
  requestExit=exit=>{
@@ -209,6 +291,17 @@ function play(mode){
   if(!step){draw();alert.textContent=t('다른 조합을 찾아보세요.','Try another match.');return;}
   busy=true;
   hint.disabled=true;
+  // Persist an accepted move before any animation. On the last move the
+  // existing durable reward queue takes over from the local replay draft.
+  const action={type:'round',mode,key,path:step.next.path,serial};
+  let started,temporary=false;
+  if(window.runway){
+   if(step.next.status==='playing')temporary=rememberRound(step.next,serial)===false;
+   else{
+    started=saveFair(action);
+    clearRound();
+   }
+  }
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&!document.body.classList.contains('gentle')){
    for(const frame of step.frames.slice(0,5)){
     if(token!==version)return;
@@ -220,6 +313,7 @@ function play(mode){
   if(token!==version)return;
   r=step.next;draw();busy=false;hint.disabled=false;
   if(r.status==='playing'){
+   if(temporary)alert.textContent=t('기기 저장 공간이 부족해요. 이 창을 유지하세요.','Cannot save progress. Keep this window open.');
    if(queuedExit){requestExit(queuedExit);queuedExit=null;}
    return;
   }
@@ -234,15 +328,15 @@ function play(mode){
   const win=r.status==='won';
   alert.textContent=win?(mode==='boss'?t('이번 공격 · 피해 ','Damage dealt · ')+Math.min(r.progress,r.goal)+(r.progress>=r.goal?t(' · 격파!',' · Defeated!'):''):t('도전 완료!','Finished!')):t('아쉬워요 · ','So close · ')+(r.goal-r.progress)+t(' 부족',' short');
   if(mode==='daily'&&window.runway){
-   const note=make('small','');
+   const note=make('small',window.runway.rankNote||'');
    note.dataset.rankNote='';note.setAttribute('role','status');
    body.append(note);
   }
-  await commit({type:'round',mode,key,path:r.path,serial},()=>{
+  await commit(action,()=>{
    body.append(button(t('이벤트로 돌아가기','Back to events'),
     ()=>show('play'),'gold-btn'));
    window.dispatchEvent(new CustomEvent('star-finished',{detail:{mode,key,path:r.path,score:r.progress}}));
-  });
+  },started);
  }
  draw();
 }

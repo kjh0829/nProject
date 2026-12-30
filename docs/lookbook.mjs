@@ -1,3 +1,4 @@
+import {guardDialog} from './dialog-back.mjs';
 import {openComparison} from './garment-compare.mjs';
 import {pageItems} from './pager.mjs';
 import {signature} from './showcase-core.mjs';
@@ -107,7 +108,10 @@ function display(){
   b.append(badge,copy,progress);
   b.onclick=()=>{
    if(filter===3){
-    dialog.close();location.hash='avatar?item='+designPatch(set.patch,themed)[missing[0].slot];return;
+    const route='#avatar?item='+designPatch(set.patch,themed)[missing[0].slot];
+    dialog.close();
+    if(history.state?.runwayDialog)location.replace(route);else location.hash=route;
+    return;
    }
    dialog.close();
    document.getElementById('edition-set').dispatchEvent(new CustomEvent('teum-preview-set',{detail:{themed,setId:set.id}}));
@@ -138,7 +142,7 @@ function display(){
    const compare=make('button',t('내 옷 비교','Compare'),'album-compare');
    compare.type='button';
    compare.setAttribute('aria-haspopup','dialog');
-   compare.onclick=()=>openComparison({value:wallet,items:set.pieces,themed,switchModel:true});
+   compare.onclick=()=>openComparison({value:wallet,items:set.pieces,themed,switchModel:true},()=>dialog.querySelector('.album-compare'));
    controls.replaceChildren(apply,compare);controls.hidden=false;controls.className='album-choice';
    list.append(card);
    if(!box)continue;
@@ -193,10 +197,13 @@ function openAlbum(setId,body){
   const row=albumFor(value).rows.find(r=>r.set.id===selectedSet);
   // Open just one dialog on initial navigation. A single system Back
   // action may dismiss every modal opened without an intervening tap.
-  if(row)return openComparison({value,items:row.set.pieces,themed,body,switchModel:true});
+  if(row)return openComparison({value,items:row.set.pieces,themed,body,switchModel:true},null);
  }
  display();
  dialog.showModal();
+ // A shared album link already owns its URL. Only button-opened sheets
+ // need a same-page Back entry on top of the active outfit.
+ if(compact&&!setId)guardDialog(dialog,button);
 }
 button.onclick=()=>openAlbum();
 button.addEventListener('teum-open-album',({detail})=>openAlbum(detail.id,detail.compare));

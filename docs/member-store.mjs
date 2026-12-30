@@ -1,7 +1,7 @@
 import {queueScore} from './member-rank.mjs';
 import {rewardKey,attemptData} from './journey-play.mjs';
 import {salePrice,outfitPrice} from './collection-core.mjs';
-import {itemById} from './avatar-data.mjs';
+import {itemById,owns} from './avatar-data.mjs';
 import {validAvatar,emptyAvatar} from './avatar-core.mjs';
 // Same API as avatar-store.mjs, served only in the private member environment.
 export const AVATAR_KEY='teum-avatar-v1';
@@ -40,6 +40,9 @@ async function request(action,args,retry=true,displayedPrice){
    try{localStorage.setItem(AVATAR_KEY,JSON.stringify(result.value));}catch{}
    window.dispatchEvent(new Event('teum-avatar-changed'));
    if(result.reason==='stale'){
+    // Another device or a lost acknowledgement may already have consumed
+    // this serial. Use the server snapshot above and never replay it as new.
+    if(action==='saveFair'&&args[0]?.type==='round'&&result.value.fair?.serial>args[0].serial)return result;
     if(retry)return request(action,args,false);
     if(action==='claimAvatarGame'||(action==='saveFair'&&args[0]?.type==='round'))return fail('pending');
    }
@@ -101,9 +104,28 @@ export function claimAvatarGame({kind,state,date}){
  return submit(key,'claimAvatarGame',{kind,date,state:{seed,level,stage,quest,hour,variant,swaps,score,...attemptData(state)}});
 }
 const fair=send('saveFair',1);
+// All festival modes share one server serial. An in-flight round must settle
+// before another one can start, even after a reload or if its dialog closed.
+function queuedFair(){
+ for(const [key,entry] of pending){
+  if(entry.action==='saveFair'&&entry.input?.type==='round')return {key,entry};
+ }
+}
+m.pendingFair=()=>{
+ const queued=queuedFair();
+ if(!queued)return;
+ const {key,entry}=queued;
+ return {key,mode:entry.input.mode,busy:!!entry.running,volatile:!!entry.volatile};
+};
+m.retryFair=()=>{
+ const queued=queuedFair();
+ if(queued)return attempt(queued.key,queued.entry);
+};
 export function saveFair(action){
- if(action.type==='round'&&action.mode==='daily')queueScore(action);
- return action.type==='round'?submit('reward:fair:'+action.serial,'saveFair',action):fair(action);
+ if(action.type!=='round')return fair(action);
+ if(queuedFair())return Promise.resolve({ok:false,reason:'waiting'});
+ if(action.mode==='daily')queueScore(action);
+ return submit('reward:fair:'+action.serial,'saveFair',action);
 }
 m.rewardCount=()=>pending.size;
 m.retryRewards=flush;
@@ -114,13 +136,76 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)flush();})
 if(navigator.onLine)flush();
 export const ensureAvatar=send('ensureAvatar',0);
 export const openThemeBox=send('openThemeBox',1);
-export const purchaseAvatar=send('purchaseAvatar',1);
+// A lost response does not imply a failed purchase. Reconcile through a
+// read-only profile lookup. Never replay a payment when the connection returns.
+let checkout=null,checking=null,checkTimer;
+m.purchasePending=()=>!!checkout;
+const unresolved=()=>({ok:false,value:m.value,reason:'checking'});
+async function verifyPurchase(){
+ const order=checkout;
+ if(!order)return;
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),8000);
+ try{
+  const r=await fetch('/api/profile',{cache:'no-store',signal:controller.signal});
+  if(r.status===401){m.signOut();return unresolved();}
+  if(!r.ok)return unresolved();
+  const {member}=await r.json();
+  if(!member||member.owner!==m.owner||member.testEpoch!==m.testEpoch){
+   location.replace('/');return unresolved();
+  }
+  if(!Number.isSafeInteger(member.rev)||member.rev<order.rev)return unresolved();
+  if(member.rev>m.rev){
+   Object.assign(m,member);
+   try{localStorage.setItem(AVATAR_KEY,JSON.stringify(m.value));}catch{}
+  }
+  const owned=order.items.every(id=>owns(m.value.owned,id));
+  const worn=!order.patch||Object.entries(order.patch).every(([key,id])=>m.value.equipped[key]===id);
+  checkout=null;
+  window.dispatchEvent(new CustomEvent('teum-avatar-changed',{detail:{purchase:owned&&worn}}));
+  return {ok:owned&&worn,reason:owned?'owned':'unconfirmed',value:m.value,reconciled:true};
+ }catch{return unresolved();}
+ finally{
+  clearTimeout(timeout);
+  if(checkout===order&&navigator.onLine){
+   clearTimeout(checkTimer);
+   checkTimer=setTimeout(recheck,order.delay);
+   order.delay=Math.min(order.delay*2,60000);
+  }
+ }
+}
+function recheck(){
+ if(!checkout||checking)return checking;
+ clearTimeout(checkTimer);
+ checking=enqueue(verifyPurchase).then(result=>{
+  if(result)window.dispatchEvent(new CustomEvent('runway-purchase-checked',{detail:result}));
+  return result;
+ }).finally(()=>{checking=null;});
+ return checking;
+}
+m.checkPurchase=recheck;
+window.addEventListener('online',recheck);
+window.addEventListener('pageshow',recheck);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)recheck();});
+function purchase(action,args,cost){
+ return enqueue(async()=>{
+  if(checkout)return unresolved();
+  const rev=m.rev;
+  const result=await request(action,args,false,cost);
+  if(result.reason!=='pending'||cost===0)return result;
+  const patch=action==='purchaseAndWearAvatar'?args[0]:null;
+  const items=patch?Object.values(patch).filter(Boolean):[args[0]];
+  checkout={items,patch,rev,delay:3000};
+  window.dispatchEvent(new Event('runway-purchase-checking'));
+  return verifyPurchase();
+ });
+}
+export const purchaseAvatar=id=>purchase('purchaseAvatar',[id],salePrice(itemById(id)));
 export const equipAvatar=send('equipAvatar',2);
 export const setDyes=send('setDyes',1);
 export const setAvatarLook=send('setAvatarLook',2);
 export const claimWardrobeRewards=send('claimWardrobeRewards',1);
 export const purchaseAndWearAvatar=(patch,displayedPrice=outfitPrice(m.value,patch))=>
- enqueue(()=>request('purchaseAndWearAvatar',[patch],false,displayedPrice));
+ purchase('purchaseAndWearAvatar',[patch],displayedPrice);
 export const toggleFavorite=send('toggleFavorite',1);
 export const setAvatarWish=send('setAvatarWish',1);
 export const setOutfitTarget=send('setOutfitTarget',1);

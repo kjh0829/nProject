@@ -122,3 +122,14 @@ body.moon-frame #read #pass-picture{outline:3px double #8972a8;outline-offset:3p
 }
 #fair-exit button.fair-resume{background:var(--rp-pink,#c02157);color:white;margin-bottom:10px}
 @media(max-height:390px){#fair-exit{padding-block:12px}#fair-exit p{margin:6px 0 12px}}
+
+#star-fair .fair-notice{text-align:center;word-break:keep-all}
+#star-fair .fair-notice h3{font-size:18px;margin:6px 0 10px}
+#star-fair .fair-notice p{font-size:14px;margin:6px 0 12px}
+#star-fair .fair-notice button,#star-fair [data-fair-retry]{width:100%;min-height:48px}
+#star-fair .fair-notice .fair-discard{margin-top:10px}
+#star-fair .fair-notice .fair-art svg{max-width:74px}
+@media(max-height:390px){
+ #star-fair .fair-notice .fair-art{display:none}
+ #star-fair:has(.fair-notice) .star-head{min-height:44px}
+}

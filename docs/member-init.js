@@ -66,9 +66,40 @@
   account.href='#hub?tab=account';account.textContent=en?'Account':'계정 관리';panel.append(account);
   const logout=document.createElement('button');
   logout.textContent=en?'Sign out':'로그아웃';
-  logout.onclick=async()=>{
-   const r=await fetch('/api/logout',{method:'POST',headers:{'Content-Type':'application/json','X-Player':m.owner},body:'{}'});
-   if(r.ok||r.status===401||r.status===403)m.signOut();
+  // A failed logout is not a queued reward. Keep the account covered until
+  // the server responds or the user explicitly returns to the game.
+  const shield=document.createElement('dialog');
+  shield.id='logout-status';shield.setAttribute('aria-labelledby','logout-heading');
+  const heading=document.createElement('h2'),message=document.createElement('p');
+  heading.id='logout-heading';message.setAttribute('role','status');
+  const again=document.createElement('button'),stay=document.createElement('button');
+  again.textContent=en?'Try again':'다시 시도';
+  stay.textContent=en?'Return to game':'게임으로 돌아가기';
+  stay.onclick=()=>shield.close();
+  shield.append(heading,message,again,stay);document.body.append(shield);
+  shield.oncancel=e=>{if(logout.disabled)e.preventDefault();};
+  logout.onclick=again.onclick=async()=>{
+   if(logout.disabled)return;
+   logout.disabled=again.hidden=stay.hidden=true;
+   heading.textContent=en?'Signing out…':'로그아웃 중…';
+   message.textContent=en?'Checking your session.':'로그아웃 여부를 확인하고 있어요.';
+   if(!shield.open)shield.showModal();
+   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
+   try{
+    const signal=controller.signal;
+    const r=await fetch('/api/logout',{method:'POST',headers:{'Content-Type':'application/json','X-Player':m.owner},body:'{}',signal});
+    if(r.status===401||(r.ok&&(await r.json()).ok===true))return m.signOut();
+    // A lost response followed by a retry can find an already expired session.
+    if(r.status===403){
+     const check=await fetch('/api/profile',{cache:'no-store',signal});
+     if(check.ok&&(await check.json()).member===null)return m.signOut();
+    }
+   }catch{/* Never assume the session was revoked on a connection failure. */}
+   finally{clearTimeout(timeout);}
+   heading.textContent=en?'Sign-out not confirmed':'로그아웃을 확인하지 못했어요';
+   message.textContent=en?'You may still be signed in. Check your connection and try again.':'아직 로그인 상태일 수 있어요. 연결을 확인하고 다시 시도해 주세요.';
+   logout.disabled=again.hidden=stay.hidden=false;
+   again.focus({preventScroll:true});
   };
   panel.append(logout);
   const status=document.createElement('button');

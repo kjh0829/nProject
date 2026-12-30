@@ -1,6 +1,7 @@
 import {text as t,number} from './profile-core.mjs';
 import {journal,equalSlots,readSlots,gameKeys} from './backup-guard.mjs';
-import {capture,importFile,inspect,pack,restore,undoCopy,verify,maxBytes} from './backup-core.mjs';
+import {avatarBalance} from './avatar-core.mjs';
+import {deviceRestoreSlots,deviceSummary,capture,importFile,inspect,pack,restore,undoCopy,verify,maxBytes} from './backup-core.mjs';
 import {readHistory} from './backup-history.mjs';
 
 const invalid=t('백업 파일을 확인해 주세요. 런웨이팝에서 저장한 정상 파일만 열 수 있어요.','Choose an intact backup file saved by Runway Pop.');
@@ -9,6 +10,15 @@ function node(tag,copy){
  const el=document.createElement(tag);
  if(copy!=null)el.textContent=copy;
  return el;
+}
+const member=globalThis.runway;
+function accountText(){
+ const wallet=member.value;
+ return number(avatarBalance(wallet))+' P · '+t('의상 ','Items ')+number(wallet.owned.length)+t('벌','');
+}
+function onDevice(slots){
+ const d=deviceSummary(slots);
+ return t('스테이지 ','Stages ')+d.stages+t('판 · 자유 최고 ',' · Best ')+number(d.best);
 }
 function summary(data){
  return 'Lv. '+data.level+'  ·  '+t('별 ','Stars ')+number(data.stars)+'  ·  '+number(data.points)+' P';
@@ -48,6 +58,13 @@ export function mount(dialog,open,stamp,lock){
    </div>
   </div>`;
  const $=selector=>dialog.querySelector(selector);
+ if(member){
+  $('#backup-heading').textContent=t('기기 백업과 복원','Device backups');
+  $('#backup-main h3+p').textContent=t('플레이 기록을 옮겨요. 포인트와 코디는 계정에 유지돼요.','Move your game saves. Points and outfits stay with your account.');
+  $('#move-guide ol li:last-child').textContent=t('같은 회원으로 로그인해 기기 기록을 비교한 뒤 복원하세요.','Sign in with the same account and compare device records before restoring.');
+  $('#backup-review thead th:nth-child(2)').textContent=t('이 기기','Device');
+  $('#backup-confirm').textContent=t('기기 기록 복원','Restore device');
+ }
  const main=$('#backup-main'),review=$('#backup-review'),list=$('#backup-history');
  const message=$('#backup-message'),file=$('#backup-file'),confirm=$('#backup-confirm');
  let sequence=0,preview,busy=false,returnFocus;
@@ -71,11 +88,12 @@ export function mount(dialog,open,stamp,lock){
    if(!copy)continue;
    try{
     const data=await verify(copy);
-    if(equalSlots(copy.slots,readSlots(localStorage))||seen.some(s=>equalSlots(s,copy.slots)))continue;
-    seen.push(copy.slots);
+    const current=readSlots(localStorage),next=deviceRestoreSlots(current,copy.slots);
+    if(equalSlots(next,deviceRestoreSlots(current,current))||seen.some(s=>equalSlots(s,next)))continue;
+    seen.push(next);
     const b=node('button');
     b.type='button';b.dataset.copy=key;
-    b.append(node('strong',label),node('small',stamp(copy.at)),node('span',summary(data)));
+    b.append(node('strong',label),node('small',stamp(copy.at)),node('span',member?onDevice(copy.slots):summary(data)));
     b.onclick=()=>compare(copy,label,b);
     buttons.push(b);
    }catch{unavailable=true;}
@@ -97,6 +115,10 @@ export function mount(dialog,open,stamp,lock){
    open.dataset.state==='saved'?t('이 브라우저에 저장됨','Saved in this browser'):t('현재 게임 기록','Current game data');
   box.querySelector('span').textContent=data?summary(data):t('손상된 기록은 자동 백업하지 않아요.','Damaged records are never backed up automatically.');
   box.querySelector('small').textContent=open.querySelector('small').textContent;
+  if(member&&data&&open.dataset.state!=='damaged'){
+   box.querySelector('strong').textContent=t('계정에 유지되는 기록','Kept on your account');
+   box.querySelector('span').textContent=accountText();
+  }
   $('#backup-export').disabled=!data||open.dataset.state==='damaged';
   void history();
  }
@@ -114,27 +136,58 @@ export function mount(dialog,open,stamp,lock){
    say();main.hidden=true;review.hidden=false;
    const heading=$('#backup-review h3');
    heading.textContent=label;$('#backup-time').textContent=stamp(copy.at);
-   const categories=[t('옷장·포인트·출석','Wardrobe, points & check-ins'),t('스테이지','Stages'),t('자유 플레이','Free play'),t('프로필','Profile'),t('퀘스트','Quests')];
-   const changed=gameKeys.filter(k=>current.before[k]!==copy.slots[k]);
-   const names=[...new Set(changed.map(k=>categories[Math.min(4,gameKeys.indexOf(k))]))];
-   $('#backup-changes').textContent=t('달라지는 기록 · ','Changes · ')+names.join(' / ');
-   const body=$('tbody');body.replaceChildren();
-   for(const [key,caption] of [
-    ['nickname',t('닉네임','Name')],['level',t('레벨','Level')],['points',t('포인트','Points')],
-    ['clears',t('클리어','Stages')],['stars',t('별','Stars')],['owned',t('의상','Items')],
-    ['quests',t('퀘스트','Quests')],['days',t('출석','Check-ins')],['best',t('자유 최고점','High score')],
-    ['achievements',t('업적','Achievements')],['chain',t('최대 연쇄','Chain')]
-   ]){
-    const format=data=>!data?'—':key==='nickname'?data.nickname||t('기본','Default'):number(data[key]);
-    const row=node('tr'),head=node('th',caption);
-    head.scope='row';
-    row.append(head,node('td',format(before)),node('td',format(after)));
-    if(before?.[key]!==after[key])row.className='changed';
-    body.append(row);
+   if(member){
+    const next=deviceRestoreSlots(current.before,copy.slots);
+    const baseline=before?deviceRestoreSlots(current.before,current.before):current.before;
+    const changed=gameKeys.filter(k=>next[k]!==baseline[k]);
+    const categories=[null,t('스테이지','Stages'),t('자유 플레이','Free play'),t('최고 기록','Personal bests'),t('퀘스트','Quests')];
+    const names=new Set(changed.map(k=>categories[Math.min(4,gameKeys.indexOf(k))]).filter(Boolean));
+    $('#backup-changes').textContent=t('계정에 유지 · ','Kept on your account · ')+accountText();
+    $('#backup-time').textContent=stamp(copy.at)+(names.size?' · '+[...names].join(' / '):'');
+    const a=before?deviceSummary(current.before):null,b=deviceSummary(next);
+    const rows=[];
+    for(const [key,caption] of [
+     ['stages',t('스테이지 저장판','Stage saves')],['quests',t('퀘스트 저장판','Quest saves')],
+     ['run',t('자유 플레이 점수','Current score')],['best',t('자유 최고점','Best score')],
+     ['chain',t('최대 연쇄','Chain')],['turnBest',t('한 수 최고점','Best move')]
+    ]){
+     const row=node('tr'),head=node('th',caption);
+     head.scope='row';
+     row.append(head,node('td',a?.[key]==null?'—':number(a[key])),node('td',b[key]==null?'—':number(b[key])));
+     if(a?.[key]!==b[key])row.className='changed';
+     rows.push(row);
+    }
+    $('tbody').replaceChildren(...rows);
+    $('#backup-warning').textContent=(names.size?
+     t('이 기기의 플레이 기록을 교체해요. 다른 탭도 새로고침돼요.','This replaces device game saves and reloads other tabs.'):
+     t('복원할 기기 기록이 현재와 같아요.','Device saves already match.'))+' '+
+     t('포인트, 보유 의상, 염색과 저장 코디는 그대로예요.','Your points, items, dyes and saved outfits stay unchanged.');
+    if(names.size)$('#backup-warning').textContent+=' '+(before?t('한 번 되돌릴 수 있어요.','You can undo once.'):t('되돌릴 수 없어요.','Undo unavailable.'));
+    confirm.disabled=!names.size;
+    preview.rev=member.rev;
+   }else{
+    const categories=[t('옷장·포인트·출석','Wardrobe, points & check-ins'),t('스테이지','Stages'),t('자유 플레이','Free play'),t('프로필','Profile'),t('퀘스트','Quests')];
+    const changed=gameKeys.filter(k=>current.before[k]!==copy.slots[k]);
+    const names=[...new Set(changed.map(k=>categories[Math.min(4,gameKeys.indexOf(k))]))];
+    $('#backup-changes').textContent=t('달라지는 기록 · ','Changes · ')+names.join(' / ');
+    const body=$('tbody');body.replaceChildren();
+    for(const [key,caption] of [
+     ['nickname',t('닉네임','Name')],['level',t('레벨','Level')],['points',t('포인트','Points')],
+     ['clears',t('클리어','Stages')],['stars',t('별','Stars')],['owned',t('의상','Items')],
+     ['quests',t('퀘스트','Quests')],['days',t('출석','Check-ins')],['best',t('자유 최고점','High score')],
+     ['achievements',t('업적','Achievements')],['chain',t('최대 연쇄','Chain')]
+    ]){
+     const format=data=>!data?'—':key==='nickname'?data.nickname||t('기본','Default'):number(data[key]);
+     const row=node('tr'),head=node('th',caption);
+     head.scope='row';
+     row.append(head,node('td',format(before)),node('td',format(after)));
+     if(before?.[key]!==after[key])row.className='changed';
+     body.append(row);
+    }
+    $('#backup-warning').textContent=t('현재 진행 중인 판, 포인트, 코디와 프로필을 모두 교체해요. 다른 탭도 새로고침돼요.','This replaces active boards, points, outfits and your profile. Other tabs will reload.')+' '+
+     (before?t('직전 기록으로 한 번 되돌릴 수 있어요.','You can return to the previous save.'):t('현재 기록이 손상되어 되돌릴 수 없어요.','Your current save is damaged. Undo will be unavailable.'));
+    confirm.disabled=false;
    }
-   $('#backup-warning').textContent=t('현재 진행 중인 판, 포인트, 코디와 프로필을 모두 교체해요. 다른 탭도 새로고침돼요.','This replaces active boards, points, outfits and your profile. Other tabs will reload.')+' '+
-    (before?t('직전 기록으로 한 번 되돌릴 수 있어요.','You can return to the previous save.'):t('현재 기록이 손상되어 되돌릴 수 없어요.','Your current save is damaged. Undo will be unavailable.'));
-   confirm.disabled=false;
    heading.focus({preventScroll:true});dialog.scrollTop=0;
   }catch{say(invalid);}
  }
@@ -170,7 +223,10 @@ export function mount(dialog,open,stamp,lock){
   if(busy||!preview)return;
   busy=true;confirm.disabled=true;$('#backup-cancel').disabled=true;$('#backup-close').disabled=true;
   try{
-   await lock(()=>restore(localStorage,preview));
+   await lock(()=>{
+    if(member&&preview.rev!==member.rev)throw Error('stale');
+    return restore(localStorage,preview);
+   });
    // Keep this document alive. Two successive page reloads during
    // restore and undo could terminate a WebKit page.
    preview=null;busy=false;
@@ -180,7 +236,7 @@ export function mount(dialog,open,stamp,lock){
    open.querySelector('small').textContent='';
    window.dispatchEvent(new Event('teum-game-restored'));
    window.dispatchEvent(new Event('teum-avatar-changed'));
-   say(t('기록을 복원했어요.','Your save was restored.'));
+   say(member?t('기기 기록을 복원했어요. 계정은 그대로예요.','Device saves restored. Account unchanged.'):t('기록을 복원했어요.','Your save was restored.'));
    status();
    $('#backup-close').focus({preventScroll:true});
   }catch(error){

@@ -148,3 +148,8 @@ body.phone #hub :is(article>nav,.reward-top){top:var(--edge-t)}
   min-height:44px;flex-direction:column;gap:0;border-radius:12px
  }
 }
+
+/* A wide phone in landscape also matches the desktop grid at 850px. */
+@media(orientation:landscape) and (max-height:570px){
+ body.phone #home:not([hidden]) .lobby-main{align-self:stretch}
+}

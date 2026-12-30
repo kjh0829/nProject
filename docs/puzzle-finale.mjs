@@ -1,3 +1,4 @@
+import {guardDialog} from './dialog-back.mjs';
 import {msg,language} from './locale.mjs';
 // The same result card serves as a modal for a fresh finish and as an inline record.
 export function createPuzzleFinale(section) {
@@ -153,6 +154,7 @@ export function createPuzzleFinale(section) {
     skip.hidden = !animate;
     dialog.classList.toggle('is-celebrating', animate);
     dialog.showModal();
+    if(compact)guardDialog(dialog,reopen);
     dialog.scrollTop = 0;
     title.focus({preventScroll: true});
   }
