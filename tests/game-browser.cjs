@@ -75,6 +75,41 @@ const {chromium,webkit}=require('playwright');
    await p.tap('#first-skip');
    await p.waitForFunction(()=>window.runway.value.welcomeLook===false);
   }
+  // A wide intrinsic SVG could consume the whole first column in the iOS member home.
+  await p.waitForSelector('#home-prize');
+  await p.waitForSelector('#home [data-home-avatar] canvas');
+  for(const [width,height] of [[320,568],[390,844],[667,315],[393,648]]){
+   await p.setViewportSize({width,height});
+   const issues=await p.evaluate(async stress=>{
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    const cards=document.querySelectorAll('#home .rp-shortcuts>[data-art]');
+    const badge=document.querySelector('.rp-shortcuts [data-ready]');
+    badge.hidden=false;badge.textContent='12';
+    const bad=cards.length===4?[]:['missing shortcuts'];
+    const box=e=>e.getBoundingClientRect();
+    for(const card of cards){
+     const icon=card.querySelector('span'),title=card.querySelector('b'),note=card.querySelector('small');
+     if(stress){
+      // Simulate the intrinsic contribution without changing the visible icon.
+      icon.style.gridColumn='1';
+      const probe=document.createElement('i');
+      probe.style.cssText='grid-area:1/1/3/2;width:158px;visibility:hidden';
+      card.append(probe);
+     }
+     const r=box(card),t=box(title);
+     if(t.left<box(icon).right||t.height>26||box(note).top<t.bottom-1)bad.push(card.dataset.art+' label');
+     for(const el of [icon,title,note,...card.querySelectorAll('em')]){
+      const b=box(el);
+      if(!b.width||b.left<r.left||b.right>r.right||b.top<r.top||b.bottom>r.bottom||el.scrollWidth>el.clientWidth+1)bad.push(card.dataset.art+' '+el.tagName);
+     }
+    }
+    const stage=box(document.querySelector('#home .catwalk')),prize=box(document.querySelector('#home-prize'));
+    if(prize.bottom>stage.bottom||prize.right>stage.right||stage.height<innerHeight*.3)bad.push('runway');
+    if(document.documentElement.scrollWidth>innerWidth+1||document.documentElement.scrollHeight>innerHeight+1)bad.push('overflow');
+    return bad;
+   },width===393);
+   assert.deepEqual(issues,[],'home shortcuts '+width+'×'+height+' '+issues.join(', '));
+  }
   await p.setViewportSize({width:320,height:568});
   await go('journey');
   await p.waitForSelector('#journey-map .journey-node');
