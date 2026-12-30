@@ -92,7 +92,14 @@ async function api(path,body){
 }
 async function act(action,fields={},msg=t('저장했어요','Saved'),path='club'){
  const out=await api(path,{...fields,action});
- await load(true);notice(msg);return out;
+ await load(true);
+ // Reuse the contest note so the acknowledgement never covers the pager.
+ const status=page()==='social'&&$('.contest-info output');
+ if(status){
+  status.textContent=msg;
+  setTimeout(()=>status.textContent='',3500);
+ }else notice(msg);
+ return out;
 }
 function open(title,fields,submit,caption=t('확인','Confirm')){
  const region=$('#fields');clearArt(region);region.replaceChildren();$('dialog h2').textContent=title;$('dialog [role=alert]').textContent='';
@@ -127,6 +134,7 @@ const confirmAction=(title,note,fn)=>open(title,[[null,note]],fn);
 const eligible=q=>q.n>=q.goal&&!q.claimed;
 function tabs(options){
  const nav=node(root,'nav');
+ if(page()==='social')nav.className='plaza-tabs';
  for(const [key,name] of options){
   const a=node(nav,'a',name);
   a.href='#hub?tab='+page()+'&view='+key;
@@ -311,8 +319,9 @@ function historyPage(){
  node(root,'h1',t('거래 내역','History'));
  tabs(modes);
  const s=section({points:t('포인트 · ','Points · ')+num(avatarBalance(member.value))+' P',stars:t('별 토큰 · ','Star tokens · ')+num(data.stars),closet:t('보유 의상 획득 기록','Closet history')}[kind]);
+ s.className='history-panel';
  if(kind==='stars'){
-  node(s,'p',t('지역 별은 스테이지 최고 기록으로 의상을 열어요. 별 토큰은 오늘의 퍼즐과 시즌 보상, 선물로 모아 광장에서 사용해요.','Stage stars unlock outfits. Earn tokens from daily puzzles, seasons and gifts to spend in the Plaza.'));
+  node(s,'p',t('지역 별은 의상을 열어요. 오늘의 퍼즐·시즌·선물로 모은 별 토큰은 광장에서 사용해요.','Stage stars unlock outfits. Earn tokens from daily puzzles, seasons and gifts to spend in the Plaza.'));
   link(s,t('달빛 테두리 · 토큰 5개 ›','Moon frame · 5 tokens ›'),'#hub?tab=social&view=ranks');
  }
  return records(s,kind,(list,rows)=>{
@@ -324,7 +333,21 @@ function historyPage(){
  });
 }
 function transaction(parent,h,who=''){
- const r=row(parent,who+(labels[h.action]||h.action),time(h.at)+' · '+(itemById(h.detail)?.name||h.detail));
+ const detail=h.detail||'',title=who+(labels[h.action]||h.action),when=time(h.at);
+ // Receipts may include a game id before the comma-separated garment ids.
+ const parts=detail.split(', '),names=parts.map(id=>itemById(id)?.name);
+ const count=names.filter(Boolean).length;
+ const labelsOrIds=parts.map((part,i)=>names[i]||part);
+ let r;
+ if(!who&&count>1){
+  r=box(parent,'row');
+  const info=box(r),fold=node(info,'details','','receipt'),summary=node(fold,'summary');
+  node(summary,'b',title);
+  node(summary,'small',when+' · '+t('품목 '+count+'개',count+' items'));
+  for(const label of labelsOrIds)node(fold,'small',label);
+ }else{
+  r=row(parent,title,detail?when+' · '+labelsOrIds.join(', '):when);
+ }
  node(r,'b',(h.delta>0?'+':'')+h.delta+' P → '+h.balance+' P');
 }
 const socialState=new Map();
@@ -439,12 +462,20 @@ async function social(token){
   const line=box(root,'my-style');
   art(line,decodeStyle(published||worn));
   const info=box(line);
-  node(info,'b',en&&!data.nick?data.display.replace(/^모델 /,'Model '):data.display);node(info,'small',data.style?t('대표 코디 공개 중','Published'):t('나만 보기','Private'));
+  node(info,'b',en&&!data.nick?data.display.replace(/^모델 /,'Model '):data.display);
+  let status=data.style?t('대표 코디 공개 중','Published'):t('나만 보기','Private');
+  if(mode==='week'){
+   if(d.entered)status=t('출품 완료 · 투표 변경 가능','Entered · Change your vote anytime');
+   else if(!data.style)status=t('비공개 · 공개 후 출품','Private · Publish to enter');
+   else if(data.style!==data.currentStyle)status=t('공개 중 · 갱신 후 출품','Published · Update to enter');
+  }
+  node(info,'small',status);
   button(line,published?t('갱신','Update'):t('코디 공개','Publish'),updatePublic,true);
   if(data.style)button(line,t('비공개','Hide'),()=>confirmAction(t('공개 중지','Stop sharing'),t('주간·시즌 코디와 득표는 삭제됩니다. 시즌 참가와 퍼즐 순위는 유지돼요.','Removes weekly and season outfits and their votes. Season membership and puzzle ranks remain.'),()=>act('publish',{style:null},t('공개를 중지했어요','Now private'),'publish')));
  }
  if(mode==='ranks'){
   const ranks=section(t('퍼즐 순위','Puzzle ranks'));
+  ranks.className='rank-panel';
   const periods=box(ranks,'actions'),board=box(ranks);
   for(const [value,label] of [['day',t('오늘','Today')],['week',t('이번 주','Week')],['season',t('시즌','Season')]]){
    button(periods,label,()=>change({period:value,full:false}),state.period===value);
@@ -457,21 +488,22 @@ async function social(token){
   if(!d.mine)node(board,'small',t('내 순위 · 기록 없음','No rank yet'));
   if(state.full)pager(box(ranks),board,d,page=>change({page}));
   if(d.count>3)button(ranks,state.full?'상위 3명만 보기':'전체 순위 · '+d.count+'명',()=>change({full:!state.full}));
+  const join=box(ranks,'rank-actions');
   const joined=ranksEnabled();
-  const note=node(ranks,'small',member.rankNote||'');
+  const note=node(join,'small',member.rankNote||'');
   note.dataset.rankNote='';note.setAttribute('role','status');
   if(data.ranksHidden){
-   button(ranks,t('순위 공개 복구','Restore ranking visibility'),()=>confirmAction(t('순위 공개','Restore visibility'),
+   button(join,t('순위 공개 복구','Restore ranking visibility'),()=>confirmAction(t('순위 공개','Restore visibility'),
     t('이전 일일·주간 점수와 닉네임을 다시 공개합니다. 새 점수 제출은 따로 켜 주세요.','Publish existing daily and weekly scores again. New submissions stay off.'),()=>act('restoreRanks')));
    return;
   }
-  node(ranks,'small',t('참여 시 오늘의 퍼즐 점수와 닉네임이 공개돼요. 주간 순위는 일일 최고점 합계입니다.','Joining shares your nickname and daily score. Weekly ranks add daily bests.'));
-  button(ranks,joined?t('이 기기의 점수 제출 중지','Stop submitting scores'):t('이 기기에서 순위 참가','Join on this device'),()=>{
+  node(join,'small',t('참여 시 오늘의 퍼즐 점수와 닉네임이 공개돼요. 주간 순위는 일일 최고점 합계입니다.','Joining shares your nickname and daily score. Weekly ranks add daily bests.'));
+  button(join,joined?t('이 기기의 점수 제출 중지','Stop submitting scores'):t('이 기기에서 순위 참가','Join on this device'),()=>{
    setRanks(!joined);
    return load(true);
-  });
-  if(data.frame)node(ranks,'p',t('달빛 테두리 장착 중','Moon frame equipped'));
-  else if(data.stars>=5)button(ranks,t('달빛 테두리 교환 · 토큰 5개','Moon frame · 5 tokens'),()=>confirmAction(t('테두리 교환','Redeem frame'),t('별 토큰 5개를 사용합니다.','Spend 5 star tokens?'),()=>act('exchange',{},t('교환했어요','Redeemed'),'exchange')));
+  },!joined);
+  if(data.frame)node(join,'p',t('달빛 테두리 장착 중','Moon frame equipped'));
+  else if(data.stars>=5)button(join,t('달빛 테두리 교환 · 토큰 5개','Moon frame · 5 tokens'),()=>confirmAction(t('테두리 교환','Redeem frame'),t('별 토큰 5개를 사용합니다.','Spend 5 star tokens?'),()=>act('exchange',{},t('교환했어요','Redeemed'),'exchange')));
   return;
  }
  if(mode!=='friends')publish();
@@ -479,15 +511,18 @@ async function social(token){
  const main=section(weekly?t('주간 런웨이 · '+d.theme,'Weekly runway · '+avatarThemes[d.week%avatarThemes.length].name):seasonal?t('시즌 코디 대회','Season runway'):mode==='friends'?t('친구 관리','Friends'):t('코디 구경','Browse outfits'));
  main.className='showcase';
  const head=box(main,'show-head');head.append(main.firstElementChild);
+ function contestNote(text){
+  const info=node(main,'small','','contest-info');
+  const label=node(info,'span',text);
+  node(info,'output');
+  return label;
+ }
  const participate=(action,other)=>act(action,{season:d.season,other},'반영했어요','season');
  if(weekly){
   if(d.entered)button(head,t('출품 취소','Withdraw'),()=>confirmAction(t('출품 취소','Withdraw'),t('이번 주 득표도 삭제됩니다.','This also removes votes for this week.'),()=>act('withdraw',{week:d.week})));
   else if(data.style===data.currentStyle&&data.style)button(head,t('대표 코디 출품','Enter look'),enter,true);
-  const ready=!!data.style&&data.style===data.currentStyle;
-  const step=d.entered?t('출품 완료 · 투표 변경 가능','Entered · Change your vote anytime'):
-   ready?t('2/2 · 대표 코디 출품','2/2 · Enter your outfit'):
-   data.style?t('1/2 · 새 코디 갱신 후 출품','1/2 · Update before entering'):t('1/2 · 공개 후 출품','1/2 · Publish to enter');
-  const note=node(main,'small',step+' · '+time(d.ends)+t(' 마감',' deadline'));
+  const deadline=new Date(d.ends).toLocaleString(en?'en-US':'ko-KR',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'});
+  const note=contestNote(deadline+t(' 마감',' deadline'));
   if(d.rows.some((r,i)=>i&&r.votes===d.rows[i-1].votes)){
    note.append(t(' · 동점은 출품순',' · Ties by entry time'));
   }
@@ -498,7 +533,7 @@ async function social(token){
    if(!d.entered&&data.style)button(head,t('고정 코디 출품','Enter saved look'),enter);
    button(head,t('참가 취소','Leave'),()=>confirmAction(t('시즌 취소','Leave season'),t('시즌 점수 순위와 출품, 득표를 삭제합니다.','Removes your season rank, entry and votes.'),()=>participate('withdraw')));
   }
-  node(main,'small',time(d.ends)+t(' 마감 · 1~3위 5·3·1토큰 · 동점은 시즌 참가순 · 0점 제외',' · Top 3 get 5/3/1 tokens · Earlier signup wins ties · Positive scores only'));
+  contestNote(time(d.ends)+t(' 마감 · 1~3위 5·3·1토큰 · 동점은 시즌 참가순 · 0점 제외',' · Top 3 get 5/3/1 tokens · Earlier signup wins ties · Positive scores only'));
  }else{
   const filter=select(head,[['all',t('전체 공개 코디','All public looks')],['friends',t('내 친구','Friends')],['received',t('받은 신청','Received')],['sent',t('보낸 신청','Sent')]],'회원 구분');
   filter.value=state.group;
@@ -510,8 +545,8 @@ async function social(token){
   const nickname=nickOf(r);
   enlarge(c,r,i);
   if(weekly||seasonal){
-   const title=node(c,'b',(en?'#':'')+(r.rank||d.index*size+i+1)+t('위 · ',' · ')+nickname.replace(/^(모델|Model) ([a-f0-9]{6})$/,'$2'));
-   title.title=nickname;
+   node(c,'span',(en?'#':'')+(r.rank||d.index*size+i+1)+t('위',''),'rank-tag');
+   node(c,'b',nickname).title=nickname;
    voteControl(c,r,d);
   }else{
    node(c,'b',nickname);

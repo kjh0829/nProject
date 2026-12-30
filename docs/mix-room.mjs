@@ -56,6 +56,7 @@ export function openMix(mode,initial,part,accept){
  window.addEventListener('teum-avatar-art-ready',resume);
  dialog.addEventListener('close',()=>window.removeEventListener('teum-avatar-art-ready',resume),{once:true});
  const coloring=mode==='dye',v=readAvatar().value;
+ dialog.classList.toggle('rack-dye',coloring&&!!globalThis.runway);
  let outfit={...initial},dyes={...v.dyes},channel=channels.includes(part)?part:'hair';
  let full=!coloring,original=false,withShop=false;
  const locked=new Set();

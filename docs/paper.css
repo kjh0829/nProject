@@ -350,3 +350,90 @@
 #avatar #avatar-zoom-dialog .avatar-zoom-heading,#avatar #avatar-zoom-dialog .zoom-modes{flex:none}
 #avatar #avatar-zoom-dialog #avatar-zoom-stage{flex:1 1 auto;min-height:0}
 #avatar #avatar-zoom-dialog p{margin:6px 0 0;line-height:1.45}
+
+/* The member rack has one row of cards. Keep the whole name and price;
+   enlarged text can use an extra line without cropping the artwork. */
+#avatar .avatar-shopping #avatar-items.rack-cards .avatar-item {
+ height:clamp(106px,17dvh,147px);min-height:min-content
+}
+#avatar .avatar-shopping #avatar-items.rack-cards:has(.trouser-fit) .avatar-item {
+ height:clamp(116px,19dvh,155px)
+}
+#avatar .avatar-shopping #avatar-items.rack-cards .avatar-item-art{contain:size;min-height:28px}
+#avatar .avatar-shopping #avatar-items.rack-cards .avatar-item :is(strong,small) {
+ flex:none;display:block;white-space:normal;overflow-wrap:anywhere;text-wrap:balance;
+ line-height:1.25;height:auto;max-height:none;margin:0
+}
+#avatar .avatar-shopping #avatar-items.rack-cards .avatar-item strong {
+ word-break:keep-all;line-clamp:unset;-webkit-line-clamp:unset
+}
+@media(orientation:landscape) and (max-height:540px){
+ #avatar .avatar-shopping #avatar-items.rack-cards .avatar-item,
+ #avatar .avatar-shopping #avatar-items.rack-cards:has(.trouser-fit) .avatar-item{height:98px}
+}
+
+@media(max-width:360px){
+ html.illustrated body #avatar .avatar-shopping:has(#avatar-items.rack-cards) .avatar-tabs [data-avatar-tab]::before{display:none}
+}
+
+/* Member comparison. The total and shortage are visible before expansion. */
+#avatar #rack-detail #avatar-bundle:not([hidden]){
+ display:flex;align-items:center;gap:4px;width:100%;min-height:44px;
+ padding:4px 8px;border-radius:12px;background:#ffedf4;color:#8e1549;
+ font-size:14px;word-break:keep-all;overflow-wrap:anywhere
+}
+#avatar #rack-detail #avatar-bundle span{margin-inline-start:auto;font-size:12px;flex:none}
+#avatar #rack-detail #avatar-bundle::after{content:'⌄';margin:0}
+#avatar #rack-detail #avatar-item-description{font-size:13px;line-height:1.35;margin:6px 0}
+#avatar #rack-detail #avatar-item-description:empty{display:none}
+#avatar #rack-detail #outfit-goal:not([hidden]){width:100%;margin-top:5px}
+#avatar #rack-detail .compare-side{padding:5px}
+#avatar #rack-detail .compare-note{font-size:12px}
+#avatar #rack-detail .garment-comparison:not([hidden]){
+ --art-height:clamp(112px,calc(60dvh - 210px),232px);margin-bottom:0
+}
+#avatar #rack-detail .compare-tools:has(.compare-source):has(.compare-switch:last-child[hidden]){
+ display:grid;grid-template-columns:1fr 1fr;gap:6px
+}
+#avatar #rack-detail .compare-source{min-width:0}
+
+@media(max-width:360px),(max-height:360px){
+ #avatar #rack-detail[open]{width:min(98vw,750px);padding:7px;gap:4px;max-height:97dvh}
+ #avatar #rack-detail .compare-name{line-height:1.35;text-wrap:balance}
+ #avatar #rack-detail .compare-side{padding:3px}
+ #avatar #rack-detail .garment-comparison:not([hidden]){gap:4px;--art-height:112px}
+ #avatar #rack-detail .rack-content{padding:2px}
+}
+@media(orientation:landscape) and (max-height:360px) and (min-width:520px){
+ #avatar #rack-detail .rack-content:has(.garment-comparison:not([hidden])){grid-template-columns:40% minmax(0,1fr);gap:4px 8px}
+ #avatar #rack-detail .compare-pair{--art-height:24dvh}
+}
+/* Landscape dye studio. Keep the actions outside the scrolling palette. */
+@media(orientation:landscape) and (min-width:535px) and (max-height:520px){
+ #mix-room.rack-dye[open]{
+  width:min(96vw,760px);max-width:none;height:min(96dvh,370px);padding:6px 12px;
+  display:grid;grid-template: auto minmax(0,1fr) auto / minmax(188px,.86fr) minmax(0,1.35fr);
+  gap:4px 12px;box-sizing:border-box;background:#fffafd
+ }
+ #mix-room.rack-dye .mix-head{display:contents}
+ #mix-room.rack-dye .mix-head h2{grid-area:1/1;align-self:center;margin:0}
+ #mix-room.rack-dye .mix-head button{grid-area:1/2;justify-self:end}
+ #mix-room.rack-dye .mix-stage{
+  grid-area:2/1/4/2;height:auto;border:1px solid #ffdfd4;border-radius:20px;
+  display:grid;grid-template: minmax(0,1fr) auto / 1fr 1fr;gap:2px;padding:4px
+ }
+ #mix-room.rack-dye .mix-stage button{position:static;padding-inline:2px;justify-content:center}
+ #mix-room.rack-dye .mix-model{grid-column:1/-1;min-height:0}
+ #mix-room.rack-dye .mix-tools{grid-area:2/2;margin:0;min-height:0;overflow:auto}
+ #mix-room.rack-dye .mix-actions{grid-area:3/2;position:static;background:none;padding:0}
+ #mix-room.rack-dye .mix-actions button{padding:0 4px;min-height:44px}
+ #mix-room.rack-dye .mix-note{
+  grid-area:1/2;align-self:center;text-align:start;margin:0 48px 0 0
+ }
+ #mix-room.rack-dye .mix-color{margin:4px 0}
+ #mix-room.rack-dye .mix-swatches{gap:2px}
+ #mix-room.rack-dye .mix-swatches button{min-height:44px}
+}
+@media(orientation:landscape) and (min-width:600px) and (max-height:520px){
+ #mix-room.rack-dye .mix-swatches:has(button:nth-child(13):not([hidden])){grid-template-columns:repeat(7,minmax(0,1fr))}
+}

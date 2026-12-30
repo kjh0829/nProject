@@ -10,6 +10,7 @@ const date=new Intl.DateTimeFormat(formatLocale,{year:'numeric',month:'short',da
 const stamp=at=>date.format(at);
 const lock=fn=>navigator.locks?.request?navigator.locks.request('teum-game-restore',fn):fn();
 const saved=t('마지막 자동 백업','Last auto backup');
+const shortStamp=window.runway&&new Intl.DateTimeFormat(formatLocale,{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
 const problem=t('기록 확인 필요 · 백업 열기','Check saved data · Open backups');
 let timer,generation=0,view;
 
@@ -19,7 +20,9 @@ async function save(){
  try{
   const history=await checkpoint(localStorage);
   if(token!==generation)return;
-  overview.textContent=saved+' · '+stamp(history.latest.at);
+  const full=saved+' · '+stamp(history.latest.at);
+  overview.textContent=shortStamp?t('최근 백업 ','Backup ')+shortStamp.format(history.latest.at):full;
+  overview.title=full;
   open.dataset.state='saved';
  }catch(error){
   if(token!==generation)return;
@@ -27,6 +30,7 @@ async function save(){
   let broken=error.message==='missing';
   try{inspect(readSlots(localStorage));}catch{broken=true;}
   open.dataset.state=broken?'damaged':'unavailable';
+  overview.removeAttribute('title');
   overview.textContent=broken?problem:t('자동 백업 불가 · 파일 저장 확인','Auto backup unavailable · Check file export');
  }
  if(dialog.open)view?.status();

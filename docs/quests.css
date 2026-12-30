@@ -71,3 +71,15 @@ a.quest-row:focus-visible { outline: 3px solid var(--play-accent); outline-offse
   .quest-row:first-child { border-radius: 11px 0 0 11px; }
   .quest-row:last-child { border-radius: 0 11px 11px 0; }
 }
+
+/* Short landscape sheets keep the hourly reset note visible below all three goals. */
+@media (orientation:landscape) and (max-height:365px){
+  body.phone #quest-dialog[open] {
+    width: min(94vw, 630px, calc(100vw - var(--edge-l) - var(--edge-r) - 12px));
+    padding: 8px 14px 12px;
+  }
+  body.phone #quest-dialog .sheet-head { min-height: 44px; padding-block: 0; }
+  body.phone #quest-dialog .quest-row { padding-block: 1px; }
+  body.phone #quest-dialog .quest-heading { margin-bottom: 4px; }
+  body.phone #quest-dialog .quest-rule { margin-top: 5px; }
+}

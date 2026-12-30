@@ -7,6 +7,7 @@ const t=(ko,en)=>language==='en'?en:ko;
 export function mountRack(render,{clearFilter,toggleColor,toggleHeart}){
  const $=id=>document.getElementById(id);
  const rack=$('avatar-items'),shop=rack.closest('.avatar-shopping'),tabs=shop.querySelector('.avatar-tabs');
+ rack.classList.add('rack-cards');
  const filter=$('rack-filters');
  const bar=document.createElement('div'),controls=document.createElement('div');
  bar.className='rack-pages';
@@ -57,10 +58,9 @@ export function mountRack(render,{clearFilter,toggleColor,toggleHeart}){
  }
  detail.addEventListener('close',()=>{dispose?.();dispose=null;previousOffer=undefined;});
  const info=button(actions,t('상세','Info'),()=>{
-  // A whole set can have several long sale labels. Leave its itemized
-  // prices on the existing disclosure so the pair is visible on opening.
+  // Show the total first. Unit prices and individual removal stay together.
   const bundle=$('avatar-bundle');
-  if(!bundle.hidden&&!(offer?.items.length>=3)&&bundle.getAttribute('aria-expanded')!=='true')bundle.click();
+  if(!bundle.hidden&&bundle.getAttribute('aria-expanded')==='true')bundle.click();
   detail.showModal();
   paintComparison();summary.scrollTop=0;
  });

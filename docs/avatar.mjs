@@ -17,7 +17,7 @@ import {openPanel,availableGifts,initialWallet,expressionFrame} from './fitting-
 import {guardianPortrait} from './guardian.mjs';
 import {runwayTrim} from './runway-motifs.mjs';
 import {outfitEffect} from './editions.mjs';
-import {catalog,designPatch,wardrobeSets,setsFor,activeItem,setSlots,collectionCount,rewardStatus,visibleItems} from './wardrobe-core.mjs';
+import {catalog,wearables,designPatch,wardrobeSets,setsFor,activeItem,setSlots,collectionCount,rewardStatus,visibleItems} from './wardrobe-core.mjs';
 import {language,msg, formatLocale} from './locale.mjs';
 import {grade} from './style-code.mjs';
 import {collectionOf,salePrice,outfitPrice,regionPrizes,unlockedPrizes} from './collection-core.mjs';
@@ -466,7 +466,9 @@ function renderItems(v,outfit,progress,enabled){
   b.setAttribute('aria-pressed',String(chosen));
   const art=previous.get(it.id)||document.createElement('span'),name=document.createElement('strong'),label=document.createElement('small');
   art.className='avatar-item-art';
-  name.textContent=it.name;
+  // A shorter label must never be the official name of a different item.
+  const brief=pages&&language==='ko'?it.name.replace(' 런웨이 ',' '):it.name;
+  name.textContent=brief!==it.name&&wearables.some(entry=>entry.name===brief)?it.name:brief;
   name.title=it.name;
   const fit=it.slot==='bottom'?trouserFitLabel(it):'';
   if(tab==='wardrobe'){
@@ -642,14 +644,19 @@ function renderCheckout(v,outfit,progress,enabled){
  wish.setAttribute('aria-pressed',String(!!wished));
  const fx=outfitEffect(outfit);
  let note='';
+ const short=shortage>0&&!locked&&!exclusive&&!claimable.length;
  if(multi){
   const count=language==='en'?changes.length+' items':changes.length+'개';
-  bundle.textContent=count+(cost?' · '+cost+' P':'');
-  bundle.setAttribute('aria-label',(language==='en'?'Review selection':'선택 내역')+' · '+bundle.textContent);
+  bundle.textContent=count+(cost?' · '+cost+' P':'')+(pages&&short?' · '+msg('{0} P 부족',shortage):'');
+  if(pages){
+   const more=document.createElement('span');
+   more.textContent=cost?labels('가격 내역','Prices'):labels('목록','Items');
+   bundle.append(more);
+  }
+  bundle.setAttribute('aria-label',[labels('선택 내역','Review selection'),...Array.from(bundle.childNodes,n=>n.textContent)].join(' · '));
  }
- const short=shortage>0&&!locked&&!exclusive&&!claimable.length;
  detail.classList.toggle('points-short',short);
- if(short)note=[note,msg('{0} P 부족',shortage)].filter(Boolean).join(' · ');
+ if(short&&!(multi&&pages))note=[note,msg('{0} P 부족',shortage)].filter(Boolean).join(' · ');
  const extra=[];
  if(fx?.full)extra.push(fx.symbol+' '+(fx.guardian!=null?msg('3연쇄에 수호자 등장'):msg('세트 효과 발동')));
  go.hidden=true;go.onclick=null;

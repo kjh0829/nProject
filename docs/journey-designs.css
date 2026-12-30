@@ -146,3 +146,17 @@ html:has(.stage-zoom[open]){overflow:hidden}
  .zoom-content{grid-template-columns:minmax(0,1fr) 46%;align-items:center}
  .stage-board{width:min(100%,calc((94dvh - 132px) * var(--cols) / var(--rows)))}
 }
+
+/* In the member layout the side dock leaves enough height for the reward row.
+   Keep the region picker and the stage buttons at their full tap sizes. */
+@media (orientation:landscape) and (max-height:365px){
+ body.phone:has(#rp-dock) #journey:not([hidden]){grid-template-columns:minmax(0,1fr) 52%}
+}
+@media (orientation:landscape) and (max-height:365px), (orientation:portrait) and (max-height:580px){
+ body.phone:has(#rp-dock) #journey:not([hidden]){gap:3px 10px}
+ body.phone:has(#rp-dock) #journey-progress{line-height:1.2}
+ body.phone:has(#rp-dock) #journey #journey-level-preview{padding:4px 6px;gap:3px}
+ body.phone:has(#rp-dock) #journey .map-info{gap:3px}
+ body.phone:has(#rp-dock) #journey .map-info .region-gift:not([open]){padding-bottom:0}
+ body.phone:has(#rp-dock) #journey .map-footer summary{padding:5px 48px 5px 6px;line-height:34px}
+}

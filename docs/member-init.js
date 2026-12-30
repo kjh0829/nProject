@@ -53,22 +53,24 @@
   const en=document.documentElement.dataset.startLanguage==='en';
   try{storage.setItem('rp-login-lang',en?'en':'ko');}catch{}
   const panel=document.createElement('div');
-  panel.className='device';
-  panel.textContent=m.name+' · '+(en?(m.admin?'Admin':'Member'):m.admin?'운영자':'회원')+'   ';
+  panel.className='device member-account';
+  const identity=document.createElement('strong');
+  identity.textContent=m.name+' · '+(en?(m.admin?'Admin':'Member'):m.admin?'운영자':'회원');
+  panel.append(identity);
   if(m.admin){
    const link=document.createElement('a');
    link.href='#hub?tab=manage';link.textContent=en?'Admin':'운영실';
    panel.append(link);
   }
   const account=document.createElement('a');
-  account.href='#hub?tab=account';account.textContent=en?'Account':'계정 관리';panel.append(' · ',account);
+  account.href='#hub?tab=account';account.textContent=en?'Account':'계정 관리';panel.append(account);
   const logout=document.createElement('button');
   logout.textContent=en?'Sign out':'로그아웃';
   logout.onclick=async()=>{
    const r=await fetch('/api/logout',{method:'POST',headers:{'Content-Type':'application/json','X-Player':m.owner},body:'{}'});
    if(r.ok||r.status===401||r.status===403)m.signOut();
   };
-  panel.append(' ',logout);
+  panel.append(logout);
   const status=document.createElement('button');
   status.type='button';status.className='sync-state';status.hidden=true;
   status.onclick=()=>m.retryRewards?.();
@@ -84,6 +86,7 @@
   document.querySelector('#policy li:nth-child(2)').textContent=en?'The member preview requires sign-in. Progress, attempts, rewards, outfits and transactions are saved to your account.':'개인 시험판은 로그인 후 이용합니다. 도전 기록과 포인트, 의상, 보상과 거래 내역은 회원별로 서버에 저장합니다.';
   const about=document.querySelector('#policy a[href*="about"]');
   if(about)about.href+='&member=1';
+  document.querySelector('.record-storage summary').textContent=en?'Save location':'기록 저장 위치';
   document.querySelector('.record-storage p').textContent=en?'Your points and outfits follow your account. Compare device saves to transfer unfinished games.':'포인트와 의상은 서버 기준입니다. 기기 백업을 복원해도 회원 잔액과 소유권은 바뀌지 않습니다.';
  });
 })();

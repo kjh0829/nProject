@@ -75,7 +75,7 @@ body.phone #home .play-mode-card>span{display:none}
 @media(max-width:360px),(max-height:690px){
  body.phone #home:not([hidden]),body.phone #home .lobby-main,#home .rp-shortcuts{gap:6px}
  body.phone #home .play-mode-card{min-height:52px;padding-block:5px}
- #home .rp-shortcuts>[data-art]{min-height:48px;padding:5px 7px;gap:0 6px}
+ #home .rp-shortcuts>[data-art]{min-height:48px;padding:5px 6px;gap:0 5px}
  #home .rp-shortcuts b{font-size:14px}
  #home .rp-shortcuts small{font-size:12px}
  #home .rp-shortcuts{--shortcut-icon:30px}
@@ -109,6 +109,7 @@ body.phone #home .play-mode-card>span{display:none}
 body.phone.soft-theme>header .bar .logo{display:flex}
 @media(max-width:360px){
  body.phone.soft-theme>header .bar{padding-inline:8px}
+ #home .rp-shortcuts>[data-art]{padding-inline:4px;column-gap:4px}
  body.phone.soft-theme>header .bar .logo{font-size:15px;gap:4px}
  body.phone.soft-theme>header .bar .logo img{width:26px;height:26px}
 }
@@ -121,3 +122,29 @@ body>header .bar .player-tools{margin-left:auto;min-width:0;gap:3px}
 body>header .player-coins{white-space:nowrap}
 @media(max-width:370px){body.phone.soft-theme>header .bar .logo{font-size:0}}
 #hub .actions+.row,#hub .actions+div{margin-top:6px}
+
+/* The scrollable account and club routes also sit below the status bar. */
+body.phone:is([data-view=read],[data-view=hub]){
+ padding-top:var(--edge-t);padding-inline:var(--edge-l) var(--edge-r)
+}
+body.phone[data-view=read]>header,
+body.phone #hub :is(article>nav,.reward-top){top:var(--edge-t)}
+@media(max-width:375px){
+ body.phone>header .bar .logo{min-width:44px;min-height:44px;justify-content:center}
+}
+
+/* Keep the dock horizontal on normal screens. Reserve its actual width on
+   short maps, account settings, rankings and ledgers, including the notch. */
+@media(orientation:landscape) and (max-height:365px){
+ body.phone:is([data-view=journey],[data-view=hub]:has(.history-panel,.rank-panel,.account-panel,.mission-panel),[data-view=read]:has(#read:not(.rp-my,.rp-help))){
+  --rp-bottom:var(--edge-b);padding-left:calc(65px + var(--edge-l))
+ }
+ body.phone:is([data-view=journey],[data-view=hub]:has(.history-panel,.rank-panel,.account-panel,.mission-panel),[data-view=read]:has(#read:not(.rp-my,.rp-help))) #rp-dock{
+  left:var(--edge-l);right:auto;width:64px;height:100dvh;flex-direction:column;
+  padding:calc(2px + var(--edge-t)) 4px calc(2px + var(--edge-b));
+  border-top:0;border-right:1px solid var(--rp-line);overflow-y:auto
+ }
+ body.phone:is([data-view=journey],[data-view=hub]:has(.history-panel,.rank-panel,.account-panel,.mission-panel),[data-view=read]:has(#read:not(.rp-my,.rp-help))) #rp-dock a{
+  min-height:44px;flex-direction:column;gap:0;border-radius:12px
+ }
+}

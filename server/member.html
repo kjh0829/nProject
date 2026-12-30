@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>런웨이팝 · 개인 클라우드</title>
 <link rel="icon" href="/icons/runway-64.png">
 <link rel="stylesheet" href="/member-theme.css">
@@ -25,6 +25,25 @@ input::placeholder{color:var(--rp-muted);opacity:1}button{min-height:44px;backgr
 main:has(#recover:not([hidden]))>img{display:none}
 #access output{font-size:13px}
 @media(max-height:610px){main>img{display:none}#access{padding:10px 14px}#access label{font-size:13px}#access button{margin-block:4px}}
+body{
+ --gutter:16px;--vertical:24px;
+ padding:max(var(--vertical),env(safe-area-inset-top)) max(var(--gutter),env(safe-area-inset-right))
+         max(var(--vertical),env(safe-area-inset-bottom)) max(var(--gutter),env(safe-area-inset-left))
+}
+@media(max-height:690px){body{--gutter:14px;--vertical:8px}}
+@media(orientation:landscape) and (min-width:550px) and (max-height:440px){
+ main:not(.wide){width:min(100%,700px)}
+ #access{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:4px 22px;align-items:center;padding:12px 18px}
+ .access-head{flex-wrap:wrap}
+ #access h1{font-size:19px}
+ #access p{margin:0}
+ #switch,#access>p,#access output,#no-code{grid-column:1}
+ #access form{grid-area:1/2/6/3;display:grid;grid-template-columns:1fr 1.25fr;gap:6px 8px}
+ #access label,#access [value=reset]{grid-column:1/-1;min-width:0}
+ #access form button{font-size:14px;padding-inline:4px;margin:0}
+ #access form input{margin:3px 0 1px;min-height:44px}
+ #access output:empty{display:none}
+}
 </style>
 <main>
 <img src="/icons/runway-logo.webp" alt="런웨이팝">

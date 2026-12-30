@@ -96,7 +96,7 @@ const {join}=require('node:path');
   const sale=await p.evaluate(()=>runway.pricing.list[document.getElementById('rack-heart').dataset.favorite]);
   const total=60+sale;
   assert.ok((await bill.innerText()).includes('2벌 '+total+'P · '+(total+price-110)+'P 부족'));
-  await bill.tap();await shot('prices');
+  await bill.tap();await tap('#avatar-bundle');await shot('prices');
   const prices=await p.locator('#avatar-item-name').innerText();
   assert.match(prices,/60 P/);
   assert.ok(prices.includes(sale+' P ('+sale/4+' P 할인)'));
