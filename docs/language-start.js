@@ -8,9 +8,16 @@
   try{if(localStorage.getItem('alchankki-language')==='en')language='en';}catch{}
  }
  document.documentElement.dataset.startLanguage=language;
- if(language!=='ko'||!HTMLScriptElement.supports?.('importmap'))return;
+ const assetMap=window.runway?.imports;
+ if(window.runway){
+  const touch=matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0;
+  window.runway.phone=matchMedia(touch?'(max-width: 1024px)':'(display-mode: standalone) and (max-width: 1024px)').matches;
+ }
+ if(!HTMLScriptElement.supports?.('importmap')||!assetMap&&language!=='ko')return;
+ const imports={...assetMap};
+ if(language==='ko')imports[assetMap?'/locales/en.mjs':'./locales/en.mjs']=imports['/locales/ko.mjs']||'./locales/ko.mjs';
  const map=document.createElement('script');
  map.type='importmap';
- map.textContent=JSON.stringify({imports:{'./locales/en.mjs':'./locales/ko.mjs'}});
+ map.textContent=JSON.stringify({imports});
  document.head.append(map);
 })();

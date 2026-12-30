@@ -1,31 +1,85 @@
 // Run before game modules. Never mix member saves or the previous A/B trial.
 (()=>{
- const m=window.runway,storage=window.localStorage,prefix='rp:'+m.owner+':'+(m.testEpoch?'trial-'+m.testEpoch+':':'');
+ const m=window.runway,prefix='rp:'+m.owner+':'+(m.testEpoch?'trial-'+m.testEpoch+':':'');
+ // Account controls must survive both quota errors and a denied Storage getter.
+ let limited=false,warn;
+ function unavailable(){
+  if(limited)return;
+  limited=true;
+  warn?.();
+ }
+ window.addEventListener('DOMContentLoaded',mountAccount);
+ function access(name){
+  try{return window[name];}catch{unavailable();return null;}
+ }
+ const storage=access('localStorage');
  if(new URLSearchParams(location.search).has('club')){
   const aliases={growth:'#hub?tab=rewards',shop:'#avatar?view=shop',social:'#hub?tab=social',account:'#hub?tab=account',manage:'#hub?tab=manage'};
   history.replaceState(null,'','/'+(aliases[location.hash.slice(1)]||'#hub?tab=rewards'));
  }
- const scope=area=>({
-  getItem:key=>area.getItem(prefix+key),
-  setItem:(key,value)=>area.setItem(prefix+key,value),
-  removeItem:key=>area.removeItem(prefix+key),
-  keys:()=>Object.keys(area).filter(k=>k.startsWith(prefix)).map(k=>k.slice(prefix.length))
- });
- const proxy=scope(storage);
- Object.defineProperty(window,'sessionStorage',{value:scope(window.sessionStorage)});
- storage.setItem('rp-active',m.owner);
- m.signOut=()=>{storage.removeItem('rp-active');location.replace('/');};
+ // A missing local mirror of server data is recoverable in this tab. A failed
+ // game save or reward queue write must still throw so callers can warn/retry.
+ const mirrors=new Map();
+ function scope(area,cache){
+  function call(fn){
+   try{
+    if(!area)throw new DOMException('Storage unavailable','SecurityError');
+    return fn();
+   }catch(error){unavailable();throw error;}
+  }
+  return {
+   getItem:key=>{
+    if(cache?.has(key))return key==='teum-avatar-v1'?JSON.stringify(m.value):cache.get(key);
+    return call(()=>area.getItem(prefix+key));
+   },
+   setItem:(key,value)=>{call(()=>area.setItem(prefix+key,value));cache?.delete(key);},
+   removeItem:key=>{call(()=>area.removeItem(prefix+key));cache?.delete(key);},
+   keys:()=>{
+    try{return call(()=>Object.keys(area).filter(k=>k.startsWith(prefix)).map(k=>k.slice(prefix.length)));}
+    catch{return [];}
+   }
+  };
+ }
+ const proxy=scope(storage,mirrors);
+ Object.defineProperty(window,'sessionStorage',{value:scope(access('sessionStorage'))});
  Object.defineProperty(window,'localStorage',{value:proxy});
+ // A full storage area cannot notify other tabs of a changed account.
+ let channel;
+ try{
+  channel=new BroadcastChannel('rp-active');
+  channel.onmessage=({data})=>{
+   if(data?.ended?data.owner===m.owner:data?.owner!==m.owner)location.replace('/');
+  };
+ }catch{}
+ function notifyTabs(ended){
+  try{channel?.postMessage({owner:m.owner,ended});}catch{}
+ }
+ try{storage.setItem('rp-active',m.owner);}catch{unavailable();notifyTabs(false);}
+ m.signOut=()=>{
+  try{
+   if(storage?.getItem('rp-active')===m.owner)storage.removeItem('rp-active');
+   else notifyTabs(true);
+  }catch{notifyTabs(true);}
+  location.replace('/');
+ };
  window.addEventListener('storage',event=>{
   if(event.key==='rp-active'&&event.newValue!==m.owner)location.replace('/');
-  if(event.key?.startsWith(prefix))window.dispatchEvent(new StorageEvent('storage',{
-   key:event.key.slice(prefix.length),oldValue:event.oldValue,newValue:event.newValue
-  }));
+  if(event.key?.startsWith(prefix)){
+   const key=event.key.slice(prefix.length);
+   mirrors.delete(key);
+   window.dispatchEvent(new StorageEvent('storage',{key,oldValue:event.oldValue,newValue:event.newValue}));
+  }
  });
  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
+ function mirror(key,value){
+  const raw=JSON.stringify(value);
+  try{proxy.setItem(key,raw);}catch{mirrors.set(key,raw);}
+ }
  const key='teum-journey-v1';
- let journey;
- try{journey=JSON.parse(proxy.getItem(key));}catch{}
+ let journey,readable=true;
+ try{journey=JSON.parse(proxy.getItem(key));}catch{readable=false;}
+ if(journey&&(typeof journey!=='object'||Array.isArray(journey)))readable=false;
+ if(!readable)journey=null;
  if(!journey)journey={version:1,slots:{}};
  const previous=journey.records;
  journey.records={...m.records};
@@ -40,15 +94,17 @@
    }
   }catch{}
  }
- proxy.setItem(key,JSON.stringify(journey));
- proxy.setItem('teum-avatar-v1',JSON.stringify(m.value));
- if(m.nick||m.title||proxy.getItem('teum-profile-v1')){
-  try{
-   const profile=JSON.parse(proxy.getItem('teum-profile-v1'))||{version:1,title:null,chain:0,turnBest:0};
-   proxy.setItem('teum-profile-v1',JSON.stringify({...profile,nickname:m.nick||profile.nickname||'',title:m.title}));
-  }catch{}
- }
- window.addEventListener('DOMContentLoaded',()=>{
+ // Never replace an unreadable save with empty slots.
+ if(readable||!storage)mirror(key,journey);
+ mirror('teum-avatar-v1',m.value);
+ try{
+  const raw=proxy.getItem('teum-profile-v1');
+  if(m.nick||m.title||raw){
+   const profile=JSON.parse(raw)||{version:1,title:null,chain:0,turnBest:0};
+   mirror('teum-profile-v1',{...profile,nickname:m.nick||profile.nickname||'',title:m.title});
+  }
+ }catch{}
+ function mountAccount(){
   document.getElementById('offline').hidden=true;
   const en=document.documentElement.dataset.startLanguage==='en';
   try{storage.setItem('rp-login-lang',en?'en':'ko');}catch{}
@@ -112,6 +168,18 @@
    status.textContent=(!navigator.onLine?'연결 대기 중 · ':'')+(count?'미지급 보상 '+count+'건 · 다시 시도':'온라인 복귀 시 자동 동기화');
   };
   panel.append(status);refresh();
+  warn=()=>{
+   const note=document.createElement('small');
+   note.id='member-storage-warning';note.setAttribute('role','status');
+   note.textContent=en?'Device storage is limited. Keep this tab open for unfinished games and pending rewards. Check available space and permissions.':'기기 저장이 제한돼요. 진행 중인 판과 미전송 보상을 지키려면 탭을 열어 두고 저장 공간과 권한을 확인해 주세요.';
+   panel.append(note);
+   const toast=document.getElementById('rp-notice');
+   if(!toast?.hidden||location.hash==='#read')return;
+   const text=en?'Keep this tab open. Check device storage and permissions.':'탭을 열어 두고 기기 저장 공간과 권한을 확인해 주세요.';
+   toast.textContent=text;toast.hidden=false;
+   setTimeout(()=>{if(toast.textContent===text)toast.hidden=true;},5000);
+  };
+  if(limited)warn();
   for(const name of ['online','offline','runway-pending'])window.addEventListener(name,refresh);
   document.querySelector('.profile-options').prepend(panel);
   document.querySelector('#policy li:nth-child(2)').textContent=en?'The member preview requires sign-in. Progress, attempts, rewards, outfits and transactions are saved to your account.':'개인 시험판은 로그인 후 이용합니다. 도전 기록과 포인트, 의상, 보상과 거래 내역은 회원별로 서버에 저장합니다.';
@@ -119,5 +187,5 @@
   if(about)about.href+='&member=1';
   document.querySelector('.record-storage summary').textContent=en?'Save location':'기록 저장 위치';
   document.querySelector('.record-storage p').textContent=en?'Your points and outfits follow your account. Compare device saves to transfer unfinished games.':'포인트와 의상은 서버 기준입니다. 기기 백업을 복원해도 회원 잔액과 소유권은 바뀌지 않습니다.';
- });
+ }
 })();

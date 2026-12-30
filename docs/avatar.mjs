@@ -954,6 +954,23 @@ function render(){
  appearance.render(model,displayed,enabled,preview&&!comparing,v);
  refreshAvatarBadges();
 }
+function commitPreview(value){
+ resetTools();
+ // Retire a one-off item preview once a look has been committed. Otherwise
+ // reloading a regular-item link would cover a saved theme piece again.
+ if(location.hash.startsWith('#avatar?')&&location.hash.includes('item=')){
+  history.replaceState(history.state,'','#avatar');
+ }
+ if(shelf&&avatarSlots.every(({id})=>shelf[id]===value.equipped[id]))keepPreview(null);
+ rememberPreview(null);draft={};selected=null;
+ if(!pages||tab!=='shop'){
+  tab='wardrobe';
+  themed=!!itemById(value.equipped[slot])?.regular;
+  resetFilters();
+ }
+ grid.scrollLeft=grid.scrollTop=0;
+ grid.closest('.avatar-shopping').scrollTop=0;
+}
 async function mutate(action,success,resetDraft=false){
  if(busy)return;
  if(!hasAvatarPreview($('avatar-stage'))){
@@ -965,23 +982,7 @@ async function mutate(action,success,resetDraft=false){
  const result=await action();
  busy=false;
  if(result.ok){
-  if(resetDraft){
-   resetTools();
-   // Retire a one-off item preview once a look has been committed. Otherwise
-   // reloading a regular-item link would cover a saved theme piece again.
-   if(location.hash.startsWith('#avatar?')&&location.hash.includes('item=')){
-    history.replaceState(history.state,'','#avatar');
-   }
-   if(shelf&&avatarSlots.every(({id})=>shelf[id]===result.value.equipped[id]))keepPreview(null);
-   rememberPreview(null);draft={};selected=null;
-   if(!pages||tab!=='shop'){
-    tab='wardrobe';
-    themed=!!itemById(result.value.equipped[slot])?.regular;
-    resetFilters();
-   }
-   grid.scrollLeft=grid.scrollTop=0;
-   grid.closest('.avatar-shopping').scrollTop=0;
-  }
+  if(resetDraft)commitPreview(result.value);
   say(result.reconciled?labels('구매 확인 완료 · 잔액 ','Purchase confirmed · Balance ')+avatarBalance(result.value)+' P':success,!!$('avatar').dataset.purchasing);
  }else{
   const reasons={
@@ -1050,20 +1051,61 @@ const looksPanel=document.querySelector('.collection-looks');
 const lookModes=document.createElement('div');
 const availableScenes=document.createElement('button');
 let savingLook=false,pendingLook=null,lookEdit=0;
+const wearNotice=document.createElement('small');
+wearNotice.className='wear-notice';
+wearNotice.setAttribute('role','status');
 const lookInput=$('collection-look-name');
 lookInput.addEventListener('input',()=>lookEdit++);
 function lookStatus(text){
  if($('fitting-sheet').open&&!looksPanel.hidden)$('fitting-message').textContent=text;
 }
+// A saved look includes dye channels (including index zero), eyes and fabric.
+// Older saves can omit dyes, eye shape and fabric. Match loadAvatarLook defaults.
+function wearing(value,look){
+ const dyes=value.dyes??{},colors=look.dyes??{};
+ return value.skin===look.skin&&value.face===look.face&&(value.eyeShape||'classic')===(look.eyeShape||'classic')&&
+  (look.fabric===undefined||look.fabric===(value.fair?.style||0))&&
+  avatarSlots.every(({id})=>value.equipped[id]===look.equipped[id])&&
+  Object.keys(dyes).length===Object.keys(colors).length&&Object.keys(colors).every(k=>colors[k]===dyes[k]);
+}
+function wearStatus(text,warning=false){
+ if(!$('fitting-sheet').open||looksPanel.hidden)return;
+ wearNotice.classList.toggle('warning',warning);
+ if(wearNotice.textContent!==text)wearNotice.textContent=text;
+}
+function finishWear(job){
+ const value=window.runway.value,n=job.index+1;
+ const worn=(value.body||'female')===job.body&&wearing(value,job.expected);
+ // A late confirmation must not clear a preview started after closing the sheet.
+ if(worn&&job.preview===draft)commitPreview(value);
+ wearStatus(worn?labels(n+'번 코디를 입었어요','Wearing #'+n):labels('착용을 확인하지 못했어요','Wear not confirmed'),!worn);
+}
+async function wearLook(index,look){
+ if(busy||pendingLook)return;
+ const value=window.runway.value;
+ if(wearing(value,look))return;
+ const job={index,expected:look,body:value.body||'female',preview:draft,wear:true,phase:'wearing'};
+ pendingLook=job;busy=true;
+ // Keep the rack and stage unchanged while the server validates this slot.
+ renderLooks(value,false);
+ const result=await loadLook(index);
+ busy=false;
+ if(result.reason==='pending'){
+  job.phase='waiting';
+  return checkLook();
+ }
+ finishLook(job,result.ok);
+}
 function finishLook(job,ok){
  if(job!==pendingLook)return;
  pendingLook=null;
+ if(job.wear){finishWear(job);render();return;}
  if(ok&&job.edit===lookEdit&&lookInput.value===job.text)lookInput.value='';
  lookStatus(ok?labels((job.index+1)+'번 칸에 코디를 저장했어요.','Saved to slot '+(job.index+1)+'.'):
   labels('저장이 확인되지 않았어요. 이 칸을 확인하고 다시 저장하세요.','Save not confirmed. Review the slot and save again.'));
  render();
 }
-// A lost response can mean the save actually succeeded. Never replay a write,
+// A lost response can mean the save or outfit change succeeded. Never replay a write,
 // especially when the slot may already hold a different outfit.
 async function checkLook(){
  const job=pendingLook;
@@ -1073,6 +1115,7 @@ async function checkLook(){
  if(!await window.runway.confirmWallet()){
   job.phase='waiting';render();return;
  }
+ if(job.wear){finishLook(job);return;}
  const saved=collectionOf(window.runway.value).looks[job.index];
  const same=window.runway.rev>job.rev&&saved&&JSON.stringify(saved)===JSON.stringify(job.expected);
  finishLook(job,!!same);
@@ -1111,7 +1154,8 @@ if(pages){
   b.setAttribute('aria-controls','collection-looks');
   b.textContent=save?labels('현재 코디 저장','Save outfit'):labels('불러오기','Load');
   b.onclick=()=>{
-   if(busy||savingLook===save)return;
+   if(busy||pendingLook?.wear||savingLook===save)return;
+   wearStatus('');
    savingLook=save;
    $('fitting-message').textContent='';
    $('fitting-sheet').querySelector('.sheet-content').scrollTop=0;
@@ -1131,15 +1175,16 @@ if(pages){
 }
 window.addEventListener('teum-looks-open',()=>{
  if(pages&&!looksPanel.hidden){
-  savingLook=!!pendingLook||!collectionOf(readAvatar().value).looks.some(Boolean);
+  savingLook=pendingLook?!pendingLook.wear:!collectionOf(readAvatar().value).looks.some(Boolean);
   $('fitting-title').textContent=labels('내 코디','My outfits');
+  $('fitting-title').after(wearNotice);wearNotice.textContent='';
   lookModes.hidden=false;
  }
  if(pages)$('fitting-sheet').querySelector('.sheet-content').scrollTop=0;
  render();
 });
 $('fitting-sheet').addEventListener('close',()=>{
- lookModes.hidden=true;
+ lookModes.hidden=true;wearNotice.remove();
  releaseAvatar($('collection-looks'));
  appearance.release();
  $('collection-backgrounds').replaceChildren();
@@ -1147,10 +1192,14 @@ $('fitting-sheet').addEventListener('close',()=>{
 });
 function renderLooks(value,enabled){
  if(!$('fitting-sheet').open||looksPanel.hidden)return;
- const container=$('collection-looks');releaseAvatar(container);
+ const container=$('collection-looks');
  const looks=collectionOf(value).looks;
  if(pages){
-  if(pendingLook){
+  if(pendingLook?.wear){
+   const phase=pendingLook.phase;
+   if(phase==='waiting')wearStatus(labels('연결되면 다시 확인해요','Checking on reconnect'),true);
+   else wearStatus(phase==='wearing'?labels('입는 중…','Putting on…'):labels('착용 확인 중…','Checking…'));
+  }else if(pendingLook){
    const n=pendingLook.index+1;
    const phase=pendingLook.phase;
    lookStatus(phase==='waiting'?labels('연결 후 '+n+'번 칸을 다시 확인해 주세요.','Reconnect and check slot '+n+'.'):
@@ -1158,6 +1207,7 @@ function renderLooks(value,enabled){
   }
   const count=looks.filter(Boolean).length;
   const [load,save]=lookModes.children;
+  save.disabled=!!pendingLook?.wear;
   load.disabled=!count;load.setAttribute('aria-pressed',String(!savingLook));
   load.textContent=labels('불러오기','Load')+' · '+count;
   save.setAttribute('aria-pressed',String(savingLook));
@@ -1180,12 +1230,20 @@ function renderLooks(value,enabled){
   option(msg('임시 코디 입어 보기'),()=>{$('fitting-sheet').close();previewOutfit(shelf);});
   option(msg('임시 보관함 비우기'),()=>{keepPreview(null);render();});
  }
+ // Keep the canvas target keyed by slot. renderAvatar already replaces only
+ // changed images, and releaseAvatar disposes removed rows and closed sheets.
+ const previous=new Map([...container.children].map(row=>[Number(row.dataset.lookIndex),row]));
+ let next=container.firstElementChild;
  looks.forEach((look,index)=>{
   if(pages&&!savingLook&&!look)return;
-  const row=document.createElement('div');row.className='collection-look';
-  const name=document.createElement('strong');name.textContent=look?.name||msg('코디 ')+(index+1);
-  const save=document.createElement('button');save.type='button';save.textContent=look?msg('덮어 저장'):msg('이 칸에 저장');save.disabled=!enabled||unpaid||comparing;
-  save.dataset.saveLook=index;
+  const row=previous.get(index)||document.createElement('div');
+  previous.delete(index);
+  row.dataset.lookIndex=index;row.className='collection-look';
+  if(row!==next)container.insertBefore(row,next);
+  next=row.nextElementSibling;
+  const name=row.querySelector('strong')||document.createElement('strong');name.textContent=look?.name||msg('코디 ')+(index+1);
+  const save=row.querySelector('[data-save-look]')||document.createElement('button');save.type='button';save.textContent=look?msg('덮어 저장'):msg('이 칸에 저장');save.disabled=!enabled||unpaid||comparing;
+  save.dataset.saveLook=index;save.removeAttribute('title');save.removeAttribute('aria-label');
   save.onclick=async()=>{
    if(pendingLook)return;
    const rev=window.runway?.rev;
@@ -1200,23 +1258,39 @@ function renderLooks(value,enabled){
    const name=lookInput.value.trim()||look?.name||msg('코디 ')+(index+1);
    void storeLook(index,name);
   };
-  const load=document.createElement('button');load.type='button';load.textContent=msg('입기');load.disabled=!enabled||!look;load.dataset.loadLook=index;
-  load.onclick=()=>{selected=null;void mutate(()=>loadLook(index),msg('저장한 코디로 갈아입었어요.'),true);};
-  const stamp=document.createElement('span');stamp.className='look-stamp';
+  const load=row.querySelector('[data-load-look]')||document.createElement('button');
+  load.type='button';load.dataset.loadLook=index;
+  const awaiting=pendingLook?.wear&&pendingLook.index===index;
+  const worn=pages&&look&&!pendingLook?.wear&&wearing(value,look);
+  if(worn)load.setAttribute('aria-current','true');else load.removeAttribute('aria-current');
+  if(awaiting){
+   const phase=pendingLook.phase;
+   load.disabled=phase!=='waiting';
+   load.textContent=phase==='waiting'?labels('다시 확인','Check again'):
+    phase==='wearing'?labels('입는 중…','Wearing…'):labels('확인 중…','Checking…');
+   load.onclick=checkLook;
+  }else{
+   load.disabled=!enabled||!look||!!worn||!!pendingLook;
+   load.textContent=worn?labels('✓ 착용 중','✓ Worn'):msg('입기');
+   load.onclick=pages?()=>wearLook(index,look):()=>{
+    selected=null;void mutate(()=>loadLook(index),msg('저장한 코디로 갈아입었어요.'),true);
+   };
+  }
+  const stamp=row.querySelector('.look-stamp')||document.createElement('span');stamp.className='look-stamp';
   if(pages){
    const action=savingLook?save:load;
    action.setAttribute('aria-label',name.textContent+' · '+action.textContent);
-   row.append(stamp,name,action);
-  }else row.append(stamp,name,save,load);
-  container.append(row);
+   if(look&&(row.firstElementChild!==stamp||row.lastElementChild!==action))row.replaceChildren(stamp,name,action);
+  }else if(look&&row.lastElementChild!==load)row.replaceChildren(stamp,name,save,load);
   if(look)renderAvatar(stamp,{...value,...look,eyeShape:look.eyeShape,dyes:look.dyes,fair:{style:look.fabric??value.fair?.style}},{mini:true,decorative:true});
   else{
    save.setAttribute('aria-label',name.textContent+' · '+save.textContent);
    save.title=save.textContent;
    save.textContent='＋  '+String(index+1).padStart(2,'0');
-   row.classList.add('empty-look');row.replaceChildren(save);
+   if(stamp.isConnected)releaseAvatar(stamp);
+   row.classList.add('empty-look');if(row.firstElementChild!==save)row.replaceChildren(save);
   }
-  if(pendingLook){
+  if(pendingLook&&!pendingLook.wear){
    save.disabled=true;
    if(index===pendingLook.index){
     load.disabled=true;
@@ -1228,6 +1302,7 @@ function renderLooks(value,enabled){
    }
   }
  });
+ for(const row of previous.values()){releaseAvatar(row);row.remove();}
 }
 // Only paint visible chapter art. Prefix every SVG's local definitions separately.
 const sceneryLoader=new IntersectionObserver(entries=>{

@@ -3,7 +3,7 @@ import {language} from './locale.mjs';
 // Keep labels and the original controls usable even if the atlas fails to load.
 const image = new Image();
 image.onload = enableIllustrations;
-image.src = new URL('./icons/controls.svg', import.meta.url).href;
+image.src = window.runway?.art?.['/icons/controls.svg'] || new URL('./icons/controls.svg', import.meta.url).href;
 
 function enableIllustrations() {
   const root = document.documentElement;
@@ -59,4 +59,4 @@ function enableIllustrations() {
 
 const tools = new Image();
 tools.onload=()=>document.documentElement.classList.add('tool-art');
-tools.src=new URL('./icons/tools.svg',import.meta.url).href;
+tools.src=window.runway?.art?.['/icons/tools.svg']||new URL('./icons/tools.svg',import.meta.url).href;

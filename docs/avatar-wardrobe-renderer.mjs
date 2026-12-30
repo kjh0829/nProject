@@ -30,7 +30,8 @@ let queue = Promise.resolve();
 let requests = new AbortController();
 
 function fetchAsset(name) {
-  return fetch(new URL(name, root), {signal: requests.signal, mode: 'same-origin'});
+  const url=new URL(name,root);
+  return fetch(globalThis.runway?.art?.[url.pathname]||url, {signal: requests.signal, mode: 'same-origin'});
 }
 
 async function catalog(long, male) {
@@ -66,6 +67,22 @@ function release(name) {
   sheet.close?.();
 }
 
+// Start only the current home outfit's downloads in parallel. Decoding and
+// bitmap admission stay in the normal drawing order, under the same pixel cap.
+const warming=new Map();
+function warm(name){
+  if(!name||sheets.has(name)||warming.has(name))return;
+  const url=new URL(name,root);
+  if(url.origin!==root.origin)return;
+  const image=new Image();
+  image.src=url.href;
+  warming.set(name,image);
+}
+function stopWarming(){
+  for(const image of warming.values())image.removeAttribute('src');
+  warming.clear();
+}
+
 async function texture(name) {
   if (sheets.has(name)) {
     const hit = sheets.get(name);
@@ -76,13 +93,14 @@ async function texture(name) {
   const url = new URL(name, root);
   if (url.origin !== root.origin) throw Error(msg('옷장 이미지를 열 수 없어요.'));
   const signal = requests.signal;
-  const image = new Image();
+  const image = warming.get(name)||new Image();
+  warming.delete(name);
   // Let the browser manage image requests across document navigation.
   const cancel = () => image.removeAttribute('src');
   signal.addEventListener('abort', cancel, {once:true});
   let bitmap;
   try {
-    image.src = url.href;
+    if(!image.src)image.src=url.href;
     await image.decode();
     signal.throwIfAborted();
     bitmap = typeof createImageBitmap === 'function' ? await createImageBitmap(image) : image;
@@ -105,6 +123,7 @@ function releaseSheets() {
 }
 
 export function clearAvatarTextureCache() {
+  stopWarming();
   requests.abort();
   requests = new AbortController();
   if (working) purge = true;
@@ -646,6 +665,37 @@ async function paint(value, options) {
     const separate=separateHat(outfit);
     const [dx,dy]=propCard?[0,0]:pinPosition(pin,equipped,male,fit,coat);
     const hdHead=options.zoom || options.highResolution || options.frame && scale>1.22;
+    function resolveLayer(key){
+      const portrait=key.includes('-face-');
+      // Old cached catalogs can still use the original wrist sockets.
+      const hands=male && key===sourceSkin+'-hands' && !!layers['mens-hands-'+sourceSkin];
+      // Capes have their own two ties. Keep the same lower exposure but
+      // use a hood with empty eyelets underneath the shoulder piece.
+      const coveredHood=key==='mens-jacket3' && trim==='mantle-4' && layers['mens-jacket3-yoke'];
+      const openFront=drape && key===outfit.top;
+      const id=openFront?drape:hands?'mens-hands-'+sourceSkin:male && portrait?key+'-male':coveredHood?'mens-jacket3-yoke':key;
+      const plate=layers[id];
+      const capped=key===wornHair(outfit)&&outfit.hat&&!separate;
+      const rear=key===outfit.hair+'-back';
+      const garment=key===joint || openFront || !!tailored[key];
+      const detail=options.zoom || options.highResolution;
+      const large=!options.thumbnail && options.framing!=='slot' && scale>1.2;
+      // The fitted fringe needs a corresponding hat stencil. The lengths
+      // behind the shoulders are independent of the hat and can stay sharp.
+      const useHD=portrait || hands || key===sourceSkin+'-hands' || key===sourceSkin+'-arms' || garment ? detail || large :
+        (!outfit.hat || separate || rear || (capped && layers[key+'-dye@2'])) && hdHead;
+      const hd=useHD && layers[id+(portrait?'@3':'@2')];
+      return {portrait,hands,openFront,id,plate,hd};
+    }
+    if(options.warmHome){
+      for(const key of order){
+        if(custom[key]||key===outfit.accessory&&accessoryCuts[key])continue;
+        if((key===wornHair(outfit)||key===outfit.hair+'-back')&&womenCuts[outfit.hair])continue;
+        const {hd,plate}=resolveLayer(key);
+        warm((hd||plate)?.[0]);
+      }
+      if(paired){warm(waist?.[0]);warm(bottom?.[0]);}
+    }
     for (const key of order) {
       const foreground=key===wornHair(outfit)||key===outfit.accessory;
       if(foreground)stage?.assemble();
@@ -681,15 +731,7 @@ async function paint(value, options) {
         current();
         continue;
       }
-      const portrait=key.includes('-face-');
-      // Old cached catalogs can still use the original wrist sockets.
-      const hands=male && key===sourceSkin+'-hands' && !!layers['mens-hands-'+sourceSkin];
-      // Capes have their own two ties. Keep the same lower exposure but
-      // use a hood with empty eyelets underneath the shoulder piece.
-      const coveredHood=key==='mens-jacket3' && trim==='mantle-4' && layers['mens-jacket3-yoke'];
-      const openFront=drape && key===outfit.top;
-      const id=openFront?drape:hands?'mens-hands-'+sourceSkin:male && portrait?key+'-male':coveredHood?'mens-jacket3-yoke':key;
-      const plate=layers[id];
+      const {portrait,hands,openFront,id,plate,hd}=resolveLayer(key);
       const [sheet, left, top, sx, sy, width, height] = plate;
       // Pin the jewellery to the outer fabric, clear of ties and drawstrings.
       // Product cards keep the origin of the isolated enamel plate.
@@ -718,14 +760,6 @@ async function paint(value, options) {
         if(key===cuts.bottom?.part)finish=await conceal(layers[outfit.top],slit,fit,finish);
         if(key===cuts.top?.part && bib)finish=await conceal(bib,null,fit,finish);
       }
-      const garment=dressed || openFront || !!tailored[key];
-      const detail=options.zoom || options.highResolution;
-      const large=!options.thumbnail && options.framing!=='slot' && scale>1.2;
-      // The fitted fringe needs a corresponding hat stencil. The lengths
-      // behind the shoulders are independent of the hat and can stay sharp.
-      const useHD=portrait || hands || key===sourceSkin+'-hands' || key===sourceSkin+'-arms' || garment ? detail || large :
-        (!outfit.hat || separate || rear || (capped && layers[key+'-dye@2'])) && hdHead;
-      const hd=useHD && layers[id+(portrait?'@3':'@2')];
       let bitmap,high=false;
       if (hd) {
         try {bitmap=await texture(hd[0]);high=true;}
@@ -860,7 +894,7 @@ async function paint(value, options) {
     }
     return canvas;
   } catch (error) { canvas.width = canvas.height = 0; throw error; }
-  finally { stage?.close(); }
+  finally { stopWarming();stage?.close(); }
 }
 
 export function renderAvatarCanvas(value = {}, options = {}) {

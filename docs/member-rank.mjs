@@ -5,7 +5,11 @@ const m=window.runway, key='star-rank', prefix='pending-rank:';
 const t=(ko,en)=>language==='en'?en:ko;
 let timer,running,latest='',delay=3000;
 const transient=new Map();
-export const joined=()=>!m.ranksHidden&&localStorage.getItem(key)===m.owner;
+function consent(){
+ try{return !m.ranksHidden&&localStorage.getItem(key)===m.owner;}
+ catch{return null;} // Unreadable opt-in is not consent or a request to delete the queue.
+}
+export const joined=()=>consent()===true;
 function queue(){
  return [...new Set([...localStorage.keys().filter(k=>k.startsWith(prefix)),...transient.keys()])];
 }
@@ -28,7 +32,11 @@ function stop(){
 }
 export function participate(on){
  if(on)localStorage.setItem(key,m.owner);
- else{localStorage.removeItem(key);stop();}
+ else{
+  // Server-enforced privacy must also work when device preferences are locked.
+  try{localStorage.removeItem(key);}catch(error){if(!m.ranksHidden)throw error;}
+  stop();
+ }
 }
 function schedule(){
  if(!timer&&joined()&&navigator.onLine){
@@ -37,7 +45,8 @@ function schedule(){
  }
 }
 export async function flushScores(){
- if(!joined()){stop();return;}
+ const enabled=consent();
+ if(!enabled){if(enabled===false)stop();return;}
  if(running||!navigator.onLine)return;
  for(const k of queue()){
   if(!joined())return;
@@ -83,7 +92,7 @@ export function queueScore({key:day,path}){
 }
 window.addEventListener('online',flushScores);
 window.addEventListener('pageshow',flushScores);
-window.addEventListener('storage',e=>{if(e.key===key&&!joined())stop();});
+window.addEventListener('storage',e=>{if(e.key===key&&consent()===false)stop();});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)flushScores();});
 if(m.ranksHidden)participate(false);
 if(queue().length)announce(t('순위 전송 대기','Ranking pending'));

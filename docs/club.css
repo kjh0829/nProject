@@ -88,3 +88,18 @@
 #hub .moon-redeem .art:has(.avatar-render-fallback)::before{content:"☾";color:#77539a;font-size:25px}
 #hub .moon-redeem button,#hub .moon-redeem a{padding:6px 9px}
 #hub .moon-redeem small{font-size:12px}
+
+/* Season pass actions lead straight to the three games which earn XP. */
+#play.xp-only .rp-games{grid-template-columns:1fr;grid-template-rows:repeat(3,minmax(0,1fr));max-height:480px}
+#play.xp-only .rp-heading [data-ready],#play.xp-only .rp-games>:not([data-fair]){display:none}
+#play.xp-only .xp-hint{font:700 14px/1.4 system-ui;color:var(--rp-teal);background:var(--rp-mint);border-radius:14px;text-align:center;padding:8px}
+#play.xp-only .rp-games [data-fair]{display:grid;grid-template-columns:clamp(38px,8dvh,64px) minmax(0,1fr);grid-template-rows:auto auto;align-content:center;gap:3px 16px;text-align:left;padding-inline:8%}
+#play.xp-only [data-fair]>span{grid-area:1/1/3/2;width:100%;height:auto}
+#play.xp-only [data-fair] small{color:var(--rp-teal);font-size:14px}
+@media(max-height:490px) and (orientation:landscape){
+ body #play.xp-only{gap:4px;padding-block:2px}
+ #play.xp-only .rp-games{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:1fr}
+ #play.xp-only .rp-games [data-fair]{display:flex;text-align:center;padding:4px}
+ #play.xp-only [data-fair]>span{display:none}
+ #play.xp-only .xp-hint{padding:2px}
+}

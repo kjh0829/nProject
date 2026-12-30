@@ -54,8 +54,32 @@ html body #avatar .avatar-shopping #avatar-item-detail:not([hidden]):has(#rack-h
  gap:10px;padding:5px 0;align-items:center
 }
 #avatar #fitting-sheet .collection-look strong {font-size:14px;line-height:1.35;color:#4a3a52;overflow-wrap:anywhere}
+/* A wear receipt belongs beside the heading. The list keeps its height. */
+#avatar #fitting-sheet .wear-notice {
+ margin-right:auto;padding:5px 8px;border-radius:9px;background:#def8f2;color:#006962;
+ font-size:12px;font-weight:700;line-height:1.35;min-width:0;overflow-wrap:anywhere
+}
+#avatar #fitting-sheet .wear-notice.warning {background:#ffecdf;color:#873807}
+#avatar #fitting-sheet .wear-notice:empty {display:none}
+#avatar #fitting-sheet:has(.wear-notice) #fitting-title {flex:none}
+#avatar #fitting-sheet:has(.wear-notice) .sheet-head button {flex:none}
+#avatar #fitting-sheet .collection-look:has([data-load-look]) {padding:3px 5px}
+#avatar #fitting-sheet .collection-look:has([aria-current]) {
+ background:#e1f9f5;border-radius:15px;border-color:transparent;box-shadow:inset 0 0 0 1px #84d5ca
+}
+#avatar #fitting-sheet .collection-look button[aria-current] {
+ opacity:1;background:#cef2eb;color:#006863;box-shadow:none
+}
 #avatar #fitting-sheet .collection-look button {min-height:48px;font-size:14px;padding:5px 7px}
 #avatar #fitting-sheet .look-stamp {width:36px;height:clamp(52px,calc((95dvh - 210px) / 6),78px)}
+#avatar #fitting-sheet .collection-look:has([data-load-look]) .look-stamp {
+ height:clamp(48px,calc((95dvh - 225px) / 6),78px)
+}
+@media(orientation:portrait) {
+ #avatar #fitting-sheet .collection-look:has([data-load-look]) {
+  grid-template-columns:36px minmax(0,1fr) minmax(82px,auto)
+ }
+}
 #avatar #fitting-sheet .look-stamp canvas {width:100%;height:100%;object-fit:contain}
 #avatar #fitting-sheet #collection-look-name {min-height:46px;margin:4px 0 8px}
 #avatar #fitting-sheet #collection-look-note {margin:2px 0;font-size:13px}

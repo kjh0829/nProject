@@ -99,6 +99,8 @@ export function service({path,origin,cloud=false,env=process.env,login=providers
    return {body:{ok:true}};
   }
   requireOk(user,401);
+  // Parallel reads from an older tab must not display the next signed-in member's records.
+  if(member&&!body&&headers['x-player'])requireOk(headers['x-player']===uid,403);
   if(member&&route==='wallet'&&body)return member.mutate(uid,sid,body);
   if(member&&route==='admin')return member.admin(uid,body,query);
   if(member){

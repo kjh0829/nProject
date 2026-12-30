@@ -33,15 +33,9 @@ const paths={
  season:'M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3Z'
 };
 const icon=key=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[key]+'"/></svg>';
-const shortcuts=document.createElement('div');
-shortcuts.className='rp-shortcuts';
-shortcuts.innerHTML=`
- <a href="#home?quests=1" data-art="quest"><b>퀘스트</b><small data-quest-count></small></a>
- <a href="#hub?tab=rewards" data-art="gift"><b>보상함 <em data-ready></em></b><small>미션 · 선물</small></a>
- <button data-art="boss" data-fair="boss"><b>주간 보스</b><small data-boss-note></small></button>
- <a href="#hub?tab=social" data-art="cup"><b>패션 대회</b><small>출품 · 투표</small></a>
- <a id="sale-link" href="#avatar?view=shop&sale=1"></a>`;
-$('#home').append(shortcuts);
+const shortcuts=$('#home .rp-shortcuts');
+shortcuts.inert=false;
+$('#home .play-mode-grid').inert=false;
 const quest=$('#quest-dialog');
 quest.append($('.lobby-tasks'));
 quest.querySelector('button').onclick=()=>quest.close();
@@ -78,6 +72,11 @@ quest.onclose=()=>{
 const tools=$('header .player-tools');
 tools.insertAdjacentHTML('afterbegin','<a href="#read?profile=1" id="rp-level"></a>');
 tools.insertAdjacentHTML('beforeend','<a href="#hub?tab=history&view=stars" id="rp-stars" aria-label="별 거래 내역"></a><a id="rp-gift" href="#hub?tab=rewards" aria-label="보상함">'+icon('gift')+'<em data-ready></em></a>');
+$('#rp-gift').addEventListener('click',event=>{
+ if(location.hash!=='#hub?tab=rewards'||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+ event.preventDefault();
+ if(!retryReads())refresh().catch(e=>notice(e.message));
+});
 const mine=document.createElement('div');
 mine.id='rp-profile';
 mine.innerHTML=`<div class="rp-tools">
@@ -167,8 +166,22 @@ function paint(){
  $('#sale-link').textContent=en?'20% off · '+(avatarThemes.find(a=>a.id===m.pricing.themeId)?.name||'Weekly sale')+' ›':'이번 주 특가  ·  '+m.pricing.theme+'  20% 할인  ›';
  count();
 }
+// Reuse the live event buttons so pending saves and interrupted rounds
+// retain the same protection as they do in the full Play menu.
+const playHeading=$('#play h1');
+const playAction=$('#play .rp-heading a');
+const seasonHint=document.createElement('div');
+seasonHint.className='xp-hint';
+seasonHint.textContent=en?'Season XP · Win +3 XP · Loss +1 XP':'시즌 XP · 성공 +3 XP · 실패 +1 XP';
+$('#play .rp-heading').after(seasonHint);
 function route(event){
  const view=document.body.dataset.view,tab=new URLSearchParams(location.hash.split('?')[1]).get('tab');
+ const xp=location.hash==='#play?xp=1';
+ $('#play').classList.toggle('xp-only',xp);
+ playHeading.textContent=xp?(en?'Earn XP':'XP 얻기'):(en?'Play':'플레이');
+ playAction.href=xp?'#play':'#hub?tab=rewards';
+ playAction.firstChild.textContent=xp?(en?'All games':'전체 게임'):(en?'Rewards ':'보상함 ');
+ seasonHint.hidden=!xp;
  // Keep the next stage one tap away while trying a result reward.
  const play=$('#rp-dock').children[1],progress=readJourney().value;
  const source=Number(new URLSearchParams(location.hash.split('?')[1]).get('fromStage'));
@@ -204,7 +217,8 @@ function route(event){
  load().catch(e=>notice(e.message));
 }
 let timer;
-function later(){
+function later(event){
+ if(event?.detail?.club)return;
  paint();
  clearTimeout(timer);timer=setTimeout(()=>refresh().catch(()=>{}),200);
 }
@@ -217,6 +231,7 @@ window.addEventListener('runway-debut-claimed',({detail})=>{
 window.addEventListener('hashchange',route);
 window.addEventListener('teum-avatar-changed',later);
 window.addEventListener('teum-profile-changed',later);
+window.addEventListener('teum-local-day',later);
 window.addEventListener('runway-profile',paint);
 window.addEventListener('online',()=>{if(!retryReads())later();});
 window.addEventListener('rank-confirmed',()=>{if(location.hash.includes('view=ranks'))load(true);else later();});

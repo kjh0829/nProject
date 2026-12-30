@@ -5,12 +5,14 @@ import {readFile} from 'node:fs/promises';
 import {extname,resolve,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {config,limitRequests,maintenance} from './runtime.mjs';
+import {memberAssets} from './member-assets.mjs';
 import {service} from './service.mjs';
 
 const publicDir=fileURLToPath(new URL('../docs/',import.meta.url));
 const types={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html','.css':'text/css',
  '.webp':'image/webp','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.json':'application/json'};
 export function createApp(options){
+ const assets=options.cloud?memberAssets(options.origin):null;
  const api=service(options);
  const env=options.env||process.env,allow=limitRequests(env);
  const version=env.RELEASE_ID||'development';
@@ -50,11 +52,11 @@ export function createApp(options){
     res.end(JSON.stringify(result.body||{}));return;
    }
    if(!['GET','HEAD'].includes(req.method)){res.writeHead(405).end();return;}
-   let member=null;
+   const fixed=assets?.files.get(url.pathname+url.search);
    if(options.cloud){
     if(url.pathname==='/sw.js'){res.writeHead(404).end();return;}
     if(['/','/index.html','/admin','/admin/','/club','/club/'].includes(url.pathname)){
-     member=(await api.call({path:'profile',method:'GET',headers:req.headers})).body.member;
+     const member=(await api.call({path:'profile',method:'GET',headers:req.headers})).body.member;
      const admin=url.pathname.startsWith('/admin');
      if(member&&url.pathname.startsWith('/club')){
       // Browsers carry the old section fragment across the redirect.
@@ -63,31 +65,25 @@ export function createApp(options){
      if(!member||admin){
       if(member&&!member.admin){res.writeHead(403).end('Forbidden');return;}
       res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
-      res.end(await readFile(new URL('./member.html',import.meta.url)));return;
+      res.end(assets.guest);return;
      }
+     res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'private, no-store'});
+     res.end(assets.game(member));return;
     }
     if(url.pathname==='/avatar-store.mjs')url.pathname='/member-store.mjs';
    }
    const path=resolve(publicDir,'.'+decodeURIComponent(url.pathname.endsWith('/')?url.pathname+'index.html':url.pathname));
    const type=types[extname(path)];
    if(!path.startsWith(publicDir)||!type||path.split(sep).some(part=>part.startsWith('.'))){res.writeHead(404).end();return;}
-   let data=await readFile(path).catch(()=>null);
+   let data=fixed||await readFile(path).catch(()=>null);
    if(!data){res.writeHead(404).end();return;}
-   if(options.cloud&&path===publicDir+'index.html'&&!member){res.writeHead(404).end();return;}
+   if(options.cloud&&path===publicDir+'index.html'){res.writeHead(404).end();return;}
    if(path===publicDir+'index.html'){
     data=data.toString().replace('https://kjh0829.github.io/nProject/icons/',options.origin+'/icons/').replace('</body>','<script type="module" src="./online.mjs"></script></body>');
    }
-   if(member){
-    const shell=await readFile(new URL('./mobile.html',import.meta.url),'utf8');
-    data=data.replace('</head>','<link rel="stylesheet" href="/round-sheet.css"><link rel="stylesheet" href="/club.css"><link rel="stylesheet" href="/member.css"><link rel="stylesheet" href="/member-pages.css"><link rel="stylesheet" href="/member-theme.css"></head>')
-     .replace('</main>',()=>shell)
-     .replace('</body>','<script type="module" src="/member-ui.mjs"></script></body>');
-    const json=JSON.stringify(member).replaceAll('<','\\u003c');
-    data=data.replace('<meta charset="utf-8">',()=>'<meta charset="utf-8"><script>window.runway='+json+'</script><script src="/member-init.js"></script>');
-   }
-   if(options.cloud&&!member&&/\.(?:m?js|css|svg|json|webmanifest)$/.test(path)){
+   if(options.cloud&&/\.(?:m?js|css|svg|json|webmanifest)$/.test(path)){
     const etag='W/"'+createHash('sha256').update(data).digest('base64url')+'"';
-    const headers={'Content-Type':type,'Cache-Control':'private, no-cache',ETag:etag,Vary:'Accept-Encoding'};
+    const headers={'Content-Type':type,'Cache-Control':fixed?'private, max-age=31536000, immutable':'private, no-cache',ETag:etag,Vary:'Accept-Encoding'};
     if(req.headers['if-none-match']===etag){res.writeHead(304,headers).end();return;}
     if(data.length>600&&/(?:^|,)\s*gzip\s*(?:,|$)/i.test(req.headers['accept-encoding']||'')){
      const cached=encoded.get(path);
@@ -102,7 +98,7 @@ export function createApp(options){
     res.writeHead(200,headers).end(data);return;
    }
    const immutable=/-[0-9a-f]{10,}\.webp$/.test(path);
-   res.writeHead(200,{'Content-Type':type,'Cache-Control':member?'private, no-store':immutable?'public, max-age=31536000, immutable':'no-cache'});res.end(data);
+   res.writeHead(200,{'Content-Type':type,'Cache-Control':fixed?'private, max-age=31536000, immutable':immutable?'public, max-age=31536000, immutable':'no-cache'});res.end(data);
   }catch(e){
    const status=e.status||(e.code?.startsWith('ERR_SQLITE')?503:400);
    if(status>=500)console.error(JSON.stringify({status,at:Date.now()}));

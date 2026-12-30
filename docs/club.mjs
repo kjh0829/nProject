@@ -2,6 +2,8 @@ import {guardDialog} from './dialog-back.mjs';
 import {joined as ranksEnabled,participate as setRanks} from './member-rank.mjs';
 import {language} from './locale.mjs';
 import {readJourney} from './journey-saves.mjs';
+import {readScore} from './score-saves.mjs';
+import {freePlayLink} from './earn.mjs';
 import {currentLevel,journeyCatalog,stageNumber} from './campaign.mjs';
 import {stageEntry} from './stage-entry.mjs';
 import {avatarThemes,itemById} from './avatar-data.mjs';
@@ -85,7 +87,7 @@ window.addEventListener('hashchange',()=>{
 });
 async function api(path,body){
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
- const opts={cache:'no-store',signal:controller.signal};
+ const opts={cache:'no-store',signal:controller.signal,headers:{'X-Player':member.owner}};
  if(body)Object.assign(opts,{method:'POST',headers:{'Content-Type':'application/json','X-Player':member.owner},body:JSON.stringify({owner:member.owner,...body})});
  let res;
  try{
@@ -95,8 +97,12 @@ async function api(path,body){
   // Only reads may be replayed. A write may have reached the server already.
   if(body)throw Error(t('처리 결과를 확인하지 못했어요. 다시 시도하기 전에 최신 기록을 확인하세요.','Could not confirm the change. Check your latest records before retrying.'));
   throw Object.assign(Error(t('연결이 끊겼어요. 다시 연결되면 불러올게요.','Disconnected. We’ll reload when you reconnect.')),{retryRead:true});
- }finally{clearTimeout(timeout);}
- if(res.status===401)location.replace('/');
+ }finally{
+  clearTimeout(timeout);
+  // Lost write acknowledgements are also a reason to stop using old totals.
+  if(body)invalidateSummary();
+ }
+ if(res.status===401||(!body&&res.status===403&&path==='club'))location.replace('/');
  throw Error(({400:t('입력 내용을 확인하세요.','Check the fields.'),403:t('비밀번호나 권한을 확인하세요.','Check your password or permissions.'),409:t('이미 처리됐거나 조건이 맞지 않아요. 잔액과 최신 기록을 확인하세요.','Check your balance and latest records.'),429:t('잠시 후 다시 시도해 주세요.','Please try again soon.')})[res.status]||t('연결을 확인하고 다시 시도하세요.','Check your connection and retry.'));
 }
 function readFailed(region,error,read){
@@ -258,7 +264,12 @@ function showReceipt(){
 function amounts(points,stars){
  return [points&&'+'+num(points)+' P',stars&&'+'+num(stars)+t(' 토큰',' tokens')].filter(Boolean).join(' · ');
 }
+let collecting=false;
 async function collect(batch){
+ if(collecting)return;
+ collecting=true;
+ const others=root.querySelectorAll('[data-claim]:enabled');
+ for(const button of others)button.disabled=true;
  try{
   const receipt=await api('club',{action:'collect',refs:batch.map(q=>q.ref),partial:batch.length>1});
   const {points,stars,skipped}=receipt;
@@ -266,6 +277,10 @@ async function collect(batch){
   await load(true);
   notice(amounts(points,stars)+t(' 받았어요',' claimed')+(skipped?t(' · 목록 갱신',' · List updated'):''));
  }catch(e){await load(true);throw e;}
+ finally{
+  collecting=false;
+  for(const button of others)button.disabled=false;
+ }
 }
 let rewardTimer,resizeMissions;
 const shortMissions=matchMedia('(max-height:669px)'),mediumMissions=matchMedia('(max-height:819px)');
@@ -278,9 +293,9 @@ function deadline(at,now){
  if(min<=1440)return Math.ceil(min/60)+t('시간 남음',' h left');
  return new Date(at).toLocaleString(en?'en-US':'ko-KR',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})+t(' 마감',' deadline');
 }
-function rewards(){
+function rewards(anchorRef){
  // Measure the interval from the response rather than trusting the phone's wall clock.
- const serverTime=data.serverTime??Date.now(),started=performance.now();
+ const serverTime=data.serverTime??Date.now(),started=summaryAt;
  const clock=()=>serverTime+(performance.now()-started);
  const deadlineAt=Math.min(...data.missions.map(q=>q.ends).filter(x=>x>serverTime));
  function tick(){
@@ -301,6 +316,7 @@ function rewards(){
  if(ready.length){
   const all=button(header,t('전체 보상 '+ready.length+'개 받기','Claim all · '+ready.length),()=>collect(ready),true);
   all.classList.add('claim-total');
+  all.dataset.claim='';
   let points=0,stars=0;
   for(const q of ready)if(q.mail)stars+=q.amount;else points+=q.amount;
   node(all,'small',amounts(points,stars));
@@ -357,7 +373,7 @@ function rewards(){
   node(s,'small',t('일일 미션은 한국 자정에 갱신돼요. 오늘의 퍼즐 완주도 포함됩니다.','Resets at midnight KST. Daily puzzle clears count.'));
  }
  if(filter==='week')node(s,'p',t('월요일 갱신 · 한국 0시, 주간 완주는 9시','Mon KST · Midnight, weekly clears at 9 AM'));
- if(filter==='season')node(s,'small',t('이벤트 성공 +3 XP · 실패 +1 XP','Event win +3 XP · Loss +1 XP'));
+ if(filter==='season')node(s,'small',t('시즌 XP · 성공 +3 XP · 실패 +1 XP','Season XP · Win +3 XP · Loss +1 XP'));
  if(filter==='set'){
   const links=box(s,'actions');
   link(links,t('도감과 상자','Boxes'),'#avatar?book=1');
@@ -378,6 +394,7 @@ function rewards(){
   const theme=en&&q.ref.startsWith('set:')?avatarThemes.find(i=>i.id===q.ref.slice(4)):null;
   const goalName=theme?theme.name+' collection':en&&!q.mail?({'오늘 퍼즐 완주':'Daily clear','주간 퍼즐 완주':'Weekly clears','3일 출석':'Visit on 3 days','시간별 퀘스트':'Hourly quests','자유 플레이':'Free play','별 세 개로 첫 클리어':'First 3-star clear'}[q.name]||q.name.replace(/^레벨 (\d+) 달성$/,'Reach level $1').replace(/^시즌 보상 (\d+)단계$/,'Season tier $1')):q.name;
   const r=row(q.claimed?done:pending,goalName,q.mail?t('운영자 선물','Gift'):Math.min(q.n,q.goal)+' / '+q.goal+'  ·  '+q.amount+' P');
+  r.dataset.mission=q.ref;
   if(q.held)node(r.firstChild,'small',t('마감 후 보관 · ','Saved · ')+time(q.expires),'expiring');
   else if(q.ends&&!q.claimed){
    const label=node(r.firstChild,'small','','expiring');
@@ -388,19 +405,21 @@ function rewards(){
   if(q.claimed)node(r,'small',t('✓ 받음','✓ Claimed'));
   else if(eligible(q)){
    const locked=q.step!==undefined&&q!==next;
-   button(r,locked?t('이전 단계부터','Previous first'):t(q.amount+(q.mail?' 토큰':' P')+' 받기','Claim '+q.amount+(q.mail?' tokens':' P')),locked?null:()=>collect([q]),true);
+   button(r,locked?t('이전 단계부터','Previous first'):t(q.amount+(q.mail?' 토큰':' P')+' 받기','Claim '+q.amount+(q.mail?' tokens':' P')),locked?null:()=>collect([q]),true).dataset.claim='';
   }else{
-   const target={days:'#home',score:'#challenge?mode=score',quest:'#play?quests=1'}[q.routine]||
-    (group(q)==='set'?'#avatar?view=shop&theme='+q.ref.slice(4):q.ref==='stars:3'?'#journey':'#play');
+   const season=q.ref.startsWith('pass:');
+   const target=q.routine==='score'?freePlayLink(readScore().value.run?.state):
+    q.routine==='days'?'#home':q.routine==='quest'?'#play?quests=1':season?'#play?xp=1':
+    group(q)==='set'?'#avatar?view=shop&theme='+q.ref.slice(4):q.ref==='stars:3'?'#journey':'#play';
    const journey=/^(week|day|event):/.test(q.ref);
    const route=journey?(progress.records[currentLevel(progress)]?'#play':stageEntry(progress,currentLevel(progress)).href):target;
-   link(r,t('이동 ›','Go ›'),route).setAttribute('aria-label',goalName+t(' 이동',' · Go'));
+   link(r,season?t('XP 얻기 ›','Earn XP ›'):t('이동 ›','Go ›'),route).setAttribute('aria-label',goalName+(season?t(' XP 얻기',' · Earn XP'):t(' 이동',' · Go')));
   }
  }
  // Keep the first visible mission in view across rotation, without a reload.
  const entries=[...pending.children],tools=box(root,'mission-tools'),controls=box(tools,'mission-pager');
  const pageSize=()=>shortMissions.matches?2:mediumMissions.matches?3:4;
- let anchor=0;
+ let anchor=Math.max(0,entries.findIndex(row=>row.dataset.mission===anchorRef));
  const show=()=>{
   const size=pageSize(),index=Math.floor(anchor/size);
   entries.forEach((row,i)=>row.hidden=Math.floor(i/size)!==index);
@@ -489,11 +508,12 @@ function moonFrame(s){
   });
  }
 }
-function historyPage(){
- const modes=[['points',t('포인트','Points')],['stars',t('별 토큰','Tokens')],['closet',t('의상','Outfits')]];
- const kind=modes.find(([key])=>view()===key)?.[0]||'points';
+const historyModes=[['points',t('포인트','Points')],['stars',t('별 토큰','Tokens')],['closet',t('의상','Outfits')]];
+const historyKind=()=>historyModes.find(([key])=>view()===key)?.[0]||'points';
+function historyPage(initial){
+ const kind=historyKind();
  node(root,'h1',t('거래 내역','History'));
- tabs(modes);
+ tabs(historyModes);
  const s=section({points:t('포인트 · ','Points · ')+num(avatarBalance(member.value))+' P',stars:t('별 토큰 · ','Star tokens · ')+num(data.stars),closet:t('보유 의상 획득 기록','Closet history')}[kind]);
  s.className='history-panel';
  if(kind==='stars'){
@@ -506,7 +526,7 @@ function historyPage(){
    else if(kind==='stars')row(list,r.ref.startsWith('mail:')?((en?r.giftEn:r.gift)||t('선물','Gift')):r.ref.startsWith('daily:')?t('오늘의 퍼즐','Daily puzzle'):r.ref.startsWith('season:')?'시즌 보상':t('교환','Exchange'),time(r.at)+' · '+r.delta+t(' 토큰',' tokens'));
    else row(list,itemById(r.sku)?.name||r.sku,(labels[r.source]||r.source)+' · '+time(r.acquired));
   }
- });
+ },{initial});
 }
 const fairLabels={
  'fair:daily':t('오늘의 퍼즐','Daily puzzle'),'fair:boss':t('주간 보스','Weekly boss'),
@@ -536,19 +556,20 @@ function transaction(parent,h,who=''){
 const socialState=new Map();
 const largeGallery=matchMedia('(min-height:860px)');
 largeGallery.addEventListener('change',()=>{if(page()==='social')load(true);});
-async function social(token){
+function socialQuery(){
  const options=[['week',t('주간 대회','Weekly')],['season',t('시즌 대회','Season')],['looks',t('코디','Looks')],['friends',t('친구','Friends')],['ranks',t('순위','Ranks')]];
  const mode=options.find(([key])=>view()===key)?.[0]||'week';
+ const state=socialState.get(mode)||{group:mode==='friends'?'friends':'all',period:'day',page:0};
+ socialState.set(mode,state);
+ const size=largeGallery.matches?6:4;
+ return {options,mode,state,size};
+}
+function social(token,{options,mode,state,size},d){
  tabs(options);
  if(member.testing){
   node(section('시험 계정'),'p','시험 계정은 친구, 투표, 대회 및 순위에 참가할 수 없어요.');
   return;
  }
- const state=socialState.get(mode)||{group:mode==='friends'?'friends':'all',period:'day',page:0};
- socialState.set(mode,state);
- const size=largeGallery.matches?6:4;
- const d=await api('community?'+new URLSearchParams({...state,section:mode,size}));
- if(page()!=='social'||token!==sequence)return;
  state.page=d.index;delete state.locate;
  if(d.incoming){
   const tab=$('.plaza-tabs [href$="view=friends"]');
@@ -973,19 +994,48 @@ async function manage(token){
  }
  },{search:true,period:true});
 }
-export async function refresh(){
+// One in-memory snapshot per document. Never persist it or reuse it across
+// wallet revisions, calendar boundaries or a write with a missing response.
+let pendingSummary,summaryKey,summaryAt=0,validUntil=0;
+const snapshotKey=()=>[member.owner,member.testEpoch,member.rev,period().day].join('/');
+function invalidateSummary(){
+ validUntil=0;
+ pendingSummary=null;
+}
+function summary(reuse=false){
+ const key=snapshotKey();
+ if(pendingSummary?.key===key)return pendingSummary.promise;
+ if(reuse&&navigator.onLine&&key===summaryKey&&performance.now()<validUntil)return Promise.resolve(true);
+ validUntil=0;
+ const ticket=pendingSummary={key};
+ ticket.promise=readSummary(ticket).finally(()=>{
+  if(ticket===pendingSummary)pendingSummary=null;
+ });
+ return ticket.promise;
+}
+async function readSummary(ticket){
  const info=await api('club');
+ if(ticket!==pendingSummary)return summary(true);
+ const received=performance.now();
  if(info.owner!==member.owner){location.replace('/');return;}
  if(info.rev>member.rev){
   const {member:fresh}=await api('profile');
-  if(fresh?.owner!==member.owner){location.replace('/');return;}
+  if(ticket!==pendingSummary)return summary(true);
+  if(fresh?.owner!==member.owner||fresh.testEpoch!==member.testEpoch){location.replace('/');return;}
   if(fresh.rev>member.rev){
    Object.assign(member,fresh);
    try{localStorage.setItem('teum-avatar-v1',JSON.stringify(member.value));}catch{}
-   window.dispatchEvent(new Event('teum-avatar-changed'));
+   window.dispatchEvent(new CustomEvent('teum-avatar-changed',{detail:{club:true}}));
   }
  }
- if(data&&data.rev>info.rev)return;
+ // The wallet can advance while either GET is in flight. Never let an
+ // older response overwrite it, or have a request wait for its own promise.
+ if(ticket.key!==snapshotKey()&&info.rev!==member.rev)return summary();
+ if(info.rev!==member.rev){location.replace('/');return;}
+ summaryAt=received;
+ summaryKey=snapshotKey();
+ const beforeReset=info.missions.filter(m=>m.ends>info.serverTime).map(m=>m.ends-info.serverTime);
+ validUntil=received+Math.min(5000,...beforeReset);
  data=info;member.ranksHidden=info.ranksHidden;
  if(info.ranksHidden)setRanks(false);
  member.pricing=info.pricing;member.summary=info.summary;
@@ -1001,22 +1051,59 @@ export async function refresh(){
  }
  document.getElementById('rp-gift').setAttribute('aria-label',t('보상함 · '+count+'개','Rewards · '+count));
  window.dispatchEvent(new Event('runway-profile'));
+ return true;
 }
+// A gift can arrive without changing the wallet revision. Refresh the open
+// reward panel from the same response as the badge, retaining its navigation.
+export async function refresh(){
+ const token=sequence;
+ const before=data;
+ if(!await summary()||token!==sequence||page()!=='rewards'||collecting||!$('.reward-top'))return;
+ if(before?.rev===data.rev&&JSON.stringify(before.missions)===JSON.stringify(data.missions))return;
+ const old=scrollY,open=!!$('.mission-panel details[open]');
+ const anchor=$('.mission-rows .row:not([hidden])')?.dataset.mission;
+ const focus=root.contains(document.activeElement)?document.activeElement:null;
+ const ref=focus?.closest('[data-mission]')?.dataset.mission;
+ const arrow=focus?.matches(':first-child')?'first':'last';
+ clearTimeout(rewardTimer);
+ root.replaceChildren();
+ rewards(ref||anchor);
+ const fold=$('.mission-panel details');
+ if(fold&&open)fold.open=true;
+ if(focus){
+  const choices=[...root.querySelectorAll('a,button:enabled,summary')].filter(el=>!el.closest('[hidden]'));
+  let target;
+  if(ref)target=choices.find(el=>el.closest('[data-mission]')?.dataset.mission===ref);
+  else if(focus.href)target=choices.find(el=>el.href===focus.href);
+  else if(focus.closest('.mission-pager'))target=$('.mission-pager button:'+arrow+'-child:enabled')||$('.mission-pager button:enabled');
+  else if(focus.matches('summary'))target=$('summary');
+  else target=choices.find(el=>el.className===focus.className&&el.textContent===focus.textContent);
+  (target||$('.mission-heading a')||$('.reward-grid a'))?.focus({preventScroll:true});
+ }
+ scrollTo(0,old);
+}
+let previousTab;
 export async function load(keep=false){
  clearTimeout(rewardTimer);
  resizeMissions=null;
  const token=++sequence,tab=page();
+ const reuse=!keep&&previousTab===tab&&['social','history'].includes(tab);
+ previousTab=tab;
  if(!keep)dialog.close();
  const old=scrollY;
  clearArt(root);
  if(!tab){
-  if(['home','avatar','read','play','journey'].includes(document.body.dataset.view))await refresh();
+  if(['home','avatar','read','play','journey'].includes(document.body.dataset.view))await summary(!keep);
   return;
  }
  node(root,'p',t('회원 기록을 불러오는 중…','Loading…'));
  try{
-  await refresh();
-  if(token!==sequence||!data)return;
+  // Start independent queries together. Only the active route may render them.
+  const gallery=tab==='social'&&!member.testing?socialQuery():null;
+  const path=gallery?'community?'+new URLSearchParams({...gallery.state,section:gallery.mode,size:gallery.size}):
+   tab==='history'?'records?'+new URLSearchParams({kind:historyKind(),page:0,q:'',days:0}):null;
+  const [ok,initial]=await Promise.all([summary(reuse),path&&api(path)]);
+  if(token!==sequence||!ok)return;
   root.replaceChildren();
   const title={rewards:t('보상함','Rewards'),social:t('광장','Plaza'),account:t('내 계정','Account'),history:t('내역','History'),manage:t('운영실','Admin')}[tab];
   if(title){
@@ -1024,9 +1111,9 @@ export async function load(keep=false){
    const live=document.getElementById('view-announcement');
    if(live)live.textContent=title+t(' 화면',' screen');
   }
-  const pages={rewards,social,account,history:historyPage};
-  if(member.admin)pages.manage=manage;
-  await (Object.hasOwn(pages,tab)?pages[tab]:rewards)(token);
+  const pages={rewards:()=>rewards(),social:()=>social(token,gallery||socialQuery(),initial),account,history:()=>historyPage(initial)};
+  if(member.admin)pages.manage=()=>manage(token);
+  await (Object.hasOwn(pages,tab)?pages[tab]:rewards)();
   if(token===sequence)scrollTo(0,keep?old:0);
  }catch(e){
   if(token!==sequence)return;

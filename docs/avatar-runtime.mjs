@@ -61,7 +61,8 @@ export function renderAvatar(target,value={},options={}){
   const module=await ensureAvatarArt();if(!isCurrent())return;
   let rig;
   const onPoseRig=gesture&&motionAllowed()?r=>{rig=r}:undefined;
-  const image=await module.renderAvatarCanvas(value,{...options,...size,isCurrent,onPoseRig});
+  const image=await module.renderAvatarCanvas(value,{...options,...size,isCurrent,onPoseRig,
+   warmHome:!!window.runway&&target.matches('[data-home-avatar]')});
   if(!isCurrent()){rig?.close();image.width=image.height=0;return;}
   image.className='avatar-sprite avatar-raster';image.dataset.avatarRenderState='ready';
   if(options.decorative)image.setAttribute('aria-hidden','true');else{image.setAttribute('role','img');image.setAttribute('aria-label',msg('내 캐릭터 · ')+[...image.children].map(el=>el.dataset.item).join(', '));}

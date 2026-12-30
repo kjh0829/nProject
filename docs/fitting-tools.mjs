@@ -266,7 +266,10 @@ for(const event of ['teum-avatar-changed','teum-journey-saved','hashchange','sto
 refresh();
 
 // The welcome gift, wallet and header shortcuts work before the closet is opened.
-export const initialWallet=ensureAvatar();
+// The member page already carries the authenticated wallet. Local games
+// still initialize their device store and all changes still go to the server.
+export const initialWallet=window.runway?.value&&Number.isInteger(window.runway.rev)
+ ?Promise.resolve({ok:true,value:readAvatar().value}):ensureAvatar();
 let closet,loading;
 async function enterCloset(){
  if(document.body.dataset.view!=='avatar'||closet||loading)return;
