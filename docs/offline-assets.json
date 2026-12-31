@@ -880,6 +880,7 @@
     "soft-graphics.mjs",
     "soft-theme.css",
     "soft-theme.mjs",
+    "solo-studio.mjs",
     "stage-entry.mjs",
     "stage-preview.mjs",
     "stage-prizes.mjs",

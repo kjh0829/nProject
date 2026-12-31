@@ -75,7 +75,7 @@ export function showPrizeLook(value,pieces){
 
 // Stage claims never switch the active model or equip a preview. Every row
 // starts unselected, including when a player tries on a complete set.
-export function chooseRewards(v,items,region,save){
+export function chooseRewards(v,items,region,save,afterClaim){
  if(dialog.open||!items.length)return;
  const single=items.length===1;
  const heading=el('h2',t('보상 선택','Choose rewards'));
@@ -87,6 +87,9 @@ export function chooseRewards(v,items,region,save){
  const intro=el('div','','choice-intro');
  const sub=el('p',region+' · '+(single?t('한쪽을 고르면','Pick one for'):t('부위별로 고르면','Pick per piece for'))+
   t(' 일반·테마 2종을 받아요. 확정 후 변경할 수 없어요.',' both designs. Claims are final.'));
+ if(single&&window.runway)sub.textContent=t(
+  '한쪽의 일반·테마 2종 선택 · 변경 불가. 다른 쪽은 지역 완주 후 테마 상자에서 만나요.',
+  'One cut, both designs. Final choice. Find the other in theme boxes after clearing the region.');
  intro.append(head,sub);
  const models=[currentModel(v),otherModel(v)].sort((a,b)=>a.body===b.body?0:a.body==='female'?-1:1);
  const selected=new Map(),rows=[];
@@ -179,11 +182,17 @@ export function chooseRewards(v,items,region,save){
  confirm.onclick=async()=>{
   if(waiting||!selected.size)return;
   waiting=true;confirm.disabled=true;
+  for(const input of intro.querySelectorAll('input'))input.disabled=true;
   const ids=[...selected.values()];
   const result=await save(ids);
   if(!dialog.open||!confirm.isConnected)return;
-  if(result?.ok){dialog.close();showPrizeLook(result.value,ids.map(itemById));return;}
+  if(result?.ok){
+   dialog.close();showPrizeLook(result.value,ids.map(itemById));
+   if(single)afterClaim?.(designId(ids[0],themed),result.value);
+   return;
+  }
   waiting=false;update();
+  for(const input of intro.querySelectorAll('input'))input.disabled=false;
   status.textContent=result?.reason==='chosen'?t('다른 창에서 이미 받았어요.','Already claimed in another tab.'):
     t('저장하지 못했어요. 보상 목록을 다시 확인해 주세요.','Could not save. Check your rewards and retry.');
  };

@@ -10,6 +10,7 @@ import {runwayTrim} from './runway-motifs.mjs';
 import {outfitEffect} from './editions.mjs';
 import {readAvatar} from './avatar-store.mjs';
 import {movable,terrainLabels,weakPoints} from './puzzle-terrain.mjs';
+import {milestones} from './stage-prizes.mjs';
 import {stageEntry,stageMapLink} from './stage-entry.mjs';
 import {questIds,questConfig} from './quest-data.mjs';
 import {readQuest,saveQuest,newQuestBoard} from './quest-saves.mjs';
@@ -237,7 +238,7 @@ function react(frame){
 }
 window.addEventListener('hashchange',clearCheer);
 window.addEventListener('pagehide',clearCheer);
-let newClear=false;
+let newClear=false,firstShoes=false;
 function recordedStarGain(before,after,id){
  if(!before)return 0;
  return Math.max(0,(after.records[id]?.stars||0)-(before.records[id]?.stars||0));
@@ -286,6 +287,7 @@ window.addEventListener('teum-avatar-changed',()=>{
 });
 function result(){
  finale.updateSummary(state);
+ $('round-cover')?.remove();
  const seal=$('chapter-seal'),prize=$('result-prize');
  seal.hidden=true;prize.hidden=true;
  resultPlayer();$('stage-unlock').hidden=true;$('puzzle-reopen-result').hidden=state.status==='playing';if(mode==='quest'){questResult(state,questCompletedAt,finale,questSaved);return;}
@@ -309,8 +311,39 @@ function result(){
     const ready=writable?chapterOffers({kind:mode,state},wallet):[];
     if(!prize.hidden)prize.href+='&fromStage='+config.id;
     const summary=$('puzzle-result').querySelector('.round-details summary');
-    if(ready.length===1){
-     summary.parentElement.before(quickChoice(ready[0],config.id));
+    const shoe=firstShoes&&ready.find(item=>item.reward==='shoe');
+    if(shoe){
+     const choose=quickChoice(shoe,config.id);
+     choose.className='first-shoes';
+     choose.textContent=language==='en'?'Choose my shoes ›':'내 신발 고르기 ›';
+     $('puzzle-result').querySelector('.round-main').after(choose);
+    }
+    if(end){
+     // Five one-star finishes can unlock the shoes and first cover together.
+     // Keep the extra shortcut in details so the summary never grows taller.
+     const cover=document.createElement('button');
+     cover.id=shoe?'round-cover':'round-choose';
+     cover.type='button';
+     cover.textContent=language==='en'?'Make my cover ›':'내 화보 만들기 ›';
+     cover.setAttribute('aria-haspopup','dialog');
+     cover.onclick=async()=>{
+      const region=chapter.id;
+      try{
+       const {openAlbum}=await import('./solo-studio.mjs');
+       if(cover.isConnected&&cover.closest('dialog[open]'))openAlbum(region);
+      }catch{
+       cover.textContent=language==='en'?'Retry cover ›':'화보 다시 열기 ›';
+      }
+     };
+     if(shoe){
+      summary.parentElement.querySelector('.round-more').prepend(cover);
+      summary.textContent=language==='en'?'Cover & rewards · '+ready.length:'화보와 보상 · '+ready.length+'개';
+     }else{
+      summary.parentElement.before(cover);
+      if(ready.length)summary.textContent=language==='en'?'Choose rewards · '+ready.length:'보상 선택 · '+ready.length+'개';
+     }
+    }else if(ready.length===1){
+     if(!shoe)summary.parentElement.before(quickChoice(ready[0],config.id));
      summary.textContent=ready[0].name+(language==='en'?' · Claim details':' · 받기 안내');
     }else if(ready.length){
      summary.textContent=language==='en'?'Choose rewards · '+ready.length:'보상 선택 · '+ready.length+'개';
@@ -362,7 +395,7 @@ function render(){
  offerHelp(state,config,requestRestart);
  if(window.runway&&state.status==='lost')arrangeRetry(state,undoState,config);
  if(state.status==='won')refreshAvatarBadges();$('puzzle-hint').disabled=busy||state.status!=='playing';$('puzzle-undo').disabled=busy||state.status==='won'||!undoState;guide.update(state);}
-function initialize(force=false,freshScore=false){newClear=false;drag?.cancel();guide.clear();const route=routeConfig();
+function initialize(force=false,freshScore=false){newClear=firstShoes=false;drag?.cancel();guide.clear();const route=routeConfig();
 const wallet=route&&readAvatar().value;
 stitchGoal($('puzzle-board').parentElement,route?.mode==='journey'?nextOutfit(readJourney().value,route.id):null,wallet);
 if(route)fx.setLook(outfitEffect(wallet.equipped));
@@ -476,6 +509,7 @@ async function choose(i) {
  state = turn.state;
  const beforeWin=mode==='journey'&&state.status==='won'?readJourney().value:null;
  newClear=!!beforeWin&&!beforeWin.records[config.id];
+ firstShoes=!!beforeWin&&config.chapter===0&&!milestones(chapters[0].id,beforeWin).shoe;
  storeRun(beforeWin);
  if(beforeWin)stitchGoal($('puzzle-board').parentElement,nextOutfit(readJourney().value,config.id),readAvatar().value);
  if(newClear)rememberStop(config.id);

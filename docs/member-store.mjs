@@ -216,6 +216,7 @@ function purchase(action,args,cost){
 }
 export const purchaseAvatar=id=>purchase('purchaseAvatar',[id],salePrice(itemById(id)));
 export const equipAvatar=send('equipAvatar',2);
+export const wearPrize=send('wearPrize',1);
 export const setDyes=send('setDyes',1);
 export const setAvatarLook=send('setAvatarLook',2);
 export const claimWardrobeRewards=send('claimWardrobeRewards',1);

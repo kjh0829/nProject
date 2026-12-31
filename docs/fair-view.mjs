@@ -84,7 +84,8 @@ function page(title,back){
  dialog.scrollTop=0;
 }
 function saved(result){
- return result.pay?'✦ +'+result.pay+' P':t('저장 완료','Saved');
+ const credit=result.pay?'✦ +'+result.pay+' P':t('저장 완료','Saved');
+ return credit+(result.dailyToken?t(' · 별 토큰 +1',' · +1 token'):'');
 }
 function historyButton(){
  return button(t('거래 내역 보기','View history'),()=>location.replace('#hub?tab=history'),'gold-btn');
@@ -273,7 +274,7 @@ function play(mode){
  hero.append(art(mode==='boss'?guardianPortrait(r.theme):pieceArt(mode==='daily'?f.day%4:(f.season+1)%4)),bar);
  const attacks=[t('가로 봉인','Row seal'),t('세로 봉인','Column seal'),t('대각선 봉인','Diagonal seal'),t('십자 봉인','Cross seal')];
  text.textContent={
-  daily:t('같은 시작판에서 10수로 최고 점수를 올리세요.','Score as much as you can in 10 moves.'),
+  daily:window.runway?t('10수 도전 · 매일 한국 오전 9시 갱신','10 moves · Resets at 9 AM KST'):t('같은 시작판에서 10수로 최고 점수를 올리세요.','Score as much as you can in 10 moves.'),
   boss:bosses[r.theme]+' · '+t('한 수마다 피해 1, ★ 제거 +4, 연쇄 +1~4. 완주하면 피해가 누적돼요.','1 damage per move, +4 for ★, +1–4 for chains. Finish to save damage.'),
   season:seasons[r.theme]+' · '+t('이동하는 ★ 제거 +2, 특수 조각 발동 +1.','Hit moving ★ for +2. Trigger a special for +1.'),
  }[mode];

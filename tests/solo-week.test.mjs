@@ -1,0 +1,118 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {randomUUID} from 'node:crypto';
+import {service} from '../server/service.mjs';
+import {order} from '../docs/campaign.mjs';
+import {applyMove,createCampaignPuzzle,bestHint} from '../docs/puzzle-core.mjs';
+import {startRound,advance,pairs,calendar} from '../docs/fair-core.mjs';
+import {dressCode} from '../docs/runway-core.mjs';
+import {personalRoute,regionalGoals} from '../docs/solo-goals.mjs';
+import {emptyAvatar} from '../docs/avatar-core.mjs';
+
+const origin='https://test.example',day=86400000;
+function journey(level){
+ let state=createCampaignPuzzle(level);
+ const swaps=[];
+ while(state.status==='playing'){
+  const pair=bestHint(state).pair;
+  swaps.push(pair);
+  state=applyMove(state,...pair).state;
+ }
+ assert.equal(state.status,'won');
+ return {kind:'journey',state:{seed:state.seed,score:state.score,level,swaps,run:randomUUID()}};
+}
+function startClient(t){
+ const api=service({path:':memory:',origin,cloud:true,login:{},env:{MEMBER_MODE:'preview',COMMUNITY:'on',ANALYTICS:'off'}});
+ t.after(()=>api.close());
+ let cookie='',owner;
+ async function call(path,data,params){
+  const response=await api.call({path,headers:{cookie,origin,'content-type':'application/json'},
+   method:data?'POST':'GET',raw:Buffer.from(JSON.stringify(data||{})),query:new URLSearchParams(params)});
+  if(response.headers?.['Set-Cookie'])cookie=response.headers['Set-Cookie'].split(';')[0];
+  return response.body;
+ }
+ const profile=async()=>{const m=(await call('profile')).member;owner=m.owner;return m;};
+ const wallet=async(action,...args)=>{
+  const member=await profile();
+  const result=await call('wallet',{owner,rev:member.rev,action,args});
+  assert.ok(result.ok,action+' '+result.reason);
+  return result;
+ };
+ return {call,profile,wallet,weekly:()=>call('covers',{owner,action:'weekly'})};
+}
+function daily(){
+ let r=startRound('daily',calendar().day);
+ while(r.status==='playing')r=advance(r,...pairs(r)[0]).next;
+ return {type:'round',mode:'daily',key:r.key,path:r.path};
+}
+
+// Synthetic functional rehearsal only. No tester subjects or inferred retention.
+test('10 isolated players from day 0 through day 7 · personal goals, private tokens and saves',async t=>{
+ const start=(3000*7-3)*day+3600000;
+ let now=start;
+ const real=Date.now;
+ t.after(()=>{Date.now=real;});Date.now=()=>now;
+ const first=order.slice(0,2).map(journey);
+ const rounds=Array.from({length:8},(_,d)=>{now=start+d*day;return daily();});
+ for(let n=0;n<10;n++){
+  now=start;
+  const c=startClient(t);
+  const login={name:'solo_'+n,password:randomUUID()};
+  await c.call('register',login);
+  const {owner,admin}=await c.profile();
+  assert(!admin);
+  await c.wallet('claimVisit');
+  if(n%2)await c.wallet('switchModel','male');
+  for(const round of first)await c.wallet('claimAvatarGame',round);
+  const item=(n%2?'m-':'')+'citrus-lane-shoe';
+  await c.wallet('claimWardrobeRewards',[item]);
+  await c.wallet('wearPrize',item);
+  const code=dressCode((await c.profile()).value);
+  await c.wallet('setDyes',Object.fromEntries(code.rules.map(({slot,index})=>[slot,index])));
+  await c.wallet('saveLook',0,'First look',{});
+  const before=(await c.profile()).value;
+  const stamp=()=>c.wallet('earnStamp',code.day);
+  if(n%2)await stamp();
+  for(let d=0;d<8;d++){
+   now=start+d*day;
+   if(d===7)await c.call('login',login);
+   const play=async()=>c.wallet('saveFair',{...rounds[d],serial:(await c.profile()).value.fair.serial});
+   const done=await play();assert.equal(done.dailyToken,1);
+   assert.equal((await play()).dailyToken,undefined);
+   if(d===0){
+    if(!(n%2))await stamp();
+    const style=await c.weekly();
+    assert(style.stamped&&style.played);assert.deepEqual(style.history,[3000]);
+   }
+   if(d===4)await c.call('exchange',{owner});
+   assert.equal((await c.call('club')).stars,d+1-(d>=4?5:0));
+   assert.equal((await c.call('community',null,{section:'ranks',period:'day'})).count,0);
+  }
+  const next=await c.weekly();
+  assert.equal(next.kind,'score');assert.deepEqual(next.history,[3000]);
+  assert(!next.played&&!next.stamped);
+  const after=(await c.profile()).value;
+  for(const key of ['owned','dyes','collection','equipped','partner','choices'])assert.deepEqual(after[key],before[key]);
+  // Opt-in at a later time never adds a second daily receipt.
+  assert.equal((await c.call('score',rounds.at(-1))).added,0);
+  assert.equal((await c.call('club')).stars,3);
+ }
+});
+test('personal goals point to playable stages and preserve old completions',()=>{
+ const progress={records:{},slots:{}},wallet=emptyAvatar();
+ const start=regionalGoals(progress);
+ assert.equal(start.length,6);assert(start.every(g=>!g.accessible&&!g.done));
+ assert.equal(personalRoute(progress,wallet,5).upcoming,order[0]);
+ for(const id of order)progress.records[id]={stars:3,moves:10,score:25000};
+ const copy=structuredClone(progress);
+ const finished=regionalGoals(progress);
+ assert(finished.every(g=>g.accessible&&g.done));
+ assert.equal(new Set(finished.map(g=>g.stage)).size,6);
+ assert.deepEqual(personalRoute(progress,wallet,7),{stars:undefined,upcoming:undefined,pending:true,record:order[7]});
+ assert.deepEqual(progress,copy);
+ for(const {id,goal,metric} of finished){
+  progress.records[id][metric]=metric==='moves'?goal+1:goal-1;
+ }
+ assert(regionalGoals(progress).every(g=>!g.done));
+ assert.equal(personalRoute(progress,wallet,7).stars,finished[2].id);
+});

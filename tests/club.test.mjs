@@ -105,6 +105,7 @@ try{
  assert((await play(1)).ok);
  await a.act('mail',{target:admin.owner,amount:3,message:'통합 선물',reason:'묶음 수령'});
  const pending=await a.call('club');
+ assert.equal(pending.stars,1); // Private daily completion pays once, ahead of mail redemption.
  const batch=pending.missions.filter(q=>q.n>=q.goal&&!q.claimed);
  assert.equal(batch.find(q=>q.ref.startsWith('day:')).n,2);
  assert(batch.some(q=>q.step===0)&&batch.some(q=>q.mail));
@@ -117,7 +118,7 @@ try{
  assert.equal(result.points,batch.reduce((n,q)=>n+(q.mail?0:q.amount),0));
  assert.equal(avatarBalance((await a.profile()).value),prior+result.points);
  await assert.rejects(a.act('collect',{refs}),{status:409});
- assert.equal((await a.call('club')).stars,3);
+ assert.equal((await a.call('club')).stars,pending.stars+result.stars);
  assert.equal((await a.call('community')).week.rows[0].nick,'새싹');
  await a.call('connect',{kind:'block',other:target,on:true});
  assert.equal((await a.call('show')).rows.length,1);
@@ -139,6 +140,11 @@ try{
  const fresh=await c.auth(tester.name,'login',tester.password);
  assert.equal(fresh.testEpoch,1);assert.equal(fresh.value.routine,undefined);assert.deepEqual(fresh.records,{});
  assert.equal((await a.call('manage')).failures.length,0);
- await b.act('leave',{password:pass});assert.equal(await b.profile(),null);await b.auth('guest','login');
+ await b.act('leave',{password:pass});assert.equal(await b.profile(),null);
+ const auth={name:'guest',password:pass};
+ const {leaveAt}=await b.call('login',auth);
+ assert.ok(leaveAt>Date.now());assert.equal(await b.profile(),null);
+ await b.call('login',{...auth,confirmLeaveAt:leaveAt});
+ assert.equal((await b.profile()).owner,user.owner);
  console.log('Club accounts, moderation, grants, missions, shop, social, test sandbox PASS');
 }finally{api.close();}

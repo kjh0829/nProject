@@ -27,6 +27,12 @@ const schema=`
  CREATE TABLE IF NOT EXISTS hidden_scores(owner ${memberRef} PRIMARY KEY);
  CREATE TABLE IF NOT EXISTS report_tickets(id INTEGER PRIMARY KEY AUTOINCREMENT,owner ${memberRef},other ${memberRef},category TEXT,at INTEGER,resolved INTEGER DEFAULT 0,closed INTEGER);
  CREATE UNIQUE INDEX IF NOT EXISTS active_ticket ON report_tickets(owner,other) WHERE resolved=0;
+ CREATE TABLE IF NOT EXISTS report_names(ticket INTEGER PRIMARY KEY REFERENCES report_tickets(id) ON DELETE CASCADE,nick TEXT NOT NULL);
+ CREATE TABLE IF NOT EXISTS support_cases(
+  ref TEXT PRIMARY KEY,owner ${memberRef} NOT NULL,request TEXT NOT NULL,category TEXT NOT NULL,question TEXT NOT NULL,
+  opened INTEGER NOT NULL,answer TEXT,closed INTEGER,UNIQUE(owner,request));
+ CREATE INDEX IF NOT EXISTS support_owner ON support_cases(owner,opened);
+ CREATE INDEX IF NOT EXISTS support_closed ON support_cases(closed);
  CREATE TABLE IF NOT EXISTS held_rewards(owner ${memberRef},ref TEXT,name TEXT,amount INTEGER,expires INTEGER,PRIMARY KEY(owner,ref));
  CREATE TABLE IF NOT EXISTS season_progress(owner ${memberRef},season INTEGER,mode TEXT,plays INTEGER,firstAt INTEGER,finished INTEGER,PRIMARY KEY(owner,season,mode));
  CREATE TABLE IF NOT EXISTS logins(id TEXT PRIMARY KEY,owner ${memberRef},session TEXT,at INTEGER,device TEXT);
@@ -70,18 +76,54 @@ export function createClub(db,find,derive){
  const profile=id=>one('SELECT * FROM profiles WHERE owner=?',id);
  // The unique open ticket handles double taps. Closing it frees the pair for a new incident.
  function report(id,other,category){
+  check(typeof other==='string'&&other!==id&&['style','conduct','nickname','other'].includes(category));
   return transaction(db,()=>{
+   // A public ranking is visible even without a public outfit. A previously seen
+   // ID alone must not let someone probe private profiles or report a stranger.
+   const {day,week,season}=calendar(),since=Date.UTC(Math.floor(season/4),season%4*3-1,1)/dayMs;
+   check(!one("SELECT 1 FROM connections WHERE kind='block' AND ((owner=? AND other=?) OR (owner=? AND other=?))",id,other,other,id),403);
+   const person=one('SELECT style FROM players WHERE id=? AND id NOT IN (SELECT owner FROM barred)',other);
+   check(person);
+   if(!person.style){
+    const contact=one("SELECT 1 FROM connections WHERE kind='friend' AND ((owner=? AND other=?) OR (owner=? AND other=?))",id,other,other,id);
+    const ranked=!one('SELECT 1 FROM hidden_scores WHERE owner=?',other)&&(
+     one('SELECT 1 FROM scores WHERE owner=? AND day BETWEEN ? AND ?',other,week*7-3,day)||
+     one('SELECT 1 FROM entries JOIN scores USING(owner) WHERE owner=? AND season=? AND day BETWEEN ? AND ? AND points>0',other,season,since,day));
+    check(category!=='style'&&(contact||ranked&&category==='nickname'));
+   }
    run('INSERT OR IGNORE INTO report_tickets(owner,other,category,at) VALUES(?,?,?,?)',id,other,category,Date.now());
    const ticket=one('SELECT id,category FROM report_tickets WHERE owner=? AND other=? AND resolved=0',id,other);
    if(!ticket.category.split(',').includes(category))
     run("UPDATE report_tickets SET category=category||','||? WHERE id=?",category,ticket.id);
+   run('INSERT OR IGNORE INTO report_names VALUES(?,?)',ticket.id,label(other));
    return {body:{ok:true,ticket:ticket.id}};
   });
+ }
+ // A ticket reference identifies a conversation, never the authority to read it.
+ function validNote(value){
+  return typeof value==='string'&&value.trim().length>=3&&value.length<=500&&
+   !/[\x00-\x09\x0b-\x1f\u202a-\u202e\u2066-\u2069]|[0-9a-f]{36}/i.test(value);
+ }
+ function contact(id,{request,category,question},now){
+  check(typeof request==='string'&&/^[a-f0-9-]{36}$/.test(request)&&validNote(question));
+  check(['account','privacy','abuse','problem','appeal'].includes(category));
+  const old=one('SELECT ref,category,question FROM support_cases WHERE owner=? AND request=?',id,request);
+  if(old){
+   check(old.category===category&&old.question===question.trim(),409);
+   return {ok:true,ref:old.ref};
+  }
+  check(one('SELECT count(*) n FROM support_cases WHERE owner=? AND opened>?',id,now-dayMs).n<5,429);
+  const ref='RP-'+randomBytes(6).toString('hex').toUpperCase();
+  run('INSERT INTO support_cases(ref,owner,request,category,question,opened) VALUES(?,?,?,?,?,?)',ref,id,request,category,question.trim(),now);
+  return {ok:true,ref};
  }
  function purge(){
   transaction(db,()=>{
    run('DELETE FROM players WHERE id IN (SELECT owner FROM profiles WHERE leaveAt<=?)',Date.now());
-   run('DELETE FROM logins WHERE at<?',Date.now()-90*dayMs);
+   const limit=Date.now()-90*dayMs;
+   run('DELETE FROM logins WHERE at<?',limit);
+   run('DELETE FROM support_cases WHERE closed<?',limit);
+   run('DELETE FROM report_names WHERE ticket IN (SELECT id FROM report_tickets WHERE closed<?)',limit);
   });
  }
  function login(id,sid,agent=''){
@@ -258,6 +300,8 @@ export function createClub(db,find,derive){
   const read=(...args)=>readPage(db,query,'page',kind==='logins'||kind==='members'?5:10,...args);
   if(kind==='logins')return read('l.id,l.at,l.device,l.session=? current,s.expires',
    'FROM logins l LEFT JOIN sessions s ON s.hash=l.session AND s.expires>? WHERE l.owner=?','l.at DESC,l.rowid DESC',[Date.now(),id],[sid]);
+  const caseFields='c.ref,c.category,c.question,c.opened,c.answer,c.closed';
+  if(kind==='support')return read(caseFields,'FROM support_cases c WHERE c.owner=?','c.opened DESC,c.rowid DESC',[id]);
   if(kind==='tickets')return read('id,at,category,resolved,closed','FROM report_tickets WHERE owner=?','id DESC',[id]);
   if(kind==='points')return read('at,action,detail,delta,balance',"FROM activity WHERE owner=? AND (delta<>0 OR detail<>'')",'id DESC',[id]);
   if(kind==='stars')return read('l.ref,l.at,l.delta,m.ko AS gift,m.en AS giftEn',
@@ -265,6 +309,9 @@ export function createClub(db,find,derive){
     WHERE l.owner=? AND l.unit='star'`,'l.at DESC,l.rowid DESC',[id]);
   if(kind==='closet')return read('sku,acquired,source','FROM closet WHERE owner=?','acquired DESC,sku',[id]);
   admin(id);
+  if(kind==='inbox'||kind==='answered')return read(caseFields+',m.name',
+   'FROM support_cases c JOIN members m ON m.owner=c.owner WHERE c.closed IS '+(kind==='inbox'?'NULL':'NOT NULL'),
+   kind==='inbox'?'c.opened,c.rowid':'c.closed DESC,c.rowid DESC');
   const term=(query.get('q')||'').trim();
   const days=Number(query.get('days')||0);
   check(term.length<=60&&[0,1,7,30,90].includes(days));
@@ -274,7 +321,7 @@ export function createClub(db,find,derive){
   if(kind==='audit')return read('a.*,s.name actorName,m.name targetName',`FROM audit a LEFT JOIN members s ON s.owner=a.actor
    LEFT JOIN members m ON m.owner=a.target LEFT JOIN profiles p ON p.owner=a.target
    WHERE a.at>=? AND (instr(lower(coalesce(s.name,'')||' '||a.action||' '||a.reason),lower(?))>0 OR ${search})`,'a.id DESC',[since,term,term]);
-  if(kind==='reports'||kind==='resolved')return read('r.*,m.name','FROM report_tickets r JOIN members m ON m.owner=r.other WHERE resolved=?','r.at DESC,r.id DESC',[Number(kind==='resolved')]);
+  if(kind==='reports'||kind==='resolved')return read('r.*,m.name,n.nick','FROM report_tickets r JOIN members m ON m.owner=r.other LEFT JOIN report_names n ON n.ticket=r.id WHERE resolved=?','r.at DESC,r.id DESC',[Number(kind==='resolved')]);
   check(kind==='members');
   const page=read(`m.owner,m.name,m.admin,m.rev,m.wallet,p.test,p.nick,p.leaveAt,
     EXISTS(SELECT 1 FROM barred WHERE owner=m.owner) blocked,
@@ -333,6 +380,7 @@ export function createClub(db,find,derive){
   admin(id);
   const first=records(id,null,new URLSearchParams({kind:'members'}));
   const totals=one(`SELECT (SELECT count(*) FROM sessions WHERE expires>?) sessions,
+   (SELECT count(*) FROM support_cases WHERE closed IS NULL) inbox,
    (SELECT count(*) FROM report_tickets WHERE resolved=0) reports`,Date.now());
   const exclude=query?.get('staff')==='0';
   const filter=exclude?' AND owner NOT IN (SELECT owner FROM members WHERE admin=1)':'';
@@ -401,11 +449,17 @@ export function createClub(db,find,derive){
    run('UPDATE festivals SET ends=? WHERE id=? AND ends>?',now,target,now);
    run('UPDATE held_rewards SET expires=? WHERE ref=? AND expires>?',now,'event:'+target,now);
   }
+  else if(action==='answer'){
+   check(validNote(b.answer));
+   check(run('UPDATE support_cases SET answer=?,closed=? WHERE ref=? AND closed IS NULL',b.answer.trim(),now,target).changes,409);
+   // Never copy private correspondence into the administrator log.
+   audit(id,action,target,'비공개 답변 완료');return;
+  }
   else if(action==='resolve')check(run('UPDATE report_tickets SET resolved=1,closed=? WHERE id=? AND resolved=0',now,target).changes,409);
   else if(['reset','unlock','attendance','allitems'].includes(action)){
    check(profile(target).test&&!targetMember.admin,403);
    if(action==='reset'){
-    for(const table of ['sessions','prizes','closet','progress','rounds','season_progress','held_rewards','journey_runs','styling_steps','mail','scores','ledger','inventory','entries','shows'])run('DELETE FROM '+table+' WHERE owner=?',target);
+    for(const table of ['private_covers','sessions','prizes','closet','progress','rounds','season_progress','held_rewards','journey_runs','styling_steps','mail','scores','ledger','inventory','entries','shows'])run('DELETE FROM '+table+' WHERE owner=?',target);
     run('DELETE FROM connections WHERE owner=? OR other=?',target,target);
     run('UPDATE players SET style=NULL,save=NULL,revision=revision+1 WHERE id=?',target);
     run('UPDATE members SET journey=?,seed=? WHERE owner=?',JSON.stringify(emptyJourney()),'score-'+randomUUID(),target);
@@ -491,6 +545,7 @@ export function createClub(db,find,derive){
   const now=Date.now();
   return transaction(db,()=>{
    active(id,sid);
+   if(action==='support')return {body:contact(id,b,now)};
    if(action==='restoreRanks'){
     check(!profile(id).test,403);
     run('DELETE FROM hidden_scores WHERE owner=?',id);

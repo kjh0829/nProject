@@ -19,7 +19,7 @@ const en=language==='en',t=(ko,eng)=>en?eng:ko;
 const $=s=>document.getElementById('hub').querySelector(s),root=$('article'),dialog=$('dialog'),form=$('form');
 const time=at=>new Date(at).toLocaleString(en?'en-US':'ko-KR',{dateStyle:'short',timeStyle:'short'});
 const num=n=>n.toLocaleString('ko-KR');
-const labels={register:'가입',claimAvatarGame:'퍼즐 보상',claimVisit:'출석',claimWeek:t('주간 목표','Weekly goals'),openThemeBox:'테마 상자',boutique:'상점',purchaseAvatar:'구매',purchaseAndWearAvatar:'코디 적용',mission:'미션',points:'포인트 조정',give:'의상 지급',take:'의상 회수',bar:'이용 제한',allow:'제한 해제',mail:'우편',offer:'특가 설정',endoffer:'특가 해제',event:'이벤트 등록',end:'이벤트 마감',resolve:'신고 처리',tester:'시험 계정 생성',allitems:'시험 의상',attendance:'출석 시험',unlock:'시험 스테이지',reset:'시험 초기화',saveFirstLook:'첫 코디',claimWardrobeRewards:'의상 보상',saveFair:'이벤트',initial:'기존 보유'};
+const labels={register:'가입',claimAvatarGame:'퍼즐 보상',claimVisit:'출석',claimWeek:t('주간 목표','Weekly goals'),openThemeBox:'테마 상자',boutique:'상점',purchaseAvatar:'구매',purchaseAndWearAvatar:'코디 적용',mission:'미션',points:'포인트 조정',give:'의상 지급',take:'의상 회수',bar:'이용 제한',allow:'제한 해제',mail:'우편',offer:'특가 설정',endoffer:'특가 해제',event:'이벤트 등록',end:'이벤트 마감',answer:'비공개 문의 답변',resolve:'신고 처리',tester:'시험 계정 생성',allitems:'시험 의상',attendance:'출석 시험',unlock:'시험 스테이지',reset:'시험 초기화',saveFirstLook:'첫 코디',claimWardrobeRewards:'의상 보상',saveFair:'이벤트',initial:'기존 보유'};
 function node(parent,tag,txt='',cls=''){
  const el=document.createElement(tag);el.className=cls;el.textContent=txt;parent.append(el);return el;
 }
@@ -152,7 +152,11 @@ function open(title,fields,submit,caption=t('확인','Confirm')){
  for(const [name,label,type,initial] of fields){
   if(!name){node(region,type||'p',label);continue;}
   const wrap=node(region,'label',label);
-  const el=Array.isArray(type)?select(wrap,type,label):input(wrap,label,type);
+  const el=Array.isArray(type)?select(wrap,type,label):type==='note'?node(wrap,'textarea'):input(wrap,label,type);
+  if(type==='note'){
+   el.rows=4;el.minLength=3;el.maxLength=500;el.autocomplete='off';
+   el.setAttribute('aria-label',label);
+  }
   if(initial!==undefined)el.value=initial;
   if(type==='password'){
    el.minLength=8;el.maxLength=128;
@@ -212,7 +216,7 @@ function open(title,fields,submit,caption=t('확인','Confirm')){
   const trigger=opener,index=Array.from(root.querySelectorAll('.account-grid button')).indexOf(trigger);
   guardDialog(dialog,()=>trigger?.isConnected?trigger:root.querySelectorAll('.account-grid button')[index]);
  }
- if(region.querySelector('input')){
+ if(region.querySelector('input,textarea')){
   fitInputs();
   viewport?.addEventListener('resize',fitInputs);
   viewport?.addEventListener('scroll',fitInputs);
@@ -367,6 +371,12 @@ function rewards(anchorRef){
  const heading=box(s,'mission-heading');heading.append(s.firstElementChild);
  link(heading,t('‹ 전체','‹ All'),'#hub?tab=rewards').setAttribute('aria-label',t('보상함 전체','All rewards'));
  if(filter==='mail'&&gift&&ready.length)claimGift(s);
+ if(filter==='week'||filter==='season'){
+  const style=link(heading,t('주간 스타일 ›','Weekly style ›'),'#play?style=1');
+  style.classList.add('weekly-style-link');
+  style.setAttribute('aria-label',t('이번 주 스타일 미션 ›','Weekly style mission ›'));
+  heading.insertBefore(style,heading.children[1]);
+ }
  const routine=currentWeek(member.value,clock());
  if(filter==='day'){
   node(s,'small',t('출석 '+routine.total+'일 · 매일 자동 지급 · 7회마다 추가 보너스',routine.total+' visits · Daily gifts and a bonus every 7 visits'));
@@ -501,7 +511,7 @@ function moonFrame(s){
   button(panel,t('모으는 법','How to earn'),()=>{
    open(t('별 토큰 모으기','Earn star tokens'),[],null);
    const area=$('#fields');
-   node(area,'p',t('오늘의 퍼즐 점수를 순위에 제출하면 하루 한 번 별 토큰 1개를 받아요. 참가하면 닉네임과 점수가 공개됩니다.','Submit your daily puzzle score to earn one token per day. Joining makes your nickname and score public.'));
+   node(area,'p',t('오늘의 퍼즐을 끝내면 하루에 별 토큰 1개를 받아요. 순위 참가는 선택이며 닉네임과 점수가 공개됩니다.','Finish the daily puzzle to earn one star token per day. Joining the rankings is optional and shows your nickname and score.'));
    link(area,t('순위 참가 설정','Ranking settings'),'#hub?tab=social&view=ranks');
    link(area,t('오늘의 퍼즐로 이동','Play daily puzzle'),'#play');
    link(area,t('선물함 확인','Check gifts'),'#hub?tab=rewards&view=mail');
@@ -691,6 +701,16 @@ function social(token,{options,mode,state,size},d){
   button(line,published?t('갱신','Update'):t('코디 공개','Publish'),updatePublic,true);
   if(data.style)button(line,t('비공개','Hide'),()=>confirmAction(t('공개 중지','Stop sharing'),t('주간·시즌 코디와 득표는 삭제됩니다. 시즌 참가와 퍼즐 순위는 유지돼요.','Removes weekly and season outfits and their votes. Season membership and puzzle ranks remain.'),()=>act('publish',{style:null},t('공개를 중지했어요','Now private'),'publish')));
  }
+ function reportMember(id,nick,style,rank=false){
+  const reasons=[['nickname',t('부적절한 닉네임','Inappropriate nickname')]];
+  if(!rank)reasons.push(['conduct',t('행동','Conduct')],['other',t('기타','Other')]);
+  if(style)reasons.unshift(['style',t('코디','Looks')]);
+  open(t('신고 사유','Report a member'),[[null,nick],['category',t('사유','Reason'),reasons],
+   [null,t('신고 당시 닉네임을 운영자가 확인합니다.','The operator can review the reported nickname.')]],async v=>{
+   const result=await api('report',{...v,other:id});
+   notice(t('신고 접수 #','Report #')+result.ticket);
+  },t('신고 접수','Submit report'));
+ }
  if(mode==='ranks'){
   const ranks=section(t('퍼즐 순위','Puzzle ranks'));
   ranks.className='rank-panel';
@@ -698,7 +718,11 @@ function social(token,{options,mode,state,size},d){
   for(const [value,label] of [['day',t('오늘','Today')],['week',t('이번 주','Week')],['season',t('시즌','Season')]]){
    button(periods,label,()=>change({period:value,full:false}),state.period===value);
   }
-  const draw=(r,name)=>row(board,(en?'#':'')+(r.placement||r.rank)+t('위 · ',' · ')+(name||r.nick),num(r.points)+t('점',' pts'));
+  const draw=(r,name)=>{
+   const entry=row(board,(en?'#':'')+(r.placement||r.rank)+t('위 · ',' · ')+(name||r.nick),num(r.points)+t('점',' pts'));
+   if(r.owner!==member.owner)button(entry,t('신고','Report'),()=>reportMember(r.owner,r.nick,false,true))
+    .setAttribute('aria-label',r.nick+t(' 닉네임 신고',' · Report nickname'));
+  };
   if(!d.count)node(board,'small',t('아직 점수가 없어요.','No scores yet.'));
   const entries=state.full?d.rows:d.rows.slice(0,3);
   for(const r of entries)draw(r,r.owner===member.owner?r.nick+t(' · 나',' · Me'):'');
@@ -799,10 +823,7 @@ function social(token,{options,mode,state,size},d){
      button(options,label[relation],()=>friend(relation),!r.sent);
      if(relation==='accept')button(options,t('신청 거절','Decline request'),()=>friend('decline'));
     }
-    if(r.style)button(options,t('신고','Report'),()=>open(t('신고 사유','Report a member'),[['category',t('사유','Reason'),[['style',t('코디','Looks')],['conduct',t('행동','Conduct')],['other',t('기타','Other')]]]],async v=>{
-     const result=await api('report',{...v,other:r.id});
-     notice(t('신고 접수 #','Report #')+result.ticket);
-    }));
+    button(options,t('신고','Report'),()=>reportMember(r.id,nickname,r.style));
     button(options,t('차단','Block'),()=>open(t('회원 차단','Block member'),[[null,t(nickname+'님을 차단할까요? 서로의 코디가 숨겨져요. 친구 관계와 신청, 서로에게 보낸 좋아요와 투표는 삭제되고 차단을 풀어도 복원되지 않아요.','Block '+nickname+'? This hides your outfits from each other and permanently removes your friendship, requests, likes and votes between you.')]],()=>connect('block',true),t('차단','Block')));
    });
    more.setAttribute('aria-label',nickname+t(' 더보기',' · More'));
@@ -814,7 +835,9 @@ function social(token,{options,mode,state,size},d){
   const info=box(draft);
   node(info,'b',t('내 코디 미리보기','Your outfit preview'));
   node(info,'small',t('테마에 맞게 꾸미고 첫 출품에 도전해 보세요.','Style the first entry for this theme.'));
-  link(info,t('꾸미러 가기 ›','Dress up ›'),'#avatar');
+  const actions=box(info,'cover-actions');
+  button(actions,t('내 화보 만들기','My covers'),()=>import('./solo-studio.mjs').then(({openAlbum})=>openAlbum()),true);
+  link(actions,t('꾸미기','Dress up'),'#avatar');
  }else if(!d.rows.length&&state.group!=='all')node(main,'p',({received:t('받은 신청이 없어요.','No incoming requests.'),sent:t('보낸 신청이 없어요.','No outgoing requests.'),friends:t('코디에서 친구를 찾아보세요.','Find friends in Looks.')})[state.group]);
  else if(!d.rows.length)node(main,'p',weekly||seasonal?t('아직 출품된 코디가 없어요.','No entries yet.'):t('표시할 코디가 없어요.','No outfits yet.'));
  pager(box(main),cards,d,page=>change({page}));
@@ -828,9 +851,70 @@ function social(token,{options,mode,state,size},d){
   }
  }
 }
+const supportKinds=[
+ ['problem',t('게임 오류','Game issue')],['account',t('계정·기록','Account or progress')],
+ ['privacy',t('개인정보','Privacy')],['abuse',t('이용자 보호','Player safety')],['appeal',t('이의 신청','Appeal')]
+];
+const safetyNote=t('비밀번호, 복구 코드, 실명·연락처를 적지 마세요.','Do not include passwords, recovery codes, real names or contact details.');
+function noteField(key){
+ return [key,t('내용 · 3~500자','Message · 3–500 characters'),'note'];
+}
+function checkNote(v,field){
+ if(v[field].trim().length<3||/[0-9a-f]{36}/i.test(v[field]))throw Object.assign(
+  Error(t('3자 이상 적고 복구 코드는 빼 주세요.','Use 3+ characters and remove recovery codes.')),{field});
+}
+function caseList(list,items,admin=false){
+ for(const r of items){
+  const state=r.closed?t('답변 완료','Answered'):t('접수','Received');
+  const title=supportKinds.find(([key])=>key===r.category)?.[1]||'';
+  const ticket=section(state+' · '+title,true,list);
+  node(ticket.firstElementChild,'small',r.ref);
+  ticket.classList.add('support-case');
+  node(ticket,'small',(admin?r.name+' · ':'')+time(r.opened));
+  node(ticket,'p',r.question);
+  if(r.closed){
+   node(ticket,'b',t('답변 · ','Reply · ')+time(r.closed));
+   node(ticket,'p',r.answer);
+  }else if(admin){
+   button(ticket,t('답변 작성','Reply'),()=>open(r.ref,[[null,r.question],noteField('answer'),[null,safetyNote]],async v=>{
+    checkNote(v,'answer');
+    await act('answer',{...v,target:r.ref,reason:'문의 답변',request:crypto.randomUUID()},t('답변을 등록했습니다.','Reply saved.'));
+   },t('답변 등록','Send reply')));
+  }
+ }
+}
+async function supportPage(){
+ const area=section(t('비공개 문의','Private support'));
+ area.classList.add('support-panel');
+ const heading=box(area,'account-name');heading.append(area.firstElementChild);
+ link(heading,t('‹ 계정','‹ Account'),'#hub?tab=account');
+ node(area,'p',t('나와 운영자만 볼 수 있어요. 답변은 아래에서 확인하세요. 추가 문의 시 접수번호를 적어 주세요.','Visible only to you and the operator. Check replies below. Include your case number for follow-up.')).setAttribute('role','status');
+ const actions=box(area,'actions');
+ button(actions,t('문의하기','New request'),()=>{
+  const request=crypto.randomUUID();
+  open(t('비공개 문의','Private support'),[['category',t('분류','Topic'),supportKinds],[null,safetyNote],noteField('question'),
+   [null,t('24시간에 최대 5건 · 답변 후 90일간 보관','Up to 5 requests per 24 hours · Kept for 90 days after reply')]],async v=>{
+    checkNote(v,'question');
+    const {ref}=await api('club',{...v,action:'support',request});
+    if(!area.isConnected)return;
+    await load(true);
+    const copy=$('.support-panel p');
+    if(copy)copy.textContent=t('접수 완료 · ','Received · ')+ref+t(' · 답변은 문의 내역에서 확인하세요.',' · Check My requests for the reply.');
+   },t('접수하기','Submit'));
+ },true);
+ button(actions,t('새로고침','Refresh'),()=>load(true));
+ records(section(t('문의 내역','My requests')),'support',caseList);
+ const policy=section(t('약관과 개인정보','Terms and privacy'));
+ const content=box(policy);
+ const {memberPolicy}=await import('./member-policy.mjs');
+ if(content.isConnected)memberPolicy(content,en);
+}
 function account(){
+ if(view()==='support')return supportPage();
  const profile=node(root,'section','','account-panel');
- node(profile,'h1',t('내 계정','Account'));
+ const head=box(profile,'account-name');
+ node(head,'h1',t('내 계정','Account'));
+ link(head,t('비공개 문의','Private support'),'#hub?tab=account&view=support');
  node(profile,'h2',en&&!data.nick?data.display.replace(/^모델 /,'Model '):data.display);
  node(profile,'small',t('가입일 ','Joined ')+time(data.joined)+' · '+(member.admin?t('운영자','Admin'):data.testing?t('시험 계정','Test account'):t('일반 회원','Member')));
  const password=['password',t('현재 비밀번호','Current password'),'password'];
@@ -870,7 +954,7 @@ function account(){
  const bottom=box(root,'account-grid');
  const logout=t('전체 로그아웃','Sign out everywhere');
  button(bottom,logout,()=>confirmAction(logout,t('현재 기기도 로그아웃됩니다.','This includes the current device.'),()=>signout('logoutall')));
- if(!member.admin)button(bottom,t('회원 탈퇴 예약','Schedule deletion'),()=>open(t('회원 탈퇴','Delete account'),[password,[null,t('코디와 출품은 삭제되고 순위는 숨겨집니다. 7일 안에 로그인하면 탈퇴만 취소됩니다. 기기 및 기존 DB 백업은 남을 수 있어요.','Outfits and entries are unpublished and ranks hidden. Signing in within 7 days cancels deletion without republishing. Existing backups may remain.')]],async v=>{await signout({...v,action:'leave'});setRanks(false);return leavingPage;}));
+ if(!member.admin)button(bottom,t('회원 탈퇴 예약','Schedule deletion'),()=>open(t('회원 탈퇴','Delete account'),[password,[null,t('코디와 출품은 삭제되고 순위는 숨겨집니다. 7일 안에 로그인하여 취소를 확인해야 계정이 유지됩니다. 기기 및 기존 DB 백업은 남을 수 있어요.','Outfits and entries are unpublished and ranks hidden. Sign in and confirm cancellation within 7 days to keep your account. Ranks remain hidden. Existing backups may remain.')]],async v=>{await signout({...v,action:'leave'});setRanks(false);return leavingPage;}));
 }
 async function manage(token){
  if(!member.admin)return;
@@ -890,7 +974,9 @@ async function manage(token){
  const items=d.items.map(i=>[i.id,i.name+' · '+i.id]);
  const reason=['reason','작업 사유 · 필수','text'];
  function command(parent,label,action,fields=[],target,extra={}){
-  button(parent,label,()=>open(label,[[null,target?'대상 · '+who(target):'운영자 작업 기록에 저장됩니다.'],...fields,reason],async values=>{
+  const verify=member.production&&['points','give','take','bar','allow','mail','offer','endoffer','event','end'].includes(action)?
+   [['password','운영자 비밀번호 재확인','password']]:[];
+  button(parent,label,()=>open(label,[[null,target?'대상 · '+who(target):'운영자 작업 기록에 저장됩니다.'],...fields,reason,...verify],async values=>{
    if(action==='offer')values.enabled=values.enabled==='yes';
    const result=await api('club',{action,target,rev:people.get(target)?.rev,request:crypto.randomUUID(),...extra,...values});
    await load(true);notice('처리했어요');return result;
@@ -911,7 +997,7 @@ async function manage(token){
    if(m.gifts.length)command(buttons,'의상 회수','take',[['sku','운영자가 지급한 미착용 의상',items.filter(([id])=>m.gifts.includes(id))]],m.owner);
    command(buttons,'선물 발송','mail',mailFields,m.owner);
    if(!m.admin)command(buttons,m.blocked?'이용 제한 해제':'이용 제한',m.blocked?'allow':'bar',[],m.owner);
-   if(m.test){
+   if(m.test&&!member.production){
     command(buttons,'일반 상점 의상 전체 지급','allitems',[],m.owner);
     command(buttons,'7일 출석 시험','attendance',[[null,'출석 0~1일인 시험 계정에 오늘까지 7일의 출석과 보너스를 반영합니다.']],m.owner);
     command(buttons,'스테이지 이동','unlock',[['amount','스테이지 번호 · 1~'+d.max,'number']],m.owner);
@@ -921,20 +1007,23 @@ async function manage(token){
  }
  const mailFields=[['message','선물 메시지','text'],['amount','별 1~10개','number',1]];
  records(team,'members',draw,{search:true,initial:{rows:d.members,index:0,total:Math.max(1,Math.ceil(d.totals.members/5))}});
- command(team,'시험 계정 생성','tester',[[null,'임시 비밀번호를 한 번 표시합니다. 대회와 순위에는 참가할 수 없습니다.']]);
+ if(!member.production)command(team,'시험 계정 생성','tester',[[null,'임시 비밀번호를 한 번 표시합니다. 대회와 순위에는 참가할 수 없습니다.']]);
  const offers=section('상점 · 이벤트',true);
  command(offers,'가격·판매 설정','offer',[['sku','상품',items],['amount','특가 P · 정가 이하','number'],['days','기간 · 1~90일','number',7],['enabled','판매',[['yes','판매'],['no','중지']]]]);
  for(const o of d.offers)command(row(offers,itemById(o.sku)?.name,o.enabled?o.price+' P':'판매 중지'),'설정 해제','endoffer',[],null,{sku:o.sku});
  command(offers,'기간 한정 미션','event',[['message','미션명 · 등록 이후 퍼즐 1판 완주','text'],['amount','보상 · 1~1000 P','number',30],['days','기간 · 1~90일','number',7]]);
  for(const f of d.events.filter(e=>e.ends>Date.now()))command(row(offers,f.label,f.points+' P · '+time(f.ends)),'마감','end',[],f.id);
  command(offers,'전체 회원 선물','mail',mailFields,'all');
+ const inbox=section('비공개 문의 · '+d.totals.inbox,true);
+ records(inbox,'inbox',(list,items)=>caseList(list,items,true));
+ records(section('답변 완료 내역',true),'answered',(list,items)=>caseList(list,items,true));
  const reports=section('신고 처리 · '+d.totals.reports,true);
  records(reports,'reports',(list,items)=>{
-  for(const r of items)command(row(list,'#'+r.id+' · '+r.name,r.category+' · '+time(r.at)),'처리 완료','resolve',[],String(r.id));
+  for(const r of items)command(row(list,'#'+r.id+' · '+r.name,(r.nick?'접수 닉네임 '+r.nick+' · ':'')+r.category+' · '+time(r.at)),'처리 완료','resolve',[],String(r.id));
  });
  const history=section('처리한 신고',true);
  records(history,'resolved',(list,items)=>{
-  for(const r of items)row(list,'#'+r.id+' · '+r.name,r.category+' · '+time(r.closed||r.at));
+  for(const r of items)row(list,'#'+r.id+' · '+r.name,(r.nick?'접수 닉네임 '+r.nick+' · ':'')+r.category+' · '+time(r.closed||r.at));
  });
  const filters=section('플레이·경제 분석');
  node(filters,'small',noStaff?'시험 계정과 운영자 제외':'시험 계정 제외 · 운영자 포함');

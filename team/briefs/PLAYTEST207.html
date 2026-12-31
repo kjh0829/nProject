@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>런웨이팝 · 7일 플레이 관찰표</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff9f6;color:#40253c;font:16px/1.55 system-ui;word-break:keep-all}
+main{max-width:670px;padding:20px 14px 40px;margin:auto}
+h1,h2,p{margin:0 0 8px}h1{font-size:27px;letter-spacing:-.04em}h2{font-size:18px}
+small,p,summary{color:#634b5b;font-size:14px}
+header{border-bottom:2px solid #d02662;padding-bottom:12px}
+header b{color:#b3154c;font-size:14px}
+section,details{padding:16px;margin:12px 0;border:1px solid #eedee7;background:#fff;border-radius:20px}
+button,select,.file,summary{min-height:44px;padding:8px;border-radius:12px;cursor:pointer;font:650 15px/1.25 system-ui}
+select{width:100%;border:1px solid #e8d5e0;color:inherit;background:#fffbfd}
+summary{display:flex;align-items:center;padding-left:0;color:#905075}
+button,.file{display:grid;place-items:center;border:none;background:#bf1753;color:white}
+.file{background:#dcf5ee;color:#116455;position:relative;text-align:center}
+input[type=file]{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+.file:focus-within{outline:3px solid #883955}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#totals{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#totals div{background:#fff0f5;padding:9px;border-radius:12px;font-size:14px}
+#totals b{font-size:20px;color:#b31951;display:block}
+#totals small{font-size:12px}
+label.data{display:grid;grid-template-columns:minmax(0,1fr) minmax(104px,37%);gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #f7ebf1;font-size:15px}
+fieldset{padding:0;border:0;margin:16px 0;min-width:0}
+legend,#status{font-size:15px;font-weight:750;color:#08665e}
+#status{display:block;padding-top:8px}
+ol{padding-left:20px;color:#65465d;font-size:14px}
+@media print{.grid,.file,button{display:none}}
+</style></head><body><main>
+<header><b>RUNWAY POP　/　207차</b><h1>혼자 즐기는 7일 관찰표</h1><p>진행자용 · 독립적인 10명 · 첫날, 다음 날, 7일 후</p></header>
+<details><summary>처음 시작하기 전에 읽어 주세요　＋</summary>
+<ol><li>외부 시험 요건과 참가 동의를 확인하세요. 참가자는 다른 사람의 출품이나 순위가 없는 별도 환경에서 플레이합니다. 기존 회원 계정은 사용하지 않습니다.</li>
+<li>조작법을 먼저 알려주지 않고 첫 두 판을 관찰하세요. 막혀도 그만둘 수 있다고 설명하세요. 첫 의상을 고르기까지 도움을 요청하면 ‘도움 받음’으로 기록하세요.</li>
+<li>플레이 직후 가장 기억나는 순간과 다음에 하고 싶은 일을 물어보세요. 다른 사람의 반응 없이도 하고 싶은지 확인하세요. 별도의 출석 보상과 알림은 제공하지 않습니다.</li>
+<li>접속을 독려하지 마세요. 관찰일이 지난 후 자발적으로 돌아왔는지 확인합니다. 응답이 없으면 미확인으로 남겨 두세요.</li>
+<li>실명, 연락처, 아이디, 실제 플레이 기록이나 계정 비밀은 입력할 필요가 없습니다. 관찰표는 동의한 기간만 보관하세요. 동의를 철회하면 해당 번호의 기록을 지우고 이전 파일도 정리하세요.</li></ol></details>
+<section><h2>현재 관찰 결과</h2><div id="totals" aria-live="polite"></div>
+<small>10명 중 도움 없이 두 판을 마치고 첫 의상을 직접 고른 8명, 스스로 3판을 시작하거나 다음 의상을 설명한 7명이 초기 목표입니다. 같은 사람은 한 번만 셉니다.</small></section>
+<section>
+<label><b>참가 번호</b><select id="who"></select></label>
+<div id="form"></div>
+<button type="button" id="clear" style="background:#fff1f5;color:#b3154c;width:100%">이 번호의 응답만 지우기</button>
+</section>
+<div class="grid"><label class="file">기록 이어서 열기<input type="file" accept=".json" id="load"></label>
+<button id="save">관찰표 저장</button></div>
+<output id="status" role="status"></output>
+<p>입력 내용은 이 화면에만 있습니다. 닫기 전에 파일로 저장하고 다음 관찰 때 불러오세요. 계정과 서버에 전송하지 않습니다.</p>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const names=['미확인','예','아니요'];
+const phases=[
+ ['준비',[['device','사용한 화면',['미확인','작은 아이폰','일반 아이폰','안드로이드','기타']],['trial','가입 전 한 판 체험']]],
+ ['첫날',[['second','도움 없이 첫 두 판을 완료함'],['outfit','첫 의상 선택',['미확인','스스로 선택','도움 받음','나중에','발견 못함']],['return','미룬 의상을 다시 찾음',['미확인','예','아니요','해당 없음']],['third','스스로 3판을 시작함'],['wish','다음에 원하는 옷을 말함'],['retry','실패 후 다시 도전함',['미확인','예','아니요','실패 없음']],['stop','처음 중단한 지점',['미확인','가입','퍼즐','결과','의상 선택','꾸미기','다음 지역','기타']]]],
+ ['다음 날과 7일 후',[['d1','다음 날 자발적으로 접속함'],['d7','7일 후 자발적으로 접속함'],['album','지역 화보를 완성함'],['wear','저장 코디를 재착용함'],['reason','다시 하고 싶었던 이유',['미확인','퍼즐','개인 기록','의상','화보','주간 도전','없음','기타']],['issue','해결이 필요한 문제',['미확인','없음','진행 막힘','터치·가림','기록·소유권','접속·로그인','보안·개인정보','기타']]]]
+];
+const fields=phases.flatMap(p=>p[1]);
+const empty=()=>Object.fromEntries(fields.map(([key])=>[key,0]));
+let rows=Array.from({length:10},empty),dirty=false;
+function make(tag,text){const el=document.createElement(tag);el.textContent=text;return el;}
+for(let i=0;i<10;i++)$('who').add(new Option('P'+String(i+1).padStart(2,'0'),String(i)));
+function totals(){
+ $('totals').replaceChildren();
+ function metric(title,values){
+  const box=make('div',title);
+  box.append(make('b',values.filter(v=>v===1).length+' / 10명'),make('small','미확인 '+values.filter(v=>!v).length+'명'));
+  $('totals').append(box);
+ }
+ metric('두 판과 첫 의상',rows.map(r=>r.second===1&&r.outfit===1?1:r.second>1||r.outfit>1?2:0));
+ metric('3판 또는 의상 목표',rows.map(r=>r.third===1||r.wish===1?1:r.third&&r.wish?2:0));
+ for(const [id,title] of [['outfit','첫 의상 직접 선택'],['third','자발적인 3판'],['d1','다음 날 방문'],['d7','7일 후 방문'],['wish','다음 의상 목표'],['album','화보 완성']]){
+  metric(title,rows.map(r=>r[id]));
+ }
+}
+function display(){
+ const person=rows[Number($('who').value)];
+ $('form').replaceChildren();
+ for(const [phase,items] of phases){
+  const group=make('fieldset','');group.append(make('legend',phase));
+  for(const [key,label,options=names] of items){
+   const row=make('label',label),select=make('select','');
+   row.className='data';select.id=key;
+   options.forEach((s,i)=>select.add(new Option(s,String(i))));
+   select.value=String(person[key]);
+   select.onchange=()=>{person[key]=Number(select.value);changed();};
+   row.append(select);group.append(row);
+  }
+  $('form').append(group);
+ }
+ totals();
+}
+function changed(){dirty=true;$('status').textContent='아직 파일에 저장하지 않은 변경이 있습니다.';totals();}
+$('who').onchange=display;
+$('clear').onclick=()=>{
+ if(confirm('선택한 참가 번호의 응답을 모두 지울까요?')){
+  rows[Number($('who').value)]=empty();display();changed();
+ }
+};
+$('save').onclick=()=>{
+ const link=make('a','');
+ link.href=URL.createObjectURL(new Blob([JSON.stringify({version:207,rows})],{type:'application/json'}));
+ link.download='Runway-Pop-207-observations.json';link.click();
+ setTimeout(()=>URL.revokeObjectURL(link.href),5000);
+ $('status').textContent='저장 요청을 보냈습니다. 내려받은 파일을 확인해 주세요.';dirty=false;
+};
+$('load').onchange=async event=>{
+ const file=event.target.files[0];event.target.value='';if(!file)return;
+ try{
+  if(file.size>12000)throw Error();
+  const data=JSON.parse(await file.text());
+  if(data.version!==207||!Array.isArray(data.rows)||data.rows.length!==10)throw Error();
+  for(const r of data.rows){
+   if(!r||Object.keys(r).length!==fields.length||!fields.every(([key,,opts=names])=>Number.isInteger(r[key])&&r[key]>=0&&r[key]<opts.length))throw Error();
+  }
+  if(dirty&&!confirm('저장하지 않은 응답을 불러온 파일로 교체할까요?'))return;
+  rows=data.rows;dirty=false;display();$('status').textContent='저장한 관찰표를 열었습니다.';
+ }catch{$('status').textContent='이 도구에서 저장한 관찰표 파일을 선택하세요. 기존 응답은 유지했습니다.';}
+};
+window.addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue=true;}});
+display();
+</script></body></html>

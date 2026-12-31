@@ -8,7 +8,7 @@ import {calendar} from '../docs/fair-core.mjs';
 
 const dir=mkdtempSync(join(tmpdir(),'runway-pages-'));
 const origin='https://preview.example',path=join(dir,'fixture.sqlite');
-const app=service({path,origin,env:{},cloud:true,login:{}});
+const app=service({path,origin,env:{MEMBER_MODE:'fixture'},cloud:true,login:{}});
 async function register(name){
  const headers={origin,'content-type':'application/json'};
  const session=await app.call({path:'register',headers,method:'POST',raw:Buffer.from(JSON.stringify({name,password:'test-account-password'}))});

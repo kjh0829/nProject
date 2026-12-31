@@ -1,0 +1,21 @@
+# Dedicated member host only. Requires Caddy 2.9+ with a private operator CA.
+{$RUNWAY_DOMAIN} {
+ tls {
+  client_auth {
+   mode verify_if_given
+   trust_pool file {
+    pem_file /etc/caddy/operator-ca.pem
+   }
+  }
+ }
+ header Strict-Transport-Security "max-age=31536000"
+ encode gzip
+ respond /ops/* 404
+ reverse_proxy 127.0.0.1:3092 {
+  header_up X-Real-IP {remote_host}
+  header_up X-Runway-Certificate {http.request.tls.client.fingerprint}
+ }
+ handle_errors {
+  respond "잠시 점검 중입니다. Please try again shortly." 503
+ }
+}

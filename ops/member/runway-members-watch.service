@@ -1,0 +1,14 @@
+[Unit]
+Description=Check Runway Pop availability, error ratio, disk and verified remote backup age
+[Service]
+Type=oneshot
+User=runway
+Group=runway
+Environment=DB_PATH=/var/lib/runway-members/members.sqlite
+Environment=BACKUP_DIR=/var/backups/runway-members
+ExecStart=/usr/bin/node /usr/local/lib/runway-members/ops/member/watch.mjs
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true

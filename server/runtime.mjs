@@ -28,14 +28,15 @@ export function limitRequests(env){
   const address=req.socket.remoteAddress;
   const real=req.headers['x-real-ip'];
   const ip=env.TRUST_LOCAL_PROXY==='1'&&address==='127.0.0.1'&&isIP(real)?real:address;
-  const login=path.startsWith('/api/auth/');
-  const key=ip+(login?'/auth':'/api');
+  const group=path.startsWith('/api/auth/')?'auth':
+   ['/api/login','/api/register','/api/reset'].includes(path)?path.slice(5):'api';
+  const key=ip+'/'+group;
   let item=buckets.get(key);
   if(!item||now>=item.until){
    if(!item&&buckets.size>=12000)return false;
    item={until:now+60000,n:0};buckets.set(key,item);
   }
-  return ++item.n<=(login?12:180);
+  return ++item.n<=({auth:12,login:24,register:12,reset:8,api:180})[group];
  };
 }
 export function sample(path){
@@ -52,4 +53,25 @@ export function sample(path){
  const diskFree=bavail/blocks;
  return {freeMB:Math.round(bavail*bsize/1048576),availableMB:Math.round(kb('MemAvailable')/1024),load1:cpu,
   warning:diskFree<0.15||memoryFree<0.1||cpu>3};
+}
+
+// Minute buckets store counts only. Public health checks are excluded.
+export function healthWindow(){
+ const buckets=[];
+ const minute=now=>Math.floor(now/60000);
+ function add(status,now=Date.now()){
+  const at=minute(now),slot=at%5;
+  if(buckets[slot]?.at!==at)buckets[slot]={at,requests:0,errors:0};
+  buckets[slot].requests++;
+  if(status>=500)buckets[slot].errors++;
+ }
+ function totals(now=Date.now()){
+  const at=minute(now);
+  let requests=0,errors=0;
+  for(const b of buckets)if(b&&b.at>at-5&&b.at<=at){
+   requests+=b.requests;errors+=b.errors;
+  }
+  return {requests,errors};
+ }
+ return {add,totals};
 }

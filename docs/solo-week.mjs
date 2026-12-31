@@ -1,0 +1,118 @@
+import {language} from './locale.mjs';
+import {pieceArt} from './soft-graphics.mjs';
+import {readJourney} from './journey-saves.mjs';
+import {readScore} from './score-saves.mjs';
+import {freePlayLink} from './earn.mjs';
+import {stageEntry,stageMapLink} from './stage-entry.mjs';
+import {stageNumber} from './campaign.mjs';
+import {personalRoute,regionalGoals} from './solo-goals.mjs';
+
+const en=language==='en',t=(ko,english)=>en?english:ko;
+function el(tag,text,style=''){
+ const n=document.createElement(tag);
+ n.className=style;n.textContent=text;return n;
+}
+function action(text,href,style=''){
+ const n=el(typeof href==='string'?'a':'button',text,style);
+ if(typeof href==='string')n.href=href;
+ else{n.type='button';n.onclick=href;}
+ return n;
+}
+const weekTitles=[
+ t('햇살 한 스푼','A little sunshine'),t('한밤의 무도회','Midnight ball'),
+ t('숲속 피크닉','Forest picnic'),t('보석빛 무대','Jewel stage')
+];
+function date(time){
+ return new Date(time).toLocaleDateString(en?'en-US':'ko-KR',{timeZone:'Asia/Seoul',month:'short',day:'numeric'});
+}
+function seal(id){
+ const n=el('span','','weekly-seal');
+ n.innerHTML=pieceArt(id%4);
+ n.style.setProperty('--turn',(id%2?5:-5)+'deg');return n;
+}
+function weekly(content,{kind,week,end,played,stamped,history}){
+ const choices={
+  'fair-daily':[t('오늘의 퍼즐 완주','Finish the daily puzzle'),()=>runway.openEvent('daily')],
+  'fair-boss':[t('주간 보스 한 번 공격','Finish one boss attack'),()=>runway.openEvent('boss')],
+  score:[t('자유 플레이 완주','Finish free play'),freePlayLink(readScore().value.run?.state)],
+  quest:[t('시간별 퀘스트 성공','Clear a quest'),'#play?quests=1']
+ };
+ const [task,target]=choices[kind];
+ const info=el('div','','style-postcard');
+ const label=el('div','');
+ label.append(el('b',weekTitles[week%4]),el('small',date(end)+t(' 오전 9시 마감 (한국)',' · 9 AM KST')));
+ info.append(seal(week),label);
+ content.replaceChildren(info,el('p',played&&stamped?t('이번 주 기념 도장을 모았어요!','You earned this week’s seal!'):
+  t('퍼즐과 코디를 하나씩 완성해 기념 도장을 모아요.','Play and style to earn a souvenir seal.')));
+ for(const [met,copy,link] of [[played,task,target],[stamped,t('오늘의 코디 스탬프 받기','Earn a daily style stamp'),'#avatar?daily=1']]){
+  const row=met?el('div',copy,'style-item achieved'):action(copy,link,'style-item');
+  row.append(el('b',met?t('✓ 완료','✓ Done'):'›'));content.append(row);
+ }
+ const ribbon=el('div','','week-seals');
+ for(const id of history){
+  const badge=seal(id);
+  const start=(id*7-3)*86400000;
+  badge.setAttribute('role','img');badge.title=date(start)+' · '+weekTitles[id%4];badge.setAttribute('aria-label',badge.title);
+  ribbon.append(badge);
+ }
+ content.append(el('small',t('최근 12주 · 도장 ','Past 12 weeks · Seals ')+history.length+t('개 · 연속 출석 없이 도전해요.',' · No streak needed.')));
+ if(history.length)content.append(ribbon);
+}
+function regions(content){
+ const p=readJourney();
+ if(!p.writable){content.append(el('p',t('먼저 저장 기록을 확인해 주세요.','Check your save first.')));return;}
+ const {upcoming,stars,record,pending}=personalRoute(p.value,runway.value,Math.floor(Date.now()/86400000));
+ const goals=regionalGoals(p.value);
+ const id=stars||upcoming||record;
+ const label=stars?t('부족한 별 모으기','Find missing stars'):upcoming?t('여행 계속하기','Continue tour'):
+   t('최고 '+p.value.records[id].score+'점 넘기','Beat '+p.value.records[id].score+' points');
+ content.append(action(label+' · '+stageNumber(id)+' ›',stageMapLink(id),'style-item goal-next'));
+ if(pending)content.append(action(t('아직 고르지 않은 의상 ›','Pick unclaimed outfits ›'),'#avatar?gifts=1','style-item'));
+ content.append(el('p',t('후반 지역 도전','Regional challenges')+' · '+goals.filter(g=>g.done).length+' / '+goals.length));
+ for(const {id,stage,chapter,goal,ko,en:english,metric,current,done,accessible} of goals){
+  const unit=n=>metric==='stars'?'★ '+n:metric==='moves'?n+t('수',' moves'):n.toLocaleString(en?'en':'ko')+t('점',' pts');
+  const rule=unit(goal)+(metric==='moves'?t(' 이내',' or less'):metric==='stars'?'':t(' 이상',' or more'));
+  const caption=chapter.name+' · '+t(ko,english);
+  const row=accessible?action('',stageMapLink(id),'style-item'):el('div','','style-item locked');
+  const group=el('span','');
+  group.append(el('strong',caption),el('small',t('스테이지 ','Stage ')+stage+' · '+rule+(current===null?'':t(' · 최고 ',' · Best ')+unit(current))));
+  row.append(group,el('b',done?'✓':accessible?'›':t('잠김','Locked')));
+  if(done){row.classList.add('achieved');row.setAttribute('aria-label',caption+' · '+rule+t(' 완료',' Done'));}
+  content.append(row);
+ }
+}
+export async function showStyle(panel,selected,signal){
+ const tabs=el('div','','style-tabs');
+ for(const [id,text] of [['1',t('이번 주','This week')],['regions',t('지역별 도전','Regions')]]){
+  const tab=action(text,'#play?style='+id);
+  if(selected===id)tab.setAttribute('aria-current','page');
+  tabs.append(tab);
+ }
+ const album=action(t('내 화보','Covers'),async()=>{
+  album.disabled=true;
+  try{
+   const {openAlbum}=await import('./solo-studio.mjs');
+   if(!signal.aborted)openAlbum();
+  }catch{
+   if(!signal.aborted)content.textContent=t('연결을 확인하고 내 화보를 다시 열어 주세요.','Check your connection and reopen Covers.');
+  }finally{album.disabled=false;}
+ });
+ album.setAttribute('aria-haspopup','dialog');
+ tabs.append(album);
+ const content=el('div','','style-feed');
+ panel.replaceChildren(tabs,content);
+ if(selected==='regions'){regions(content);return;}
+ content.textContent=t('도장 확인 중…','Loading seals…');
+ const controller=new AbortController();
+ const timer=setTimeout(()=>controller.abort(),10000);
+ signal.addEventListener('abort',()=>controller.abort(),{once:true});
+ try{
+  const r=await fetch('/api/covers',{method:'POST',headers:{'Content-Type':'application/json','X-Player':runway.owner},
+   body:JSON.stringify({owner:runway.owner,action:'weekly'}),signal:controller.signal});
+  if(!r.ok)throw Error();
+  const data=await r.json();
+  if(!signal.aborted)weekly(content,data);
+ }catch{
+  if(!signal.aborted)content.replaceChildren(action(t('다시 불러오기','Retry'),()=>showStyle(panel,selected,signal),'style-item'));
+ }finally{clearTimeout(timer);}
+}

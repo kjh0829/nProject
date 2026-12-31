@@ -23,9 +23,11 @@ import {language,msg, formatLocale} from './locale.mjs';
 import {grade} from './style-code.mjs';
 import {collectionOf,salePrice,outfitPrice,regionPrizes,unlockedPrizes} from './collection-core.mjs';
 import {readJourney} from './journey-saves.mjs';
+import {currentLevel,journeyLevels,nextJourneyLevel,stageNumber} from './campaign.mjs';
+import {stageEntry} from './stage-entry.mjs';
 import {owns,regularId,designId,avatarSlots,itemById} from './avatar-data.mjs';
 import {avatarBalance,saveAvatarLook} from './avatar-core.mjs';
-import {readAvatar,purchaseAndWearAvatar,claimWardrobeRewards,toggleFavorite,setAvatarLook,setAvatarWish,saveLook,loadLook,setAvatarBackground} from './avatar-store.mjs';
+import {readAvatar,wearPrize,purchaseAndWearAvatar,claimWardrobeRewards,toggleFavorite,setAvatarLook,setAvatarWish,saveLook,loadLook,setAvatarBackground} from './avatar-store.mjs';
 import {renderAvatar,hasAvatarPreview,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v20';
 import {refreshAvatarBadges} from './avatar-rewards.mjs?canvas=studio-wrap-v21';
 
@@ -644,6 +646,51 @@ function confirmWear(value,outfit,items,total){
   };
  });
 }
+// Keep the receipt optional. The current look changes only on a deliberate
+// tap, even for a prize claimed for the other model. Navigation remains live.
+function offerNextStage(id,value){
+ const origin=location.hash,query=new URLSearchParams(origin.split('?')[1]);
+ if(!query.has('fromStage')&&!query.has('home'))return;
+ const {value:progress}=readJourney(),source=Number(query.get('fromStage'));
+ const current=currentLevel(progress);
+ const next=progress.records[source]?nextJourneyLevel(source):current;
+ const finished=journeyLevels.every(l=>progress.records[l.id]);
+ const target=!finished&&next&&stageNumber(next)<=stageNumber(current)?stageEntry(progress,next).href:'#journey';
+ const item=itemById(id),cross=!isFor(item,value.body);
+ const receipt=document.createElement('section');
+ receipt.id='prize-continue';
+ const heading=document.createElement('strong');
+ heading.textContent=item.name;
+ const status=document.createElement('small');
+ status.setAttribute('role','status');
+ status.textContent=cross?labels('입으면 모델도 바뀌어요.','Wearing switches models.'):labels('옷장에 담았어요.','Added to your closet.');
+ const keep=document.createElement('button'),wear=document.createElement('button');
+ keep.type=wear.type='button';
+ keep.textContent=labels('보관만 하기','Keep only');
+ wear.textContent=target==='#journey'?labels('입고 지도로','Wear & map'):labels('입고 다음 판으로','Wear & play');
+ const rack=grid.closest('.avatar-shopping');
+ const events=new AbortController();
+ function close(){
+  events.abort();receipt.remove();
+ }
+ window.addEventListener('hashchange',close,{signal:events.signal});
+ document.addEventListener('click',e=>{if(!receipt.contains(e.target))close();},{capture:true,signal:events.signal});
+ keep.onclick=()=>{close();rack.querySelector('[data-avatar-tab=wardrobe]')?.focus({preventScroll:true});};
+ wear.onclick=async()=>{
+  if(busy||wear.disabled)return;
+  wear.disabled=keep.disabled=true;
+  status.textContent=labels('입는 중…','Putting on…');
+  const result=await mutate(()=>wearPrize(id),labels('착용했어요.','Wearing prize.'));
+  if(!receipt.isConnected||location.hash!==origin)return;
+  if(result?.ok){close();commitPreview(result.value);location.hash=target;return;}
+  keep.disabled=false;
+  wear.disabled=result?.reason==='pending';
+  status.textContent=labels('착용을 확인하지 못했어요. 옷장을 확인해 주세요.','Check your closet to confirm the change.');
+ };
+ receipt.append(heading,status,wear,keep);
+ rack.append(receipt);
+ heading.tabIndex=-1;heading.focus({preventScroll:true});
+}
 function renderCheckout(v,outfit,progress,enabled){
  const changes=Object.keys(draft).filter(key=>outfit[key]!==v.equipped[key]);
  const pending=changes.map(k=>itemById(outfit[k])).filter(i=>i&&!owns(v.owned,i.id));
@@ -825,7 +872,7 @@ function renderCheckout(v,outfit,progress,enabled){
    selected=null;
    render();
    return result;
-  });
+  },pages?offerNextStage:null);
   if(enabled&&linkedChoice&&claimable.some(i=>i.id===linkedChoice)){
    linkedChoice=null;
    action.onclick();

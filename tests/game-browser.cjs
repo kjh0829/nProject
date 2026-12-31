@@ -192,6 +192,10 @@ const {chromium,webkit}=require('playwright');
   const choose=p.locator('#round-choose');
   assert.equal(await choose.evaluate(el=>el.href),new URL(detailHref,p.url()).href);
   assert.match(await choose.innerText(),/신발 고르기/);
+  // Opening and closing the details can move the action group back to its
+  // placeholder. First shoes stay above it in both tap and reading order.
+  assert(await choose.evaluate(el=>el.classList.contains('first-shoes')&&
+   el.getBoundingClientRect().bottom<=document.getElementById('puzzle-next').getBoundingClientRect().top));
   const fits=selector=>p.locator(selector).evaluate(el=>el.scrollHeight<=el.clientHeight+1&&el.scrollWidth<=el.clientWidth+1);
   for(const [width,height] of [[667,315],[320,568]]){
    await p.setViewportSize({width,height});

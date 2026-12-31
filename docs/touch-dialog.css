@@ -63,23 +63,23 @@ body.phone #player-profile .profile-sheet,body.phone #backup-dialog{
 }
 
 /* Safari can pan the visual viewport without changing the layout viewport. */
-#hub dialog[open]:has(#fields input){
+#hub dialog[open]:has(#fields :is(input,textarea)){
  --top:max(var(--edge-t,0px),var(--form-top,0px));
  --bottom:max(var(--edge-b,0px),var(--form-bottom,0px));
  --available:calc(100dvh - var(--top) - var(--bottom) - 10px);
  position:fixed;inset:var(--top) var(--edge-r,0px) var(--bottom) var(--edge-l,0px);
  max-height:var(--available);max-width:calc(100vw - var(--edge-l,0px) - var(--edge-r,0px) - 8px);margin:auto
 }
-#hub dialog form:has(#fields input){max-height:var(--available);padding:12px 16px;gap:8px;box-sizing:border-box}
-#hub dialog form:has(#fields input) h2{font-size:18px}
-#hub dialog form:has(#fields input) footer{gap:10px}
-#hub dialog form:has(#fields input) footer button{min-height:48px}
+#hub dialog form:has(#fields :is(input,textarea)){max-height:var(--available);padding:12px 16px;gap:8px;box-sizing:border-box}
+#hub dialog form:has(#fields :is(input,textarea)) h2{font-size:18px}
+#hub dialog form:has(#fields :is(input,textarea)) footer{gap:10px}
+#hub dialog form:has(#fields :is(input,textarea)) footer button{min-height:48px}
 #hub dialog #fields:has(input){gap:8px;padding:4px}
 #hub dialog #fields:has(input) label{display:grid;grid-template-columns:min(39%,112px) minmax(0,1fr);align-items:center}
 #hub dialog #fields :is(input,select){min-width:0;padding:6px 10px;margin:0}
 #hub dialog #fields:has(input) p{font-size:13px;line-height:1.4}
-#hub dialog.short-form form:has(#fields input){padding:8px 12px;gap:4px}
-#hub dialog.short-form form:has(#fields input) h2{line-height:1.2}
+#hub dialog.short-form form:has(#fields :is(input,textarea)){padding:8px 12px;gap:4px}
+#hub dialog.short-form form:has(#fields :is(input,textarea)) h2{line-height:1.2}
 #hub dialog.short-form #fields:has(input){gap:5px}
 #hub dialog.short-form #fields:has(input) p{line-height:1.32}
 @media(max-height:600px) and (orientation:portrait){
@@ -132,7 +132,7 @@ body.phone #player-profile .profile-sheet,body.phone #backup-dialog{
  font-size:15px;font-weight:750;border-radius:14px;color:white;background:var(--rp-pink)
 }
 #logout-status button+button{background:var(--rp-lilac);color:var(--rp-ink)}
-#hub dialog.short-form form:has(#fields input):has([role=alert]:not(:empty)){padding-block:5px;gap:3px}
+#hub dialog.short-form form:has(#fields :is(input,textarea)):has([role=alert]:not(:empty)){padding-block:5px;gap:3px}
 #hub dialog.short-form #fields:has(input):has(+[role=alert]:not(:empty)){gap:3px}
 #hub dialog.short-form #fields:has([aria-invalid]) p{margin-top:8px}
 #hub dialog.short-form [role=alert]{margin:0;font-size:13px;line-height:1.32;flex:none}

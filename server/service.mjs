@@ -1,3 +1,4 @@
+import {soloCollection} from './covers.mjs';
 import {pageIndex} from './pages.mjs';
 import {members} from './member.mjs';
 import {seasonView,participate,settle} from './season.mjs';
@@ -30,7 +31,8 @@ export function service({path,origin,cloud=false,env=process.env,login=providers
  cleanup.unref();
  const secure=origin.startsWith('https:');
  const cookie=(name,val,age)=>(cloud&&name==='session'?'rp_session':name)+'='+val+'; Path='+(cloud?'/':'/api')+'; HttpOnly; Max-Age='+age+(secure?'; Secure':'')+'; SameSite='+(secure&&name==='oidc'?'None':'Lax');
- const member=cloud?members(db,path,cookie):null;
+ const member=cloud?members(db,path,cookie,env):null;
+ const collection=member?soloCollection(db,requireOk):null;
  const redirect=(url,cookies)=>({status:303,headers:{Location:url,'Set-Cookie':cookies}});
  const hasFrame=id=>!!one('SELECT 1 FROM orders WHERE owner=? AND refunded=0',id);
  async function call({path,method,headers,raw=Buffer.alloc(0),query=new URLSearchParams()}){
@@ -43,6 +45,7 @@ export function service({path,origin,cloud=false,env=process.env,login=providers
   const sid=digest((cloud?cookies.rp_session:cookies.session)||'');
   const user=one('SELECT p.id,p.style,p.revision FROM sessions s JOIN players p ON p.id=s.owner WHERE s.hash=? AND s.expires>?',sid,now);
   const uid=user?.id;
+  if(member&&uid)member.authorize(uid,headers,route);
   const suspended=!!uid&&!!one('SELECT 1 FROM barred WHERE owner=?',uid);
   if(suspended)requireOk(['status','logout','delete','metrics'].includes(route),403);
   if(method==='GET'&&route==='status')return {body:{login:Object.keys(login),user:user?{...user,suspended,frame:hasFrame(uid),stars:balance(db,uid),
@@ -89,7 +92,7 @@ export function service({path,origin,cloud=false,env=process.env,login=providers
   if(method==='POST')requireOk(headers.origin===origin&&headers['content-type']==='application/json',403);
   const body=method==='POST'?JSON.parse(raw.toString()):null;
   if(method==='POST')requireOk(body&&typeof body==='object'&&!Array.isArray(body));
-  if(member&&body&&['register','login','reset'].includes(route))return member.auth(route,body,sid,headers['user-agent']);
+  if(member&&body&&['register','login','reset'].includes(route))return member.auth(route,body,sid,headers['user-agent'],headers);
   if(member&&route==='profile'&&!body)return {body:{member:member.profile(uid)}};
   if(member&&body&&headers['x-player'])requireOk(headers['x-player']===uid,403);
   if(route==='metrics'&&body){
@@ -105,6 +108,7 @@ export function service({path,origin,cloud=false,env=process.env,login=providers
   if(member&&route==='admin')return member.admin(uid,body,query);
   if(member){
    if(route==='delete')requireOk(false,403);
+   if(route==='covers'&&body)return {body:collection(uid,body)};
    if(route==='club')return member.club.call(uid,sid,body);
    if(route==='show'&&!body)return {body:member.club.show(uid)};
    if(route==='records'&&!body)return {body:member.club.records(uid,sid,query)};
@@ -266,8 +270,8 @@ export function service({path,origin,cloud=false,env=process.env,login=providers
    requireOk(balance(db,uid)>=5,409);
    requireOk(exchangeFrame(db,uid),409);
   }else if(route==='report'){
-   requireOk(['style','conduct','other'].includes(body.category)&&body.other!==uid&&one('SELECT 1 FROM players WHERE id=? AND style IS NOT NULL',body.other));
    if(member)return member.club.report(uid,body.other,body.category);
+   requireOk(['style','conduct','other'].includes(body.category)&&body.other!==uid&&one('SELECT 1 FROM players WHERE id=? AND style IS NOT NULL',body.other));
    run('INSERT OR IGNORE INTO reports(owner,other,category,at) VALUES(?,?,?,?)',uid,body.other,body.category,now);
   }else if(route==='logout'||route==='delete'){
    if(route==='delete'){

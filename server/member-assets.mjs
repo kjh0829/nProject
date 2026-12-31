@@ -13,7 +13,12 @@ const source=/<(?:link|script|img) [^>]*?(?:href|src)="((?:\.\/|\/)[^"]+)"/g;
 const pathname=url=>url.replace(/^\.\//,'/').split('?')[0];
 const digest=data=>createHash('sha256').update(data).digest('hex').slice(0,20);
 
-export function memberAssets(origin){
+export function memberAssets(origin,env={}){
+ const escape=value=>String(value||'').replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+ const notices=Object.entries({support:env.PUBLIC_SUPPORT_EMAIL,operator:env.PUBLIC_OPERATOR,
+  privacy:env.PUBLIC_PRIVACY,production:env.MEMBER_MODE==='live'?'1':'0'})
+  .map(([k,v])=>'<meta name="runway-'+k+'" content="'+escape(v)+'">').join('');
+ const page=html=>html.replace('<meta charset="utf-8">',tag=>tag+notices);
  const files=new Map(),urls=new Map(),imports={},art={};
  function add(path,data){
   const url=path+'?rp='+digest(data);
@@ -46,9 +51,9 @@ export function memberAssets(origin){
  const sheet=path=>docs(path).toString()
   .replace(/^@import "\.\/([\w-]+\.css)";/gm,(_,name)=>sheet('/'+name))
   .replace(/url\(["']?(?:\.\/)?(icons\/[\w.-]+)["']?\)/g,(tag,name)=>art['/'+name]?'url("'+art['/'+name]+'")':tag);
- let html=docs('/index.html').toString()
+ let html=page(docs('/index.html').toString())
   .replace('https://kjh0829.github.io/nProject/icons/',origin+'/icons/')
-  .replace('</head>',['round-sheet','club','member','member-pages','member-theme']
+  .replace('</head>',['round-sheet','club','member','member-pages','member-theme','solo','style-week']
    .map(name=>'<link rel="stylesheet" href="/'+name+'.css">').join('')+'</head>')
   .replace('<div class="play-mode-grid"','<div class="play-mode-grid" inert')
   .replace('<div class="lobby-tasks">',()=>server('home.html')+'<div class="lobby-tasks">')
@@ -74,7 +79,19 @@ export function memberAssets(origin){
  html=rewrite(html.replace('<script src="./language-start.js"></script>',''))
   .replace('<body class="soft-theme" data-view="home">',tag=>tag+'<script>if(window.runway.phone)document.body.classList.add("phone")</script>');
  add('/member-theme.css',Buffer.from(sheet('/member-theme.css')));
- const guest=rewrite(server('member.html'));
+ const guest=rewrite(page(server('member.html'))
+  .replace('<form>',()=>server('try.html')+'<form>')
+  .replace("const t=(ko,english)=>en?english:ko;",line=>line+`
+const playTrial=$('try-stage');
+playTrial.textContent=t('가입 없이 한 판 해보기 ›','Try a round without joining ›');
+playTrial.onclick=async()=>{
+ playTrial.disabled=true;
+ try{
+  const {openTrial}=await import('/try-stage.mjs');
+  if(!$('access').hidden)openTrial(en,playTrial);
+ }catch{document.querySelector('#access output').textContent=t('체험을 열지 못했어요. 연결을 확인하고 다시 눌러 주세요.','Check your connection and try again.');}
+ finally{playTrial.disabled=false;}
+};`));
  return {files,guest,game(member){
   const json=JSON.stringify(member).replaceAll('<','\\u003c');
   const invited=member.value.welcomeLook&&firstGiftAvailable(member.value);

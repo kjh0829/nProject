@@ -45,6 +45,15 @@ export const openThemeBox=(action,storage)=>transact(v=>{
 },storage);
 export const purchaseAvatar=(id,storage)=>transact(v=>buyAvatarItem(v,id),storage);
 export const equipAvatar=(slot,id,storage)=>transact(v=>wearAvatarItem(v,slot,id),storage);
+// A deliberate choice after claiming. Switching models and equipping the
+// claimed edition share one revision, without purchasing or consuming a slot.
+export const wearPrize=(id,storage)=>transact(v=>{
+ const item=itemById(regularId(id));
+ if(!item?.reward||!owns(v.owned,id)||chosenPiece(v,item)!==item.id)
+  return {ok:false,reason:'not-owned',value:v};
+ const model=changeModel(v,item.body||'female');
+ return model.ok?wearAvatarItem(model.value,item.slot,id):model;
+},storage);
 export const setDyes=(dyes,storage)=>transact(value=>({ok:true,value:{...value,dyes:{...dyes}}}),storage);
 export const setAvatarLook=(key,id,storage)=>transact(v=>changeAvatarLook(v,key,id),storage);
 export async function claimAvatarGame(game,storage){

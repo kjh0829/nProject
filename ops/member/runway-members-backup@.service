@@ -1,0 +1,17 @@
+[Unit]
+Description=Runway Pop remote %i snapshot
+After=network-online.target
+AssertPathExists=/var/lib/runway-members/members.sqlite
+[Service]
+Type=oneshot
+User=runway
+Group=runway
+EnvironmentFile=/etc/runway-members/backup.env
+ExecStart=/usr/bin/flock -w 180 /var/backups/runway-members/lock /usr/bin/node /usr/local/lib/runway-members/ops/member/archive.mjs %i
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/runway-members /var/backups/runway-members
+TimeoutStartSec=12min

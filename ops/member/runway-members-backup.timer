@@ -1,0 +1,8 @@
+[Unit]
+Description=Runway Pop half-hourly verified remote copy
+[Timer]
+OnCalendar=*-*-* *:00,30:00
+Persistent=true
+Unit=runway-members-backup@scheduled.service
+[Install]
+WantedBy=timers.target

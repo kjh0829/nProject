@@ -38,13 +38,26 @@ body{
  .access-head{flex-wrap:wrap}
  #access h1{font-size:19px}
  #access p{margin:0}
- #switch,#access>p,#access output,#no-code{grid-column:1}
+ .access-actions,#access>p,#access output,#no-code{grid-column:1}
  #access form{grid-area:1/2/6/3;display:grid;grid-template-columns:1fr 1.25fr;gap:6px 8px}
  #access label,#access [value=reset]{grid-column:1/-1;min-width:0}
  #access form button{font-size:14px;padding-inline:4px;margin:0}
  #access form input{margin:3px 0 1px;min-height:44px}
  #access output:empty{display:none}
 }
+.access-actions{display:flex;gap:4px;align-items:center;justify-content:space-between}
+#access .access-actions button{width:auto;flex:1;font-size:14px;padding:6px 3px;line-height:1.3}
+#access .access-actions #access-policy{color:var(--rp-teal);background:var(--rp-mint)}
+#member-notice{padding:0;border:0;border-radius:20px;max-width:min(94vw,445px);width:100%;color:inherit;background:white}
+#member-notice::backdrop{background:var(--rp-veil)}
+#member-notice[open]{display:flex;flex-direction:column;max-height:min(86dvh,660px)}
+#member-notice header{flex:none;display:flex;align-items:center;gap:8px;padding:6px 16px;border-bottom:1px solid var(--rp-line)}
+#member-notice h2{margin:0;font-size:18px;flex:1}
+#member-notice button{flex:none;width:auto;font-size:14px;margin:0;padding:8px 12px}
+#member-terms{overflow:auto;overscroll-behavior:contain;padding:14px 16px;overflow-wrap:anywhere}
+#member-terms details{border-top:1px solid var(--rp-line)}
+#member-terms summary{display:list-item;font-weight:700;line-height:1.4;cursor:pointer;color:var(--rp-berry);min-height:46px;padding:12px 0}
+#member-terms a{display:block;min-height:44px;padding:8px 0;font-size:14px}
 </style>
 <main>
 <img src="/icons/runway-logo.webp" alt="런웨이팝">
@@ -58,7 +71,8 @@ body{
 <button value="login">로그인</button>
 <button value="register">이 정보로 회원가입</button>
 </form>
-<button type="button" id="switch" style="background:#fff;color:var(--rp-berry)">비밀번호 재설정</button>
+<div class="access-actions"><button type="button" id="switch" style="background:#fff;color:var(--rp-berry)">비밀번호 재설정</button>
+<button id="access-policy" type="button" aria-haspopup="dialog">약관·개인정보</button></div>
 <output role="status"></output>
 <details id="no-code" hidden><summary>복구 코드가 없나요?</summary><p></p></details>
 </section>
@@ -75,6 +89,10 @@ body{
 <details><summary>거래와 활동</summary><div id="history"></div></details>
 </section>
 </main>
+<dialog id="member-notice" aria-labelledby="notice-heading">
+<header><h2 id="notice-heading">약관과 개인정보</h2><button type="button" id="notice-close" autofocus>닫기</button></header>
+<div id="member-terms"></div>
+</dialog>
 <script>
 const $=id=>document.getElementById(id);
 const requested=new URL(location.href).searchParams.get('lang');
@@ -93,8 +111,27 @@ if(en){
  document.querySelector('[value=login]').textContent='Sign in';
  document.querySelector('[value=register]').textContent='Create account';
  $('switch').textContent='Reset password';
+ $('access-policy').textContent='Terms & privacy';
+ $('notice-heading').textContent='Terms and privacy';
+ $('notice-close').textContent='Close';
  $('no-code').firstElementChild.textContent='No recovery code?';
 }
+if(document.querySelector('meta[name="runway-production"]')?.content==='1'){
+ document.title=t('런웨이팝 · 로그인','Runway Pop · Sign in');
+ document.querySelector('#access>p').textContent=t('포인트와 의상은 계정에 저장돼요.','Your account keeps your points and outfits.');
+}
+$('access-policy').onclick=async()=>{
+ const area=$('member-terms');
+ area.textContent=t('불러오는 중…','Loading…');
+ $('member-notice').showModal();
+ try{
+  const {memberPolicy}=await import('/member-policy.mjs');
+  memberPolicy(area,en);
+  area.scrollTop=0;
+ }catch{area.textContent=t('연결을 확인한 후 다시 열어 주세요.','Check your connection and reopen this notice.');}
+};
+$('notice-close').onclick=()=>$('member-notice').close();
+$('member-notice').onclose=()=>$('access-policy').focus({preventScroll:true});
 $('no-code').lastElementChild.textContent=t('현재 비밀번호를 안다면 로그인 후 미리 발급하세요. 비밀번호와 코드가 모두 없으면 직접 재설정할 수 없습니다. 공개 문의에 비밀번호·코드·백업을 올리지 마세요.','Generate it while you still know your password. Self-service reset needs a saved code. Never post passwords, codes or backups.');
 const post=(path,data,signal)=>fetch('/api/'+path,{signal,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
 function showReset(reset){
@@ -140,16 +177,31 @@ document.querySelector('form').onsubmit=async e=>{
  out.removeAttribute('data-success');
  if(action==='reset')data.code=$('code').value.trim();
  if(!/^[가-힣A-Za-z0-9_]{3,24}$/.test(data.name)){out.textContent=t('아이디는 한글, 영문, 숫자, 밑줄로 3~24자를 입력하세요.','Use 3–24 Korean or English letters, digits or _.');return;}
- if(action==='register'&&!confirm(t(data.name+' 계정을 만들까요? 다른 서비스와 다른 비밀번호를 사용하세요.','Create '+data.name+'? Use a unique password.')))return;
+ if(action==='register'&&!confirm(t(data.name+' 계정을 만들까요? 약관·개인정보를 확인한 후 동의하시면 계속하세요. 다른 서비스와 다른 비밀번호를 사용하세요.','Create '+data.name+'? Continue after reviewing and accepting the terms and privacy notice. Use a unique password.')))return;
  const buttons=document.querySelectorAll('#access button');
  const fields=e.target.querySelectorAll('input');
  $('lang').inert=true;
  fields.forEach(el=>el.readOnly=true);
  buttons.forEach(b=>b.disabled=true);
- const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
+ const controller=new AbortController();let timeout=setTimeout(()=>controller.abort(),12000);
  out.textContent=t('확인 중…','Checking…');
  try{
-  const r=await post(action,data,controller.signal);
+  let r=await post(action,data,controller.signal);
+  if(action==='login'&&r.status===409){
+   const {leaveAt}=await r.json();
+   if(!Number.isSafeInteger(leaveAt))throw Error();
+   clearTimeout(timeout);
+   const due=new Date(leaveAt).toLocaleString(en?'en-US':'ko-KR');
+   if(!confirm(t(due+'에 탈퇴 예정입니다. 예약을 취소하고 로그인할까요? 이전 출품과 순위 공개는 복구되지 않습니다.',
+     'Deletion scheduled for '+due+'. Cancel deletion and sign in? Entries and rank visibility stay removed.'))){
+    $('pass').value='';
+    out.textContent=t('탈퇴 예약을 유지합니다.','Account deletion is still scheduled.');
+    return;
+   }
+   timeout=setTimeout(()=>controller.abort(),12000);
+   r=await post('login',{...data,confirmLeaveAt:leaveAt},controller.signal);
+   if(r.status===409){out.textContent=t('예약 상태를 다시 확인하려면 로그인해 주세요.','Please sign in again to check the current schedule.');return;}
+  }
   if(r.ok){
    if((await r.json()).ok!==true)throw Error();
    if(action==='reset'){

@@ -182,9 +182,12 @@
   if(limited)warn();
   for(const name of ['online','offline','runway-pending'])window.addEventListener(name,refresh);
   document.querySelector('.profile-options').prepend(panel);
-  document.querySelector('#policy li:nth-child(2)').textContent=en?'The member preview requires sign-in. Progress, attempts, rewards, outfits and transactions are saved to your account.':'개인 시험판은 로그인 후 이용합니다. 도전 기록과 포인트, 의상, 보상과 거래 내역은 회원별로 서버에 저장합니다.';
-  const about=document.querySelector('#policy a[href*="about"]');
-  if(about)about.href+='&member=1';
+  const policy=document.getElementById('policy'),support=document.createElement('a');
+  support.href='#hub?tab=account&view=support';
+  support.textContent=en?'Terms, privacy and private support ›':'약관·개인정보와 비공개 문의 ›';
+  const context=document.createElement('p');
+  context.textContent=en?'Your results and outfits are saved to this account. Never post passwords, backups or recovery codes.':'완주 기록과 의상은 계정에 저장됩니다. 비밀번호, 복구 코드나 백업 파일을 공유하지 마세요.';
+  policy.replaceChildren(policy.querySelector('summary'),context,support);
   document.querySelector('.record-storage summary').textContent=en?'Save location':'기록 저장 위치';
   document.querySelector('.record-storage p').textContent=en?'Your points and outfits follow your account. Compare device saves to transfer unfinished games.':'포인트와 의상은 서버 기준입니다. 기기 백업을 복원해도 회원 잔액과 소유권은 바뀌지 않습니다.';
  }

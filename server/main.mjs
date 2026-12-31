@@ -4,7 +4,7 @@ import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {extname,resolve,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {config,limitRequests,maintenance} from './runtime.mjs';
+import {config,limitRequests,maintenance,healthWindow} from './runtime.mjs';
 import {memberAssets} from './member-assets.mjs';
 import {service} from './service.mjs';
 
@@ -12,24 +12,35 @@ const publicDir=fileURLToPath(new URL('../docs/',import.meta.url));
 const types={'.mjs':'text/javascript','.js':'text/javascript','.html':'text/html','.css':'text/css',
  '.webp':'image/webp','.webmanifest':'application/manifest+json','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.json':'application/json'};
 export function createApp(options){
- const assets=options.cloud?memberAssets(options.origin):null;
+ const assets=options.cloud?memberAssets(options.origin,options.env||process.env):null;
  const api=service(options);
  const env=options.env||process.env,allow=limitRequests(env);
  const version=env.RELEASE_ID||'development';
  // Cache only representations of static assets. HTML embeds the member.
  const encoded=new Map();
  let inflight=0,uploads=0;
+ const counter=env.MEMBER_MODE==='live'?healthWindow():null;
  const app=createServer(async(req,res)=>{
   res.setHeader('X-Content-Type-Options','nosniff');
   res.setHeader('Referrer-Policy','no-referrer');
   res.setHeader('X-Frame-Options','DENY');
   res.setHeader('Cache-Control','no-store');
   try{
+   if(env.TRUST_LOCAL_PROXY!=='1'||req.socket.remoteAddress!=='127.0.0.1')delete req.headers['x-runway-certificate'];
    const url=new URL(req.url,options.origin);
+   if(counter&&url.pathname==='/ops/health'){
+    if(req.socket.remoteAddress!=='127.0.0.1'||req.headers['x-forwarded-for']){
+     res.writeHead(404).end();return;
+    }
+    res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify({
+     ok:api.ready(),version,maintenance:maintenance(env),...counter.totals()
+    }));return;
+   }
    if(url.pathname==='/healthz'&&req.method==='GET'){
     const ok=api.ready();
     res.writeHead(ok?200:503,{'Content-Type':'application/json'}).end(JSON.stringify({ok,version,maintenance:maintenance(env)}));return;
    }
+   if(counter)res.once('finish',()=>counter.add(res.statusCode));
    if(maintenance(env)){
     res.writeHead(503,{'Content-Type':'text/html; charset=utf-8','Retry-After':'60'});
     res.end('<!doctype html><meta name="viewport" content="width=device-width"><title>런웨이팝</title><main style="margin:16vh auto;max-width:28em;padding:1em;font:18px/1.7 system-ui;color:#203e34"><h1>잠시 점검 중이에요</h1>잠시 후 다시 접속해 주세요.<p>Maintenance in progress. Please try again shortly.</p><a href="/">다시 시도 · Retry</a></main>');return;
@@ -102,7 +113,7 @@ export function createApp(options){
   }catch(e){
    const status=e.status||(e.code?.startsWith('ERR_SQLITE')?503:400);
    if(status>=500)console.error(JSON.stringify({status,at:Date.now()}));
-   res.writeHead(status,{'Content-Type':'application/json'});res.end('{"error":"Request rejected"}');}
+   res.writeHead(status,{'Content-Type':'application/json',...(status===429?{'Retry-After':'60'}:{})});res.end('{"error":"Request rejected"}');}
  });
  app.requestTimeout=30000;app.headersTimeout=15000;
  app.maxHeadersCount=60;
@@ -111,6 +122,7 @@ export function createApp(options){
 }
 if(process.argv[1]===fileURLToPath(import.meta.url)){
  process.umask(0o077);
+ if(process.env.MEMBER_MODE)throw Error('Use the dedicated member entry point');
  const options=config(process.env);
  const app=createApp(options);
  app.listen(options.port,'127.0.0.1',()=>console.log('Listening',options.port));

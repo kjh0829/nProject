@@ -7,7 +7,7 @@ const assert=require('node:assert/strict');
  mkdirSync('trial-data',{recursive:true,mode:0o700});
  const dir=mkdtempSync('trial-data/phone-');
  mkdirSync(dir+'/backups');
- const opts={path:dir+'/db.sqlite',origin:'http://127.0.0.1:37917',login:{},env:{ANALYTICS:'off'},cloud:true};
+ const opts={path:dir+'/db.sqlite',origin:'http://127.0.0.1:37917',login:{},env:{MEMBER_MODE:'fixture',ANALYTICS:'off'},cloud:true};
  const app=createApp(opts);
  let browser;
  try{

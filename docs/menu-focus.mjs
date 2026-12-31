@@ -14,7 +14,7 @@ function refresh(){
  const journey=readJourney(),avatar=readAvatar(),progress=journey.value;
  const map=journeyMapState(journeyCatalog,progress),id=map.current;
  const prize=document.getElementById('home-prize');
- if(journey.writable)outfitLink(prize,progress,id);else prize.hidden=true;
+ if(journey.writable)outfitLink(prize,progress,id,avatar.value);else prize.hidden=true;
  if(!prize.hidden&&!prize.closest('[hidden]'))dressSample(prize,avatar.value);
  const stars=Object.values(progress.records).reduce((sum,r)=>sum+r.stars,0);
  const entry=stageEntry(progress,id);
@@ -47,6 +47,12 @@ function refresh(){
  }
  if(entry.remaining!==null)reward.textContent=window.runway?
   (language==='en'?entry.remaining+' left · Resume here':'이 기기에서 계속 · '+entry.remaining+'수'):msg('{0}수 남음',entry.remaining);
+ if(window.runway&&entry.remaining===null&&journeyCatalog.levels.every(l=>progress.records[l.id])){
+  stage.href='#play?style=regions';
+  stage.querySelector('[data-menu-journey-label]').textContent=language==='en'?'Tour cleared':'여행 완주';
+  action.textContent=language==='en'?'Explore':'둘러보기';
+  reward.textContent=language==='en'?'Personal goals ›':'내 기록 도전 ›';
+ }
  if(location.hash==='#read?help=1')document.getElementById('profile-help').open=true;
  const sound=document.getElementById('puzzle-sound'),toggle=document.getElementById('profile-sound');
  if(sound){

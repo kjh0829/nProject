@@ -141,7 +141,7 @@ new MutationObserver(count).observe($('[data-quests]'),{childList:true});
 function paintEvents(){
  const f=currentFair(m.value);
  const waiting=m.pendingFair?.(),draft=!waiting&&savedRound(f);
- $('#daily-note').textContent=f.daily?(en?'Best '+f.daily:'최고 '+f.daily+'점'):(en?'First clear +20 P':'첫 완주 +20 P');
+ $('#daily-note').textContent=f.daily?(en?'Best '+f.daily:'최고 '+f.daily+'점'):(en?'20 P · 1 token':'20 P · 토큰 1개');
  $('#season-note').textContent=f.stages+(en?' / 4 done':' / 4 완료');
  for(const el of document.querySelectorAll('[data-boss-note]'))el.textContent=f.damage===bossHP?(en?'Won · Reset info':'격파 · 다음 일정'):(en?'HP ':'체력 ')+(bossHP-f.damage)+' / '+bossHP;
  for(const b of document.querySelectorAll('[data-fair]')){
@@ -174,6 +174,37 @@ const seasonHint=document.createElement('div');
 seasonHint.className='xp-hint';
 seasonHint.textContent=en?'Season XP · Win +3 XP · Loss +1 XP':'시즌 XP · 성공 +3 XP · 실패 +1 XP';
 $('#play .rp-heading').after(seasonHint);
+const styleLink=document.createElement('a'),stylePanel=document.createElement('div');
+stylePanel.id='style-goals';stylePanel.hidden=true;
+styleLink.className='style-link';styleLink.href='#play?style=1';
+styleLink.textContent=en?'Solo goals':'혼자 도전';
+playAction.after(styleLink);
+$('#play').append(stylePanel);
+let styleRequest;
+function soloRoute(){
+ const mode=new URLSearchParams(location.hash.split('?')[1]).get('style');
+ const active=location.hash.startsWith('#play?')&&['1','regions'].includes(mode);
+ styleRequest?.abort();
+ $('#play').classList.toggle('style-open',active);
+ stylePanel.hidden=!active;
+ if(!active)return;
+ playHeading.textContent=en?'Solo goals':'혼자 도전';
+ playAction.href='#play';playAction.firstChild.textContent=en?'All games':'전체 게임';
+ stylePanel.textContent=en?'Loading…':'불러오는 중…';
+ styleRequest=new AbortController();
+ const {signal}=styleRequest;
+ import('./solo-week.mjs').then(({showStyle})=>{
+  if(!signal.aborted)return showStyle(stylePanel,mode,signal);
+ }).catch(()=>{
+  if(!signal.aborted)stylePanel.textContent=en?'Reopen Solo goals to retry.':'혼자 도전을 다시 열어 주세요.';
+ });
+}
+function refreshSolo(){
+ if(!stylePanel.hidden)soloRoute();
+}
+window.addEventListener('runway-reward',refreshSolo);
+window.addEventListener('teum-local-day',refreshSolo);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshSolo();});
 function route(event){
  const view=document.body.dataset.view,tab=new URLSearchParams(location.hash.split('?')[1]).get('tab');
  const xp=location.hash==='#play?xp=1';
@@ -182,6 +213,7 @@ function route(event){
  playAction.href=xp?'#play':'#hub?tab=rewards';
  playAction.firstChild.textContent=xp?(en?'All games':'전체 게임'):(en?'Rewards ':'보상함 ');
  seasonHint.hidden=!xp;
+ soloRoute();
  // Keep the next stage one tap away while trying a result reward.
  const play=$('#rp-dock').children[1],progress=readJourney().value;
  const source=Number(new URLSearchParams(location.hash.split('?')[1]).get('fromStage'));

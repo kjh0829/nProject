@@ -4,6 +4,8 @@ import {playLog} from './play.mjs';
 import {createClub} from './club.mjs';
 import {readPage,pageIndex} from './pages.mjs';
 import {cloudBackups} from './cloud-backups.mjs';
+import {privateDaily} from './account.mjs';
+import {authAdmission} from './member-access.mjs';
 import {transaction} from './database.mjs';
 
 import * as store from '../docs/avatar-store.mjs';
@@ -18,7 +20,7 @@ const derive=(password,salt)=>promisify(scrypt)(password,salt,64,{N:32768,r:8,p:
 function check(ok,status=400){if(!ok)throw Object.assign(Error('Invalid request'),{status});}
 const actions={
  ensureAvatar:0,openThemeBox:1,purchaseAvatar:1,equipAvatar:2,setDyes:1,setAvatarLook:2,
- claimAvatarGame:1,claimWardrobeRewards:1,purchaseAndWearAvatar:1,toggleFavorite:1,
+ claimAvatarGame:1,claimWardrobeRewards:1,wearPrize:1,purchaseAndWearAvatar:1,toggleFavorite:1,
  setAvatarWish:1,setOutfitTarget:1,saveLook:3,loadLook:1,setAvatarBackground:1,
  saveFirstLook:1,skipFirstLook:0,claimWeek:1,saveFair:1,claimVisit:0,switchModel:1,earnStamp:1
 };
@@ -54,7 +56,11 @@ function replayGame(game,seed,lost=false){
  return {kind,state:board,date,completedAt:now};
 }
 
-export function members(db,path,cookie){
+export function members(db,path,cookie,env={}){
+ const production=env.NODE_ENV==='production'||env.MEMBER_MODE==='live';
+ // Never infer privilege from an empty persistent store. Existing development
+ // fixtures use a transient DB or an explicitly marked disposable file.
+ const automaticAdmin=!production&&(env.MEMBER_MODE==='fixture'||(!env.MEMBER_MODE&&path===':memory:'));
  db.exec(`CREATE TABLE IF NOT EXISTS members(
   owner TEXT PRIMARY KEY REFERENCES players(id) ON DELETE CASCADE,
   name TEXT UNIQUE NOT NULL,salt TEXT NOT NULL,verifier BLOB NOT NULL,
@@ -71,29 +77,41 @@ export function members(db,path,cookie){
   try{return await derive(password,salt);}finally{deriving--;}
  });
  const play=playLog(db,find);
- const backups=cloudBackups(path);
+ const backups=cloudBackups(path,production||env.MEMBER_MODE==='preview');
  const tick=()=>{club.purge();if(one('SELECT 1 FROM members'))backups.automatic().catch(()=>{});};
  tick();
  const timer=setInterval(tick,300000);
  timer.unref();
  function find(id){return one('SELECT owner,name,admin,wallet,journey,seed,rev FROM members WHERE owner=?',id);}
- const view=(m,p=club.profile(m.owner))=>({ranksHidden:!!one('SELECT 1 FROM hidden_scores WHERE owner=?',m.owner),pricing:club.prices(),nick:p.nick,title:p.title,testing:!!p.test,testEpoch:p.epoch,owner:m.owner,name:m.name,admin:!!m.admin,value:JSON.parse(m.wallet),records:JSON.parse(m.journey).records,seed:m.seed,rev:m.rev});
+ const view=(m,p=club.profile(m.owner))=>({production,ranksHidden:!!one('SELECT 1 FROM hidden_scores WHERE owner=?',m.owner),pricing:club.prices(),nick:p.nick,title:p.title,testing:!!p.test,testEpoch:p.epoch,owner:m.owner,name:m.name,admin:!!m.admin,value:JSON.parse(m.wallet),records:JSON.parse(m.journey).records,seed:m.seed,rev:m.rev});
  const seed=()=>'score-'+randomUUID();
- let busy=0,until=0,count=0,backing=false;
- async function auth(route,{name,password,code},sid,agent){
-  club.purge();
+ let backing=false;
+ const admit=authAdmission();
+ function verifyOperator(id,headers){
+  // Live traffic reaches loopback only through the mTLS-verifying proxy.
+  const fingerprint=headers['x-runway-certificate'];
+  check(id===env.MEMBER_OPERATOR&&typeof fingerprint==='string'&&/^[a-f0-9]{64}$/i.test(fingerprint)
+   &&fingerprint.toLowerCase()===env.MEMBER_CERT_SHA256,403);
+ }
+ function authorize(uid,headers,route){
+  if(!production||route==='logout')return;
+  const account=one('SELECT admin,test FROM members JOIN profiles USING(owner) WHERE owner=?',uid);
+  check(account&&!account.test,403);
+  if(account.admin)verifyOperator(uid,headers);
+ }
+ async function auth(route,{name,password,code,confirmLeaveAt},sid,agent,headers={}){
   check(typeof name==='string'&&typeof password==='string');
   name=name.trim().toLowerCase();
   check(/^[a-z0-9가-힣_]{3,24}$/.test(name)&&password.length>=8&&password.length<=128);
-  if(Date.now()>until){count=0;until=Date.now()+60000;}
-  check(++count<=16&&busy<2,429);
-  busy++;
-  try{
-   const old=one('SELECT owner,salt,verifier FROM members WHERE name=?',name);
+  return admit(route,name,async()=>{
+   club.purge();
+   const old=one('SELECT owner,salt,verifier,admin FROM members WHERE name=?',name);
    const salt=(route!=='reset'&&old?.salt)||randomBytes(16).toString('hex');
    const verifier=await derive(password,salt);
    const result=transaction(db,()=>{
     let id=old?.owner;
+    if(production&&old?.admin)verifyOperator(id,headers);
+    if(production&&id)check(!club.profile(id)?.test,403);
     if(route==='reset'){
      club.reset(name,code,salt,verifier);
      return {body:{ok:true},headers:{'Set-Cookie':cookie('session','',0)}};
@@ -101,7 +119,7 @@ export function members(db,path,cookie){
     if(route==='register'){
      check(!one('SELECT 1 FROM members WHERE name=?',name),409);
      id=randomBytes(8).toString('hex');
-     const admin=Number(!one('SELECT 1 FROM members'));
+     const admin=Number(automaticAdmin&&!one('SELECT 1 FROM members'));
      const wallet={...emptyAvatar(),welcomeLook:true};
      run('INSERT INTO players(id,identity) VALUES(?,?)',id,hash('member|'+id));
      run('INSERT INTO members VALUES(?,?,?,?,?,?,?,?,0)',id,name,salt,verifier,admin,JSON.stringify(wallet),JSON.stringify(emptyJourney()),seed());
@@ -110,17 +128,23 @@ export function members(db,path,cookie){
     }else{
      check(old&&timingSafeEqual(verifier,old.verifier)&&one('SELECT 1 FROM members WHERE owner=? AND salt=?',id,salt),401);
      check(!one('SELECT 1 FROM barred WHERE owner=?',id),403);
-     run('UPDATE profiles SET leaveAt=NULL WHERE owner=?',id);
+     const leaveAt=club.profile(id).leaveAt;
+     if(leaveAt!==null){
+      check(leaveAt>Date.now(),403);
+      if(confirmLeaveAt!==leaveAt)return {status:409,body:{leaveAt}};
+      run('UPDATE profiles SET leaveAt=NULL WHERE owner=?',id);
+     }
     }
     const token=randomBytes(32).toString('hex');
     run('DELETE FROM sessions WHERE hash=? OR expires<=?',sid,Date.now());
-    run('INSERT INTO sessions VALUES(?,?,?)',hash(token),id,Date.now()+604800000);
+    const seconds=production&&old?.admin?900:604800;
+    run('INSERT INTO sessions VALUES(?,?,?)',hash(token),id,Date.now()+seconds*1000);
     club.login(id,hash(token),agent);
-    return {body:{ok:true},headers:{'Set-Cookie':cookie('session',token,604800)}};
+    return {body:{ok:true},headers:{'Set-Cookie':cookie('session',token,seconds)}};
    });
-   if(route==='register')await backups.automatic(new Date(),true).catch(()=>{});
+   if(route==='register')backups.signup();
    return result;
-  }finally{busy--;}
+  });
  }
  async function mutate(uid,sid,{action,args,rev,owner,quote}){
   check(owner===uid,403);
@@ -163,7 +187,8 @@ export function members(db,path,cookie){
     const game=action==='claimAvatarGame'?args[0]:null;
     const event=action==='saveFair'?args[0]:null;
     club.record(uid,action,before,after,game,result,event);
-    if(['purchaseAndWearAvatar','equipAvatar','loadLook','claimWardrobeRewards'].includes(action)
+    if(event?.type==='round'&&event.mode==='daily'&&!club.profile(uid).test&&privateDaily(db,uid,event.key)===1)result.dailyToken=1;
+    if(['purchaseAndWearAvatar','equipAvatar','loadLook','claimWardrobeRewards','wearPrize'].includes(action)
        &&Object.keys(after.equipped).some(k=>before.equipped[k]!==after.equipped[k]))play.wear(uid);
     run('INSERT INTO activity VALUES(NULL,?,?,?,?,?,?,?)',uid,Date.now(),action,detail,bal-avatarBalance(before),bal,rev+1);
    });
@@ -200,6 +225,21 @@ export function members(db,path,cookie){
   });
   return {body:{ok:true}};
  }
- return {club,loss,play:play.notify,auth,mutate,admin,close:()=>clearInterval(timer),profile:uid=>uid?view(find(uid)):null,
+ const guarded=production?{...club,call(id,sid,body){
+  check(!['tester','reset','unlock','attendance','allitems'].includes(body?.action),403);
+  if(['points','give','take','bar','allow','mail','offer','endoffer','event','end'].includes(body?.action)){
+   const {password,...command}=body;
+   check(id===env.MEMBER_OPERATOR&&body.owner===id&&typeof password==='string'&&password.length>=8&&password.length<=128,403);
+   const operator=one('SELECT name,salt,verifier FROM members WHERE owner=? AND admin=1',id);
+   check(operator,403);
+   return admit('login',operator.name,async()=>{
+    check(timingSafeEqual(await derive(password,operator.salt),operator.verifier),403);
+    // The club transaction checks session, privileges and request ID again.
+    return club.call(id,sid,command);
+   });
+  }
+  return club.call(id,sid,body);
+ }}:club;
+ return {club:guarded,authorize,loss,play:play.notify,auth,mutate,admin,close:()=>clearInterval(timer),profile:uid=>uid?view(find(uid)):null,
   publish:(uid,style)=>check(!style||style===styleCode(JSON.parse(find(uid).wallet)),403)};
 }

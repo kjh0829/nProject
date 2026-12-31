@@ -1,0 +1,26 @@
+[Unit]
+Description=Runway Pop members
+After=network-online.target
+AssertPathExists=/var/lib/runway-members/members.sqlite
+
+[Service]
+User=runway
+Group=runway
+WorkingDirectory=/srv/runway-members/current
+EnvironmentFile=/etc/runway-members/game.env
+EnvironmentFile=/srv/runway-members/current/version.env
+ExecStart=/usr/bin/node server/live-members.mjs
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=60
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/runway-members
+InaccessiblePaths=/var/backups/runway-members
+IPAddressDeny=any
+IPAddressAllow=localhost
+[Install]
+WantedBy=multi-user.target

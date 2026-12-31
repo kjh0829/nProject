@@ -4,6 +4,7 @@ import {language} from './locale.mjs';
 import {chapters,journeyLevels,currentLevel} from './campaign.mjs';
 import {milestones,starTargets,prizeLabels} from './stage-prizes.mjs';
 import {itemById} from './avatar-data.mjs';
+import {chosenPiece} from './outfit-choices.mjs';
 const t=(ko,en)=>language==='en'?en:ko;
 
 // One receipt per distinct free board. Replaying a seed or restoring a backup cannot farm XP.
@@ -36,15 +37,41 @@ export function nextOutfit(progress,id=currentLevel(progress)){
  }
  return null;
 }
-export function outfitLink(el,progress,id){
- const next=nextOutfit(progress,id);
+// A milestone can be complete before a player chooses the cut. Keep that
+// decision within reach even when the next stop belongs to another region.
+export function pendingOutfit(progress,wallet,id=currentLevel(progress)){
+ const at=journeyLevels[id-1]?.chapter;
+ const order=[chapters[at],...chapters.filter((_,i)=>i!==at)].filter(Boolean);
+ for(const chapter of order){
+  const m=milestones(chapter.id,progress);
+  for(const key of Object.keys(prizeLabels(chapter))){
+   if(!m[key])continue;
+   const item=itemById(chapter.id+'-'+key);
+   if(item&&!chosenPiece(wallet,item))return {item,chapter,pending:true};
+  }
+ }
+ return null;
+}
+export function outfitLink(el,progress,id,wallet=readAvatar().value){
+ const home=el.id==='home-prize'&&globalThis.runway;
+ // Never advertise an unverified local win as a claimable item.
+ const next=(home&&pendingOutfit({records:home.records},wallet,id))||nextOutfit(progress,id);
+ el.toggleAttribute('data-choose-ready',!!next?.pending);
  el.hidden=!next;
  if(!next){el.removeAttribute('href');el.replaceChildren();return;}
  const {chapter,unit,done,target}=next;
- const item=activeItem(next.item,readAvatar().value);
+ const item=activeItem(next.item,wallet);
  el.href='#avatar?item='+item.id;
  el.dataset.sample=item.id;
  const name=document.createElement('strong'),label=document.createElement('small'),amount=document.createElement('b');
+ if(next.pending){
+  el.href+='&choose=1&home=1';
+  label.textContent=item.name;
+  name.textContent=({shoes:t('신발','Shoes'),bottom:t('하의','Bottoms'),top:t('상의','Top')})[item.slot];
+  amount.textContent=t('고르기 ›','Choose ›');
+  el.replaceChildren(label,name,amount);
+  return;
+ }
  name.textContent=item.name+' ›';
  label.textContent=t('다음 의상 · 입어보기','Next look · Try on');
  if(el.id==='result-prize'){

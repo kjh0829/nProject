@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 mkdirSync('trial-data',{recursive:true,mode:0o700});
 const dir=mkdtempSync('trial-data/check-'),path=dir+'/test.sqlite',origin='https://example.test';
 mkdirSync(dir+'/backups');
-const api=service({path,origin,cloud:true,login:{},env:{}});
+const api=service({path,origin,cloud:true,login:{},env:{MEMBER_MODE:'fixture'}});
 let cookie='';
 const call=(path,data,c=cookie)=>api.call({path,headers:{cookie:c,origin,'content-type':'application/json'},method:data?'POST':'GET',raw:Buffer.from(JSON.stringify(data||{}))});
 const register=async name=>{

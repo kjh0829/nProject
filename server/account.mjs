@@ -42,10 +42,15 @@ export function weekBoard(db,week,viewer,cloud=false){
  const start=week*7-3;
  return {ends:(start+7)*86400000,rows:scoreBoard(db,start,start+7,viewer,50,cloud)};
 }
+// Both routes use the same immutable daily receipt. No score or public
+// profile is created when a private player finishes a verified puzzle.
+export function privateDaily(db,owner,day){
+ return post(db,owner,'daily:'+day,1);
+}
 export function recordScore(db,owner,day,score){
  transaction(db,()=>{
   db.prepare('INSERT INTO scores VALUES(?,?,?) ON CONFLICT(day,owner) DO UPDATE SET points=max(points,excluded.points)').run(day,owner,score);
-  post(db,owner,'daily:'+day,1);
+  privateDaily(db,owner,day);
   const now=Date.now();
   for(const event of db.prepare('SELECT id,bonus FROM notices WHERE starts<=? AND ends>? AND bonus>0').all(now,now))
    post(db,owner,'event:'+event.id,event.bonus);

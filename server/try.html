@@ -1,0 +1,35 @@
+<button id="try-stage" type="button" aria-haspopup="dialog">가입 없이 한 판 해보기 ›</button>
+<style>
+#try-stage{background:#fff1d5;color:#844014;font-size:15px;padding:8px 6px;margin:4px 0 8px}
+#access:has(#recover:not([hidden])) #try-stage{display:none}
+@media(max-height:730px){main:not(.wide)>img{display:none}#access{padding:10px 15px}#access input{min-height:44px;margin:2px 0 6px;padding-block:8px}#access button{margin-block:3px;padding-block:7px}}
+@media(orientation:landscape) and (min-width:550px) and (max-height:440px){#try-stage{grid-column:1}#access form{grid-row:1/7}}
+#try-room{border:0;border-radius:24px;background:#fffafd;width:min(96vw,410px);max-width:none;max-height:94dvh;overscroll-behavior:contain;color:inherit;padding:12px;overflow:auto}
+#try-room::backdrop{background:#34182c88}
+#try-room header,#try-room .try-bar{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#try-room h2,#try-room p,#try-room button{margin:0}
+#try-room h2{font-size:19px}#try-room button{padding:8px;font-size:15px}
+#try-room header button{width:44px;background:#f6e8f2;color:#773254;font-size:21px}
+#try-body{display:grid;gap:9px;text-align:center}
+#try-body p{font-size:14px;font-weight:600;line-height:1.45}
+#try-body .try-board{margin:auto;display:grid;grid-template-columns:repeat(6,1fr);width:min(100%,max(264px,94dvh - 246px));aspect-ratio:1;background:#f1e4ee;padding:3px;border-radius:14px;touch-action:none}
+#try-body .try-board button{min-width:0;min-height:0;border:1px solid #eedde5;padding:3%;position:relative;display:grid;place-items:center;border-radius:22%;background:#fff;touch-action:none}
+#try-body svg{display:block;width:100%;height:auto}
+#try-body .try-board [data-tip]{box-shadow:inset 0 0 0 3px #168a83;background:#dcfff1}
+#try-body .try-board [aria-pressed=true]{box-shadow:inset 0 0 0 4px #bc1b56;background:#ffe6f1}
+#try-body .try-board i{position:absolute;right:2%;bottom:0;color:#542457;background:white;border-radius:50%;padding:0 3px;line-height:1.1}
+#try-body .try-looks{display:flex;gap:7px}
+#try-body .try-looks div{flex:1;min-width:0;background:#ffebe6;border-radius:14px;padding:8px;color:#6d2740;font-weight:750;font-size:14px}
+#try-body .try-looks div+div{background:#def6ef;color:#155354}
+#try-body .try-looks span{display:grid;place-items:center;height:clamp(158px,43dvh,320px)}
+#try-body .try-looks canvas{width:100%;height:100%;object-fit:contain;min-height:0}
+@media(orientation:landscape) and (min-width:550px) and (max-height:440px){
+ #try-room{width:min(95vw,710px);padding:8px 12px}
+ #try-room:has(.try-board),#try-room:has(.try-looks){display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:center}
+ #try-room header{grid-column:2}
+ #try-body{display:contents}
+ #try-body>*{grid-column:2;align-self:center}
+ #try-body .try-board,#try-body .try-looks{grid-column:1;grid-row:1/6;width:min(100%,87dvh)}
+ #try-body .try-looks span{height:60dvh}
+}
+</style>
