@@ -5,6 +5,7 @@ import {signature} from './showcase-core.mjs';
 import {boxState,boxLedger} from './theme-boxes.mjs';
 import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v20';
 import {albumFor} from './lookbook-core.mjs';
+import {avatarSlots,avatarThemes} from './avatar-data.mjs';
 import {readAvatar} from './avatar-store.mjs';
 import {readJourney} from './journey-saves.mjs';
 import {designPatch,rewardStatus} from './wardrobe-core.mjs';
@@ -52,13 +53,13 @@ function display(){
  header.append(title,close);
  const summary=make('div',null,'album-progress');
  summary.dataset.tier=tier;
- summary.append(make('b',total+' / '+rows.length),make('strong',tiers[tier]+t(' 프로필 테두리',' profile frame')),
-  make('small',next?t(next+'세트 완성 시 다음 테두리','Next frame at '+next+' sets'):t('모든 테두리 획득','All frames unlocked')));
+ if(!compact)summary.append(make('b',total+' / '+rows.length),make('strong',tiers[tier]+t(' 프로필 테두리',' profile frame')));
+ summary.append(make('small',next?t(next+'세트 완성 시 다음 테두리','Next frame at '+next+(next===1?' set':' sets')):t('모든 테두리 획득','All frames unlocked')));
  const {level,chapter}=signature(wallet);
  const awards=make('details',null,'signature');
  awards.append(make('summary',chapter.name+' · '+(level*25)+t('% 수집 보상','% collection rewards')));
  awards.append(make('p',t('같은 지역의 신발·하의·상의·골드 보상을 모으세요. 남녀 중 하나만 받아도 돼요.','Collect shoes, bottoms, top and gold in one chapter. Either model counts.')));
- [t('별빛 테두리','Star frame'),t('로즈골드 상의 염색','Rose gold top dye'),t('화보 배경 · 오로라','Aurora photo set'),t('런웨이 입장 효과','Runway entrance')].forEach((name,i)=>{
+ [t('별빛 테두리','Star frame'),t('로즈골드 상의 염색','Rose gold top dye'),t('사진 배경 · 오로라','Aurora photo set'),t('런웨이 입장 효과','Runway entrance')].forEach((name,i)=>{
   awards.append(make('div',(level>i?'✓ ':'')+25*(i+1)+'% · '+name));
  });
  summary.append(awards);
@@ -173,8 +174,13 @@ function display(){
  }
  const hint=make('p',t('한 부위를 얻으면 일반과 테마 디자인을 함께 입을 수 있어요.','Unlock a piece once to wear both designs.'));
  if(compact){
+  hint.textContent=t('상의·하의·신발로 한 세트를 완성해요. 한 부위를 얻으면 두 디자인을 모두 입을 수 있어요.','A top, bottom and shoes complete a set. Each piece unlocks both designs.');
   const progress=make('details',null,'album-stats');
   progress.append(make('summary',t('완성 ','Completed ')+total+' / '+rows.length+' · '+tiers[tier]+t(' 테두리',' frame')),summary,hint);
+  const eligible=avatarThemes.length,parts=avatarSlots.length;
+  const link=make('a',t('테마 '+eligible+'종 · '+parts+'부위 수집 보상 ›','Rewards · '+eligible+' themes, '+parts+' pieces each ›'),'collection-rewards-link');
+  link.href='#hub?tab=rewards&view=set';
+  progress.firstElementChild.after(link);
   const body=make('div',null,'album-body');
   if(!selected)body.append(progress,designs,tabs);
   else body.append(designs);

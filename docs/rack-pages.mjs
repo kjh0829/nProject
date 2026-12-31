@@ -2,10 +2,11 @@ import {guardDialog} from './dialog-back.mjs';
 import {comparePanel} from './garment-compare.mjs';
 import {pageItems} from './pager.mjs';
 import {language} from './locale.mjs';
+import {avatarThemes} from './avatar-data.mjs';
 const t=(ko,en)=>language==='en'?en:ko;
 
 // Relocate live controls, so pricing, rewards and selection stay in avatar.mjs.
-export function mountRack(render,{clearFilter,toggleColor,toggleHeart}){
+export function mountRack(render,{clearFilter,weeklySale,toggleColor,toggleHeart}){
  const $=id=>document.getElementById(id);
  const rack=$('avatar-items'),shop=rack.closest('.avatar-shopping'),tabs=shop.querySelector('.avatar-tabs');
  rack.classList.add('rack-cards');
@@ -37,6 +38,13 @@ export function mountRack(render,{clearFilter,toggleColor,toggleHeart}){
   b.type='button';b.textContent=text;b.onclick=action;
   parent.append(b);return b;
  }
+ // Use the same daily challenge as the deep link. A contextual sale
+ // shortcut takes its place in the shop, leaving the wardrobe height intact.
+ const daily=$('runway-day'),mirror=document.querySelector('#avatar .avatar-room');
+ daily.classList.add('rack-quick');
+ mirror.append(daily);
+ const sale=button(mirror,'',weeklySale);
+ sale.id='sale-link';sale.className='rack-quick';
  const studio=sheet(t('스튜디오','Studio'),'rack-studio'),tools=studio.lastElementChild;
  const detail=sheet(t('선택 내역','Selection'),'rack-detail'),summary=detail.lastElementChild;
  tabs.append($('lookbook-open'));
@@ -94,20 +102,47 @@ export function mountRack(render,{clearFilter,toggleColor,toggleHeart}){
  const group=document.createElement('div');
  group.className='studio-tools';
  tools.append(group);
- for(const [name,selector] of [
-  [t('외모 · 모델','Model'),'[data-pin=face]'],[t('배경','Scene'),'[data-pin=scene]'],[t('저장 · 불러오기','Looks'),'[data-pin=save]'],
-  [t('사진 · 공유','Share'),'[data-pin=camera]'],[t('염색','Dye'),'#mix-dye'],[t('랜덤 코디','Shuffle'),'#mix-random'],[t('오늘의 코디','Daily look'),'#runway-day']
+ for(const [name,selector,note] of [
+  [t('외모 · 모델','Model'),'[data-pin=face]'],[t('배경','Scene'),'[data-pin=scene]'],
+  [t('코디 저장·입기','Saved looks'),'[data-pin=save]',t('모델별 6칸','6 per model')],
+  [t('사진 내보내기','Export photo'),'[data-pin=camera]',t('PNG 저장 · 공유','Save or share PNG')]
  ]){
-  button(group,name,()=>{studio.close();document.querySelector(selector).click();});
+  const control=button(group,name,()=>{studio.close();document.querySelector(selector).click();});
+  control.setAttribute('aria-haspopup','dialog');
+  if(note)control.append(hint(note));
  }
+ function hint(text){
+  const n=document.createElement('small');n.textContent=text;return n;
+ }
+ const album=button(group,t('여행 앨범','Travel album'),async()=>{
+  album.disabled=true;
+  try{
+   const {openAlbum}=await import('./solo-studio.mjs');
+   if(studio.open){album.disabled=false;album.focus({preventScroll:true});openAlbum();}
+  }catch{
+   album.lastElementChild.textContent=t('다시 시도하세요','Try again');
+  }finally{album.disabled=false;}
+ });
+ album.id='rack-album';album.setAttribute('aria-haspopup','dialog');
+ album.append(hint(t('지역 화보 · 나만 보기','Private covers')));
+ const style=button(group,t('오늘의 코디','Daily look'),()=>daily.click());
+ style.id='rack-daily';style.setAttribute('aria-haspopup','dialog');
+ style.append(hint(t('색 맞추기','Match colors')));
  const rewards=document.createElement('a');
- rewards.id='rp-sets';rewards.href='#hub?tab=rewards&view=set';rewards.textContent=t('수집 보상','Set rewards');
+ rewards.id='rp-sets';rewards.href='#hub?tab=rewards&view=set';rewards.textContent=t('테마 수집 보상','Theme rewards');
  group.append(rewards,$('unclaimed'));
  $('unclaimed').addEventListener('click',()=>studio.close());
  tools.append($('avatar-owned-count'));
  const notes=document.createElement('details');
  notes.innerHTML='<summary>'+t('포인트와 저장 안내','Points and saving')+'</summary>';
  for(const el of document.querySelectorAll('#avatar .avatar-art-credit,#avatar .avatar-earning,#avatar #avatar-save-note,#avatar-legacy .avatar-shopping>.small,#avatar>p.small'))notes.append(el);
+ // The public page only has a browser wallet. In this member panel,
+ // explain account storage and the separate opt-in for publishing.
+ const points=notes.querySelector('p.small:not(#avatar-save-note)');
+ if(points)points.textContent=t('게임 포인트는 현금 구매·환전·회원 간 거래를 할 수 없어요.','Game points cannot be bought, cashed out or traded.');
+ const privacy=document.createElement('p');
+ privacy.textContent=t('코디나 여행 화보를 저장해도 자동으로 공개되지 않아요. 대표 코디는 광장에서 직접 공개해요.','Saving a look or cover keeps it private. Choose Publish in the Plaza to show your outfit.');
+ notes.firstElementChild.after($('avatar-save-note'),privacy);
  tools.append(notes);
  const status=$('avatar-status');
  let timeout;
@@ -155,7 +190,19 @@ export function mountRack(render,{clearFilter,toggleColor,toggleHeart}){
    heart.title=item.name+' · '+t('즐겨찾기','Favorite');
    heart.setAttribute('aria-label',heart.title);
   },
-  update({cost,count,shortage,comparison}){
+  update({tab,theme,cost,count,shortage,comparison}){
+   const promo=avatarThemes.find(x=>x.id===globalThis.runway?.pricing?.themeId);
+   daily.hidden=tab!=='wardrobe';
+   sale.hidden=tab!=='shop'||!promo;
+   if(!sale.hidden){
+    const active=theme===promo.id;
+    sale.textContent=active?t('특가 해제','All items'):t('특가 20%','20% off');
+    sale.setAttribute('aria-pressed',String(active));
+    sale.title=promo.name+t(' · 이번 주 20% 할인',' · 20% off this week');
+    sale.setAttribute('aria-label',sale.textContent+' · '+sale.title);
+   }
+   style.disabled=daily.disabled;
+
    offer=comparison;
    if(actions.hidden)detail.close();
    else if(detail.open)paintComparison();

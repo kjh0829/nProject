@@ -32,7 +32,8 @@ export function openPanel(key){
  }
  const editing=key==='avatar-base-look';
  sheet.classList.toggle('appearance-on',editing);
- $('fitting-title').textContent=editing?tr('외모 · 무료','Look · Free'):sections.get(key).title;
+ $('fitting-title').textContent=editing?tr('외모 · 무료','Look · Free'):
+  globalThis.runway&&key==='outfit-export'?tr('사진 내보내기','Export photo'):sections.get(key).title;
  $('fitting-message').textContent='';
  if(!sheet.open){
   sheet.showModal();
@@ -168,7 +169,7 @@ if(window.runway){
  $('first-open').textContent=tr('첫 코디 입기','First look');
 }
 let fromRewards=false;
-$('first-open').onclick=()=>{
+function openFirstLook(opener){
  const v=readAvatar().value;
  if(!firstGiftAvailable(v)||first.open)return;
  fromRewards=location.hash.startsWith('#hub?tab=rewards');
@@ -178,8 +179,15 @@ $('first-open').onclick=()=>{
  if(!awaitingGift)giftStatus='';
  giftActions();
  showPart(parts[0]);first.showModal();first.scrollTop=0;drawFirst();
- if(window.runway)guardDialog(first,fromRewards?()=>document.querySelector('.debut-gift'):$('first-open'));
-};
+ if(window.runway)guardDialog(first,fromRewards?()=>document.querySelector('.debut-gift'):opener);
+}
+$('first-open').onclick=()=>openFirstLook($('first-open'));
+// Keep the rewards link as a fallback while the fitting tools load.
+$('deferred-look')?.addEventListener('click',event=>{
+ if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||!firstGiftAvailable(readAvatar().value))return;
+ event.preventDefault();
+ openFirstLook(event.currentTarget);
+});
 $('first-skip').onclick=async()=>{
  const b=$('first-skip'),start=location.hash;
  b.disabled=true;

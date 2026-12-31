@@ -81,7 +81,8 @@ export function outfitLink(el,progress,id,wallet=readAvatar().value){
    ?t('별 '+left+'개 더',left+' more '+(left===1?'star':'stars'))
    :t(left+'판 더 클리어',left+' more '+(left===1?'stage':'stages')))+t(' · 입어보기',' · Try on');
  }
- amount.textContent=unit+' '+done+'/'+target;
+ const labelUnit=home&&unit==='★'?t('지역 별','Stars'):unit;
+ amount.textContent=labelUnit+' '+done+'/'+target;
  const track=document.createElement('span');
  track.className='outfit-track';
  track.style.setProperty('--fill',Math.round(done/target*100)+'%');

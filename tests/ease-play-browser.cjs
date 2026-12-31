@@ -71,7 +71,10 @@ const {join}=require('node:path');
   await visible('#puzzle-hint:enabled');
   assert.match(await page.innerText('#puzzle-moves'),/15/);
   await page.goBack();await visible(free);
-  assert.match(await page.innerText('#play [data-art=gift]'),/시즌 보상/);
+  await tap('#rp-gift');
+  await visible('.reward-grid a[href$="view=season"]');
+  await dock('play');
+  await tap('#play [data-art=events]');
 
   await tap(boss);await visible(board);
   for(let i=0;i<3;i++)await turn(true);

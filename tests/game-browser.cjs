@@ -102,13 +102,14 @@ const {chromium,webkit}=require('playwright');
    await p.setViewportSize({width,height});
    const issues=await p.evaluate(async stress=>{
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-    const cards=document.querySelectorAll('#home .rp-shortcuts>[data-art]');
-    const badge=document.querySelector('.rp-shortcuts [data-ready]');
+    const cards=document.querySelectorAll('#home .home-target #home-prize');
+    const badge=document.querySelector('#rp-gift [data-ready]');
     badge.hidden=false;badge.textContent='12';
-    const bad=cards.length===4?[]:['missing shortcuts'];
+    const bad=cards.length===1?[]:['missing outfit'];
+    if(badge.getBoundingClientRect().right>innerWidth)bad.push('badge');
     const box=e=>e.getBoundingClientRect();
     for(const card of cards){
-     const icon=card.querySelector('span'),title=card.querySelector('b'),note=card.querySelector('small');
+     const icon=card.querySelector('.sewn-sample'),title=card.querySelector('strong'),note=card.querySelector('small');
      if(stress){
       // Simulate the intrinsic contribution without changing the visible icon.
       icon.style.gridColumn='1';
@@ -117,18 +118,19 @@ const {chromium,webkit}=require('playwright');
       card.append(probe);
      }
      const r=box(card),t=box(title);
-     if(t.left<box(icon).right||t.height>26||box(note).top<t.bottom-1)bad.push(card.dataset.art+' label');
-     for(const el of [icon,title,note,...card.querySelectorAll('em')]){
+     if(t.left<box(icon).right||t.height>26||box(note).bottom>t.top+1)bad.push(card.id+' label');
+     for(const el of [icon,title,note,card.querySelector('b')]){
       const b=box(el);
-      if(!b.width||b.left<r.left||b.right>r.right||b.top<r.top||b.bottom>r.bottom||el.scrollWidth>el.clientWidth+1)bad.push(card.dataset.art+' '+el.tagName);
+      if(!b.width||b.left<r.left||b.right>r.right||b.top<r.top||b.bottom>r.bottom||el.scrollWidth>el.clientWidth+1)bad.push(card.id+' '+el.tagName);
      }
     }
     const stage=box(document.querySelector('#home .catwalk')),prize=box(document.querySelector('#home-prize'));
-    if(prize.bottom>stage.bottom||prize.right>stage.right||stage.height<innerHeight*.3)bad.push('runway');
+    const overlap=innerWidth>innerHeight?prize.left<stage.right-1:prize.top<stage.bottom-1;
+    if(overlap||Math.abs(prize.width-box(document.querySelector(".home-target")).width)>1||stage.height<innerHeight*.3)bad.push('runway');
     if(document.documentElement.scrollWidth>innerWidth+1||document.documentElement.scrollHeight>innerHeight+1)bad.push('overflow');
     return bad;
    },width===393);
-   assert.deepEqual(issues,[],'home shortcuts '+width+'×'+height+' '+issues.join(', '));
+   assert.deepEqual(issues,[],'home target '+width+'×'+height+' '+issues.join(', '));
   }
   await p.setViewportSize({width:320,height:568});
   await go('journey');
@@ -349,8 +351,8 @@ const {chromium,webkit}=require('playwright');
   // Let the sheet's same-URL history entry unwind before navigating away.
   await p.waitForSelector('#rack-detail',{state:'hidden'});
   await p.waitForFunction(()=>!history.state?.runwayDialog);
-  await p.goto(origin+'/?lang=en#home');await memberReady();await p.waitForSelector('#sale-link');
-  assert(!/[가-힣]/.test(await p.locator('.rp-shortcuts').innerText()));
+  await p.goto(origin+'/?lang=en#home');await memberReady();await p.waitForSelector('#home-prize');
+  assert(!/[가-힣]/.test(await p.locator('#home-prize').innerText()));
   await p.tap('#rp-dock a[href*=social]');
   await p.waitForSelector('.contest-draft');
   assert.match(await p.locator('.contest-draft').innerText(),/Your outfit preview/);

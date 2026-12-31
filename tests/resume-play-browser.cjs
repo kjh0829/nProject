@@ -60,6 +60,7 @@ const {chromium}=require('playwright');
   await page.tap('[value=register]');
   await page.waitForFunction(()=>window.runway?.value.routine);
   await page.tap('#rp-dock [href="#play"]');
+  await page.tap('#play [data-art=events]');
   await open(boss);
   for(let i=0;i<3;i++)await turn();
   const progress=await snapshot();
@@ -75,6 +76,8 @@ const {chromium}=require('playwright');
   await page.tap('#fair-exit button:last-child');
   await page.waitForFunction(()=>!document.querySelector('dialog[open]')&&!history.state?.runwayDialog);
   assert.equal(await page.evaluate(()=>localStorage.getItem('fair-round-v1')),null);
+  await page.goBack();
+  await page.waitForSelector('#play:not(.events-only) [data-art=events]');
   await page.goBack();
   await page.waitForSelector('#home:not([hidden])');
   await page.tap('#rp-dock [href="#play"]');
@@ -96,6 +99,7 @@ const {chromium}=require('playwright');
   await page.waitForSelector(retry);
   await shot('fair-offline');
   await close();
+  await page.tap('#play [data-art=events]');
   await page.tap(boss);
   await page.waitForSelector(retry);
   assert.equal(await page.innerText('#star-title'),'오늘의 퍼즐');
@@ -150,6 +154,7 @@ const {chromium}=require('playwright');
   // A connection can fail AFTER the grant too. Abort only the response,
   // then prove that an advanced server serial never pays out a second time.
   await page.tap('#rp-dock [href="#play"]');
+  await page.tap('#play [data-art=events]');
   await open('#play [data-fair=season]');
   let dropped=false;
   await page.route('**/api/wallet',async route=>{

@@ -174,7 +174,7 @@ picker('light',t('조명','Light'),{natural:t('자연광','Daylight'),warm:t('�
 picker('filter',t('필터','Filter'),{clear:t('기본','Clear'),film:t('필름','Film'),mono:t('흑백','Mono')});
 function refreshSets(){
  const v=readAvatar().value;
- for(const [key,open,title,req] of [['night',hasSky(v),t('별밤','Night sky'),t('스탬프 3개','3 stamps')],
+ for(const [key,open,title,req] of [['night',hasSky(v),t('별밤','Night sky'),t('코디 스탬프 3개','3 daily look stamps')],
   ['studioAurora',signature(v).level>=3,t('오로라','Aurora'),t('지역 수집 75%','75% collection')]]){
   const option=options.scene.querySelector('[value="'+key+'"]');
   option.disabled=!open;option.textContent=title+(open?'':' · '+req);
@@ -217,7 +217,7 @@ live.onclick=async()=>{
  const prize=unlockedPrizes(readJourney().value).find(p=>p.id===collectionOf(avatar).background);
  const current=()=>zoom.open&&visible()&&id===ticket;
  const id=ticket;
- zoomTitle.textContent=(pair?t('두 명의 화보','Duo'):t('저장 코디','Saved look'))+' · '+(name.trim().slice(0,20)||msg('나의 별빛 코디'));
+ zoomTitle.textContent=(pair?t('두 명 함께 촬영','Duo photo'):t('저장 코디','Saved look'))+' · '+(name.trim().slice(0,20)||msg('나의 별빛 코디'));
  print.textContent=t('불러오는 중…','Loading…');zoom.showModal();
  if(globalThis.runway)guardDialog(zoom,live);
  try{

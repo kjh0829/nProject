@@ -38,20 +38,20 @@ const {join}=require('node:path');
   await post('wallet',{owner:member.owner,rev:member.rev,action:'skipFirstLook',args:[]});
   const get=()=>p.goto(origin+'/?lang=ko',{waitUntil:'commit'});
   const shot=async name=>{if(process.env.RUNWAY_SHOTS)await p.screenshot({path:join(process.env.RUNWAY_SHOTS,name+'.png')})};
-  const positions=()=>p.evaluate(()=>[...document.querySelectorAll('#home .play-mode-card,#home .rp-shortcuts>*')].map(el=>{
+  const positions=()=>p.evaluate(()=>[...document.querySelectorAll('#home .play-mode-card,#home .home-target')].map(el=>{
    const r=el.getBoundingClientRect();return [r.x,r.y,r.width,r.height];
   }));
   const ready=async()=>{
-   await p.waitForSelector('#home .rp-shortcuts:not([inert])');
+   await p.waitForSelector('#home .home-target:not([inert])');
    await p.waitForSelector('[data-home-avatar] canvas');
    await p.waitForSelector('#home-prize:not([hidden])');
    await p.waitForFunction(()=>window.runway.summary?.level>0);
   };
   const home=await get();
   assert.match(home.headers()['cache-control'],/no-store/);
-  await p.waitForSelector('#home .rp-shortcuts[inert]');
+  await p.waitForSelector('#home .home-target[inert]');
   const before=await positions();
-  assert.equal(before.length,7);
+  assert.equal(before.length,3);
   await shot('waiting');
   pause=false;gate.resolve();
   await ready();await p.waitForTimeout(300);
@@ -83,7 +83,7 @@ const {join}=require('node:path');
    await p.setViewportSize({width,height:width===320?568:648});
    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.documentElement.scrollHeight<=innerHeight+1));
    assert.ok(await p.evaluate(()=>{
-    const note=document.querySelector('#home [data-art=gift] small');
+    const note=document.querySelector('#deferred-look');
     note.style.letterSpacing='0.8px';
     const fits=note.scrollWidth<=note.clientWidth+1;
     note.style.letterSpacing='';

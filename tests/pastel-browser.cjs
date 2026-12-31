@@ -70,12 +70,12 @@ function contrastChecks(groups){
   if(await page.locator('#first-skip').isVisible())await page.tap('#first-skip');
   const dock=['#rp-dock a[aria-current]'];
   const inactive=['#rp-dock a:not([aria-current])','#rp-dock'];
-  await audit('home',['.play-mode-card strong,.play-mode-card small','.play-mode-card'],['#sale-link'],['.rp-shortcuts small','[data-art]'],dock,inactive);
+  await audit('home',['.play-mode-card strong,.play-mode-card small','.play-mode-card'],['#home-prize small,#home-prize strong,#home-prize b','#home-prize'],dock,inactive);
   const motion=()=>page.locator('#home').evaluate(el=>getComputedStyle(el).animationName);
   assert.equal(await motion(),'none');
   await page.emulateMedia({reducedMotion:'no-preference'});
   assert.equal(await motion(),'rp-enter');
-  const feedback=()=>page.locator('#sale-link').evaluate(el=>getComputedStyle(el).transitionDuration);
+  const feedback=()=>page.locator('.play-mode-stage').evaluate(el=>getComputedStyle(el).transitionDuration);
   assert.equal(await feedback(),'0.11s');
   await page.evaluate(()=>document.body.classList.add('gentle'));
   assert.equal(await motion(),'none');
@@ -83,7 +83,7 @@ function contrastChecks(groups){
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.evaluate(()=>document.body.classList.remove('gentle'));
   await open('play','.rp-games');
-  await audit('play',['.rp-games small,.rp-games b','[data-art]'],dock);
+  await audit('play',['.rp-games>[data-art]:not(.stage-feature) :is(small,b)','[data-art]'],['#play-continue b,#play-continue small','#play-continue'],dock);
   await open('avatar?view=shop','.garment .avatar-item');
   await audit('shop',['.avatar-tabs [data-avatar-tab]'],['#avatar-slots [aria-pressed=true]'],dock);
   assert.equal(await page.locator('.avatar-room [data-pin]:visible').evaluateAll(nodes=>nodes.filter(n=>getComputedStyle(n).backgroundImage!=='none').length),0);

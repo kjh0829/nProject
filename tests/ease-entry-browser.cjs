@@ -96,11 +96,11 @@ const assert=require('node:assert/strict');
   await b.tap('[value=register]');await b.waitForSelector('#first-open');
   await b.tap('#first-skip');await b.waitForSelector('#welcome-look[hidden]',{state:'attached'});
   await b.reload();
-  await b.waitForSelector('.rp-shortcuts [data-art=gift] small:has-text("첫 코디")');
-  assert(!await b.isVisible('.rp-shortcuts [data-ready]'));
+  await b.waitForSelector('#deferred-look:has-text("첫 코디")');
+  assert(!await b.isVisible('#rp-gift [data-ready]'));
   for(const width of [320,393]){
    await b.setViewportSize({width,height:width===320?568:648});
-   assert(await b.locator('.rp-shortcuts [data-art=gift] small').evaluate(e=>e.scrollWidth<=e.clientWidth+1&&e.scrollHeight<=e.clientHeight+1));
+   assert(await b.locator('#deferred-look').evaluate(e=>e.scrollWidth<=e.clientWidth+1&&e.scrollHeight<=e.clientHeight+1));
   }
   if(process.env.RUNWAY_SHOTS)await b.screenshot({path:join(process.env.RUNWAY_SHOTS,'entry-later.png')});
   await b.tap('#rp-gift');await b.tap('.debut-gift');await b.waitForSelector('#first-save:enabled');
@@ -110,7 +110,7 @@ const assert=require('node:assert/strict');
   await b.waitForFunction(()=>!document.querySelector('dialog[open]')&&!!runway.value.debut);
   await b.tap('#rp-dock a[href="#home"]');
   await b.waitForSelector('#home:not([hidden])');
-  assert.doesNotMatch(await b.innerText('.rp-shortcuts [data-art=gift] small'),/첫 코디/);
+  assert.doesNotMatch(await b.innerText('#deferred-look'),/첫 코디/);
   assert.equal(await b.evaluate(()=>runway.value.equipped.top),'top-stripe');
   await b.close();
   const c=await start('첫코디C');

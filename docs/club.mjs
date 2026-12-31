@@ -12,6 +12,7 @@ import {avatarBalance} from './avatar-core.mjs';
 import {currentWeek,period} from './week-core.mjs';
 import {claimWeek} from './avatar-store.mjs';
 import {firstGiftAvailable} from './debut.mjs';
+import {availableGifts} from './wardrobe-core.mjs';
 import {decodeStyle} from './style-code.mjs';
 import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v20';
 
@@ -252,6 +253,17 @@ function group(q){
  if(q.ref.startsWith('pass:')||q.ref.startsWith('event:'))return 'season';
  return q.ref.startsWith('day:')?'day':'growth';
 }
+// Match the mission list and the itemized receipt without changing the server's
+// IDs or historical names. A personalized mail or event keeps its own text.
+function rewardName({ref,name}){
+ if(ref.startsWith('day:'))return t('하루에 1판 완료','Finish 1 game in a day');
+ if(ref.startsWith('week:'))return t('한 주에 5판 완료','Finish 5 games in a week');
+ if(!en||/^(event|mail):/.test(ref))return name;
+ const theme=ref.startsWith('set:')&&avatarThemes.find(i=>i.id===ref.slice(4));
+ if(theme)return theme.name+' collection';
+ return ({'3일 출석':'Visit on 3 days','시간별 퀘스트':'Hourly quests','자유 플레이':'Free play','별 세 개로 첫 클리어':'First 3-star clear'}[name]||
+  name.replace(/^레벨 (\d+) 달성$/,'Reach level $1').replace(/^시즌 보상 (\d+)단계$/,'Season tier $1'));
+}
 // Only show items the server actually credited, including partial claims.
 let lastReceipt;
 function showReceipt(){
@@ -261,7 +273,7 @@ function showReceipt(){
  node(fields,'b',amounts(points,stars));
  for(const {ref,name,amount} of received){
   const mail=ref.startsWith('mail:');
-  row(fields,name,'+'+num(amount)+(mail?t(' 토큰',' tokens'):' P'));
+  row(fields,rewardName({ref,name}),'+'+num(amount)+(mail?t(' 토큰',' tokens'):' P'));
  }
  if(skipped)node(fields,'p',t('이미 받았거나 기간이 지난 보상 '+skipped+'개는 제외했어요.',skipped+' expired or already claimed.'));
 }
@@ -297,6 +309,21 @@ function deadline(at,now){
  if(min<=1440)return Math.ceil(min/60)+t('시간 남음',' h left');
  return new Date(at).toLocaleString(en?'en-US':'ko-KR',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})+t(' 마감',' deadline');
 }
+// Bulk claims never pick garments. Link to the same open choices as the wardrobe.
+function garmentLink(parent){
+ const pieces=availableGifts(member.value,{records:member.records});
+ if(!pieces.length){
+  link(parent,t('지역 보상 보기','Stage rewards'),'#journey');
+  return;
+ }
+ const [first]=pieces;
+ const label=({shoes:t('신발 고르기','Choose shoes'),top:t('상의 고르기','Choose top'),bottom:t('하의 고르기','Choose bottoms')})[first.slot];
+ const single=pieces.length===1;
+ const choice=link(parent,(single?label:t('의상 '+pieces.length+'개 고르기','Choose '+pieces.length+' items'))+' ›',
+  single?'#avatar?item='+first.id+'&choose=1':'#avatar?gifts=1');
+ choice.classList.add('pick-garment');
+ if(single)choice.setAttribute('aria-label',label+' · '+first.name);
+}
 function rewards(anchorRef){
  // Measure the interval from the response rather than trusting the phone's wall clock.
  const serverTime=data.serverTime??Date.now(),started=summaryAt;
@@ -318,52 +345,51 @@ function rewards(anchorRef){
  };
  const receiptButton=parent=>button(parent,t('최근 수령 내역 ›','Last claim ›'),showReceipt).classList.add('recent-claim');
  if(ready.length){
-  const all=button(header,t('전체 보상 '+ready.length+'개 받기','Claim all · '+ready.length),()=>collect(ready),true);
+  const all=button(header,'',()=>collect(ready),true);
   all.classList.add('claim-total');
   all.dataset.claim='';
   let points=0,stars=0;
   for(const q of ready)if(q.mail)stars+=q.amount;else points+=q.amount;
   node(all,'small',amounts(points,stars));
+  all.append(t('총 '+ready.length+'건 받기','Claim all '+ready.length));
  }else if(gift)claimGift(header);
  else if(lastReceipt)receiptButton(header);
- else button(header,t('받을 보상 없음','Nothing to claim'),null,true);
+ else node(header,'span',t('받을 포인트·토큰 없음','No points or tokens due'),'payout-empty');
  const moreReceipt=lastReceipt&&(ready.length||gift);
  const names={day:t('일일','Daily'),week:t('주간','Weekly'),season:t('시즌','Season'),set:t('수집','Sets'),growth:t('성장','Growth'),mail:t('선물','Gifts')};
  const filter=view();
  if(!Object.hasOwn(names,filter)){
+  const links=box(root,'actions reward-actions');
+  garmentLink(links);
+  if(gift&&ready.length)claimGift(links);
+  if(moreReceipt)receiptButton(links);
+  else link(links,t('지급 내역','History'),'#hub?tab=history');
   const cards=node(root,'nav','','reward-grid');
+  cards.setAttribute('aria-label',t('미션과 선물','Goals and gifts'));
   for(const [key,name] of Object.entries(names)){
    const batch=data.missions.filter(q=>group(q)===key);
    const claim=batch.filter(eligible).length,done=batch.filter(q=>q.claimed).length;
    const a=node(cards,'a');
    a.href='#hub?tab=rewards&view='+key;
    a.setAttribute('aria-label',name);
-   a.insertAdjacentHTML('afterbegin',member.rewardIcon(key));
    const line=box(a);
+   if(!claim)line.insertAdjacentHTML('afterbegin',member.rewardIcon(key));
    node(line,'b',name);
-   if(claim)node(line,'em',t(claim+'개 받기','Claim '+claim));
+   if(claim)node(line,'em',t(claim+'건 가능',claim+' ready'));
    if(key==='growth'){
     const levels=batch.filter(q=>q.ref.startsWith('level:'));
     const achieved=levels.filter(q=>q.n>=q.goal).at(-1);
     const next=levels.find(q=>q.n<q.goal)?.goal;
     const current=achieved&&'Lv.'+achieved.goal+(achieved.claimed?t(' 수령',' claimed'):t(' 달성',' reached'));
     node(a,'small',[current,next&&t('다음 Lv.'+next,'Next Lv.'+next)].filter(Boolean).join(' · '));
-   }else node(a,'small',key==='mail'?(claim?t('새 선물 도착','New gifts'):gift?t('첫 코디와 헤어','First outfit & hair'):t('새 선물 없음','No new gifts')):batch.length?
-    (done===batch.length?t('모두 받았어요','All claimed'):(done+claim)+' / '+batch.length+t(' 달성',' done')):t('진행 중인 미션 없음','No active missions'));
-   if(key==='growth'){
-    const level=data.summary.level;
-    bar(a,level,Math.min(50,level+1),name);
-   }else if(key!=='mail'&&batch.length)bar(a,done+claim,batch.length,name);
+   }else if(key==='mail')node(a,'small',claim?t('새 선물 도착','New gifts'):gift?t('첫 코디와 헤어','First outfit & hair'):t('새 선물 없음','No new gifts'));
+   else{
+    const unit={day:t('미션','Missions'),week:t('목표','Goals'),season:t('보상','Rewards'),set:t('테마','Themes')}[key];
+    node(a,'small',!batch.length?t('진행 중인 미션 없음','No active missions'):
+     done===batch.length?t('모두 받았어요','All claimed'):unit+' '+(done+claim)+' / '+batch.length);
+   }
    a.setAttribute('aria-description',a.innerText.replace(name,''));
   }
-  const links=box(root,'actions');
-  if(gift&&ready.length){
-   links.classList.add('gift-links');
-   claimGift(links);
-  }
-  if(moreReceipt)receiptButton(links);
-  else link(links,gift?t('지급 내역','History'):t('자동 지급 · 내역','History'),'#hub?tab=history');
-  link(links,t('의상 직접 선택','Choose outfit'),'#avatar?gifts=1');
   return;
  }
  const sectionName={day:t('일일 미션','Daily missions'),week:t('주간 목표','Weekly goals'),season:t('기간 미션과 시즌 보상','Events & season'),set:t('테마별 수집 보상','Collections'),growth:t('성장 미션','Level goals'),mail:t('선물함','Gifts')};
@@ -372,37 +398,42 @@ function rewards(anchorRef){
  link(heading,t('‹ 전체','‹ All'),'#hub?tab=rewards').setAttribute('aria-label',t('보상함 전체','All rewards'));
  if(filter==='mail'&&gift&&ready.length)claimGift(s);
  if(filter==='week'||filter==='season'){
-  const style=link(heading,t('주간 스타일 ›','Weekly style ›'),'#play?style=1');
+  const style=link(heading,t('내 목표 ›','My goals ›'),'#play?style=1');
   style.classList.add('weekly-style-link');
-  style.setAttribute('aria-label',t('이번 주 스타일 미션 ›','Weekly style mission ›'));
+  style.setAttribute('aria-label',t('내 목표 · 이번 주 퍼즐과 코디','My goals · This week’s puzzle and outfit'));
   heading.insertBefore(style,heading.children[1]);
  }
  const routine=currentWeek(member.value,clock());
  if(filter==='day'){
-  node(s,'small',t('출석 '+routine.total+'일 · 매일 자동 지급 · 7회마다 추가 보너스',routine.total+' visits · Daily gifts and a bonus every 7 visits'));
-  node(s,'small',t('일일 미션은 한국 자정에 갱신돼요. 오늘의 퍼즐 완주도 포함됩니다.','Resets at midnight KST. Daily puzzle clears count.'));
+  node(s,'small',t('출석 '+routine.total+'일 · 매일 자동 지급 · 7회마다 추가 보너스','Visits '+routine.total+' · Daily gifts and a bonus every 7 visits'));
+  node(s,'small',t('일일 미션은 한국 자정, 오늘의 퍼즐은 오전 9시에 바뀌어요.','KST reset · Daily missions at midnight, daily puzzle at 9 AM.'));
  }
- if(filter==='week')node(s,'p',t('월요일 갱신 · 한국 0시, 주간 완주는 9시','Mon KST · Midnight, weekly clears at 9 AM'));
- if(filter==='season')node(s,'small',t('시즌 XP · 성공 +3 XP · 실패 +1 XP','Season XP · Win +3 XP · Loss +1 XP'));
+ if(filter==='week')node(s,'small',t('월요일 0시 갱신 · 5판 완료와 내 목표는 오전 9시 (한국)','Mon midnight KST · 5 games and My goals reset at 9 AM.'));
+ if(filter==='season'){
+  node(s,'small',t('시즌 XP · 성공 +3 XP · 실패 +1 XP','Season XP · Win +3 XP · Loss +1 XP'));
+  node(s,'small',t('오늘의 퍼즐 · 주간 보스 · 계절 스테이지','Daily puzzle · Weekly boss · Season stages'),'count-rule');
+ }
  if(filter==='set'){
   const links=box(s,'actions');
-  link(links,t('도감과 상자','Boxes'),'#avatar?book=1');
-  link(links,t('지역 의상 선택','Pick rewards'),'#avatar?gifts=1');
+  link(links,t('도감과 상자','Book & boxes'),'#avatar?book=1');
+  garmentLink(links);
  }
  const list=data.missions.filter(q=>group(q)===filter);
  if(list.some(q=>/^(week|day|event):/.test(q.ref))){
-  node(s,'small',t('여행은 각 스테이지의 첫 성공만 집계해요.','Journey counts first clears only.'),'count-rule');
+  node(s,'small',t('퍼즐 완주로 달성 · 스테이지는 첫 성공만 인정','Finish any puzzle · Stages count once.'),'count-rule');
  }
  const next=data.missions.find(q=>q.step!==undefined&&!q.claimed);
  const progress=readJourney().value;
- if(!list.length&&!(gift&&filter==='mail'))node(s,'p',filter==='mail'?t('받을 선물이 없어요.','No gifts yet.'):t('진행 중인 미션이 없어요.','No active missions.'));
+ if(!list.length){
+  if(filter==='mail')node(s,'p',gift?t('첫 코디와 헤어를 무료로 고르세요.','Choose your first outfit and hairstyle for free.'):t('받을 선물이 없어요.','No gifts yet.'));
+  else node(s,'p',t('진행 중인 미션이 없어요.','No active missions.'));
+ }
  const received=list.filter(q=>q.claimed);
  const pending=box(s,'mission-rows');
  const done=received.length?section(t('받은 보상 · ','Claimed · ')+received.length,true,s):null;
  const rank=q=>eligible(q)?0:q.claimed?2:1;
  for(const q of list.sort((a,b)=>rank(a)-rank(b)||(a.ends||Infinity)-(b.ends||Infinity))){
-  const theme=en&&q.ref.startsWith('set:')?avatarThemes.find(i=>i.id===q.ref.slice(4)):null;
-  const goalName=theme?theme.name+' collection':en&&!q.mail?({'오늘 퍼즐 완주':'Daily clear','주간 퍼즐 완주':'Weekly clears','3일 출석':'Visit on 3 days','시간별 퀘스트':'Hourly quests','자유 플레이':'Free play','별 세 개로 첫 클리어':'First 3-star clear'}[q.name]||q.name.replace(/^레벨 (\d+) 달성$/,'Reach level $1').replace(/^시즌 보상 (\d+)단계$/,'Season tier $1')):q.name;
+  const goalName=rewardName(q);
   const r=row(q.claimed?done:pending,goalName,q.mail?t('운영자 선물','Gift'):Math.min(q.n,q.goal)+' / '+q.goal+'  ·  '+q.amount+' P');
   r.dataset.mission=q.ref;
   if(q.held)node(r.firstChild,'small',t('마감 후 보관 · ','Saved · ')+time(q.expires),'expiring');
@@ -567,24 +598,33 @@ const socialState=new Map();
 const largeGallery=matchMedia('(min-height:860px)');
 largeGallery.addEventListener('change',()=>{if(page()==='social')load(true);});
 function socialQuery(){
- const options=[['week',t('주간 대회','Weekly')],['season',t('시즌 대회','Season')],['looks',t('코디','Looks')],['friends',t('친구','Friends')],['ranks',t('순위','Ranks')]];
- const mode=options.find(([key])=>view()===key)?.[0]||'week';
+ // Keep the original routes and server sections for bookmarks and Back.
+ const options=[['looks',t('코디 구경','Looks')],['week',t('패션 대회','Runway')],['ranks',t('순위','Ranks')]];
+ const mode=['week','season','looks','friends','ranks'].includes(view())?view():'week';
  const state=socialState.get(mode)||{group:mode==='friends'?'friends':'all',period:'day',page:0};
  socialState.set(mode,state);
  const size=largeGallery.matches?6:4;
  return {options,mode,state,size};
 }
 function social(token,{options,mode,state,size},d){
- tabs(options);
+ const weekly=mode==='week',seasonal=mode==='season';
+ const current=weekly||seasonal?'week':mode==='friends'?'looks':mode;
+ const nav=node(root,'nav','','plaza-tabs');
+ nav.setAttribute('aria-label',t('광장','Plaza'));
+ for(const [key,name] of options){
+  const a=node(nav,'a',name);
+  a.href='#hub?tab=social&view='+key;
+  if(key===current)a.setAttribute('aria-current','page');
+ }
  if(member.testing){
   node(section('시험 계정'),'p','시험 계정은 친구, 투표, 대회 및 순위에 참가할 수 없어요.');
   return;
  }
  state.page=d.index;delete state.locate;
  if(d.incoming){
-  const tab=$('.plaza-tabs [href$="view=friends"]');
+  const tab=nav.querySelector('[href$="view=looks"]');
   tab.dataset.incoming=Math.min(99,d.incoming);
-  tab.setAttribute('aria-label',t('친구 · 받은 신청 '+d.incoming+'개','Friends · '+d.incoming+' pending'));
+  tab.setAttribute('aria-label',t('코디 구경 · 받은 신청 '+d.incoming+'개','Looks · '+d.incoming+(d.incoming===1?' friend request':' friend requests')));
  }
  function change(fields){
   Object.assign(state,{page:0},fields);
@@ -729,7 +769,7 @@ function social(token,{options,mode,state,size},d){
   if(d.mine&&!entries.some(r=>r.owner===member.owner))draw(d.mine,t('나','Me'));
   if(!d.mine)node(board,'small',t('내 순위 · 기록 없음','No rank yet'));
   if(state.full)pager(box(ranks),board,d,page=>change({page}));
-  if(d.count>3)button(ranks,state.full?'상위 3명만 보기':'전체 순위 · '+d.count+'명',()=>change({full:!state.full}));
+  if(d.count>3)button(ranks,state.full?t('상위 3명만 보기','Show top 3'):t('전체 순위 · '+d.count+'명','All ranks · '+d.count),()=>change({full:!state.full}));
   const join=box(ranks,'rank-actions');
   const joined=ranksEnabled();
   const note=node(join,'small',member.rankNote||'');
@@ -749,17 +789,28 @@ function social(token,{options,mode,state,size},d){
   return;
  }
  if(mode!=='friends')publish();
- const weekly=mode==='week',seasonal=mode==='season';
- const main=section(weekly?t('주간 런웨이 · '+d.theme,'Weekly runway · '+avatarThemes[d.week%avatarThemes.length].name):seasonal?t('시즌 코디 대회','Season runway'):mode==='friends'?t('친구 관리','Friends'):t('코디 구경','Browse outfits'));
+ const main=section(weekly?t('주간 런웨이 · '+d.theme,'Weekly runway · '+avatarThemes[d.week%avatarThemes.length].name):seasonal?t('시즌 코디 대회','Season runway'):t('코디와 친구','Looks & friends'));
  main.className='showcase';
- const head=box(main,'show-head');head.append(main.firstElementChild);
+ const title=main.firstElementChild,head=box(main,'show-head');
+ if(weekly||seasonal){
+  const periods=node(head,'nav','','runway-period');
+  periods.setAttribute('aria-label',t('대회 기간','Contest period'));
+  for(const [key,label] of [['week',t('주간','Weekly')],['season',t('시즌','Season')]]){
+   const a=node(periods,'a',label);
+   a.href='#hub?tab=social&view='+key;
+   a.setAttribute('aria-label',label+t(' 대회',' contest'));
+   if(key===mode)a.setAttribute('aria-current','page');
+  }
+ }else head.append(title);
  function contestNote(text){
-  const info=node(main,'small','','contest-info');
-  const label=node(info,'span',text);
+  const info=box(main,'contest-info');
+  const label=box(info,'contest-caption');
+  label.append(title);
+  node(label,'small',text);
   node(info,'output');
-  return label;
+  return label.lastElementChild;
  }
- const participate=(action,other)=>act(action,{season:d.season,other},'반영했어요','season');
+ const participate=(action,other)=>act(action,{season:d.season,other},t('반영했어요','Saved'),'season');
  if(weekly){
   if(d.entered)button(head,t('출품 취소','Withdraw'),()=>confirmAction(t('출품 취소','Withdraw'),t('이번 주 득표도 삭제됩니다.','This also removes votes for this week.'),()=>act('withdraw',{week:d.week})));
   else if(data.style===data.currentStyle&&data.style)button(head,t('대표 코디 출품','Enter look'),enter,true);
@@ -777,10 +828,10 @@ function social(token,{options,mode,state,size},d){
   }
   contestNote(time(d.ends)+t(' 마감 · 1~3위 5·3·1토큰 · 동점은 시즌 참가순 · 0점 제외',' · Top 3 get 5/3/1 tokens · Earlier signup wins ties · Positive scores only'));
  }else{
-  const filter=select(head,[['all',t('전체 공개 코디','All public looks')],['friends',t('내 친구','Friends')],['received',t('받은 신청','Received')+(d.incoming?' · '+d.incoming:'')],['sent',t('보낸 신청','Sent')]],'회원 구분');
+  const filter=select(head,[['all',t('전체 공개 코디','All public looks')],['friends',t('내 친구','Friends')],['received',t('받은 신청','Received')+(d.incoming?' · '+d.incoming:'')],['sent',t('보낸 신청','Sent')]],t('회원 구분','Filter looks and friends'));
   filter.value=state.group;
   filter.onchange=()=>change({group:filter.value});
-  if(mode==='friends'&&state.group!=='received'&&d.incoming){
+  if(state.group!=='received'&&d.incoming){
    button(main,t('받은 신청 '+d.incoming+'개 보기 ›','Review requests · '+d.incoming),()=>change({group:'received'}));
   }
  }

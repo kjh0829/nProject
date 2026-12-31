@@ -1,0 +1,53 @@
+/* The left rail has room for one contextual action. Compact fitting
+   previews keep the four mirror controls and the Studio fallback. */
+#avatar .avatar-room .rack-quick{display:none}
+@container mirror (min-height:160px){
+ html.illustrated body #avatar:not(:has(#prize-continue,#avatar-item-detail:not([hidden]))) .avatar-room:has(.rack-quick:not([hidden]))
+  :is(#avatar-preview-label,#avatar-zoom,.fitting-tools){
+  --first:clamp(56px,calc(50cqh - var(--pin) + 12px),108px);
+ }
+ html.illustrated body #avatar:not(:has(#prize-continue,#avatar-item-detail:not([hidden]))) .avatar-room .rack-quick:not([hidden]){
+  display:flex;align-items:center;justify-content:center;position:absolute;z-index:4;
+  box-sizing:border-box;inset:6px auto auto 5px;width:clamp(58px,24cqw,84px);
+  min-height:44px;height:auto;margin:0;padding:3px 2px;
+  font-size:13px;line-height:1.15;font-weight:750;word-break:keep-all;white-space:normal;
+  border-radius:15px;border:1px solid #98ded6;background:var(--rp-mint);color:#005c5b;
+  box-shadow:none;text-shadow:none;overflow-wrap:anywhere;
+ }
+ #avatar .avatar-room #runway-day::before{display:none}
+ html.illustrated body #avatar:not(:has(#prize-continue,#avatar-item-detail:not([hidden]))) .avatar-room #sale-link.rack-quick:not([hidden]){
+  background:#fff0dc;color:#8d380e;border-color:#ffd1a8
+ }
+}
+body #avatar #rack-studio .studio-tools :is(a,button):not([hidden]){
+ line-height:1.25;padding:7px 3px;white-space:normal;word-break:keep-all;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;
+ min-height:48px;gap:3px;border-radius:14px;font-size:14px;font-weight:750;
+}
+body #avatar #rack-studio .studio-tools small{font-size:12px;font-weight:500;line-height:1.2}
+body #avatar #rack-studio .studio-tools button:has(small){
+ background:#f5effc;color:#532b73
+}
+body #avatar #rack-studio .studio-tools :is(#rack-daily,#rack-album){background:#dff8f4;color:#005c5b}
+body #avatar #rack-studio .studio-tools #rp-sets:has(+[hidden]){grid-column:1/-1}
+@media(orientation:landscape) and (max-height:540px) and (min-width:560px){
+ body #avatar #rack-studio[open]{width:min(95vw,760px);max-width:none;padding:10px}
+ body #avatar #rack-studio .studio-tools{grid-template-columns:repeat(4,minmax(0,1fr))}
+ body #avatar #rack-studio .studio-tools #rp-sets:has(+[hidden]){grid-column:span 2}
+ body #avatar #rack-studio #avatar-owned-count{margin:5px 0}
+}
+/* In short landscape viewports the collapsed summary has a single line.
+   Use the whole left column while expanded, keeping its toggle in reach. */
+@media(orientation:landscape) and (max-height:540px){
+ #lookbook .album-stats[open]{grid-row:2/5;min-height:0}
+ #lookbook .album-stats[open] ~ .album-tabs{display:none}
+ #lookbook .album-stats[open] > summary{position:sticky;top:0;z-index:1;background:white}
+}
+#lookbook .album-stats .album-progress{
+ display:block;padding:7px 10px;background:#f5effc;word-break:keep-all;
+}
+#lookbook .collection-rewards-link{
+ display:flex;align-items:center;justify-content:center;
+ padding:5px 8px;min-height:44px;line-height:1.25;border-radius:12px;
+ background:#ffe6ef;color:#9e1545;font-size:14px;font-weight:700;text-decoration:none;
+}

@@ -27,11 +27,12 @@ const origin='http://127.0.0.1:39531';
   await p.tap('#first-skip');
   await p.waitForFunction(()=>window.runway?.summary?.level>0);
   for(const view of ['home','play']){
-   const trigger='#'+view+' [data-art=quest]';
+   const trigger=view==='home'?'#rp-dock [href="#play"]':'#play [data-art=quest]';
    await p.tap('#rp-dock a[href="#'+view+'"]');
    const route=p.url();
    for(const close of ['button','back']){
-    await p.tap(trigger);
+    if(view==='home')await p.evaluate(()=>location.hash='home?quests=1'); // Old bookmarks
+    else await p.tap(trigger);
     await p.waitForSelector('#quest-dialog[open] a[data-quest]');
     const r=await box('#quest-dialog button');
     assert(r.y>280&&r.height>=48&&r.width>=48);
@@ -80,10 +81,11 @@ const origin='http://127.0.0.1:39531';
   await p.goBack();await focus('#pass-title');
   assert.equal(new URL(p.url()).hash,'#read?profile=1');
   await size(393,648);
-  await p.tap('#rp-profile [data-panel="2"]');
+  await p.tap('#rp-profile [data-panel="0"]');
+  await p.tap('.pass-tabs button:nth-child(3)');
   await p.waitForSelector('dialog[open] .stats-more');
   await p.tap('.profile-head > button');
-  await focus('#rp-profile [data-panel="2"]');
+  await focus('#rp-profile [data-panel="0"]');
   await size(375,667);
   await p.tap('#rp-profile [data-panel="0"]');
   await p.waitForSelector('.profile-sheet[open] .pass-goal');

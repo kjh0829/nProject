@@ -40,7 +40,7 @@ export function mount(root){
   </form>
   <p id="pass-message" role="status" hidden></p>
   <div id="pass-counts">
-   <div><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffd579" stroke="#b97730" d="m12 2 3 6 7 1-5 5 1.4 7-6.4-3-6.4 3L7 14 2 9l7-1Z"/></svg>${t('별','Stars')}<b></b></div>
+   <div><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffd579" stroke="#b97730" d="m12 2 3 6 7 1-5 5 1.4 7-6.4-3-6.4 3L7 14 2 9l7-1Z"/></svg>${globalThis.runway?t('지역 별','Stage stars'):t('별','Stars')}<b></b></div>
    <div><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#b0dae0" stroke="#52748e" d="M8 3q4 6 8 0l6 4-3 5-2-1v10H7V11l-2 1-3-5Z"/></svg>${t('의상','Items')}<b></b></div>
    <div><svg viewBox="0 0 24 24" aria-hidden="true" stroke="#75478e"><path fill="#cea9e4" d="M7 12 4 22l5-2 3 2 3-2 5 2-3-10Z"/><circle cx="12" cy="9" r="7" fill="#ffdb89"/><path d="m9 9 2 2 4-4" fill="none"/></svg>${t('업적','Earned')}<b></b></div>
   </div>
@@ -212,7 +212,8 @@ export function mount(root){
   name.setAttribute('aria-label',t('닉네임 변경 · ','Edit nickname · ')+nickname);
   title.textContent=(data.title?'✦ '+data.title:t('칭호 선택','Choose title'))+' ›';
   $('.pass-level b').textContent='Lv. '+data.level;
-  $('.pass-level span').textContent=data.level===maxLevel?'MAX':data.current+' / '+data.needed+' XP';
+  const xp=globalThis.runway?t('레벨 XP','Level XP'):'XP';
+  $('.pass-level span').textContent=data.level===maxLevel?'MAX':data.current+' / '+data.needed+' '+xp;
   $('#pass-xp').replaceChildren(meter(data.percent));
   const values=[data.stats.stars,data.stats.owned,data.earned.length];
   root.querySelectorAll('#pass-counts b').forEach((el,i)=>{el.textContent=number(values[i]);});

@@ -1,0 +1,59 @@
+/* Give payouts and wardrobe choices separate verbs and touch targets.
+   All six goal groups stay one tap away, in a quieter navigation grid. */
+#hub .reward-top h1{flex:none}
+#hub .reward-top .payout-empty{color:var(--rp-muted);font-size:13px;text-align:right}
+#hub article .reward-top .claim-total{
+ padding:5px 12px;min-width:126px;font-size:13px;gap:1px;
+ line-height:1.25;max-width:70%;overflow-wrap:anywhere
+}
+#hub article .claim-total small{font-size:16px;font-weight:800}
+#hub .reward-actions.actions{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;
+ padding:8px;background:white;border:1px solid var(--rp-line);border-radius:18px
+}
+#hub .reward-actions.actions:has(>:nth-child(3))>:first-child{grid-column:1/-1}
+#hub .reward-actions.actions>*{
+ min-width:0;padding:5px 6px;font-size:14px;line-height:1.35;text-align:center;
+ color:var(--rp-berry);background:var(--rp-blush)
+}
+#hub article .reward-actions.actions .button:first-child,
+#hub article .reward-actions.actions .debut-gift{
+ background:var(--rp-mint);color:var(--rp-teal)
+}
+#hub article .reward-actions.actions .pick-garment:first-child{
+ color:#883310;background:#ffeed5;border:1px solid #ffd29d;font-size:16px
+}
+#hub article:has(.reward-grid){gap:clamp(8px,1.7dvh,16px)}
+#hub article nav.reward-grid{align-items:stretch;gap:clamp(7px,1.45dvh,14px)}
+#hub article nav.reward-grid a{
+ display:flex;align-items:center;gap:6px;min-height:clamp(72px,13dvh,106px);
+ padding:8px 10px;text-align:center;line-height:1.3
+}
+#hub article nav.reward-grid a>div{justify-content:center;gap:5px;flex-wrap:wrap}
+#hub article nav.reward-grid a svg{display:block;width:21px;height:21px;margin:0}
+#hub article nav.reward-grid a>small{font-size:13px;color:var(--rp-muted);text-wrap:balance}
+#hub .reward-grid em{line-height:1.25;font-size:12px;padding:3px 6px}
+#hub .reward-grid b{font-size:16px}
+@media (max-height:819px) and (orientation:portrait){
+ #hub .mission-tools:has(.mission-pager:not([hidden])){grid-template-columns:auto minmax(0,1fr);align-items:center}
+ #hub .mission-tools:has(.mission-pager:not([hidden]))>button{font-size:13px;padding:5px;line-height:1.3}
+ #hub .mission-tools .rp-pager{gap:6px}
+}
+@media (max-height:610px) and (orientation:portrait){
+ #hub article nav.reward-grid a{min-height:70px;padding:6px 8px;gap:4px}
+ #hub article:has(.reward-grid),#hub article nav.reward-grid{gap:6px}
+ #hub .reward-actions.actions{padding:5px;gap:5px}
+}
+@media (max-height:530px) and (orientation:landscape){
+ #hub article:has(.reward-grid){grid-template-columns:minmax(186px,30%) minmax(0,1fr);gap:6px}
+ #hub article .reward-top:has(+.reward-actions){padding:0;gap:4px;position:static}
+ #hub article .reward-top:has(+.reward-actions) h1{font-size:17px}
+ #hub article .reward-top .claim-total{min-width:100px;max-width:100%;padding:3px 6px}
+ #hub article .claim-total small{font-size:14px}
+ #hub .reward-actions.actions{grid-template-columns:1fr;align-self:start;padding:0;gap:4px;border:0;background:none}
+ #hub .reward-actions.actions>*{font-size:13px;padding:3px}
+ #hub article .reward-actions.actions .pick-garment:first-child{font-size:14px}
+ #hub article nav.reward-grid a{min-height:76px;padding:7px;gap:4px}
+ #hub article nav.reward-grid a:has(em)>div{gap:3px}
+ #hub .reward-grid b{font-size:15px}
+}

@@ -53,8 +53,8 @@ const {chromium,webkit}=require('playwright');
      }
      fits(document.documentElement);
      if(view==='play'){
-      const cards=all('#play .rp-games>[data-art]');
-      if(cards.length!==8)bad.push('missing games');
+      const cards=all('#play .rp-games>[data-art]').filter(e=>e.offsetWidth);
+      if(cards.length!==5)bad.push('missing games');
       for(const card of cards){visible(card);fits(card)}
      }else if(view==='quest'){
       fits(root);fits(one('#quest-dialog .lobby-tasks'));
@@ -81,7 +81,7 @@ const {chromium,webkit}=require('playwright');
   await audit('quest');
   await page.tap('#quest-dialog button');
   await page.waitForURL('**#play');
-  await page.tap('#play [data-art=flag]');
+  await page.tap('#play-map');
   await page.waitForSelector('#journey .journey-play');
   await audit('journey');
   await page.setViewportSize({width:667,height:315});

@@ -244,6 +244,16 @@ $('avatar').append(filterSheet);
 filterButton.setAttribute('aria-controls',filterSheet.id);
 filterButton.setAttribute('aria-haspopup','dialog');
 const pages=globalThis.runway?mountRack(render,{
+ weeklySale(){
+  // Keep an existing fitting intact when changing the rack's filter.
+  const theme=globalThis.runway?.pricing?.themeId;
+  if(!theme||!setOptions.has(theme))return;
+  const clear=tab==='shop'&&picker.value===theme;
+  tab='shop';
+  resetFilters();
+  if(!clear){picker.value=theme;slot='top';}
+  browse();
+ },
  clearFilter(){
   // A set already being worn has no checkout bar. Its chip still leads back.
   if(albumOrigin&&$('avatar-item-detail').hidden){cancelPreview();return;}
@@ -337,7 +347,8 @@ function renderSets(v,outfit){
   const option=setOptions.get(set.id);
   const n=collectionCount(set,v.owned);
   if(n===3)complete++;
-  option.textContent=(n===3?'✓ ':'')+set.name+' · '+n+'/3';
+  const sale=tab==='shop'&&globalThis.runway?.pricing?.themeId===set.id;
+  option.textContent=(sale?'−20% ':'')+(n===3?'✓ ':'')+set.name+' · '+n+'/3';
  }
  picker.options[0].textContent=msg('전체 컬렉션')+' · '+msg('세트 {0}/{1}',complete,wardrobeSets.length);
  const set=currentSet(),info=$('set-progress');
@@ -715,7 +726,7 @@ function renderCheckout(v,outfit,progress,enabled){
   const focus=favoriteSelection();
   pages.heart(focus,!!collectionOf(v).favorites?.includes(focus?.id),!enabled,changes.length>0);
  }
- pages?.update({cost,count:changes.length,shortage:locked||exclusive||claimable.length?0:shortage,
+ pages?.update({tab,theme:picker.value,cost,count:changes.length,shortage:locked||exclusive||claimable.length?0:shortage,
   comparison:pending.length?{value:v,items:pending}:null});
  $('avatar-preview-cancel').hidden=detail.hidden;
  if(detail.hidden)return;
@@ -982,7 +993,7 @@ function render(){
  updateStudio(v,enabled);
  $('avatar-points').textContent=writable&&exists?avatarBalance(v).toLocaleString(formatLocale):'—';
  $('avatar-owned-count').textContent=msg('수집 {0}/{1}',v.owned.filter(id=>isFor(itemById(id),body)).length,catalog.filter(i=>isFor(i,body)).length);
- $('avatar-save-note').textContent=writable&&pages?'포인트와 의상은 회원 계정에 저장돼요.':writable?msg('포인트·구매한 옷·착장은 이 브라우저에 저장됩니다.'):msg('저장 공간을 읽지 못했어요. 기존 데이터는 보존하며 구매와 착장을 저장할 수 없습니다.');
+ $('avatar-save-note').textContent=writable&&pages?labels('포인트와 의상은 회원 계정에 저장돼요.','Points and clothes are saved to your account.'):writable?msg('포인트·구매한 옷·착장은 이 브라우저에 저장됩니다.'):msg('저장 공간을 읽지 못했어요. 기존 데이터는 보존하며 구매와 착장을 저장할 수 없습니다.');
  for(const [key,value] of Object.entries({avatarTab:tab,avatarSlot:slot,avatarPose:pose,availability:filter})){
   const attr=key.replace(/[A-Z]/g,c=>'-'+c.toLowerCase());
   for(const b of document.querySelectorAll('[data-'+attr+']'))b.setAttribute('aria-pressed',String(value===b.dataset[key]));
@@ -1223,7 +1234,7 @@ if(pages){
 window.addEventListener('teum-looks-open',()=>{
  if(pages&&!looksPanel.hidden){
   savingLook=pendingLook?!pendingLook.wear:!collectionOf(readAvatar().value).looks.some(Boolean);
-  $('fitting-title').textContent=labels('내 코디','My outfits');
+  $('fitting-title').textContent=labels('코디 저장·입기','Saved looks');
   $('fitting-title').after(wearNotice);wearNotice.textContent='';
   lookModes.hidden=false;
  }

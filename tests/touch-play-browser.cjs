@@ -40,6 +40,7 @@ const assert=require('node:assert/strict');
    assert(await page.locator(selector).evaluate(e=>e.scrollHeight<=e.clientHeight+1&&e.scrollWidth<=e.clientWidth+1),selector+' '+JSON.stringify(page.viewportSize()));
   }
   const boss='#play [data-fair=boss]';
+  await page.tap('#play [data-art=events]');
   await page.tap(boss);
   await page.waitForSelector('#star-fair[open] .festival-board button');
   await size(667,315);

@@ -113,7 +113,7 @@ export function openAlbum(region){
    covers=next;done();
   }catch(error){
    if(!live())return;
-   view(t('내 여행 화보','My travel covers'),'check');
+   view(t('여행 앨범','Travel album'),'check');
    const stale=error.status===409;
    body.append(el('p','',stale?t('다른 곳에서 기록이 바뀌었어요. 최신 옷장과 화보를 불러오세요.','Something changed. Reload your closet and covers.'):
     action==='list'?t('연결을 확인한 뒤 다시 시도해 주세요.','Check the connection and try again.'):
@@ -136,7 +136,7 @@ export function openAlbum(region){
   else gallery();
  });
  function gallery(){
-  view(t('내 여행 화보','Travel covers'),'gallery');
+  view(t('여행 앨범','Travel album'),'gallery');
   const grid=el('div','solo-grid'),pager=el('div','solo-buttons'),draw=[];
   const pages=Math.ceil(regionPrizes.length/4);
   const previous=button('‹','solo-secondary',()=>{page--;gallery();});
@@ -223,6 +223,6 @@ export function openAlbum(region){
   redraw();
  }
  window.addEventListener('teum-avatar-art-ready',e=>{if(!e.detail?.target&&live())redraw();},{signal});
- view(t('내 여행 화보','Travel covers'),'check');
+ view(t('여행 앨범','Travel album'),'check');
  return load();
 }

@@ -1,11 +1,11 @@
 import {firstGiftAvailable} from './debut.mjs';
 import {guardDialog} from './dialog-back.mjs';
 import {language} from './locale.mjs';
-import {avatarThemes} from './avatar-data.mjs';
+import {scenery} from './landscape.mjs';
 import {currentFair,bossHP} from './fair-core.mjs';
 import {savedRound} from './fair-session.mjs';
 import {stageEntry} from './stage-entry.mjs';
-import {stageNumber,currentLevel,order,nextJourneyLevel} from './campaign.mjs';
+import {stageNumber,currentLevel,chapters,journeyLevels,order,nextJourneyLevel} from './campaign.mjs';
 import {readJourney} from './journey-saves.mjs';
 import {guardianPortrait} from './guardian.mjs';
 import {pieceArt} from './soft-graphics.mjs';
@@ -33,8 +33,7 @@ const paths={
  season:'M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3Z'
 };
 const icon=key=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[key]+'"/></svg>';
-const shortcuts=$('#home .rp-shortcuts');
-shortcuts.inert=false;
+$('#home .home-target').inert=false;
 $('#home .play-mode-grid').inert=false;
 const quest=$('#quest-dialog');
 quest.append($('.lobby-tasks'));
@@ -52,7 +51,7 @@ function showQuests(event){
  }
  if(quest.open)quest.close();
  if(questOrigin&&questOrigin.parent===(location.hash||'#home')){
-  $(questOrigin.parent+' [data-art=quest]').focus({preventScroll:true});
+  $(questOrigin.parent==='#home'?'#rp-dock [href="#play"]':'#play [data-art=quest]').focus({preventScroll:true});
  }
  questOrigin=null;
 }
@@ -80,20 +79,21 @@ $('#rp-gift').addEventListener('click',event=>{
 const mine=document.createElement('div');
 mine.id='rp-profile';
 mine.innerHTML=`<div class="rp-tools">
- <button data-panel="0">업적</button><button data-panel="1">칭호</button>
- <button data-panel="2">통계</button><a href="#hub?tab=history">거래 내역</a>
+ <button data-panel="0" aria-haspopup="dialog"><span>${en?'My records':'내 기록'}<small>${en?'Badges · Titles · Stats':'업적 · 칭호 · 통계'}</small></span></button>
+ <a href="#hub?tab=history">거래 내역</a>
  <a href="#hub?tab=account">계정·보안</a><button data-backup>데이터 관리</button>
  <a href="#read">설정</a><a href="#read?help=1">도움말</a>
 </div>${m.admin?'<a href="#hub?tab=manage">운영실</a>':''}`;
 [...mine.querySelector('.rp-tools').children].forEach((tile,i)=>{
- tile.insertAdjacentHTML('afterbegin',icon(['medal','title','stats','quest','lock','backup','settings','help'][i]));
+ tile.insertAdjacentHTML('afterbegin',icon(['medal','quest','lock','backup','settings','help'][i]));
 });
 m.rewardIcon=key=>icon(({day:'quest',week:'flag',season:'cup',set:'hanger',growth:'stats',mail:'gift'})[key]);
 $('#player-profile').after(mine);
 mine.querySelector('[data-backup]').onclick=()=>$('#backup-open').click();
-for(const b of mine.querySelectorAll('[data-panel]'))b.onclick=()=>{
- b.focus({preventScroll:true});
- $('.pass-tabs')?.children[b.dataset.panel].click();
+const records=mine.querySelector('[data-panel]');
+records.onclick=()=>{
+ records.focus({preventScroll:true});
+ $('.pass-tabs')?.firstElementChild?.click();
 };
 const options=$('.profile-options');
 for(const [label,selectors] of [
@@ -110,6 +110,7 @@ for(const [label,selectors] of [
 // Only translate fixed shell labels, before any member data is rendered.
 if(en){
  const labels=new Map(Object.entries({
+  '지도':'Map','이벤트':'Events','8수씩 체력을 깎아요':'Deal damage in 8 moves','10수 안에 목표 달성':'Meet the goal in 10 moves',
   '홈':'Home','플레이':'Play','꾸미기':'Dress up','광장':'Plaza','마이':'Me','퀘스트':'Quests',
   '보상함':'Rewards','미션 · 선물':'Missions · Gifts','주간 보스':'Weekly boss','패션 대회':'Runway',
   '출품 · 투표':'Enter · Vote','스테이지':'Stages','자유 플레이':'Free play','20수 · 40~80 P':'20 moves · 40–80 P',
@@ -118,7 +119,7 @@ if(en){
   '거래 내역':'History','계정·보안':'Account','데이터 관리':'Data','설정':'Settings','도움말':'Help','운영실':'Admin',
   '시간별 도전':'Hourly challenges','닫기':'Close','메인 메뉴':'Main menu','별 거래 내역':'Token history'
  }));
- for(const el of document.querySelectorAll('#play,#play *,#rp-dock,#rp-dock *,.rp-shortcuts *,#rp-profile *,#quest-dialog,#quest-dialog .sheet-head *,#rp-stars,#rp-gift')){
+ for(const el of document.querySelectorAll('#play,#play *,#rp-dock,#rp-dock *,#rp-profile *,#quest-dialog,#quest-dialog .sheet-head *,#rp-stars,#rp-gift')){
   for(const child of el.childNodes)if(child.nodeType===3){
    const key=child.nodeValue.trim();
    if(labels.has(key))child.nodeValue=child.nodeValue.replace(key,labels.get(key));
@@ -129,10 +130,16 @@ if(en){
 }
 for(const el of document.querySelectorAll('[data-art]')){
  const key=el.dataset.art;
- const art=key==='boss'?guardianPortrait(currentFair(m.value).week%4):key==='day'?pieceArt(0):icon(key);
+ const art=key==='boss'||key==='events'?guardianPortrait(currentFair(m.value).week%4):key==='day'?pieceArt(0):icon(key);
  el.insertAdjacentHTML('afterbegin','<span aria-hidden="true">'+art+'</span>');
 }
-for(const b of document.querySelectorAll('[data-fair]'))b.onclick=()=>m.openEvent(b.dataset.fair);
+for(const b of document.querySelectorAll('[data-fair]')){
+ b.onclick=()=>m.openEvent(b.dataset.fair);
+ const mark=document.createElement('i');
+ mark.className='season-mark';
+ mark.textContent=en?'Season XP':'시즌 XP';
+ b.append(mark);
+}
 function count(){
  const n=quest.querySelectorAll('[data-status=paid]').length;
  for(const el of document.querySelectorAll('[data-quest-count]'))el.textContent=n+(en?' / 3 done':' / 3 완료');
@@ -142,6 +149,10 @@ function paintEvents(){
  const f=currentFair(m.value);
  const waiting=m.pendingFair?.(),draft=!waiting&&savedRound(f);
  $('#daily-note').textContent=f.daily?(en?'Best '+f.daily:'최고 '+f.daily+'점'):(en?'20 P · 1 token':'20 P · 토큰 1개');
+ const active=waiting||draft;
+ $('#event-note').textContent=active&&active.mode!=='daily'?
+  (waiting?(en?'Save pending':'저장 대기'):(en?'Resume':'이어하기'))+' · '+(active.mode==='boss'?(en?'Boss':'보스'):(en?'Season':'계절')):
+  (en?'Boss · Season':'보스 · 계절 도전');
  $('#season-note').textContent=f.stages+(en?' / 4 done':' / 4 완료');
  for(const el of document.querySelectorAll('[data-boss-note]'))el.textContent=f.damage===bossHP?(en?'Won · Reset info':'격파 · 다음 일정'):(en?'HP ':'체력 ')+(bossHP-f.damage)+' / '+bossHP;
  for(const b of document.querySelectorAll('[data-fair]')){
@@ -158,12 +169,24 @@ window.addEventListener('runway-fair-draft',paintEvents);
 window.addEventListener('teum-local-day',paintEvents);
 function paint(){
  paintEvents();
- const gift=shortcuts.querySelector('[data-art=gift]');
- const later=m.value.welcomeLook===false&&firstGiftAvailable(m.value)&&!Number(gift.querySelector('[data-ready]').textContent);
- gift.querySelector('small').textContent=later?(en?'First look':'첫 코디 받기'):(en?'Missions · Gifts':'미션 · 선물');
- $('#play-stage').textContent=stageNumber(currentLevel(readJourney().value))+' / '+order.length+(en?' · Map':' · 지도');
+ const gift=$('#deferred-look');
+ gift.hidden=m.value.welcomeLook!==false||!firstGiftAvailable(m.value);
+ gift.textContent=gift.hidden?'':en?'First look ›':'첫 코디 받기 ›';
  $('#rp-level').textContent='Lv. '+(m.summary?.level||1);
- $('#sale-link').textContent=en?'20% off · '+(avatarThemes.find(a=>a.id===m.pricing.themeId)?.name||'Weekly sale')+' ›':'이번 주 특가  ·  '+m.pricing.theme+'  20% 할인  ›';
+ if(document.body.dataset.view==='play'){
+  const progress=readJourney().value,id=currentLevel(progress),entry=stageEntry(progress,id);
+  const chapter=chapters[journeyLevels[id-1].chapter],scene=$('#play-landscape');
+  const complete=entry.remaining===null&&order.every(level=>progress.records[level]);
+  $('#play-region').textContent=chapter.name+' · '+stageNumber(id)+' / '+order.length;
+  $('#play-stage').textContent=complete?(en?'Personal bests ›':'내 기록 도전 ›'):
+   entry.remaining!==null?(en?'Resume · '+entry.remaining+' left ›':'이어하기 · '+entry.remaining+'수 ›'):
+   (en?'Stage '+stageNumber(id)+' ›':'스테이지 '+stageNumber(id)+' 시작 ›');
+  $('#play-continue').href=complete?'#play?style=regions':entry.href;
+  if(scene.dataset.chapter!==chapter.id){
+   scene.dataset.chapter=chapter.id;
+   scene.innerHTML=scenery(chapter.id,'play-scene');
+  }
+ }
  count();
 }
 // Reuse the live event buttons so pending saves and interrupted rounds
@@ -177,7 +200,7 @@ $('#play .rp-heading').after(seasonHint);
 const styleLink=document.createElement('a'),stylePanel=document.createElement('div');
 stylePanel.id='style-goals';stylePanel.hidden=true;
 styleLink.className='style-link';styleLink.href='#play?style=1';
-styleLink.textContent=en?'Solo goals':'혼자 도전';
+styleLink.textContent=en?'My goals':'내 목표';
 playAction.after(styleLink);
 $('#play').append(stylePanel);
 let styleRequest;
@@ -188,15 +211,15 @@ function soloRoute(){
  $('#play').classList.toggle('style-open',active);
  stylePanel.hidden=!active;
  if(!active)return;
- playHeading.textContent=en?'Solo goals':'혼자 도전';
- playAction.href='#play';playAction.firstChild.textContent=en?'All games':'전체 게임';
+ playHeading.textContent=en?'My goals':'내 목표';
+ playAction.hidden=false;
  stylePanel.textContent=en?'Loading…':'불러오는 중…';
  styleRequest=new AbortController();
  const {signal}=styleRequest;
  import('./solo-week.mjs').then(({showStyle})=>{
   if(!signal.aborted)return showStyle(stylePanel,mode,signal);
  }).catch(()=>{
-  if(!signal.aborted)stylePanel.textContent=en?'Reopen Solo goals to retry.':'혼자 도전을 다시 열어 주세요.';
+  if(!signal.aborted)stylePanel.textContent=en?'Reopen My goals to retry.':'내 목표를 다시 열어 주세요.';
  });
 }
 function refreshSolo(){
@@ -207,12 +230,13 @@ window.addEventListener('teum-local-day',refreshSolo);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshSolo();});
 function route(event){
  const view=document.body.dataset.view,tab=new URLSearchParams(location.hash.split('?')[1]).get('tab');
- const xp=location.hash==='#play?xp=1';
+ const xp=location.hash==='#play?xp=1',events=location.hash==='#play?events=1';
  $('#play').classList.toggle('xp-only',xp);
- playHeading.textContent=xp?(en?'Earn XP':'XP 얻기'):(en?'Play':'플레이');
- playAction.href=xp?'#play':'#hub?tab=rewards';
- playAction.firstChild.textContent=xp?(en?'All games':'전체 게임'):(en?'Rewards ':'보상함 ');
- seasonHint.hidden=!xp;
+ $('#play').classList.toggle('events-only',events);
+ playHeading.textContent=events?(en?'Events':'이벤트'):xp?(en?'Earn XP':'XP 얻기'):(en?'Play':'플레이');
+ playAction.hidden=!xp&&!events;
+ playAction.textContent=en?'All games':'전체 게임';
+ seasonHint.hidden=!xp&&!events;
  soloRoute();
  // Keep the next stage one tap away while trying a result reward.
  const play=$('#rp-dock').children[1],progress=readJourney().value;
@@ -254,7 +278,7 @@ function later(event){
  paint();
  clearTimeout(timer);timer=setTimeout(()=>refresh().catch(()=>{}),200);
 }
-window.addEventListener('runway-debut-deferred',()=>notice(en?'Your first look is in Rewards.':'보상함에서 첫 코디를 받을 수 있어요.'));
+window.addEventListener('runway-debut-deferred',paint);
 window.addEventListener('runway-debut-claimed',({detail})=>{
  const show=()=>notice(en?detail.name+' · Added to your closet':detail.name+' 코디와 헤어를 받았어요.');
  if(location.hash.startsWith('#hub?tab=rewards'))load(true).then(show).catch(show);

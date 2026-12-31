@@ -117,7 +117,7 @@ const {chromium,webkit}=require('playwright');
   await tap('#play [data-fair=daily]');await show('.festival-board');
   await tap('#star-close');await p.waitForSelector('#star-fair',{state:'hidden'});
   await tap('#play .rp-heading a');await show('#play:not(.xp-only) [data-art=dice]');
-  assert.equal(await p.locator('.rp-games>*:visible').count(),8);
+  assert.equal(await p.locator('.rp-games>*:visible').count(),5);
 
   // Finish a real server-seeded score run, then launch its weekly second round.
   await p.goto(origin+'/?lang=ko#challenge?mode=score');

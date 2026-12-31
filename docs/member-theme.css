@@ -19,7 +19,7 @@ body.soft-theme>header {
 body.soft-theme :is(#home,#play,#read,#journey){color:var(--rp-ink)}
 body.soft-theme :is(#home,#play,#rp-profile,#hub) :is(b,strong,summary),
 #rp-dock a[aria-current],.rp-heading h1 {font-weight:800}
-:is(#rp-dock,#rp-profile,#rp-gift,.rp-games,.rp-shortcuts,#hub .reward-grid) svg[stroke="currentColor"]{
+:is(#rp-dock,#rp-profile,#rp-gift,.rp-games,#hub .reward-grid) svg[stroke="currentColor"]{
  stroke-width:2;stroke-linecap:round;stroke-linejoin:round
 }
 body :is(#rp-dock,#player-profile,#hub,#avatar,#read,main) :is(button,a,input,summary,select):focus-visible{
@@ -28,12 +28,9 @@ body :is(#rp-dock,#player-profile,#hub,#avatar,#read,main) :is(button,a,input,su
 
 /* Keep the landscape, model, prize and illustrated icons. One primary action per group. */
 #home .catwalk .avatar-entry {box-shadow:none;border-color:transparent}
-#home .catwalk #home-prize:not([hidden]),#home .lobby-main .avatar-entry .home-outfit-link {
+#home .lobby-main .avatar-entry .home-outfit-link {
  background:#fffffff7;border-color:white;box-shadow:0 2px 6px #79275220;color:var(--rp-ink)
 }
-/* The item sits over a different link. Its round corners must not leak taps. */
-#home .catwalk #home-prize:not([hidden]){overflow:visible}
-#home #home-prize::after{content:"";position:absolute;inset:0;pointer-events:auto}
 #home .play-mode-grid .play-mode-card, #journey .journey-play, #home #welcome-look #first-open {
  background:var(--rp-pink);color:white;box-shadow:none;text-shadow:none;border-color:transparent
 }
@@ -238,22 +235,21 @@ body :is(#lookbook,#challenge #play-menu,#avatar,#backup-dialog,#quest-dialog,#d
  body:not(.gentle) main>:is(#home,#play,#avatar,#journey,#read,#hub,#challenge):not([hidden]){
   animation:rp-enter 140ms ease-out
  }
- body:not(.gentle) :is(#rp-dock,.play-mode-grid,.rp-games,.rp-shortcuts,.rp-tools,#hub,.avatar-shopping,.result-actions) :is(a,button):not(:disabled){
+ body:not(.gentle) :is(#rp-dock,.play-mode-grid,.rp-games,.rp-tools,#hub,.avatar-shopping,.result-actions) :is(a,button):not(:disabled){
   transition:filter 110ms ease-out
  }
- body:not(.gentle) :is(#rp-dock,.play-mode-grid,.rp-games,.rp-shortcuts,.rp-tools,#hub,.avatar-shopping,.result-actions) :is(a,button):not(:disabled):active{
+ body:not(.gentle) :is(#rp-dock,.play-mode-grid,.rp-games,.rp-tools,#hub,.avatar-shopping,.result-actions) :is(a,button):not(:disabled):active{
   filter:brightness(.94);transition-duration:0s
  }
 }
 
 /* Keep the first invitation prominent until the player starts or defers it. */
-body[data-view=home] #rp-gift [data-ready] { display:none }
+#rp-gift [data-ready]:empty { display:none }
 #home #welcome-look #first-skip{color:var(--rp-muted);min-height:44px;padding-inline:5px;white-space:nowrap}
 #home #welcome-look #first-open{min-height:44px;padding-inline:6px;white-space:nowrap}
 #home #welcome-look:not([hidden])~.lobby-main .play-mode-stage{
  background:var(--rp-blush);color:var(--rp-berry);border-color:#f4c4d6
 }
-#home .rp-shortcuts>[data-art] span{transform:none;box-shadow:none}
 #first-dialog.action-sheet {background:white;color:var(--rp-ink);border-color:var(--rp-line)}
 #first-dialog .debut-actions{background:white}
 #first-dialog .debut-actions #first-save,#first-dialog .debut-actions #first-play{
@@ -264,16 +260,6 @@ body[data-view=home] #rp-gift [data-ready] { display:none }
 }
 #first-dialog .debut-row button[aria-pressed=true],#first-dialog .debut-parts button[aria-pressed=true]{
  background:var(--rp-blush);color:var(--rp-berry);border-color:var(--rp-pink);box-shadow:none
-}
-@media(max-height:609px){
- #home .catwalk #home-prize:not([hidden]){
-  display:grid;grid-template-columns:30px minmax(0,1fr);grid-template-rows:auto auto 3px;gap:0 2px;
-  max-width:36%;padding:4px 5px;right:2%;top:4px
- }
- #home #home-prize .sewn-sample{grid-area:1/1/4/2;width:30px;height:32px}
- #home #home-prize strong{grid-area:1/2;position:static;clip-path:none;display:block;width:auto;height:auto;font-size:11px;line-height:1.35;text-overflow:ellipsis}
- #home #home-prize b{grid-area:2/2;font-size:11px;line-height:1.4}
- #home #home-prize .outfit-track{grid-area:3/2}
 }
 #hub .gift-links.actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
 #hub .gift-links.actions>*{min-width:0;min-height:44px;padding:4px;font-size:13px;text-align:center}

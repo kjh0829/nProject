@@ -68,9 +68,11 @@ const {join}=require('node:path');
   await go('hub?tab=rewards','.reward-grid');
   await measure('rewards','#hub .reward-grid a,.reward-top button,#hub .actions a,#rp-dock a','#hub article',14);
   await go('read?profile=1','#pass-name');
-  await measure('mine','#rp-profile a,#rp-profile button,#pass-name,#pass-title,#rp-dock a','#read',16);
+  await measure('mine','#rp-profile a,#rp-profile button,#pass-name,#pass-title,#rp-dock a','#read',14);
   for(const [i,selector] of ['.pass-goal','#pass-panel h2:has-text("획득한 칭호")','.pass-stat'].entries()){
-   await p.tap('[data-panel="'+i+'"]');await p.waitForSelector(selector);
+   await p.tap('[data-panel="0"]');
+   if(i)await p.locator('.pass-tabs button').nth(i).tap();
+   await p.waitForSelector(selector);
    if(!i)await measure('awards','.profile-head button','.profile-sheet',4);
    await p.tap('.profile-head>button');
   }
@@ -150,7 +152,7 @@ const {join}=require('node:path');
    }finally{await other.dispose();}
   }
   await go('hub?tab=social','.gallery .tile');
-  await measure('plaza','#hub nav a,.my-style button,#rp-dock a,#hub .gallery button,#hub .rp-pager button','#hub article',17);
+  await measure('plaza','#hub nav a,.show-head select,.my-style button,#rp-dock a,#hub .gallery button,#hub .rp-pager button','#hub article',17);
   await p.waitForSelector('.gallery .tile');
   await p.tap('#hub .rp-pager [aria-label="다음 페이지"]');
   await p.waitForSelector('#hub .rp-pager span:has-text("2 / 2")');
@@ -171,7 +173,7 @@ const {join}=require('node:path');
   await p.tap('.look-nav button[aria-pressed=false]');
   await p.waitForSelector('.gallery .solid');
   await go('hub?tab=social&view=looks','.gallery .actions');
-  await measure('looks','#hub nav a,.my-style button,#rp-dock a,#hub .gallery button,#hub .rp-pager button','#hub article',21);
+  await measure('looks','#hub nav a,.show-head select,.my-style button,#rp-dock a,#hub .gallery button,#hub .rp-pager button','#hub article',20);
   await p.waitForSelector('.gallery .actions');
   await p.locator('.gallery .actions button[aria-label$=더보기]').first().tap();
   await p.getByRole('button',{name:'친구 신청'}).tap();

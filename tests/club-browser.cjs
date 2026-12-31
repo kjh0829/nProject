@@ -25,11 +25,11 @@ const {join}=require('node:path');
     await p.waitForTimeout(140);
     if(['home','play'].includes(name)){
      const issues=await p.evaluate(name=>{
-      const selector=name==='home'?'.rp-shortcuts>*,.play-mode-grid>a':'.rp-games>*';
+      const selector=name==='home'?'#home-prize,.play-mode-grid>a':'.rp-games>*';
       const bad=[];
       if(document.documentElement.scrollHeight>innerHeight+1)bad.push('overflow');
-      const el=[...document.querySelectorAll(selector+', #rp-dock a')];
-      if(el.length!==(name==='home'?12:13))bad.push('missing buttons');
+      const el=[...document.querySelectorAll(selector+', #rp-dock a')].filter(el=>el.offsetWidth);
+      if(el.length!==(name==='home'?8:10))bad.push('missing buttons');
       for(const b of el){
        const r=b.getBoundingClientRect();
        if(r.y<0||r.bottom>innerHeight||r.width<42||r.height<44||!b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))bad.push(b.innerText);
@@ -62,7 +62,7 @@ const {join}=require('node:path');
   await p.tap('#play [data-art=quest]');await p.waitForSelector('#quest-dialog[open] a[data-quest]');
   await p.tap('#quest-dialog button');
   await p.waitForURL('**/#play');
-  await p.tap('#play [data-art=hanger]');await p.waitForSelector('#dress-code[open]');
+  await dock('꾸미기');await p.tap('#runway-day');await p.waitForSelector('#dress-code[open]');
   await p.evaluate(()=>document.querySelector('#dress-code').close());
   await p.tap('#rp-gift');await p.waitForSelector('#hub .reward-top');await check('rewards');
   await hub('수집');await p.getByText('테마별 수집 보상').waitFor();
@@ -85,7 +85,7 @@ const {join}=require('node:path');
   await p.fill('#fields input[type=text]','모바일 확인');
   await p.tap('footer .solid');
   await p.waitForFunction(()=>runway.value.earned===135);
-  await dock('홈');await p.tap('#sale-link');
+  await dock('꾸미기');await p.tap('[data-avatar-tab=shop]');await p.tap('#sale-link');
   const tile=p.locator('.garment.on-sale .avatar-item').first();
   await tile.waitFor();await check('store');
   const sku=await tile.getAttribute('data-avatar-item');

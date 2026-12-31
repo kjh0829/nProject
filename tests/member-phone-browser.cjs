@@ -79,7 +79,7 @@ function layout({controls,labels}){
   await open('read?profile=1','#pass-avatar canvas',true);
   const tools='#rp-profile a,#rp-profile button';
   assert.equal(await p.locator('#pass-name strong').textContent(),nick);
-  assert.equal(await p.locator(tools).count(),9);
+  assert.equal(await p.locator(tools).count(),7);
   await check('profile-large',tools+',#pass-name',tools);
   assert(await p.locator('#rp-profile [data-backup]').evaluate(e=>{
    const label=[...e.childNodes].find(n=>n.nodeType===Node.TEXT_NODE&&n.textContent.trim());
@@ -87,10 +87,10 @@ function layout({controls,labels}){
    const tops=[...range.getClientRects()].filter(r=>r.width).map(r=>r.top);
    return tops.length>0&&Math.max(...tops)-Math.min(...tops)<parseFloat(getComputedStyle(e).lineHeight)/2;
   }),'data management fits on one line');
-  await open('hub?tab=rewards','.reward-grid+.actions',true);
+  await open('hub?tab=rewards','.reward-actions',true);
   assert.equal(await p.locator('.reward-grid a').count(),6);
-  assert.equal(await p.locator('.reward-grid+.actions a').count(),2);
-  await check('rewards-large','.reward-top button,.reward-grid a,.reward-grid+.actions a','.reward-grid b,.reward-grid small,.reward-grid+.actions a');
+  assert.equal(await p.locator('.reward-actions a').count(),2);
+  await check('rewards-large','.reward-top button,.reward-grid a,.reward-actions a','.reward-grid b,.reward-grid small,.reward-actions a');
 
   // Exercise a full first page of maximum-length Korean nicknames plus the viewer's name.
   // The prize and the model underneath go to different destinations. A corner

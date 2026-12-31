@@ -53,9 +53,13 @@ export function memberAssets(origin,env={}){
   .replace(/url\(["']?(?:\.\/)?(icons\/[\w.-]+)["']?\)/g,(tag,name)=>art['/'+name]?'url("'+art['/'+name]+'")':tag);
  let html=page(docs('/index.html').toString())
   .replace('https://kjh0829.github.io/nProject/icons/',origin+'/icons/')
-  .replace('</head>',['round-sheet','club','member','member-pages','member-theme','solo','style-week']
+  .replace('</head>',['round-sheet','club','member','member-pages','member-theme','solo','style-week','clear-menu','clear-rewards','clear-closet','clear-social']
    .map(name=>'<link rel="stylesheet" href="/'+name+'.css">').join('')+'</head>')
   .replace('<div class="play-mode-grid"','<div class="play-mode-grid" inert')
+  // Keep the clothing goal separate from the model. Reserve its space before
+  // the first render, including while the static modules are still loading.
+  .replace(/(<a class="outfit-next" id="home-prize" hidden><\/a>)\s*<\/div>/,
+   '<a id="deferred-look" href="#hub?tab=rewards" hidden></a></div><div class="home-target" inert>$1</div>')
   .replace('<div class="lobby-tasks">',()=>server('home.html')+'<div class="lobby-tasks">')
   .replace('</main>',()=>server('mobile.html')+'</main>')
   .replace('</body>','<script type="module" src="./online.mjs"></script><script type="module" src="/member-ui.mjs"></script></body>');

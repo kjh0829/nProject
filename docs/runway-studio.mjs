@@ -1,4 +1,5 @@
 import {language} from './locale.mjs';
+import {guardDialog} from './dialog-back.mjs';
 import {readAvatar,earnStamp} from './avatar-store.mjs';
 import {modelOf,dressCode,runwayLooks} from './runway-core.mjs';
 import {openMix} from './mix-room.mjs';
@@ -12,7 +13,7 @@ function el(tag,text='',cls=''){
  return node;
 }
 const label=body=>body==='male'?t('남성','Man'):t('여성','Woman');
-const title=t('오늘의 코디','Daily style');
+const title=t('오늘의 코디','Daily look');
 const switches=[];
 const daily=el('button',title,'runway-day');
 daily.id='runway-day';daily.setAttribute('aria-haspopup','dialog');
@@ -40,7 +41,11 @@ export function mountStudio(change){
   setTimeout(()=>{refreshDay();scheduleDay();},86400000-Date.now()%86400000+100);
  }
  scheduleDay();
- daily.onclick=()=>{showChallenge();challenge.showModal();};
+ daily.onclick=()=>{
+  if(challenge.open)return;
+  showChallenge();challenge.showModal();
+  if(globalThis.runway)guardDialog(challenge,()=>$('rack-studio')?.open?$('rack-daily'):daily.offsetWidth?daily:$('rack-studio-open'));
+ };
  window.addEventListener('hashchange',()=>challenge.close());
  window.addEventListener('teum-game-restored',()=>challenge.close());
  window.addEventListener('teum-avatar-art-ready',e=>{
@@ -90,7 +95,7 @@ function showChallenge(message=''){
   preview.append(burst);
  }
  preview.append(model,el('span',code.complete?'✦ ENCORE ✦':'RUNWAY  /  '+code.en.toUpperCase(),'marquee'));
- const note=el('p',message||(code.complete?t('오늘의 런웨이 완료 ✓','Runway complete ✓'):t('저장한 코디에 두 색을 맞추면 스탬프와 10 P를 받아요.','Match both colors on your saved look for a stamp and 10 P.')));
+ const note=el('p',message||(code.complete?t('오늘의 코디 완료 ✓','Daily look complete ✓'):t('두 색을 맞추면 코디 스탬프와 10 P를 받아요.','Match both colors on your look for a stamp and 10 P.')));
  note.setAttribute('role','status');
  challenge.append(head,preview,note);
  renderAvatar(model,v,{outfit:v.equipped,pose:'runway',floor:true});
@@ -113,17 +118,17 @@ function showChallenge(message=''){
   const r=await earnStamp(code.day);
   if(challenge.open)showChallenge(r.ok?t('오늘의 코디 완성! +10 P','Look complete! +10 P'):t('저장 상태와 오늘의 테마를 확인해 주세요.','Check your save and today’s theme.'));
  };
- foot.append(el('span',t('스탬프 ','Stamps ')+(v.stamps?.total||0)),stamp);
+ foot.append(el('span',t('코디 스탬프 ','Stamps ')+(v.stamps?.total||0)),stamp);
  const n=v.stamps?.total||0;
- challenge.append(el('small',n>=3?t('✓ 사진·공유에서 별밤 배경 사용 가능','✓ Night sky unlocked in Photos'):t('별밤 화보 배경까지 스탬프 '+(3-n)+'개',(3-n)+' more stamps for Night sky')));
- challenge.append(el('small',t('매일 00:00 UTC 갱신 · 구매 필요 없음','Daily at 00:00 UTC · No purchase needed')),foot);
+ challenge.append(el('small',n>=3?t('✓ 사진 내보내기에서 별밤 배경 사용 가능','✓ Night sky unlocked for photo export'):t('별밤 사진 배경까지 스탬프 '+(3-n)+'개',(3-n)+' more stamps for Night sky')));
+ challenge.append(el('small',t('매일 오전 9시 갱신 (한국) · 구매 필요 없음','Daily at 9 AM KST · No purchase needed')),foot);
 }
 
 export function mountDuo(sheet){
  const host=$('duo-studio');
  releaseAvatar(host);
  const looks=runwayLooks(readAvatar().value);
- const toggle=el('button',t('두 명으로 화보 만들기','Create a duo portrait'),'duo-toggle');
+ const toggle=el('button',t('두 명 함께 촬영','Duo photo'),'duo-toggle');
  toggle.id='duo-toggle';toggle.setAttribute('aria-pressed','false');
  const settings=el('div','','duo-settings');settings.hidden=true;
  const figures=el('div','','duo-figures'),pickers=el('div','','duo-pickers');
