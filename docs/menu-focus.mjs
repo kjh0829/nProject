@@ -2,6 +2,7 @@ import {dressSample} from './atelier.mjs';
 import {outfitLink} from './runway-progress.mjs';
 import {freePlayLink} from './earn.mjs';
 import {stageEntry} from './stage-entry.mjs';
+import {dailyStatus,stageEstimate} from './playtime.mjs';
 import {msg,language} from './locale.mjs';
 import {readScore,SCORE_KEY} from './score-saves.mjs';
 import {journeyCatalog,stageNumber} from './campaign.mjs';
@@ -18,6 +19,15 @@ function refresh(){
  if(!prize.hidden&&!prize.closest('[hidden]'))dressSample(prize,avatar.value);
  const stars=Object.values(progress.records).reduce((sum,r)=>sum+r.stars,0);
  const entry=stageEntry(progress,id);
+ if(window.runway){
+  let badge=document.getElementById('rp-today');
+  if(!badge){
+   badge=document.createElement('span');
+   badge.id='rp-today';
+   document.querySelector('#home .catwalk').append(badge);
+  }
+  badge.textContent=dailyStatus(avatar.value);badge.hidden=!badge.textContent;
+ }
  const stage=document.querySelector('[data-menu-journey-action]');
  stage.href=entry.href;
  stage.querySelector('[data-menu-journey-label]').textContent=msg('스테이지 {0}',stageNumber(id));
@@ -44,9 +54,14 @@ function refresh(){
   reward.textContent=msg('별 {0}개',stars);
  } else {
   reward.textContent=msg('첫 클리어 +80 P');
+  if(window.runway)reward.textContent=stageEstimate(id)+(language==='en'?' · +80 P':' · 첫 승 +80 P');
  }
  if(entry.remaining!==null)reward.textContent=window.runway?
-  (language==='en'?entry.remaining+' left · Resume here':'이 기기에서 계속 · '+entry.remaining+'수'):msg('{0}수 남음',entry.remaining);
+  (language==='en'?entry.remaining+' left':'남은 '+entry.remaining+'수')+' · '+stageEstimate(id,entry.remaining):msg('{0}수 남음',entry.remaining);
+ if(window.runway){
+  if(entry.remaining!==null)stage.setAttribute('aria-description',language==='en'?'Resume on this device':'이 기기에서 계속');
+  else stage.removeAttribute('aria-description');
+ }
  if(window.runway&&entry.remaining===null&&journeyCatalog.levels.every(l=>progress.records[l.id])){
   stage.href='#play?style=regions';
   stage.querySelector('[data-menu-journey-label]').textContent=language==='en'?'Tour cleared':'여행 완주';
@@ -65,6 +80,7 @@ document.getElementById('profile-sound').addEventListener('click',()=>{document.
 window.addEventListener('teum-avatar-art-ready',e=>{if(!e.detail?.target)refresh();});
 window.addEventListener('teum-sound-setting',()=>queueMicrotask(refresh));
 window.addEventListener('teum-journey-saved',refresh);
+window.addEventListener('teum-local-day',refresh);
 window.addEventListener('hashchange',refresh);
 window.addEventListener('teum-avatar-changed',refresh);
 window.addEventListener('runway-profile',()=>{if(document.body.dataset.view==='home')refresh();});

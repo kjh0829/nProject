@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {emptyAvatar,validAvatar,dressAvatar,wishAvatar,saveAvatarLook,loadAvatarLook,grantAvatarReward} from '../docs/avatar-core.mjs';
-import {collectionOf,unlockedPrizes} from '../docs/collection-core.mjs';
+import {collectionOf,unlockedPrizes,outfitPrice} from '../docs/collection-core.mjs';
 import {purchaseAndWearAvatar,saveLook,loadLook,setAvatarWish,setAvatarBackground,readAvatar} from '../docs/avatar-store.mjs';
 const base=emptyAvatar(),before=JSON.stringify(base);
 assert(validAvatar(base));assert.equal(collectionOf(base).looks.length,6);
@@ -121,12 +121,47 @@ assert.equal(freePlayLink({status:'won'}),'#challenge?mode=score&round=new');
 assert.equal(freePlayLink({status:'playing'}),'#challenge?mode=score');
 console.log('One-time appearance, legacy wallet and available earning routes PASS');
 
-const {earningPlan}=await import('../docs/earn.mjs');
-const available=earningOptions(base,travel,null,quests,150);
+const {earningPlan,journeyIncome}=await import('../docs/earn.mjs');
+const {order}=await import('../docs/campaign.mjs');
+const nearEnd={records:Object.fromEntries(order.slice(0,-1).map(id=>[id,{stars:2}])),slots:{}};
+const finished={records:{...nearEnd.records,[order.at(-1)]:{stars:1}},slots:{}};
+const available=earningOptions(base,nearEnd,null,quests,150);
 assert.deepEqual(earningPlan(available,150).map(x=>x.amount),[80,40,30]);
 assert.deepEqual(earningPlan(available,110).map(x=>x.amount),[80,30]);
 assert.deepEqual(earningPlan(available,0),[]);
 assert.deepEqual(earningPlan([],140),[]);
-const paid=earningOptions(base,travel,null,quests.map(q=>({...q,paid:true})),150);
+const paid=earningOptions(base,finished,null,quests.map(q=>({...q,paid:true})),150);
 assert.equal(earningPlan(paid,150)[0].rounds,4);
 assert(!earningPlan(available,150).some(x=>x.repeat));
+const freshTour=earningOptions(base,travel,null,quests,190);
+for(const [need,n] of [[150,2],[190,3],[790,10]]){
+ const steps=earningPlan(freshTour,need);
+ assert.equal(steps.length,1);
+ assert.equal(steps[0].rounds,n);
+ assert.equal(steps[0].amount,80);
+}
+assert.equal(earningPlan(freshTour,40)[0].href,'#challenge?quest=3');
+const oneLeft=earningOptions(base,nearEnd,null,[],190);
+assert.deepEqual(earningPlan(oneLeft,190).map(x=>[x.amount,x.rounds]),[[80,1],[40,3]]);
+assert.equal(journeyIncome(base,finished,190),null);
+assert.equal(journeyIncome({...base,claims:{['journey:'+order.at(-1)]:{amount:80}}},nearEnd,190),null);
+assert.equal(journeyIncome(base,nearEnd,190).covered,false);
+assert.equal(journeyIncome(base,nearEnd,190).remaining,1);
+const old={...finished,records:{...finished.records}};
+delete old.records[101];
+assert.equal(journeyIncome(base,old,80).id,101);
+const claim={ready:true,amount:40,href:'#hub?tab=rewards'};
+assert.deepEqual(earningPlan([claim,...freshTour],40),[claim]);
+assert.deepEqual(earningPlan([claim,...freshTour],190).map(x=>x.rounds||0),[0,2]);
+const won=earningOptions(base,travel,null,[{...quests[0],completedAt:1}],90);
+assert.deepEqual(earningPlan(won,90).map(x=>x.amount),[20,80]);
+const patch={hat:'hat-beret',top:'top-mint'};
+globalThis.runway={pricing:{list:{'hat-beret':30,'top-mint':20}}};
+try{
+ assert.equal(earningPlan(freshTour,outfitPrice(base,patch))[0].rounds,1);
+ assert.equal(outfitPrice(value,patch),0);
+ globalThis.runway.pricing.list['hat-beret']=null;
+ assert.equal(outfitPrice(base,patch),null);
+ assert.deepEqual(earningPlan(freshTour,outfitPrice(base,patch)),[]);
+}finally{delete globalThis.runway;}
+console.log('Savings plans: unclaimed points, hourly quests, first clears, repeat play and sale availability PASS');

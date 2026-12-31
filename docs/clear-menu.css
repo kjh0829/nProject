@@ -42,6 +42,15 @@ body.phone #home:not([hidden]) .lobby-main{grid-template-rows:minmax(0,1fr) auto
  background:white;border-radius:18px;text-decoration:none;box-shadow:0 2px 5px #66384618
 }
 #home #home-box{min-height:44px}
+#home .catwalk #rp-today:not([hidden]){
+ position:absolute;top:10px;right:9px;z-index:3;pointer-events:none;
+ background:#f2fffbf5;border:1px solid #a7e5d9;color:#06645c;
+ font:750 12px/1.3 system-ui;border-radius:15px;padding:6px 8px
+}
+#home .catwalk:has(#deferred-look:not([hidden])) #rp-today:not([hidden]){top:auto;bottom:10px}
+@media(max-width:360px),(orientation:landscape) and (max-height:440px){
+ #home .catwalk #rp-today:not([hidden]){font-size:11px;top:6px;right:5px;padding:5px 6px}
+}
 #home .lobby-main .play-mode-grid{grid-template-columns:1.18fr 1fr;gap:8px;margin:0}
 #home .lobby-main .play-mode-grid .play-mode-card{min-height:clamp(60px,10dvh,88px);justify-content:center}
 #home .lobby-main .play-mode-card>small{white-space:normal;overflow-wrap:anywhere}

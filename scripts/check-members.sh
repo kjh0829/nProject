@@ -20,7 +20,7 @@ if [[ ${1:-all} == chromium || ${1:-all} == all ]]; then
     BROWSER_PATH="$(node -p 'require("playwright").chromium.executablePath()')"
     export BROWSER_PATH
   fi
-  for suite in cloud member-live clear-menu reward-clarity closet-clarity social-clarity solo-trial news-sync continuation collection-missions weekly-ribbon goals-wardrobe solo-week style-return return-goals solo-album member-care fast-home fast-looks fast-flow fast-storage club compact pastel game first-result button-style touch-play touch-wardrobe touch-dialog resume-member resume-account resume-wardrobe resume-play ease-entry ease-closet ease-play ease-club member-phone phone-play phone-wardrobe phone-account member-operations member-deadlines looks wardrobe-ux studio-tailoring garment-compare studio-capsule studio-style studio-hats studio-bags studio-face-art fitting-appearance studio-shoot studio-poses studio-sleeves studio-stride studio-gait studio-hem-layers studio-rose studio-bag-motion studio-movement; do
+  for suite in cloud member-live clear-menu reward-clarity closet-clarity social-clarity solo-trial news-sync continuation collection-missions weekly-ribbon goals-wardrobe solo-week style-return earning-plan delivery-path cascade-speed playtime return-goals solo-album member-care fast-home fast-looks fast-flow fast-storage club compact pastel game first-result button-style touch-play touch-wardrobe touch-dialog resume-member resume-account resume-wardrobe resume-play ease-entry ease-closet ease-play ease-club member-phone phone-play phone-wardrobe phone-account member-operations member-deadlines looks wardrobe-ux studio-tailoring garment-compare studio-capsule studio-style studio-hats studio-bags studio-face-art fitting-appearance studio-shoot studio-poses studio-sleeves studio-stride studio-gait studio-hem-layers studio-rose studio-bag-motion studio-movement; do
     node "tests/$suite-browser.cjs"
   done
 fi
@@ -29,7 +29,7 @@ if [[ ${1:-all} == webkit || ${1:-all} == all ]]; then
   # Each test owns its database and browser. Keep the other results even
   # when a WebKit session fails, and still fail the job for any failure.
   failed=()
-  for suite in game first-result button-style clear-menu reward-clarity closet-clarity social-clarity solo-trial news-sync continuation collection-missions weekly-ribbon goals-wardrobe solo-week style-return return-goals solo-album member-care member-phone phone-play member-operations; do
+  for suite in game first-result button-style clear-menu reward-clarity closet-clarity social-clarity solo-trial news-sync continuation collection-missions weekly-ribbon goals-wardrobe solo-week style-return earning-plan delivery-path cascade-speed playtime return-goals solo-album member-care member-phone phone-play member-operations; do
     echo "WebKit $suite"
     node "tests/$suite-browser.cjs" || failed+=("$suite")
   done

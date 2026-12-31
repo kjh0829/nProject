@@ -1238,6 +1238,12 @@ async function readSummary(ticket){
  window.dispatchEvent(new Event('runway-profile'));
  return true;
 }
+// The fitting sheet can suggest opening Rewards, but only the existing
+// collection action can credit the wallet. Star mail is not spendable P.
+export async function readyPoints(){
+ if(!navigator.onLine||!await summary(true)||summaryKey!==snapshotKey()||validUntil<=performance.now())return null;
+ return data.missions.reduce((sum,q)=>sum+(!q.mail&&eligible(q)?q.amount:0),0);
+}
 // A gift can arrive without changing the wallet revision. Refresh the open
 // reward panel from the same response as the badge, retaining its navigation.
 export async function refresh(){

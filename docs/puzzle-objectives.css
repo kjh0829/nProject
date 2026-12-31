@@ -23,3 +23,28 @@
 @media(max-height:520px) and (min-width:600px){.is-game-focused .puzzle-turn-note{grid-column:2}}
 @media(prefers-reduced-motion:reduce){#challenge .objective-arrived{animation:none}}
 #challenge .puzzle-finale .result-actions #puzzle-next.secondary {width:auto}
+
+/* Mark the lane, not a swap. Leave hit testing, keyboard focus and the
+   explicit double-outline hint entirely to the board. */
+#challenge #puzzle-board .delivery-rail{
+ position:absolute;inset:0;z-index:2;pointer-events:none;
+ border-inline:2px solid #ffde72;border-radius:7px;
+ box-shadow:inset 1px 0 #6a3927,inset -1px 0 #6a3927
+}
+#challenge #puzzle-board .delivery-below{
+ border-top:3px solid #ffde72;
+ box-shadow:inset 1px 0 #6a3927,inset -1px 0 #6a3927,inset 0 1px #6a3927
+}
+#challenge #puzzle-board .delivery-below::before{
+ content:"";position:absolute;left:50%;top:-2px;transform:translateX(-50%);
+ border-inline:5px solid transparent;border-top:5px solid #ffde72;
+ filter:drop-shadow(0 1px 0 #6a3927)
+}
+#challenge #puzzle-board .delivery-end{border-bottom:2px solid #ffde72}
+#challenge #puzzle-board .puzzle-tile:has(.delivery-end) .delivery-exit{background:#ffde72;color:#40212a}
+#challenge #puzzle-board .delivery-focus .piece-art{filter:drop-shadow(0 1px 1px #351531) drop-shadow(0 0 3px #ffde72)}
+#challenge #puzzle-board :is(.hinted,.selected,.guide-tile,.is-dragging,.drag-target) .delivery-rail{display:none}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.gentle) #challenge #puzzle-board .delivery-released .piece-art{animation:delivery-ready .58s ease-out}
+}
+@keyframes delivery-ready{0%,55%{transform:translateY(-5%)}30%,75%{transform:translateY(5%)}}

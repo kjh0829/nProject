@@ -60,6 +60,8 @@ export function createPuzzleGuide(board) {
   clear();currentSpecial=null;
   if(learned.off||state.moves<=3||state.status!=='playing'||document.body.dataset.view!=='challenge')return;
   if(state.turns.length>0&&!learned.move){learned.move=true;save();}
+  // Leave the existing feedback strip free for the ice → delivery handoff.
+  if(board.querySelector('.delivery-released'))return;
   let cells=[];
   if(window.runway&&firstRetry(state)&&lessonState!==state){
    lessonState=state;

@@ -1,5 +1,6 @@
 import {applyMove,legalMoves} from './puzzle-core.mjs';
 import {language} from './locale.mjs';
+import {deliveryNote} from './puzzle-objectives.mjs';
 const t=(ko,en)=>language==='en'?en:ko;
 let assist,losses={},button;
 try{losses=JSON.parse(sessionStorage.getItem('star-practice')||'{}')||{};}catch{}
@@ -83,7 +84,7 @@ export function arrangeRetry(s,previous,config){
    (clearedBoss&&!collected?t('수호자 격파! 이제 목표 색을 모아 보세요','Guardian down! Collect the target color'):
    config.delivery?
    (s.cleared<config.ice.length?t('얼음을 모두 깨면 선물이 나타나요','Break all ice to reveal gifts'):
-    s.missionCount<config.mission.target?t('선물 아래를 지워 ↓ 출구로 보내요','Clear below the gifts toward ↓'):t('목표 조각을 더 모아 보세요','Collect the remaining pieces')):
+    deliveryNote(s,config)):
    config.phaseAt&&s.missionCount<config.mission.target?
     (s.missionCount<config.phaseAt?t('약점에서 매치하면 피해가 두 배예요','Match at weak spots for double damage'):t('상자를 깨고 새 약점을 노려요','Break boxes and hit the new weak spots')):
     !collected&&s.cleared>=config.ice.length&&(!config.mission||s.missionCount>=config.mission.target)?

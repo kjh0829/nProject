@@ -10,6 +10,22 @@ export function spreadTargets(indices,limit){
  if(limit===1)return [indices[indices.length>>1]];
  return Array.from({length:limit},(_,i)=>indices[Math.round(i*(indices.length-1)/(limit-1))]);
 }
+// Animation samples only. The engine has already resolved the entire move.
+// Retain the opening swap, chain celebrations, deliveries, guardian defeat
+// and the exact final count even on the engine's longest (40-step) chain.
+export function cascadeFrames(frames,quiet){
+ if(quiet)return frames.slice(-1);
+ if(frames.length<=4)return frames;
+ return frames.filter((f,i)=>i<3||[5,8,12].includes(f.combo)||f.bossDown||f.delivered?.length||i===frames.length-1);
+}
+export function cascadeTiming(frame){
+ const n=frame.combo||1;
+ const emphasis=frame.bossDown?320:n===12?100:frame.combination||n===5?72:0;
+ const fall=n<=2?150-12*(n-1):Math.max(48,106-(n-3)*16);
+ const hold=n<=2?(frame.fired?162:120)-11*(n-1):
+  Math.max(46,83-(n-3)*12)+(frame.fired?18:0);
+ return {hold:hold+emphasis,fall};
+}
 // Presentation only: no changes to puzzle rules, random sequence or saved state.
 export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
   const get=id=>document.getElementById(prefix+id);
@@ -288,6 +304,7 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
       {transform: 'translate(-50%,-4px) scale(1)', opacity: 1, offset: .72},
       {transform: 'translate(-50%,-8px) scale(.97)', opacity: 0}
     ], {duration: 480, fill: 'forwards'});
+    if(reduced()){later(()=>{if(epoch===bannerEpoch)banner.classList.remove('show');},650);return;}
     const score=get('puzzle-score');animate(score,[{transform:'scale(1)'},{transform:'scale(1.15)',color:'#ffe3a6'},{transform:'scale(1)'}],{duration:300});
     for(const birth of frame.births||[]){const tile=board.children[birth.at];if(!tile)continue;tile.dataset.special=birth.special;specialBadge(tile,birth.special);animate(tile,[{transform:'scale(.85)'},{transform:'scale(1.15)'},{transform:'scale(1)'}],{duration:350});}
     if(frame.bossHit){
@@ -314,9 +331,17 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
         ],{duration:165,easing:'ease-out'});
       }
     }
-    if(reduced()){later(()=>{if(epoch===bannerEpoch)banner.classList.remove('show');},650);return;}
     const bounds=stage.getBoundingClientRect(),colors=['#ffb36e','#d4eaa8','#d4c7f7','#a8d9e2','#ffe59b'];
-    const center=i=>{const r=board.children[i].getBoundingClientRect();return {x:r.x-bounds.x+r.width/2,y:r.y-bounds.y+r.height/2,w:r.width,h:r.height};};
+    // Measure each used cell at most once during a burst. Lasers, sparks
+    // and area hits often target the same cells between DOM writes.
+    const centers=[];
+    const center=i=>{
+      if(centers[i])return centers[i];
+      const r=board.children[i].getBoundingClientRect();
+      return centers[i]={x:r.x-bounds.x+r.width/2,y:r.y-bounds.y+r.height/2,w:r.width,h:r.height};
+    };
+    // Read the cleared cells together before particle writes trigger layout.
+    for(const i of frame.clear)center(i);
     if (mainBoard) {
       // A single accent at the impact site. Animate only the overlay, never
       // the board or its input coordinates.
@@ -402,9 +427,10 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
     }
     const destination=get('puzzle-collected')?.getBoundingClientRect();if((frame.collect||frame.clear).length)later(()=>animate(get('puzzle-collected'),[{transform:'scale(1)'},{transform:'scale(1.12)',color:'#ffe1a5'},{transform:'scale(1)'}],{duration:155}),collectTime);
     if(destination){for(const i of (frame.collect||frame.clear.slice(0,3)).slice(0,4)){const p=center(i),dot=document.createElement('i');dot.className='puzzle-collection-spark';if(mainBoard)dot.classList.add('button-spark');dot.style.background=colors[frame.board[i].color];collection.append(dot);const dx=destination.x-bounds.x+destination.width/2,dy=destination.y-bounds.y+destination.height/2;animate(dot,[{transform:`translate(${p.x}px,${p.y}px) scale(1)`,opacity:1},{transform:`translate(${(p.x+dx)/2+25}px,${Math.min(p.y,dy)-25}px) scale(.8)`,opacity:1,offset:.55},{transform:`translate(${dx}px,${dy}px) scale(.2)`,opacity:0}],{duration:collectTime,easing:'ease-in-out',fill:'forwards'});later(()=>dot.remove(),collectTime+20);}}
-    const spots=mainBoard?spreadTargets(frame.clear,Math.min(compact?16:48,budget-particles)):frame.clear;
+    const burstBudget=Math.min(frame.combo>=3&&!frame.bossDown?10:compact?16:48,budget-particles);
+    const spots=mainBoard?spreadTargets(frame.clear,burstBudget):frame.clear;
     const particleCount=mainBoard
-      ? Math.min(frame.combo>=3||frame.fired?5:frame.combo+1,Math.floor(Math.min(compact?16:48,budget-particles)/Math.max(1,spots.length)))
+      ? Math.min(frame.combo>=3||frame.fired?5:frame.combo+1,Math.floor(burstBudget/Math.max(1,spots.length)))
       : Math.min(6,3+frame.combo);
     for(const [index,i] of spots.entries()){
       const p=center(i);
@@ -441,7 +467,7 @@ export function createPuzzleFX(board,{prefix='',activeView='challenge'}={}) {
   async function drop(previous){if(!previous||reduced()||!visible())return;const cols=Number(board.dataset.cols)||6;const step=board.children[cols]?.getBoundingClientRect().y-board.children[0]?.getBoundingClientRect().y;if(!step)return;const cleared=new Set(previous.clear),active=[];
     // A rapid cascade may enter the drop earlier than the longest glow.
     if(mainBoard)layer.querySelectorAll('.puzzle-color-beam,.puzzle-laser,.puzzle-energy,.stellar-thread,.chain-weave').forEach(el=>el.remove());
-    const fallTime=Math.max(64,150-12*((previous.combo||1)-1));
+    const fallTime=cascadeTiming(previous).fall;
     if(previous.from){
       previous.from.forEach((from,i)=>{
         if(from===null||from===i)return;

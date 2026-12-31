@@ -102,7 +102,7 @@ records.onclick=()=>{
 };
 const options=$('.profile-options');
 for(const [label,selectors] of [
- [en?'Sound & display':'소리와 화면','#profile-sound,#profile-music,#star-options,[data-tool-labels]'],
+ [en?'Sound, display & playtime':'소리·화면·플레이 시간','#profile-sound,#profile-music,#star-options,[data-tool-labels]'],
  [en?'Language & news':'언어와 소식','.locale-choice,[data-week="news"]']
 ]){
  const group=document.createElement('details');
@@ -112,6 +112,21 @@ for(const [label,selectors] of [
  for(const control of options.querySelectorAll(selectors))group.append(control);
  $('#backup-open').before(group);
 }
+const timeOpen=document.createElement('button');
+timeOpen.type='button';
+timeOpen.id='rp-time-open';
+timeOpen.textContent=en?'My playtime':'내 플레이 시간';
+timeOpen.setAttribute('aria-haspopup','dialog');
+timeOpen.onclick=async()=>{
+ timeOpen.disabled=true;
+ try{
+  const {openSession}=await import('./play-session.mjs');
+  if(timeOpen.isConnected&&timeOpen.offsetWidth)openSession(timeOpen);
+ }catch{
+  timeOpen.textContent=en?'Could not load · Retry':'열지 못했어요 · 다시 시도';
+ }finally{timeOpen.disabled=false;}
+};
+options.querySelector('.rp-preferences').append(timeOpen);
 // Only translate fixed shell labels, before any member data is rendered.
 if(en){
  const labels=new Map(Object.entries({

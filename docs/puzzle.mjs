@@ -20,7 +20,8 @@ import {readQuest,saveQuest,newQuestBoard} from './quest-saves.mjs';
 import {setupQuests,questResult} from './quest-ui.mjs';
 import {navigateTo} from './navigation.mjs';
 import {msg, formatLocale, language} from './locale.mjs';
-import {openingTip,createObjectiveFeedback,objectiveHint,puzzleObjectives,failureTitle} from './puzzle-objectives.mjs';
+import {openingTip,createObjectiveFeedback,objectiveHint,puzzleObjectives,failureTitle,deliveryNote} from './puzzle-objectives.mjs';
+import {stageEstimate} from './playtime.mjs';
 import {updateScoreChase} from './score-journal.mjs';
 import {createPuzzleDrag} from './puzzle-drag.mjs?v=4';
 import {createPuzzleGuide} from './puzzle-guide.mjs?v=2';
@@ -30,7 +31,7 @@ import {readJourney,saveJourney,unlockedLevel} from './journey-saves.mjs';
 import {specialNames} from './puzzle-specials.mjs';
 import {readScore,saveScore} from './score-saves.mjs';
 import {pieceArt} from './soft-graphics.mjs';
-import {createPuzzleFX} from './puzzle-fx.mjs?v=4';
+import {createPuzzleFX,cascadeFrames,cascadeTiming} from './puzzle-fx.mjs?v=4';
 import {createPuzzleFinale} from './puzzle-finale.mjs';
 import {grid} from './puzzle-grid.mjs';
 import {decorateTile} from './tile-art.mjs';
@@ -414,6 +415,10 @@ function result(){
   next.hidden=false;
   next.href=canContinue?stageEntry(progress,id).href:'#journey';
   next.textContent=canContinue?msg('스테이지 {0} 시작 →',stageNumber(id)):msg('스테이지 지도 →');
+  if(window.runway&&canContinue){
+   const eta=stageEstimate(id,stageEntry(progress,id).remaining);
+   next.textContent=(language==='en'?'Stage ':'스테이지 ')+stageNumber(id)+' · '+eta+' →';
+  }
   if(canContinue&&newClear&&isJourneyChapterEnd(config.id)){
    const unlock=$('stage-unlock');
    unlock.hidden=false;
@@ -462,7 +467,7 @@ if(route?.mode==='journey'&&route.retry){
  restartBackup=null;
  if(route.previous.state.status==='lost')restartBackup={key:route.key,state:route.previous.state,undo:route.previous.undo};
 }
-if(route?.fresh&&!window.runway?.pendingScore?.()){history.replaceState(null,'','#challenge?mode=score');if(readScore().value.run?.state.status==='won'){force=true;freshScore=true;}}if(!route){if(busy){generation++;busy=false;fx.clear();}return;}if(route.mode!=='quest'&&route.mode!=='journey'&&!force&&route.key===key&&state){if(busy){generation++;busy=false;fx.clear();}render();void syncAvatarReward({kind:mode,state,date:dailyDate},'puzzle-avatar-reward');return;}if(route.key!==key&&!(route.mode==='journey'&&route.retry))restartBackup=null;finale.dismiss();objectives.reset();fx.clear();generation++;busy=false;selected=-1;hints=[];focusIndex=0;key=route.key;mode=route.mode;dailyDate=route.date;
+if(route?.fresh&&!window.runway?.pendingScore?.()){history.replaceState(null,'','#challenge?mode=score');if(readScore().value.run?.state.status==='won'){force=true;freshScore=true;}}if(!route){if(busy){generation++;setBusy(false);fx.clear();}return;}if(route.mode!=='quest'&&route.mode!=='journey'&&!force&&route.key===key&&state){if(busy){generation++;setBusy(false);fx.clear();}render();void syncAvatarReward({kind:mode,state,date:dailyDate},'puzzle-avatar-reward');return;}if(route.key!==key&&!(route.mode==='journey'&&route.retry))restartBackup=null;finale.dismiss();objectives.reset();fx.clear();generation++;setBusy(false);selected=-1;hints=[];focusIndex=0;key=route.key;mode=route.mode;dailyDate=route.date;
  if(mode==='quest'){
   const {slot,id}=route;
   config=questConfig(id,slot.hour);
@@ -504,36 +509,54 @@ if(route?.fresh&&!window.runway?.pendingScore?.()){history.replaceState(null,'',
   if(helping(state))useHint(state,true);
   markAttempt(state,helping(state));
  }
- $('puzzle-title').textContent=mode==='journey'?msg('스테이지 {0}',stageNumber(config.id)):mode==='score'?msg('자유 플레이'):mode==='daily'?msg('오늘의 도전 · 얼음 정류장'):`${String(config.id).padStart(2,'0')} / ${config.name}`;$('puzzle-subtitle').textContent=mode==='journey'?(config.layout?config.subtitle:chapters[config.chapter].name):mode==='score'?(state.feel?msg('20수 완주 · 실패 없이 매판 +40~80 P'):msg('20번 교환 · 저장된 이전 규칙의 판 · 시간 제한 없음')):mode==='daily'?msg("{0} · 같은 시작 보드와 채움 순서 · 재도전 가능", dailyDate):config.subtitle+msg(' · 시간 제한 없이 천천히');$('puzzle-share-copy').hidden=true;$('puzzle-share-status').textContent='';$('puzzle-live').textContent=restored?(state.status==='playing'?(state.moves<=3?'':msg('이전에 하던 판을 이어서 열었어요.')):msg('저장된 결과를 다시 열었어요.')):config.ice.length?msg('목표 조각을 모으고, 얼음이 있는 자리에서 매치해 주세요.'):msg('같은 조각 3개를 이어봐요. 매치가 안 되면 이동은 그대로!');if(mode==='journey'&&!state.turns.length){
+ $('puzzle-title').textContent=mode==='journey'?msg('스테이지 {0}',stageNumber(config.id)):mode==='score'?msg('자유 플레이'):mode==='daily'?msg('오늘의 도전 · 얼음 정류장'):`${String(config.id).padStart(2,'0')} / ${config.name}`;$('puzzle-subtitle').textContent=mode==='journey'?(config.layout?config.subtitle:chapters[config.chapter].name):mode==='score'?(state.feel?msg('20수 완주 · 실패 없이 매판 +40~80 P'):msg('20번 교환 · 저장된 이전 규칙의 판 · 시간 제한 없음')):mode==='daily'?msg("{0} · 같은 시작 보드와 채움 순서 · 재도전 가능", dailyDate):config.subtitle+msg(' · 시간 제한 없이 천천히');$('puzzle-share-copy').hidden=true;$('puzzle-share-status').textContent='';$('puzzle-live').textContent=restored?(state.status==='playing'?(state.moves<=3?'':msg('이전에 하던 판을 이어서 열었어요.')):msg('저장된 결과를 다시 열었어요.')):config.ice.length?msg('목표 조각을 모으고, 얼음이 있는 자리에서 매치해 주세요.'):msg('같은 조각 3개를 이어봐요. 매치가 안 되면 이동은 그대로!');if(mode==='journey'&&(!state.turns.length||config.delivery&&state.status==='playing')){
   const tip=openingTip(state,config);
   if(tip)$('puzzle-live').textContent=tip;
  }
  render();attackHint();storeRun();if(state.status!=='playing'){recordResult();result();}}
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
 function requestRestart(){if(mode==='score'&&window.runway?.pendingScore?.())return;if(mode==='quest'&&state.status==='won')return;if(state?.turns.length)restartBackup={key,state,undo:undoState};initialize(true);if(restartBackup)$('puzzle-live').textContent=msg('새 판을 열었어요. 위의 다시 시작 취소 버튼으로 이전 판을 복원할 수 있어요.');}
-$('puzzle-cancel-restart').addEventListener('click',()=>{if(!restartBackup||restartBackup.key!==key)return;fx.clear();generation++;busy=false;state=restartBackup.state;
+$('puzzle-cancel-restart').addEventListener('click',()=>{if(!restartBackup||restartBackup.key!==key)return;fx.clear();generation++;setBusy(false);state=restartBackup.state;
  if(mode==='journey'){
   config=configFor(state);
   $('puzzle-subtitle').textContent=config.layout?config.subtitle:chapters[config.chapter].name;
  }
  undoState=restartBackup.undo||null;restartBackup=null;selected=-1;hints=[];storeRun();render();if(state.status!=='playing'){recordResult();result();}else $('puzzle-board').children[focusIndex]?.focus({preventScroll:true});$('puzzle-live').textContent=msg('다시 시작을 취소하고 방금 전 판으로 돌아왔어요.');attackHint();});
 function describeSelection(i){const descriptions={row:msg('가로 번개: 옆 조각과 바꾸면 한 행을 지워요.'),col:msg('세로 번개: 옆 조각과 바꾸면 한 열을 지워요.'),bomb:msg('주변 폭탄: 3×3 범위를 지워요. 다른 특수 조각과 합쳐보세요.'),rainbow:msg('무지개 구슬: 옆 일반 조각의 색을 모두 지워요. 특수 조각과 바꾸면 더 강해져요.')};const type=state.board[i]?.special;if(type)$('puzzle-live').textContent=descriptions[type];}
+function setBusy(value){
+ busy=value;
+ const board=$('puzzle-board');
+ if(value)board.setAttribute('aria-busy','true');
+ else board.removeAttribute('aria-busy');
+}
 async function choose(i) {
  if (busy || state.status !== 'playing'||!movable(state.board[i])) return;
+ const hadHints=hints.length>0;
  hints = [];
- if (selected < 0 || selected === i) {
+ if (selected < 0 || selected === i || !adjacent(selected,i,state.board.length)) {
+  const previous=selected;
   selected = selected === i ? -1 : i;
   if (selected >= 0) describeSelection(i);
-  render();
+  // Explicit and assisted hints also change arrows and accessible labels.
+  // An ordinary tap only needs the two selection states and the tutorial.
+  if(hadHints||helping(state)){render();return;}
+  drag?.cancel();
+  const cells=$('puzzle-board').children;
+  for(const index of [previous,selected]){
+   if(index<0)continue;
+   cells[index].classList.toggle('selected',index===selected);
+   cells[index].setAttribute('aria-pressed',String(index===selected));
+  }
+  const active=document.activeElement?.dataset?.puzzleIndex;
+  if(active!==undefined&&Number(active)!==focusIndex){
+   cells[focusIndex].tabIndex=-1;
+   focusIndex=Number(active);
+   cells[focusIndex].tabIndex=0;
+  }
+  guide.update(state,selected);
   return;
  }
  const first = selected;
- if (!adjacent(first,i,state.board.length)) {
-  selected = i;
-  describeSelection(i);
-  render();
-  return;
- }
  selected = -1;
  const turn = applyMove(state, first, i);
  // Timestamp the winning move, before animation, persistence or wallet locks.
@@ -543,7 +566,7 @@ async function choose(i) {
  const restoreFocus = document.activeElement?.dataset?.puzzleIndex !== undefined;
  focusIndex = i;
  const token = generation;
- busy = true;
+ setBusy(true);
  for (const tile of $('puzzle-board').children) tile.disabled = true;
  $('puzzle-hint').disabled = true;
  $('puzzle-undo').disabled = true;
@@ -551,7 +574,7 @@ async function choose(i) {
   $('puzzle-live').textContent = msg('매치가 없어요. 남은 이동은 그대로!');
   await fx.swap(first, i, false);
   if (token !== generation) return;
-  busy = false;
+  setBusy(false);
   render();
   if (restoreFocus && document.activeElement === document.body) {
    $('puzzle-board').children[focusIndex]?.focus({preventScroll: true});
@@ -585,32 +608,44 @@ async function choose(i) {
  restartNotice();
  fx.impact(state.moves,state.status==='won');
  await fx.swap(first, i);
+ const quiet=()=>document.hidden||document.body.classList.contains('gentle')||matchMedia('(prefers-reduced-motion: reduce)').matches;
  let previous = undoState;
- for (const frame of turn.frames) {
+ for (const frame of cascadeFrames(turn.frames,quiet())) {
   if (token !== generation) return;
-  paintBoard(frame.board, frame.ice,frame.missionCount);
-  if (previous.clear) {
-   await fx.drop(previous);
+  const {hold}=cascadeTiming(frame);
+  if(!quiet()){
+   paintBoard(frame.board, frame.ice,frame.missionCount);
+   // Drop origins only match the very next board. Between sampled beats,
+   // let the chain accent carry the cut rather than animating a false path.
+   if(previous.combo===frame.combo-1){
+    await fx.drop(previous);
+    if(token!==generation)return;
+   }
+   await fx.anticipate(frame);
    if (token !== generation) return;
+   paintStats(frame,true);
+   const tiles=$('puzzle-board').children;
+   for(const index of frame.clear){
+    const tile=tiles[index];
+    tile.classList.add('clearing');
+    if(hold<120)tile.style.animationDuration=hold+'ms';
+   }
   }
-  await fx.anticipate(frame);
-  if (token !== generation) return;
-  paintStats(frame,true);
-  for (const index of frame.clear) $('puzzle-board').children[index].classList.add('clearing');
   fx.frame(frame, previous);
   react(frame);
   previous = frame;
   $('puzzle-live').textContent = frame.combo > 1 ? msg("{0}연쇄!", frame.combo) :
    frame.combination || (frame.created ? msg('특수 조각이 생겼어요!') : frame.fired ? msg('특수 조각 발동!') : msg('매치 성공!'));
-  const reduced = document.body.classList.contains('gentle')||matchMedia('(prefers-reduced-motion: reduce)').matches;
-  await pause(reduced ? 0 : (frame.bossDown?320:frame.combo===12?145:frame.combination||frame.combo===5?72:0)+Math.max(60,(frame.fired?162:120)-Math.min(9,frame.combo-1)*11));
+  if(!quiet())await pause(hold);
  }
  if (token !== generation) return;
- paintBoard();
- await fx.drop(previous);
- if (token !== generation) return;
+ if(!quiet()){
+  paintBoard();
+  await fx.drop(previous);
+  if (token !== generation) return;
+ }
 
- if(state.status==='lost'&&!document.body.classList.contains('gentle')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+ if(state.status==='lost'&&!quiet()){
   objectives.spotlight(state,config);
   await pause(620);
   if(token!==generation)return;
@@ -619,7 +654,7 @@ async function choose(i) {
   await fx.encore(state.moves,starsFor(state));
   if(token!==generation)return;
  }
- busy = false;
+ setBusy(false);
  render();
  if (state.status === 'playing') {
   if(!turn.reshuffled&&!document.body.classList.contains('gentle')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -634,7 +669,8 @@ async function choose(i) {
   if(phaseChange||giftDrop)fx.phase();
   const defeated=config.phaseAt&&undoState.missionCount<config.mission.target&&state.missionCount>=config.mission.target;
   const shortage=config.target-state.collected;
-  $('puzzle-live').textContent = defeated&&shortage>0?
+  const delivery=deliveryNote(state,config);
+  $('puzzle-live').textContent = delivery?delivery:defeated&&shortage>0?
    (language==='en'?'Guardian down! '+pieces[config.color].name+' × '+shortage+' left':
     '수호자 격파! '+pieces[config.color].name+' '+shortage+'개 남음'):phaseChange?
    (language==='en'?'Break boxes and hit the outlined weak spots':'상자를 깨고 테두리가 빛나는 약점을 노려요'):
@@ -690,7 +726,7 @@ $('puzzle-share').addEventListener('click',()=>{if(mode==='score'){const url=new
 window.addEventListener('teum-game-restored',()=>{
  // The profile owns the restore dialog. Discard the hidden board, including
  // its seed, so a later free-play visit reads the newly restored slot.
- generation++;busy=false;key='';state=null;restartBackup=null;undoState=null;
+ generation++;setBusy(false);key='';state=null;restartBackup=null;undoState=null;
  questCompletedAt=null;selected=-1;hints=[];drag?.cancel();fx.clear();
 });
 window.addEventListener('hashchange',()=>initialize());initialize();

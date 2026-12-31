@@ -2,6 +2,56 @@ import {pieceArt} from './soft-graphics.mjs';
 import {terrainTips} from './puzzle-terrain.mjs';
 import {language,msg} from './locale.mjs';
 import {pieces,applyMove,configFor} from './puzzle-core.mjs';
+import {grid} from './puzzle-grid.mjs';
+
+// A delivery column has no gaps or portals. Pick the parcel closest to an
+// exit, breaking ties left to right. This is a destination, not a move hint.
+export function deliveryLane(state,config){
+ if(!config.delivery||state.cleared<config.ice.length||state.missionCount>=config.mission.target)return;
+ const {cols,size}=grid(state.board.length);
+ let gift;
+ for(const [i,tile] of state.board.entries()){
+  if(tile.terrain==='gift'&&(gift===undefined||Math.floor(i/cols)>Math.floor(gift/cols)))gift=i;
+ }
+ if(gift===undefined)return;
+ const exit=size-cols+gift%cols;
+ return {gift,exit,cols,column:gift%cols+1,distance:(exit-gift)/cols};
+}
+
+export function deliveryNote(state,config){
+ if(!config.delivery||state.cleared<config.ice.length)return '';
+ const lane=deliveryLane(state,config);
+ const en=language==='en';
+ if(lane){
+  const {column,distance}=lane;
+  return en?'Clear below gift in col '+column+' · '+distance+' to exit ↓':
+   column+'열 선물 아래를 지워요 · 출구까지 '+distance+'칸 ↓';
+ }
+ const left=config.target-state.collected;
+ return left>0&&state.missionCount>=config.mission.target?
+  (en?'Delivered! Collect '+left+' more '+pieces[config.color].name:
+   '배달 완료! '+pieces[config.color].name+' '+left+'개 더'):'';
+}
+
+function markDelivery(board,lane,fresh){
+ const {gift,exit,cols,distance}=lane;
+ const en=language==='en';
+ const tiles=board.children;
+ tiles[gift].classList.add('delivery-focus');
+ if(fresh)tiles[gift].classList.add('delivery-released');
+ for(let i=gift+cols;i<=exit;i+=cols){
+  const tile=tiles[i];
+  const line=document.createElement('span');
+  line.className='delivery-rail';
+  line.setAttribute('aria-hidden','true');
+  if(i===gift+cols)line.classList.add('delivery-below');
+  if(i===exit)line.classList.add('delivery-end');
+  tile.append(line);
+  const description=tile.getAttribute('aria-description');
+  const note=en?'Clear below the gift. '+distance+' to exit.':'선물 아래를 지워요. 출구까지 '+distance+'칸.';
+  tile.setAttribute('aria-description',description?description+'. '+note:note);
+ }
+}
 
 const missionTips={...terrainTips,
  lightning:msg('같은 색 4개를 일렬로 이으면 번개가 생겨요.'),
@@ -16,6 +66,7 @@ export function openingTip(state,config){
  const kind=config.mission?.kind;
  if(config.layout?.belt)return terrainTips.belt;
  if(config.delivery&&state.cleared<config.ice.length)return language==='en'?'Break all ice, then clear below the gifts':'얼음을 모두 깨고 선물 아래를 맞춰요';
+ if(config.delivery)return deliveryNote(state,config);
  if(state.mode==='journey'&&state.level===7)return language==='en'?'Match hearts on ice for both goals':'얼음 위 하트를 맞춰 두 목표를 함께 채워요';
  if(kind==='lock')return language==='en'?'Match 3 including the locked piece':'잠긴 조각을 포함해 같은 색 3개를 이어요';
  if(kind==='boss'&&config.pattern!==undefined)return language==='en'?'Match next to the guardian · ★ deals 2':'수호자 옆에서 매치 · ★ 약점은 피해 2';
@@ -53,6 +104,12 @@ export function failureTitle(state,config=configFor(state)){
 
 export function retryAdvice(state,config=configFor(state)) {
  if(config.delivery&&state.cleared<config.ice.length)return config.subtitle;
+ if(config.delivery&&config.mission.target-state.missionCount===1)return language==='en'?
+  'Clear the pieces under the gift. A vertical blast in its column can clear the way.':
+  '선물 아래 조각을 맞춰요. 같은 열에서 세로 번개를 터뜨리면 길을 한 번에 열 수 있어요.';
+ if(config.delivery&&state.missionCount<config.mission.target)return language==='en'?
+  'Match pieces below a gift. A horizontal blast can help several gifts drop at once.':
+  '선물 아래에서 조각을 맞춰요. 여러 선물 아래로 가로 번개가 지나면 함께 내려갈 수 있어요.';
  const remaining=puzzleObjectives(state,config).filter(goal=>!goal.complete);
  if(!remaining.length)return msg('모든 목표를 달성했어요.');
  if(config.layout?.belt)return language==='en'?
@@ -82,6 +139,8 @@ function remainingLabel(goal,config){
  return goal.id==='mission'&&!['vine','boss'].includes(config.mission.kind)?msg('{0}회 더',goal.remaining):msg('{0}개 더',goal.remaining);
 }
 export function createObjectiveFeedback(section) {
+ const board=section.querySelector('#puzzle-board');
+ let inDelivery=false;
  const roots={collection:section.querySelector('#puzzle-collection-goal'),ice:section.querySelector('#puzzle-ice-wrap'),mission:section.querySelector('#puzzle-mission')};
  const moves=section.querySelector('#puzzle-moves').parentElement;
  const note=section.querySelector('#puzzle-turn-note');
@@ -91,6 +150,13 @@ export function createObjectiveFeedback(section) {
  for(const root of [...Object.values(roots),moves])root.addEventListener('animationend',()=>root.classList.remove('objective-arrived'));
  function reset(){previous.clear();for(const root of [...Object.values(roots),moves]){root.removeAttribute('data-complete');root.removeAttribute('data-low-moves');root.classList.remove('objective-arrived','goal-alert');}note.hidden=true;}
  function update(snapshot,config,{animate=false,mode,status,moves:remainingMoves}={}) {
+  // paintBoard recreates the buttons before each update. Never paint a
+  // transient cascade, and never replay the introduction on each tap.
+  if(!animate){
+   const lane=status==='playing'&&deliveryLane(snapshot,config);
+   if(lane)markDelivery(board,lane,!inDelivery);
+   inDelivery=!!lane;
+  }
   const goals=puzzleObjectives({...snapshot,mode},config);
   for(const [id,root]of Object.entries(roots)){
    const goal=goals.find(goal=>goal.id===id);

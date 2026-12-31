@@ -1,4 +1,6 @@
 import {guardDialog} from './dialog-back.mjs';
+import {readJourney} from './journey-saves.mjs';
+import {afterDaily} from './daily-route.mjs';
 import {savedRound,rememberRound,clearRound,pauseRound} from './fair-session.mjs';
 import {language} from './locale.mjs';
 import {mountGoals} from './week.mjs';
@@ -281,7 +283,15 @@ function savedChallenge(mode,round,prior,result,hero,alert,actions){
   alert.textContent=(window.runway.testing?t('20 P는 하루 한 번','20 P once a day'):
    t('포인트와 토큰은 하루 한 번','Points & token once a day'))+' · '+xp;
   dailyGoal(goal,receipt.daily,receipt.pass>=targets.length);
-  actions.append(button(t('내 기록에 도전','Beat my score'),again,'gold-btn'));
+  const progress=readJourney();
+  if(progress.writable){
+   const next=afterDaily(result.value,progress.value,window.runway.records);
+   const go=button('',()=>location.replace(next.href),'gold-btn daily-next');
+   go.append(make('b',next.title+' ›'),make('small',next.note));
+   actions.append(go);
+  }
+  actions.append(button(t('내 기록에 도전','Beat my score'),again,
+   progress.writable?'daily-replay':'daily-replay gold-btn'));
  }else{
   heading.textContent=seasons[round.theme]+' · '+t((round.key%10+1)+'단계','Stage '+(round.key%10+1));
   number.textContent=win?t('클리어!','Cleared!'):t((round.goal-round.progress)+'점 부족',(round.goal-round.progress)+' short');
@@ -332,6 +342,7 @@ function play(mode){
   confirmRoundExit(r,serial,exit);
  };
  const board=make('div','','festival-board'),bar=make('div','','fair-count'),text=make('p','','fair-rule'),alert=make('div','','fair-alert');
+ board.dataset.activity=mode==='daily'?'daily':'play';
  const hint=button(t('다음 수 힌트','Hint'),()=>{
   const pair=bestMove(r);
   if(!pair)return;
@@ -383,6 +394,7 @@ function play(mode){
   active=-1;
   if(!step){draw();alert.textContent=t('다른 조합을 찾아보세요.','Try another match.');return;}
   busy=true;
+  board.setAttribute('aria-busy','true');
   hint.disabled=true;
   // Persist an accepted move before any animation. On the last move the
   // existing durable reward queue takes over from the local replay draft.
@@ -405,6 +417,7 @@ function play(mode){
   }
   if(token!==version)return;
   r=step.next;draw();busy=false;hint.disabled=false;
+  board.removeAttribute('aria-busy');
   if(r.status==='playing'){
    if(temporary)alert.textContent=t('기기 저장 공간이 부족해요. 이 창을 유지하세요.','Cannot save progress. Keep this window open.');
    if(queuedExit){requestExit(queuedExit);queuedExit=null;}

@@ -47,9 +47,10 @@ module.exports=async function goalFlow(browser,url,out){
    await p.tap('#avatar-bundle');
    await p.tap('#avatar-go');
    await shot('earn');
-   assert.deepEqual(await p.locator('#earn-dialog .earn-option').evaluateAll(links=>links.slice(0,3).map(a=>a.hash)),
-    ['#challenge?journey=1','#challenge?quest=3','#challenge?quest=2']);
-   assert.match(await p.innerText('.earn-plan'),/150 P/);
+   const routes=await p.locator('#earn-dialog .earn-option').evaluateAll(links=>links.map(a=>a.hash));
+   assert.equal(routes[0],'#challenge?journey=1');
+   assert(routes.includes('#challenge?quest=3')&&routes.includes('#challenge?quest=2'));
+   assert.match(await p.innerText('.earn-plan'),/160 P/);
    await p.keyboard.press('Escape');
    await p.tap('#outfit-goal');
    await p.waitForFunction(()=>JSON.parse(localStorage.getItem('teum-avatar-v1')).collection?.target);

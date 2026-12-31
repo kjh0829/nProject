@@ -1,6 +1,24 @@
 // Capture the resting grid once. Buttons scale when pressed and the moving
 // button covers its neighbour, so neither is a reliable release target.
 const PREVIEW=8, CROSSING=10, RIM=.3;
+// A reduced-motion win can open the result sheet between pointerup and
+// the browser's synthetic click. That click may hit a link under the same
+// thumb, outside the board. A fresh press must work immediately.
+function consumeTouchClick(up){
+ if(up.pointerType!=='touch'||!up.isTrusted)return;
+ const controller=new AbortController();
+ const options={capture:true,signal:controller.signal};
+ const timer=setTimeout(release,500);
+ function release(){clearTimeout(timer);controller.abort();}
+ window.addEventListener('pointerdown',release,options);
+ window.addEventListener('click',event=>{
+  if(!event.isTrusted||event.detail===0)return;
+  release();
+  if(Math.hypot(up.clientX-event.clientX,up.clientY-event.clientY)>24)return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+ },options);
+}
 function slots(board){
  const cols=Number(board.dataset.cols)||6,rows=board.children.length/cols;
  const first=board.firstElementChild.getBoundingClientRect();
@@ -107,6 +125,7 @@ export function createPuzzleDrag(board,{canPlay,onSwap,onTap}) {
   cancel();
   suppressUntil=performance.now()+450;
   if(!canPlay()||start.tile.disabled||board.children[start.index]!==start.tile)return;
+  consumeTouchClick(event);
   if(swipe){
    if(target)onSwap(start.index,target.index);
   }else if(!start.swiped&&here){

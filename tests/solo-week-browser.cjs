@@ -71,7 +71,7 @@ const {join}=require('node:path');
   assert.equal((await api('community?section=ranks&period=day')).count,0);
   await p.setViewportSize({width:393,height:648});
   const first=(await api('profile')).member.value.fair;
-  await p.tap('.fair-finished .gold-btn');
+  await p.tap('.fair-finished .daily-replay');
   await p.waitForSelector('.festival-board');
   await daily();
   await p.waitForSelector('.fair-finished .fair-list');
