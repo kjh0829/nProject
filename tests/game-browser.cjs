@@ -18,6 +18,9 @@ const {chromium,webkit}=require('playwright');
   p.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())});
   p.on('dialog',d=>d.accept());
   p.setDefaultTimeout(10000);
+  const pending=new Set();
+  p.on('request',request=>pending.add(request));
+  for(const event of ['requestfinished','requestfailed'])p.on(event,request=>pending.delete(request));
   const shot=async tag=>{if(process.env.GAME_OUTPUT)await p.screenshot({path:process.env.GAME_OUTPUT+'/'+tag+'.png'})};
   let visit=0;
   // The map draws before the club read has hydrated the member summary.
@@ -25,7 +28,12 @@ const {chromium,webkit}=require('playwright');
   const memberReady=()=>p.waitForFunction(()=>window.runway?.summary?.level>0);
   const go=async hash=>{
    // Hydrate server progress after the verified setup claims.
-   await p.goto(origin+'/?lang=ko&visit='+(++visit)+'#'+hash);
+   try{
+    await p.goto(origin+'/?lang=ko&visit='+(++visit)+'#'+hash);
+   }catch(error){
+    console.error('Navigation from',new URL(p.url()).hash,'pending paths',[...pending].map(r=>new URL(r.url()).pathname));
+    throw error;
+   }
    await p.waitForSelector('#rp-gift',{state:'attached'});
    if(hash==='journey')await memberReady();
   };
@@ -55,7 +63,7 @@ const {chromium,webkit}=require('playwright');
    }
    await p.waitForSelector('.round-sheet[open] #round-payment[data-status=paid]');
   };
-  const advance=async until=>p.evaluate(async until=>{
+  const claimStages=async until=>p.evaluate(async until=>{
    const {claimAvatarGame}=await import('/avatar-store.mjs');
    const {order}=await import('/campaign.mjs');
    const {bestHint,applyMove,createCampaignPuzzle}=await import('/puzzle-core.mjs');
@@ -66,6 +74,12 @@ const {chromium,webkit}=require('playwright');
     if(!(await claimAvatarGame({kind:'journey',state})).ok)throw Error('setup '+level);
    }
   },until);
+  const advance=async until=>{
+   await claimStages(until);
+   // These scripted wins bypass the result screen. Check that the last
+   // club read has caught up before WebKit replaces the whole document.
+   await p.waitForFunction(n=>window.runway.summary?.stats.clears===n,until);
+  };
   await p.goto(origin);
   await p.fill('#user','모바일회원');await p.fill('#pass','test-game-2026');
   await p.tap('[value=register]');await p.waitForSelector('#rp-gift');
@@ -208,9 +222,15 @@ const {chromium,webkit}=require('playwright');
   await p.waitForFunction(id=>runway.value.owned.includes(id),id);
   assert.notEqual(await p.evaluate(()=>runway.value.equipped.shoes),id);
   await p.waitForSelector('#reward-choice',{state:'hidden'});
+  // Closing the picker starts a separate preview. Verify it finishes
+  // before resizing the wardrobe and granting the next three stages.
+  await p.waitForSelector('.reward-runway.ready canvas');
+  await p.waitForSelector('.reward-runway',{state:'detached'});
   assert.match(await p.locator('#rp-dock a').nth(1).innerText(),/다음 3/);
   await p.setViewportSize({width:375,height:812});
   await advance(5);
+  await p.waitForSelector('#avatar-stage canvas');
+  await p.waitForFunction(async()=>!(await import('./avatar-wardrobe-renderer.mjs?v=44')).avatarCanvasStats().queued);
   await go('challenge?journey=6');await finish(6,true);
   assert.equal(await p.locator('#puzzle-stars').getAttribute('aria-label'),'별 2개');
   await p.goto(origin+'/#journey');await memberReady();
