@@ -97,7 +97,11 @@ const {join}=require('node:path');
    await p.tap('.pass-tabs button:nth-child(2)');await p.waitForSelector('.pass-locked');
    await p.tap('.pass-tabs button:nth-child(3)');await p.waitForSelector('.pass-stat');
    await p.tap('.profile-head>button');
+   // The dialog returns focus before its same-URL history entry is popped.
+   // Wait for both before starting the next language's navigation.
+   await p.waitForFunction(()=>!history.state?.runwayDialog&&!document.querySelector('dialog[open]'));
    await p.waitForSelector('#rp-profile [data-panel]:focus');
+   assert.equal(new URL(p.url()).hash,'#read?profile=1');
    assert.equal((await (await p.request.get(origin+'/api/club')).json()).style,null);
   }
   assert.deepEqual(errors,[]);
