@@ -4,7 +4,7 @@ const {chromium,webkit}=require('playwright');
 const {join}=require('node:path');
 (async()=>{
  const {createApp}=await import('../server/main.mjs');
- const port=Number(process.env.COMPARE_PORT||39863),origin='http://127.0.0.1:'+port;
+ const port=Number(process.env.COMPARE_PORT||29863),origin='http://127.0.0.1:'+port;
  const app=createApp({path:':memory:',origin,cloud:true,login:{},env:{ANALYTICS:'off',COMMUNITY:'on'}});
  let browser;
  try{

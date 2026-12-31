@@ -5,12 +5,12 @@ const assert=require('node:assert/strict');
 
 (async()=>{
   const {createApp}=await import('../server/main.mjs');
-  const origin='http://127.0.0.1:39861';
+  const origin='http://127.0.0.1:29861';
   const server=createApp({path:':memory:',origin,login:{},cloud:true,env:{ANALYTICS:'off',COMMUNITY:'on'}});
   const engine=process.env.BROWSER||'chromium';
   let browser;
   try{
-    await new Promise((ok,no)=>server.once('error',no).listen(39861,'127.0.0.1',ok));
+    await new Promise((ok,no)=>server.once('error',no).listen(29861,'127.0.0.1',ok));
     browser=await (engine==='webkit'?webkit.launch():chromium.launch({executablePath:process.env.BROWSER_PATH||'/usr/bin/chromium'}));
     const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,locale:'ko-KR'});
     await page.goto(origin+'/');

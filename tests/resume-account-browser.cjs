@@ -2,14 +2,14 @@
 const {chromium}=require('playwright');
 const {join}=require('node:path');
 const assert=require('node:assert/strict');
-const origin='http://127.0.0.1:39632';
+const origin='http://127.0.0.1:29632';
 
 (async()=>{
  const {createApp}=await import('../server/main.mjs');
  const app=createApp({path:':memory:',origin,cloud:true,login:{},env:{ANALYTICS:'off',COMMUNITY:'on'}});
  let browser;
  try{
-  await new Promise((ok,no)=>app.once('error',no).listen(39632,'127.0.0.1',ok));
+  await new Promise((ok,no)=>app.once('error',no).listen(29632,'127.0.0.1',ok));
   browser=await chromium.launch({executablePath:process.env.BROWSER_PATH||'/usr/bin/chromium'});
   const size={width:393,height:648};
   const p=await browser.newPage({viewport:size,isMobile:true,hasTouch:true,locale:'ko-KR',reducedMotion:'reduce'});

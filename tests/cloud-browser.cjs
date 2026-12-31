@@ -7,11 +7,11 @@ const assert=require('node:assert/strict');
  mkdirSync('trial-data',{recursive:true,mode:0o700});
  const dir=mkdtempSync('trial-data/phone-');
  mkdirSync(dir+'/backups');
- const opts={path:dir+'/db.sqlite',origin:'http://127.0.0.1:37917',login:{},env:{MEMBER_MODE:'fixture',ANALYTICS:'off'},cloud:true};
+ const opts={path:dir+'/db.sqlite',origin:'http://127.0.0.1:27917',login:{},env:{MEMBER_MODE:'fixture',ANALYTICS:'off'},cloud:true};
  const app=createApp(opts);
  let browser;
  try{
-  await new Promise((ok,no)=>app.on('error',no).listen(37917,'127.0.0.1',ok));
+  await new Promise((ok,no)=>app.on('error',no).listen(27917,'127.0.0.1',ok));
   browser=await chromium.launch({executablePath:process.env.BROWSER_PATH||'/usr/bin/chromium'});
   const p=await browser.newPage({viewport:{width:375,height:812},isMobile:true,hasTouch:true,locale:'ko-KR',timezoneId:'Asia/Seoul',reducedMotion:'reduce'});
   p.setDefaultTimeout(8000);

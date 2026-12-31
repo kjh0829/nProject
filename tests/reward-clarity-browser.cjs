@@ -5,11 +5,11 @@ const {join}=require('node:path');
 const assert=require('node:assert/strict');
 (async()=>{
  const {createApp}=await import('../server/main.mjs');
- const origin='http://127.0.0.1:39811';
+ const origin='http://127.0.0.1:29811';
  const app=createApp({path:':memory:',origin,login:{},cloud:true,env:{COMMUNITY:'on',MEMBER_MODE:'preview',ANALYTICS:'off'}});
  let browser;
  try{
-  await new Promise((ok,no)=>app.once('error',no).listen(39811,'127.0.0.1',ok));
+  await new Promise((ok,no)=>app.once('error',no).listen(29811,'127.0.0.1',ok));
   browser=await (process.env.BROWSER==='webkit'?webkit.launch():chromium.launch({executablePath:process.env.BROWSER_PATH||'/usr/bin/chromium'}));
   const page=await browser.newPage({isMobile:true,hasTouch:true,viewport:{width:393,height:680},reducedMotion:'reduce',locale:'ko-KR',timezoneId:'Asia/Seoul'});
   page.setDefaultTimeout(12000);

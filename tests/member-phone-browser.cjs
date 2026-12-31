@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict');
 const {chromium,webkit,request}=require('playwright');
 const {join}=require('node:path');
-const origin='http://127.0.0.1:37949';
+const origin='http://127.0.0.1:27949';
 const names=['햇살이비치는런웨이코디왕','하늘을걷는런웨이패션스타','여름바닷가의푸른옷장친구','밀크티라떼와함께하는산책','초코케이크','패션의정석','별빛아이돌'];
 
 async function entries(){
@@ -50,7 +50,7 @@ function layout({controls,labels}){
  const app=createApp({path:':memory:',origin,login:{},cloud:true,env:{ANALYTICS:'off',COMMUNITY:'on'}});
  let browser;
  try{
-  await new Promise((ok,no)=>app.once('error',no).listen(37949,'127.0.0.1',ok));
+  await new Promise((ok,no)=>app.once('error',no).listen(27949,'127.0.0.1',ok));
   browser=await (process.env.BROWSER==='webkit'?webkit.launch():chromium.launch({executablePath:process.env.BROWSER_PATH||'/usr/bin/chromium'}));
   const p=await browser.newPage({isMobile:true,hasTouch:true,viewport:{width:320,height:568},locale:'ko-KR',timezoneId:'Asia/Seoul',reducedMotion:'reduce'});
   p.setDefaultTimeout(10000);

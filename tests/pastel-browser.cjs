@@ -30,11 +30,11 @@ function contrastChecks(groups){
 
 (async()=>{
  const {createApp}=await import('../server/main.mjs');
- const origin='http://127.0.0.1:37936';
+ const origin='http://127.0.0.1:27936';
  const server=createApp({path:':memory:',origin,login:{},cloud:true,env:{ANALYTICS:'off',COMMUNITY:'on'}});
  let browser;
  try{
-  await new Promise((ok,no)=>server.on('error',no).listen(37936,'127.0.0.1',ok));
+  await new Promise((ok,no)=>server.on('error',no).listen(27936,'127.0.0.1',ok));
   browser=await chromium.launch({executablePath:process.env.BROWSER_PATH||'/usr/bin/chromium'});
   const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce',locale:'ko-KR'});
   page.setDefaultTimeout(8000);

@@ -210,7 +210,7 @@ async function compare({body,matrix,palette}){
 
 async function main(){
  const {createApp}=await import('../server/main.mjs');
- const port=process.argv.includes('--palette')?39869:process.argv.includes('--matrix')?39868:39867;
+ const port=process.argv.includes('--palette')?29869:process.argv.includes('--matrix')?29868:29867;
  const origin='http://127.0.0.1:'+port;
  const app=createApp({path:':memory:',origin,login:{},cloud:true,env:{ANALYTICS:'off',COMMUNITY:'on'}});
  const matrix=process.argv.includes('--matrix'),palette=process.argv.includes('--palette');

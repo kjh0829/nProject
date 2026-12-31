@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 (async()=>{
  const {createApp}=await import('../server/main.mjs');
  const {createCampaignPuzzle,bestHint,applyMove}=await import('../docs/puzzle-core.mjs');
- const port=39511,origin='http://127.0.0.1:'+port;
+ const port=29511,origin='http://127.0.0.1:'+port;
  const app=createApp({path:':memory:',origin,login:{},cloud:true,env:{ANALYTICS:'off',COMMUNITY:'on'}});
  const safari=process.env.BROWSER==='webkit';
  let browser;

@@ -5,7 +5,7 @@ const {join}=require('node:path');
 (async()=>{
  const {createApp}=await import('../server/main.mjs');
  const {createCampaignPuzzle,bestHint,applyMove}=await import('../docs/puzzle-core.mjs');
- const port=Number(process.env.RESUME_WARDROBE_PORT||39621),origin='http://127.0.0.1:'+port;
+ const port=Number(process.env.RESUME_WARDROBE_PORT||29621),origin='http://127.0.0.1:'+port;
  const server=createApp({path:':memory:',origin,login:{},cloud:true,env:{ANALYTICS:'off',COMMUNITY:'on'}});
  let browser;
  try{

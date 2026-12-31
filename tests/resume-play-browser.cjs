@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 (async()=>{
  const {createApp}=await import('../server/main.mjs');
- const port=39611,origin='http://127.0.0.1:'+port;
+ const port=29611,origin='http://127.0.0.1:'+port;
  const app=createApp({path:':memory:',origin,cloud:true,login:{},env:{ANALYTICS:'off',COMMUNITY:'on'}});
  let browser;
  try{

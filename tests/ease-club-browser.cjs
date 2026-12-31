@@ -4,8 +4,8 @@ const assert=require('node:assert/strict');
 const {join}=require('node:path');
 (async()=>{
  const {createApp}=await import('../server/main.mjs');
- const origin='http://127.0.0.1:39841',app=createApp({path:':memory:',origin,login:{},cloud:true,env:{ANALYTICS:'off',COMMUNITY:'on'}});
- await new Promise(r=>app.listen(39841,'127.0.0.1',r));
+ const origin='http://127.0.0.1:29841',app=createApp({path:':memory:',origin,login:{},cloud:true,env:{ANALYTICS:'off',COMMUNITY:'on'}});
+ await new Promise(r=>app.listen(29841,'127.0.0.1',r));
  let browser;
  try{
   browser=await chromium.launch({executablePath:process.env.BROWSER_PATH||'/usr/bin/chromium'});

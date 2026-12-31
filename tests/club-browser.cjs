@@ -3,9 +3,9 @@ const assert=require('node:assert/strict');
 const {join}=require('node:path');
 (async()=>{
  const {createApp}=await import('../server/main.mjs');
- const origin='http://127.0.0.1:37920';
+ const origin='http://127.0.0.1:27920';
  const app=createApp({path:':memory:',origin,login:{},cloud:true,env:{ANALYTICS:'off'}});
- await new Promise(resolve=>app.listen(37920,'127.0.0.1',resolve));
+ await new Promise(resolve=>app.listen(27920,'127.0.0.1',resolve));
  const browser=await chromium.launch({executablePath:process.env.BROWSER_PATH||'/usr/bin/chromium'});
  try{
   const p=await browser.newPage({viewport:{width:375,height:812},isMobile:true,hasTouch:true,locale:'ko-KR',timezoneId:'Asia/Seoul',reducedMotion:'reduce'});

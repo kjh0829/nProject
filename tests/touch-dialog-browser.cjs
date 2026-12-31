@@ -1,14 +1,14 @@
 // Test the member shell in isolation. VisualViewport here models the space left by the keyboard.
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
-const origin='http://127.0.0.1:39531';
+const origin='http://127.0.0.1:29531';
 
 (async()=>{
  const {createApp}=await import('../server/main.mjs');
  const server=createApp({path:':memory:',origin,login:{},cloud:true,env:{ANALYTICS:'off',COMMUNITY:'on'}});
  let browser;
  try{
-  await new Promise((ok,no)=>server.once('error',no).listen(39531,'127.0.0.1',ok));
+  await new Promise((ok,no)=>server.once('error',no).listen(29531,'127.0.0.1',ok));
   browser=await chromium.launch({executablePath:process.env.BROWSER_PATH||'/usr/bin/chromium'});
   const p=await browser.newPage({isMobile:true,hasTouch:true,viewport:{width:393,height:648},locale:'ko-KR',reducedMotion:'reduce'});
   const errors=[];

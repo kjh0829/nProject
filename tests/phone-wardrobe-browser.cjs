@@ -1,13 +1,13 @@
 // Member only, no disk database. The public wardrobe has a different layout.
 const {chromium,webkit}=require('playwright');
 const assert=require('node:assert/strict');
-const origin='http://127.0.0.1:39053';
+const origin='http://127.0.0.1:29053';
 (async()=>{
  const {createApp}=await import('../server/main.mjs');
  const app=createApp({path:':memory:',origin,login:{},cloud:true,env:{ANALYTICS:'off',COMMUNITY:'on'}});
  let browser;
  try{
-  await new Promise((ok,no)=>app.once('error',no).listen(39053,'127.0.0.1',ok));
+  await new Promise((ok,no)=>app.once('error',no).listen(29053,'127.0.0.1',ok));
   browser=await (process.env.BROWSER==='webkit'?webkit.launch():chromium.launch({executablePath:process.env.BROWSER_PATH||'/usr/bin/chromium'}));
   let checked=0;
   for(const body of ['male','female']){

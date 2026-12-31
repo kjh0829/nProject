@@ -5,14 +5,14 @@ const assert=require('node:assert/strict');
  process.env.TZ='Asia/Seoul';
  const {createApp}=await import('../server/main.mjs');
  const {startRound,advance,pairs,calendar}=await import('../docs/fair-core.mjs');
- const origin='http://127.0.0.1:37939';
+ const origin='http://127.0.0.1:27939';
  const real=Date.now;
  let offset=Date.parse('2026-12-27T23:58:00+09:00')-real();
  Date.now=()=>real()+offset;
  const app=createApp({path:':memory:',origin,login:{},cloud:true,env:{ANALYTICS:'off',COMMUNITY:'on'}});
  let browser;
  try{
-  await new Promise((ok,no)=>app.on('error',no).listen(37939,'127.0.0.1',ok));
+  await new Promise((ok,no)=>app.on('error',no).listen(27939,'127.0.0.1',ok));
   browser=await chromium.launch({executablePath:process.env.BROWSER_PATH||'/usr/bin/chromium'});
   const c=await browser.newContext({viewport:{width:360,height:640},isMobile:true,hasTouch:true,locale:'ko-KR',timezoneId:'Asia/Seoul',reducedMotion:'reduce'});
   const post=async(path,data)=>{

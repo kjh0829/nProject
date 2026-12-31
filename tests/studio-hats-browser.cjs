@@ -144,7 +144,7 @@ async function checkStudio(){
 
 (async()=>{
  const {createApp}=await import('../server/main.mjs');
- const port=Number(process.env.HATS_PORT||39322),origin='http://127.0.0.1:'+port;
+ const port=Number(process.env.HATS_PORT||29322),origin='http://127.0.0.1:'+port;
  const app=createApp({path:':memory:',origin,cloud:true,login:{},env:{ANALYTICS:'off',COMMUNITY:'on'}});
  let browser;
  try{

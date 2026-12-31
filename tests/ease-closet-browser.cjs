@@ -39,7 +39,7 @@ async function catalogCheck(){
 (async()=>{
  await catalogCheck();
  const {createApp}=await import('../server/main.mjs');
- const port=Number(process.env.EASE_CLOSET_PORT||39821),origin='http://127.0.0.1:'+port;
+ const port=Number(process.env.EASE_CLOSET_PORT||29821),origin='http://127.0.0.1:'+port;
  const server=createApp({path:':memory:',origin,login:{},cloud:true,env:{ANALYTICS:'off',COMMUNITY:'on'}});
  let browser;
  try{

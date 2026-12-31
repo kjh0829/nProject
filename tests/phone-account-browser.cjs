@@ -1,7 +1,7 @@
 // Private phone routes. New in-memory account for every run, never the preview DB.
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
-const origin='http://127.0.0.1:39056';
+const origin='http://127.0.0.1:29056';
 
 function fit({controls,top,bottom}){
  const doc=document.documentElement,issues=[];
@@ -26,7 +26,7 @@ function fit({controls,top,bottom}){
  const app=createApp({path:':memory:',origin,login:{},cloud:true,env:{ANALYTICS:'off',COMMUNITY:'on'}});
  let browser;
  try{
-  await new Promise((ok,no)=>app.once('error',no).listen(39056,'127.0.0.1',ok));
+  await new Promise((ok,no)=>app.once('error',no).listen(29056,'127.0.0.1',ok));
   browser=await chromium.launch({executablePath:process.env.BROWSER_PATH||'/usr/bin/chromium'});
   const p=await browser.newPage({isMobile:true,hasTouch:true,viewport:{width:667,height:315},locale:'ko-KR',timezoneId:'Asia/Seoul',reducedMotion:'reduce'});
   p.setDefaultTimeout(10000);

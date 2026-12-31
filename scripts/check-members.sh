@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # Isolated member checks. Browser suites start their own loopback-only servers.
+# Keep fixed test ports in 27000–29999, outside Linux's default ephemeral range.
+# A browser from a previous suite may still have its client port in TIME_WAIT.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export TZ=Asia/Seoul

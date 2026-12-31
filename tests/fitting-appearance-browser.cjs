@@ -5,9 +5,9 @@ const {chromium}=require('playwright');
 
 (async()=>{
  const {createApp}=await import('../server/main.mjs');
- const origin='http://127.0.0.1:39612';
+ const origin='http://127.0.0.1:29612';
  const app=createApp({path:':memory:',origin,cloud:true,login:{},env:{ANALYTICS:'off',COMMUNITY:'on'}});
- await new Promise((ok,no)=>app.once('error',no).listen(39612,'127.0.0.1',ok));
+ await new Promise((ok,no)=>app.once('error',no).listen(29612,'127.0.0.1',ok));
  let browser;
  try{
   browser=await chromium.launch({executablePath:process.env.BROWSER_PATH||'/usr/bin/chromium'});

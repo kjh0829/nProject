@@ -3,7 +3,7 @@ const {chromium,webkit}=require('playwright');
 const assert=require('node:assert/strict');
 (async()=>{
  const {createApp}=await import('../server/main.mjs');
- const port=39182,origin='http://127.0.0.1:'+port;
+ const port=29182,origin='http://127.0.0.1:'+port;
  const app=createApp({path:':memory:',origin,cloud:true,login:{},env:{ANALYTICS:'off',COMMUNITY:'on',
   PUBLIC_SUPPORT_EMAIL:'team@example.invalid',PUBLIC_OPERATOR:'Runway <QA>',PUBLIC_PRIVACY:'Example disclosure.'}});
  let browser;

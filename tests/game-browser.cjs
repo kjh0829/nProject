@@ -6,11 +6,11 @@ const {chromium,webkit}=require('playwright');
  const {createApp}=await import('../server/main.mjs');
  const {createCampaignPuzzle,bestHint,applyMove,legalMoves}=await import('../docs/puzzle-core.mjs');
  const {order}=await import('../docs/campaign.mjs');
- const origin='http://127.0.0.1:37935';
+ const origin='http://127.0.0.1:27935';
  const app=createApp({path:':memory:',origin,login:{},cloud:true,env:{ANALYTICS:'off',COMMUNITY:'on'}});
  let browser;
  try{
-  await new Promise((ok,no)=>app.on('error',no).listen(37935,'127.0.0.1',ok));
+  await new Promise((ok,no)=>app.on('error',no).listen(27935,'127.0.0.1',ok));
   browser=await (process.env.BROWSER==='webkit'?webkit.launch():chromium.launch({executablePath:process.env.BROWSER_PATH||'/usr/bin/chromium'}));
   const p=await browser.newPage({isMobile:true,hasTouch:true,viewport:{width:375,height:812},reducedMotion:'reduce',locale:'ko-KR'});
   const errors=[];

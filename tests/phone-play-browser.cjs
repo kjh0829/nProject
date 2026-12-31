@@ -4,11 +4,11 @@ const {chromium,webkit}=require('playwright');
 
 (async()=>{
  const {createApp}=await import('../server/main.mjs');
- const origin='http://127.0.0.1:39052';
+ const origin='http://127.0.0.1:29052';
  const app=createApp({path:':memory:',origin,login:{},cloud:true,env:{ANALYTICS:'off',COMMUNITY:'on'}});
  let browser;
  try{
-  await new Promise((ok,no)=>app.once('error',no).listen(39052,'127.0.0.1',ok));
+  await new Promise((ok,no)=>app.once('error',no).listen(29052,'127.0.0.1',ok));
   browser=await (process.env.BROWSER==='webkit'?webkit.launch():chromium.launch({executablePath:process.env.BROWSER_PATH||'/usr/bin/chromium'}));
   const page=await browser.newPage({isMobile:true,hasTouch:true,viewport:{width:393,height:648},locale:'ko-KR',reducedMotion:'reduce'});
   const errors=[];

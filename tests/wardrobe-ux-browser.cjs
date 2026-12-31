@@ -4,11 +4,11 @@ const {join}=require('node:path');
 
 (async()=>{
  const {createApp}=await import('../server/main.mjs');
- const origin='http://127.0.0.1:39862';
+ const origin='http://127.0.0.1:29862';
  const server=createApp({path:':memory:',origin,cloud:true,login:{},env:{ANALYTICS:'off',COMMUNITY:'on'}});
  let browser;
  try{
-  await new Promise((ok,no)=>server.once('error',no).listen(39862,'127.0.0.1',ok));
+  await new Promise((ok,no)=>server.once('error',no).listen(29862,'127.0.0.1',ok));
   browser=await (process.env.BROWSER==='webkit'?webkit.launch():chromium.launch({executablePath:process.env.BROWSER_PATH||'/usr/bin/chromium'}));
   const admin=await browser.newContext();
   assert.ok((await admin.request.post(origin+'/api/register',{headers:{origin},data:{name:'shopAdmin',password:'sample-shop-92'}})).ok());

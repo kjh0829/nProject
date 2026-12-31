@@ -4,9 +4,9 @@ const {join}=require('node:path');
 
 (async()=>{
  const {createApp}=await import('../server/main.mjs');
- const origin='http://127.0.0.1:37928';
+ const origin='http://127.0.0.1:27928';
  const server=createApp({path:':memory:',origin,login:{},cloud:true,env:{ANALYTICS:'off',COMMUNITY:'on'}});
- await new Promise(resolve=>server.listen(37928,'127.0.0.1',resolve));
+ await new Promise(resolve=>server.listen(27928,'127.0.0.1',resolve));
  const browser=await chromium.launch({executablePath:process.env.BROWSER_PATH||'/usr/bin/chromium'});
  try{
   const p=await browser.newPage({viewport:{width:375,height:812},isMobile:true,hasTouch:true,locale:'ko-KR',timezoneId:'Asia/Seoul',reducedMotion:'reduce'});

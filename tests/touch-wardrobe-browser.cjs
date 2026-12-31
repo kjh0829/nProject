@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 
 (async()=>{
  const {createApp}=await import('../server/main.mjs');
- const port=39523,origin='http://127.0.0.1:'+port;
+ const port=29523,origin='http://127.0.0.1:'+port;
  const app=createApp({path:':memory:',origin,cloud:true,login:{},env:{ANALYTICS:'off',COMMUNITY:'on'}});
  let browser;
  try{
