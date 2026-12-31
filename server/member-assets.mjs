@@ -78,7 +78,7 @@ export function memberAssets(origin){
  return {files,guest,game(member){
   const json=JSON.stringify(member).replaceAll('<','\\u003c');
   const invited=member.value.welcomeLook&&firstGiftAvailable(member.value);
-  const page=invited?html.replace('id="welcome-look" hidden','id="welcome-look"'):html;
+  const page=invited?html.replace('id="welcome-look" hidden','id="welcome-look" inert'):html;
   return page.replace('data-avatar-balance>100 P','data-avatar-balance>'+avatarBalance(member.value).toLocaleString('ko-KR')+' P')
    .replace('<meta charset="utf-8">',tag=>tag+'<script>window.runway='+json+'</script><script src="'+boot+'"></script>');
  }};

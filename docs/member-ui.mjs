@@ -160,7 +160,7 @@ function paint(){
  paintEvents();
  const gift=shortcuts.querySelector('[data-art=gift]');
  const later=m.value.welcomeLook===false&&firstGiftAvailable(m.value)&&!Number(gift.querySelector('[data-ready]').textContent);
- gift.querySelector('small').textContent=later?(en?'First look ready':'첫 코디 선물 대기 중'):(en?'Missions · Gifts':'미션 · 선물');
+ gift.querySelector('small').textContent=later?(en?'First look':'첫 코디 받기'):(en?'Missions · Gifts':'미션 · 선물');
  $('#play-stage').textContent=stageNumber(currentLevel(readJourney().value))+' / '+order.length+(en?' · Map':' · 지도');
  $('#rp-level').textContent='Lv. '+(m.summary?.level||1);
  $('#sale-link').textContent=en?'20% off · '+(avatarThemes.find(a=>a.id===m.pricing.themeId)?.name||'Weekly sale')+' ›':'이번 주 특가  ·  '+m.pricing.theme+'  20% 할인  ›';

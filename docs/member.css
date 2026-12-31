@@ -155,6 +155,8 @@ body.phone #hub :is(article>nav,.reward-top){top:var(--edge-t)}
 }
 
 /* Give the real controls their final space before member-ui connects them. */
+#home #welcome-look[inert]{background:var(--rp-lilac);border-radius:14px}
+#home #welcome-look[inert]>*{visibility:hidden}
 #home>.lobby-tasks{display:none!important}
 #home .rp-shortcuts[inert]>[data-art]::before{
  content:"";grid-area:1/1/3/2;background:var(--rp-lilac);width:var(--shortcut-icon);height:var(--shortcut-icon);border-radius:10px

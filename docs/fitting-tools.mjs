@@ -264,6 +264,9 @@ function refresh(){
 }
 for(const event of ['teum-avatar-changed','teum-journey-saved','hashchange','storage'])window.addEventListener(event,refresh);
 refresh();
+// The first-look row already reserves its height in the member shell.
+// Do not accept a tap until the controls above have their event handlers.
+$('welcome-look').removeAttribute('inert');
 
 // The welcome gift, wallet and header shortcuts work before the closet is opened.
 // The member page already carries the authenticated wallet. Local games

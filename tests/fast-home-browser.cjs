@@ -82,14 +82,32 @@ const {join}=require('node:path');
   for(const width of [320,360,390,393]){
    await p.setViewportSize({width,height:width===320?568:648});
    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&document.documentElement.scrollHeight<=innerHeight+1));
+   assert.ok(await p.evaluate(()=>{
+    const note=document.querySelector('#home [data-art=gift] small');
+    note.style.letterSpacing='0.8px';
+    const fits=note.scrollWidth<=note.clientWidth+1;
+    note.style.letterSpacing='';
+    return fits;
+   }),'gift text overflow at '+width);
+   if(width===320)await shot('gift320');
   }
   await p.goto('about:blank');await p.context().clearCookies();
   const second=await register('초록코디');
-  await p.goto(origin+'/?lang=en');
+  // Slow modules must not expose a working-looking skip button too soon.
+  const bind=Promise.withResolvers();
+  await p.route('**/fitting-tools.mjs?*',async route=>{await bind.promise;await route.continue()});
+  await p.goto(origin+'/?lang=en',{waitUntil:'commit'});
+  try{
+   await p.waitForSelector('#welcome-look[inert]');
+   assert.ok(await p.locator('#first-skip').isHidden());
+  }finally{bind.resolve();}
+  await p.waitForSelector('#welcome-look:not([inert])');
   await p.waitForSelector('#rp-gift');await p.waitForSelector('#first-open');
   assert.equal(await p.evaluate(()=>runway.owner),second.owner);
   assert.equal(await p.evaluate(()=>document.documentElement.dataset.startLanguage),'en');
   assert.ok((await p.locator('#rp-dock').innerText()).includes('Play'));
+  await p.tap('#first-skip');
+  await p.waitForFunction(()=>!runway.value.welcomeLook);
   assert.deepEqual(errors,[]);
   console.log('PASS stable home, member cache, single wallet, version rollover, layout and language switch');
  }finally{gate.resolve();await browser?.close();app.close()}
