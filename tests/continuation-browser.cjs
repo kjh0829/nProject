@@ -31,10 +31,14 @@ const {join}=require('node:path');
   await a.waitForSelector('#avatar-stage canvas');
   const info=a.locator('#avatar-item-detail>button[aria-haspopup=dialog]').first();
   await info.tap();
-  await a.waitForSelector('#rack-detail #avatar-wish');
+  await a.waitForSelector('#rack-detail #avatar-wish:enabled[aria-pressed=false]');
   assert.match(await a.innerText('#avatar-wish'),/이 옷을 목표로/);
   await a.tap('#avatar-wish');
-  await a.waitForFunction(()=>runway.value.collection.wish==='citrus-lane-gold');
+  // A new member has no collection until the first wish is saved. Wait
+  // for the server-backed rerender before inspecting the new record.
+  await a.waitForSelector('#rack-detail #avatar-wish:enabled[aria-pressed=true]');
+  assert.equal(await a.evaluate(()=>runway.value.collection.wish),'citrus-lane-gold');
+  assert.equal((await profile(a)).value.collection.wish,'citrus-lane-gold');
   await shot(a,'pin');
   await a.goto(origin+'/?lang=ko#home');
   await a.waitForSelector('#home-prize[data-pinned] canvas');

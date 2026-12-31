@@ -18,6 +18,17 @@ const label=body=>body==='male'?t('남성','Man'):t('여성','Woman');
 const title=t('오늘의 코디','Daily look');
 const switches=[];
 const daily=el('button',title,'runway-day');
+daily.disabled=true;
+// Wait for the actual wardrobe preview, even on a slow first load or a
+// background tab. Consume the link once so a closed sheet stays closed.
+let openLinkedDay=false;
+function routeDay(){
+ openLinkedDay=!!window.runway&&location.hash==='#avatar?daily=1';
+ if(openLinkedDay)requestAnimationFrame(tryLinkedDay);
+}
+function tryLinkedDay(){
+ if(openLinkedDay&&!daily.disabled&&location.hash==='#avatar?daily=1')daily.click();
+}
 daily.id='runway-day';daily.setAttribute('aria-haspopup','dialog');
 const challenge=el('dialog','','action-sheet mix-room runway-day-sheet');
 challenge.id='dress-code';challenge.setAttribute('aria-labelledby','dress-name');
@@ -45,11 +56,13 @@ export function mountStudio(change){
  scheduleDay();
  window.addEventListener('teum-local-day',refreshDay);
  daily.onclick=()=>{
+  openLinkedDay=false;
   if(challenge.open)return;
   showChallenge();challenge.showModal();
   if(globalThis.runway)guardDialog(challenge,()=>$('rack-studio')?.open?$('rack-daily'):daily.offsetWidth?daily:$('rack-studio-open'));
  };
- window.addEventListener('hashchange',()=>challenge.close());
+ window.addEventListener('hashchange',()=>{challenge.close();routeDay();});
+ routeDay();
  window.addEventListener('teum-game-restored',()=>challenge.close());
  window.addEventListener('teum-avatar-art-ready',e=>{
   if(!e.detail?.target&&challenge.open)showChallenge();
@@ -63,6 +76,7 @@ export function updateStudio(v,enabled){
  }
  updateDay(v);
  daily.disabled=!enabled;
+ if(enabled&&openLinkedDay)requestAnimationFrame(tryLinkedDay);
  // A direct link may open while the eighth check-in is still in flight.
  if(challenge.open&&!challenge.classList.contains('day-choice')&&hasChoice(v))showChallenge();
 }

@@ -276,17 +276,6 @@ function route(event){
   const transfer=$('.profile-options .online');
   if(transfer){transfer.open=true;transfer.querySelector('summary').focus();}
  }
- if(location.hash==='#avatar?daily=1'){
-  const until=performance.now()+5000;
-  const start=()=>{
-   if(location.hash!=='#avatar?daily=1')return;
-   const button=$('#runway-day');
-   if(button&&!button.disabled)return button.click();
-   if(performance.now()<until)requestAnimationFrame(start);
-   else notice(en?'Reopen the daily look.':'오늘의 코디를 다시 열어 주세요.');
-  };
-  requestAnimationFrame(start);
- }
  paint();
  load().catch(e=>notice(e.message));
 }

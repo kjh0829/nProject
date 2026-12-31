@@ -44,12 +44,22 @@ const {join}=require('node:path');
    p.on('pageerror',e=>errors.push(e.message));
    return p;
   };
-  const p=await create(),other=await create();
-  await Promise.all([p.goto(origin+'/?lang=ko#avatar?daily=1'),other.goto(origin+'/?lang=ko#play')]);
+  const other=await create(),p=await create();
+  // The linked sheet may appear before either tab's D8 receipt arrives.
+  const gate=Promise.withResolvers();
+  await ctx.route('**/api/wallet',async route=>{await gate.promise;await route.continue();});
+  try{
+   await Promise.all([p.goto(origin+'/?lang=ko#avatar?daily=1'),other.goto(origin+'/?lang=ko#play')]);
+   await p.bringToFront();
+   await p.waitForSelector('#dress-code[open] .dress-rule');
+  }finally{gate.resolve();}
   for(const tab of [p,other])await tab.waitForFunction(()=>window.runway?.value.routine?.total===8);
+  await ctx.unroute('**/api/wallet');
   const after=(await profile()).value;
   assert.equal(after.routine.total,8);assert.equal(after.earned,before.earned+10);
   await other.close();
+  const wait=async()=>p.waitForSelector('#dress-code.day-choice[open] canvas');
+  await wait();
   // A reconnect can race with a foreground resume on the same handset.
   await ctx.setOffline(true);
   await p.waitForFunction(()=>!navigator.onLine);
@@ -59,7 +69,6 @@ const {join}=require('node:path');
   const again=(await profile()).value;
   assert.equal(again.routine.total,8);
   assert.equal(again.earned,after.earned);
-  const wait=async()=>p.waitForSelector('#dress-code.day-choice[open] canvas');
   const shot=async name=>{if(process.env.RUNWAY_SHOTS)await p.screenshot({path:join(process.env.RUNWAY_SHOTS,'daily-'+name+'.png')})};
   await wait();
   for(const [width,height,lang] of [[320,568,'ko'],[393,680,'ko'],[568,320,'ko'],[667,315,'en'],[320,568,'en']]){

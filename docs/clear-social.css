@@ -51,3 +51,15 @@
  #rp-profile>a{grid-column:1/-1}
  #rp-profile .rp-tools [data-panel]{white-space:normal}
 }
+/* In short landscape, reserve a line for every count. WebKit's English
+   level text and the longer Stage stars label can otherwise wrap separately. */
+@media(orientation:landscape) and (max-height:380px){
+ #read.rp-my:not([hidden]){grid-template-columns:44% minmax(0,1fr)}
+ #player-profile .pass-hero{grid-template-columns:clamp(48px,26%,72px) minmax(0,1fr);gap:8px;padding:3px 8px}
+ #player-profile button#pass-title{margin-block:3px 1px;padding-inline:8px}
+ #player-profile .pass-level{line-height:1.2}
+ #player-profile #pass-xp .pass-meter{margin-top:3px;height:6px}
+ #player-profile #pass-counts>div{gap:1px 3px;font-size:12px;line-height:1.15}
+ #player-profile #pass-counts svg{width:14px;height:14px}
+ #player-profile #pass-counts b{flex-basis:100%;text-align:center}
+}
