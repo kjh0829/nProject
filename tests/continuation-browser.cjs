@@ -55,6 +55,10 @@ const {join}=require('node:path');
   await admin('unlock',{target:player.owner,amount:25,rev:player.rev});
   await p.goto(origin+'/?lang=ko#home');
   await p.waitForSelector('#rp-gift');
+  // Changing the query below reloads the document so star-practice is
+  // read on boot. WebKit cancels /api/club if we leave on the shell alone.
+  // Wait for the matching server summary on Home before leaving it.
+  await p.waitForFunction(()=>window.runway.tokenSummary?.rev===window.runway.rev);
   await p.evaluate(()=>{sessionStorage.setItem('star-practice',JSON.stringify({j7:1,j18:1}))});
   for(const n of [7,18]){
    await p.goto(origin+'/?lang=ko&retry=1#challenge?journey='+n);
