@@ -49,6 +49,10 @@ function back(){
   waiting=true;
   top.recorded=false;
   if(top.dialog.dispatchEvent(new Event('cancel',{cancelable:true})))top.dialog.close();
+  // close() changes open immediately, but the close event may come after
+  // another Back. Retire this sheet now so the next Back reaches its parent.
+  // A cancelled dismissal or a synchronously reopened sheet stays active.
+  if(!top.dialog.open)top.onClose();
  }
  waiting=false;
  reconcile();
@@ -56,7 +60,7 @@ function back(){
 
 export function guardDialog(dialog,opener=document.activeElement){
  if(!dialog.open||sheets.some(s=>s.dialog===dialog&&!s.closed))return;
- const sheet={dialog,opener,id:++serial,url:location.href};
+ const sheet={dialog,opener,id:++serial,url:location.href,onClose:closed};
  sheets.push(sheet);
  function closed(){
   if(dialog.open)return; // Recovery codes and vote prompts replace a sheet in the same task.

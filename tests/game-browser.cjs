@@ -26,6 +26,12 @@ const {chromium,webkit}=require('playwright');
   // The map draws before the club read has hydrated the member summary.
   // Wait for that read before replacing its document, including the reload test.
   const memberReady=()=>p.waitForFunction(()=>window.runway?.summary?.level>0);
+  // The map starts its wardrobe catalog requests independently of the
+  // profile request. Verify the portrait before navigating or reloading.
+  const mapReady=async()=>{
+   await memberReady();
+   await p.waitForSelector('#journey-map .map-player canvas');
+  };
   const go=async hash=>{
    // Hydrate server progress after the verified setup claims.
    try{
@@ -35,7 +41,7 @@ const {chromium,webkit}=require('playwright');
     throw error;
    }
    await p.waitForSelector('#rp-gift',{state:'attached'});
-   if(hash==='journey')await memberReady();
+   if(hash==='journey')await mapReady();
   };
   // Increase the rendered text, including labels that use explicit px sizes.
   async function largerControls(selector){
@@ -240,8 +246,8 @@ const {chromium,webkit}=require('playwright');
   assert(await p.evaluate(id=>runway.value.owned.includes(id),id),'claimed shoes persist on direct entry');
   await finish(6,true);
   assert.equal(await p.locator('#puzzle-stars').getAttribute('aria-label'),'별 2개');
-  await p.goto(origin+'/#journey');await memberReady();
-  await p.reload();await p.waitForSelector('#journey-progress');
+  await p.goto(origin+'/#journey');await mapReady();
+  await p.reload();await mapReady();await p.waitForSelector('#journey-progress');
   assert.equal(await p.evaluate(()=>runway.records[6].stars),2);
   assert.match(await p.locator('#journey-progress').innerText(),/지역 별 2\/15/);
   await p.waitForFunction(()=>window.runway.summary?.level>1);

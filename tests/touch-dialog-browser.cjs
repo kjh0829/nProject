@@ -146,7 +146,7 @@ const origin='http://127.0.0.1:39531';
   await settle();
   // A child confirmation can return to the parent or close both in one action.
   const profile=p.url();
-  for(const dismiss of ['back','both','parent-first']){
+  for(const dismiss of ['back','rapid-back','both','parent-first']){
    // Model a real opener. The restored profile URL can precede its focus.
    await p.locator('#pass-title').focus();
    await p.evaluate(async()=>{
@@ -159,7 +159,15 @@ const origin='http://127.0.0.1:39531';
     open('dialog-test',document.getElementById('pass-title'));
     open('child-test',document.querySelector('#dialog-test button'));
    });
-   if(dismiss==='back'){
+   if(dismiss==='rapid-back'){
+    // Deliver the child's queued close after both history traversals.
+    await p.evaluate(()=>document.querySelector('#child-test').addEventListener('close',
+     e=>e.stopImmediatePropagation(),{capture:true,once:true}));
+    await p.goBack();
+    await p.goBack();
+    await p.evaluate(()=>document.querySelector('#child-test').dispatchEvent(new Event('close')));
+    assert.equal(await p.locator('#child-test[open],#dialog-test[open]').count(),0);
+   }else if(dismiss==='back'){
     await p.goBack();
     await focus('#dialog-test button');
     await p.goBack();

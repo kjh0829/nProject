@@ -100,7 +100,9 @@ function layout({controls,labels}){
   const card=await prize.boundingBox();
   await p.touchscreen.tap(Math.round(card.x+3),Math.round(card.y+card.height-3));
   await p.waitForFunction(sku=>location.hash.includes('item='+sku),sku);
+  await p.waitForSelector('#avatar-stage canvas');
   await open('journey','.journey-node');
+  await p.waitForSelector('#journey-map .map-player canvas');
   const summary=p.locator('.region-gift summary'),locate=p.locator('#journey-current');
   for(const expanded of [false,true]){
    const prize=await summary.boundingBox(),current=await locate.boundingBox();

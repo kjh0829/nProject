@@ -542,6 +542,16 @@ header #rp-stars:not(:empty)::before{
  #rp-profile .rp-tools>::after{display:none}
  #player-profile #pass-counts div{gap:4px}
 }
+/* Leave room for a two-line nickname and the operator link at larger text sizes. */
+@media(orientation:portrait) and (max-height:610px){
+ body[data-view=read]:has(.rp-my)>main{padding-block:3px}
+ #player-profile button#pass-title{margin-bottom:1px}
+ #player-profile .pass-level,#player-profile #pass-counts{line-height:1.2}
+ #rp-profile:not([hidden]){gap:6px}
+}
+@media(max-width:340px){
+ #rp-profile .rp-tools>*{padding-inline:6px;gap:4px}
+}
 @media(orientation:portrait) and (max-width:375px), (orientation:portrait) and (max-height:610px){
  #hub article:has(.reward-top),#hub article nav.reward-grid{gap:8px}
  #hub article nav.reward-grid a{
