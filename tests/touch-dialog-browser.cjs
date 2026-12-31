@@ -142,9 +142,13 @@ const origin='http://127.0.0.1:39531';
   await p.waitForFunction(()=>!history.state?.runwayDialog);
   await p.goBack();
   await p.waitForURL('**#read?profile=1');
+  await p.waitForSelector('#pass-title');
+  await settle();
   // A child confirmation can return to the parent or close both in one action.
   const profile=p.url();
   for(const dismiss of ['back','both','parent-first']){
+   // Model a real opener. The restored profile URL can precede its focus.
+   await p.locator('#pass-title').focus();
    await p.evaluate(async()=>{
     const {guardDialog}=await import('./dialog-back.mjs');
     const open=(id,trigger)=>{

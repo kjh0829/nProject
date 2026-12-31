@@ -223,15 +223,22 @@ const {chromium,webkit}=require('playwright');
   assert.notEqual(await p.evaluate(()=>runway.value.equipped.shoes),id);
   await p.waitForSelector('#reward-choice',{state:'hidden'});
   // Closing the picker starts a separate preview. Verify it finishes
-  // before resizing the wardrobe and granting the next three stages.
+  // before resizing the wardrobe and using the shortcut to stage 3.
   await p.waitForSelector('.reward-runway.ready canvas');
   await p.waitForSelector('.reward-runway',{state:'detached'});
   assert.match(await p.locator('#rp-dock a').nth(1).innerText(),/다음 3/);
   await p.setViewportSize({width:375,height:812});
-  await advance(5);
   await p.waitForSelector('#avatar-stage canvas');
   await p.waitForFunction(async()=>!(await import('./avatar-wardrobe-renderer.mjs?v=44')).avatarCanvasStats().queued);
-  await go('challenge?journey=6');await finish(6,true);
+  await p.locator('#rp-dock a').nth(1).tap();
+  await ready();
+  assert.equal(await p.locator('#puzzle-title').innerText(),'스테이지 3');
+  await p.waitForSelector('#avatar-stage canvas',{state:'detached'});
+  await finish(3);
+  await advance(5);
+  await go('challenge?journey=6');
+  assert(await p.evaluate(id=>runway.value.owned.includes(id),id),'claimed shoes persist on direct entry');
+  await finish(6,true);
   assert.equal(await p.locator('#puzzle-stars').getAttribute('aria-label'),'별 2개');
   await p.goto(origin+'/#journey');await memberReady();
   await p.reload();await p.waitForSelector('#journey-progress');
@@ -329,6 +336,9 @@ const {chromium,webkit}=require('playwright');
   assert((await p.locator('#avatar-item-name').innerText()).includes(fullName));
   await largerControls('#rack-detail .sheet-head button:visible');
   await p.tap('#rack-detail .sheet-head button');
+  // Let the sheet's same-URL history entry unwind before navigating away.
+  await p.waitForSelector('#rack-detail',{state:'hidden'});
+  await p.waitForFunction(()=>!history.state?.runwayDialog);
   await p.goto(origin+'/?lang=en#home');await memberReady();await p.waitForSelector('#sale-link');
   assert(!/[가-힣]/.test(await p.locator('.rp-shortcuts').innerText()));
   await p.tap('#rp-dock a[href*=social]');
