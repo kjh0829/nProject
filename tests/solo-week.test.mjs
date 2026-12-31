@@ -4,12 +4,32 @@ import {randomUUID} from 'node:crypto';
 import {service} from '../server/service.mjs';
 import {order,chapters,journeyLevels,stageNumber} from '../docs/campaign.mjs';
 import {applyMove,createCampaignPuzzle,bestHint} from '../docs/puzzle-core.mjs';
-import {startRound,advance,pairs,calendar} from '../docs/fair-core.mjs';
+import {startRound,advance,pairs,calendar,currentFair} from '../docs/fair-core.mjs';
 import {dressCode} from '../docs/runway-core.mjs';
 import {personalRoute,regionalGoals} from '../docs/solo-goals.mjs';
-import {emptyAvatar} from '../docs/avatar-core.mjs';
+import {collectionGoal} from '../docs/member-wish.mjs';
+import {avatarBalance,emptyAvatar} from '../docs/avatar-core.mjs';
 
 const origin='https://test.example',day=86400000;
+test('a shop wish follows the active offer, stock, ownership and model',t=>{
+ const v=emptyAvatar(),id='rose-silk-top';
+ v.collection={...v.collection,wish:id};
+ const list={[id]:240};
+ const old=globalThis.runway;
+ t.after(()=>{if(old===undefined)delete globalThis.runway;else globalThis.runway=old;});
+ globalThis.runway={pricing:{list}};
+ const view=()=>collectionGoal(v,{records:{}});
+ assert.equal(view().price,240);
+ assert.equal(view().need,240-avatarBalance(v));
+ list[id]=null;
+ assert.equal(view().need,null);
+ list[id]=300;
+ assert.equal(view().price,300);
+ assert.equal(collectionGoal({...v,body:'male'},{records:{}}),null);
+ assert.equal(collectionGoal({...v,owned:[...v.owned,id]},{records:{}}),null);
+ v.collection.wish=null;
+ assert.equal(view(),null);
+});
 function journey(level){
  let state=createCampaignPuzzle(level);
  const swaps=[];
@@ -201,4 +221,74 @@ test('completed tours rotate one-star outfits, missed records and covers, even w
  assert.equal(personalRoute(old,wallet,2).goal.id,25);
  wallet.collection.wish=null;
  assert.equal(personalRoute(old,wallet,2,missing).goal.resume,true);
+});
+
+// Four full weeks of real daily boards and signed-in wallet operations.
+// The second account misses four days per week, including both weekend days.
+test('28 days · daily or intermittent solo play, opt-in trades and saved outfits',async t=>{
+ const start=Date.parse('2027-01-11T12:00:00+09:00');
+ const real=Date.now;
+ let now=start;
+ t.after(()=>{Date.now=real;});Date.now=()=>now;
+ for(const intermittent of [false,true]){
+  now=start;
+  const c=startClient(t);
+  const account={name:intermittent?'SomeDays':'EveryDay',password:randomUUID()};
+  await c.call('register',account);
+  const {owner,value}=await c.profile();
+  await c.wallet('saveLook',0,'My first look',{});
+  const saved=(await c.profile()).value.collection.looks;
+  let dyes=value.dyes;
+  let visits=0,trades=0;
+  const check=[];
+  for(let d=1;d<=28;d++){
+   if(intermittent&&![0,2,4].includes((d-1)%7))continue;
+   visits++;
+   now=start+(d-1)*day;
+   if(d>1&&(d-1)%7===0)await c.call('login',account);
+   await c.wallet('claimVisit');
+   const code=dressCode((await c.profile()).value);
+   assert.equal(code.palettes.length,visits>=8?2:1);
+   if(!intermittent){
+    const palette=visits>=8?visits%2:0;
+    const colors=Object.fromEntries(code.palettes[palette].map(({slot,index})=>[slot,index]));
+    if(visits<8){
+     await c.wallet('setDyes',colors);
+     dyes=(await c.profile()).value.dyes;
+     await c.wallet('earnStamp',code.day);
+    }else await c.wallet('earnStamp',{day:code.day,palette,colors});
+   }
+   const round={...daily(),serial:(await c.profile()).value.fair.serial};
+   assert.equal((await c.wallet('saveFair',round)).dailyToken,1);
+   if(visits===5)await c.call('exchange',{owner}); // the existing permanent frame
+   const {missions}=await c.call('club');
+   const refs=missions.filter(q=>q.n>=q.goal&&!q.claimed).map(q=>q.ref);
+   if(refs.length)await c.call('club',{action:'collect',owner,refs,partial:true});
+   const quote=()=>c.call('ribbon',{action:'quote',owner});
+   const before=await quote();
+   if(!before.used&&before.stars>=5){
+    await c.call('ribbon',{...before,owner,action:'exchange'});
+    trades++;
+   }
+   const after=await quote();
+   assert.equal(after.ribbons,trades);
+   assert.equal(after.stars,visits-(visits>=5?5:0)-5*trades);
+   const member=await c.profile();
+   assert.equal(member.owner,owner);
+   assert.deepEqual(member.value.collection.looks,saved);
+   assert.deepEqual(member.value.owned,value.owned);
+   assert.deepEqual(member.value.dyes,dyes);
+   assert.equal(member.value.fair.xp,visits*3);
+   if(!intermittent&&[7,8,14,28].includes(d))check.push(avatarBalance(member.value)-avatarBalance(value));
+  }
+  assert.equal(trades,intermittent?1:3);
+  if(!intermittent)assert.deepEqual(check,[600,655,1235,2285]);
+  else assert.equal(avatarBalance((await c.profile()).value)-avatarBalance(value),845);
+  const end=(await c.profile()).value;
+  const march=Date.parse('2027-03-01T09:00:00+09:00');
+  assert.equal(currentFair(end,march-1).xp,visits*3);
+  assert.equal(currentFair(end,march).xp,0);
+  assert.equal(currentFair(end,march).pass,0);
+  assert.deepEqual(end.collection.looks,saved);
+ }
 });

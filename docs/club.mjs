@@ -9,7 +9,8 @@ import {stageEntry} from './stage-entry.mjs';
 import {avatarThemes,avatarSlots,itemById} from './avatar-data.mjs';
 import {pager} from './pager.mjs';
 import {avatarBalance} from './avatar-core.mjs';
-import {currentWeek,period} from './week-core.mjs';
+import {currentWeek,period,trialOutfit} from './week-core.mjs';
+import {salePrice} from './collection-core.mjs';
 import {claimWeek} from './avatar-store.mjs';
 import {firstGiftAvailable} from './debut.mjs';
 import {availableGifts,collectionMission} from './wardrobe-core.mjs';
@@ -315,7 +316,8 @@ function deadline(at,now){
  const min=Math.max(0,Math.ceil((at-now)/60000));
  if(min<=60)return min+t('분 남음',' min left');
  if(min<=1440)return Math.ceil(min/60)+t('시간 남음',' h left');
- return new Date(at).toLocaleString(en?'en-US':'ko-KR',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})+t(' 마감',' deadline');
+ const days=Math.floor(min/1440),hours=Math.floor(min%1440/60);
+ return days+t('일','d')+(hours?' '+hours+t('시간','h'):'')+t(' 남음',' left');
 }
 // Bulk claims never pick garments. Link to the same open choices as the wardrobe.
 function garmentLink(parent){
@@ -344,10 +346,11 @@ function missingPiece(row,q){
  }
  const slot=avatarSlots.find(s=>s.id===next.slot).name;
  const name=remaining.length===1?next.name:t('다음 · '+slot,'Next · '+slot);
- const go=link(row,name+' ›','#avatar?item='+next.id+'&theme='+theme);
+ const price=salePrice(next);
+ const go=link(row,name+' · '+price+' P ›','#avatar?item='+next.id+'&theme='+theme);
  go.classList.add('collection-next');
  go.setAttribute('aria-label',t('미보유 ','Missing ')+slot+' · '+next.name);
- go.setAttribute('aria-description',remaining.map(i=>i.name).join(', '));
+ go.setAttribute('aria-description',price+' P · '+remaining.map(i=>i.name).join(', '));
  return true;
 }
 function rewards(anchorRef){
@@ -432,11 +435,13 @@ function rewards(anchorRef){
  const routine=currentWeek(member.value,clock());
  if(filter==='day'){
   node(s,'small',t('출석 '+routine.total+'일 · 매일 자동 지급 · 7회마다 추가 보너스','Visits '+routine.total+' · Daily gifts and a bonus every 7 visits'));
-  node(s,'small',t('일일 미션은 한국 자정, 오늘의 퍼즐은 오전 9시에 바뀌어요.','KST reset · Daily missions at midnight, daily puzzle at 9 AM.'));
+  node(s,'small',t('한국 0시 · 출석과 미션 / 9시 · 오늘의 퍼즐과 코디','KST · Midnight for visits & goals, 9 AM for puzzle & look.'));
  }
- if(filter==='week')node(s,'small',t('월요일 0시 갱신 · 5판 완료와 내 목표는 오전 9시 (한국)','Mon midnight KST · 5 games and My goals reset at 9 AM.'));
+ if(filter==='week')node(s,'small',t('월요일 0시 · 출석과 미션 / 9시 · 5판과 도장 (한국)','Mon midnight KST · 5 games & seal reset at 9 AM.'));
  if(filter==='season'){
-  node(s,'small',t('시즌 XP · 성공 +3 XP · 실패 +1 XP','Season XP · Win +3 XP · Loss +1 XP'));
+  const steps=data.missions.filter(q=>q.step!==undefined);
+  node(s,'small',steps.length&&steps.every(q=>q.claimed)?t('시즌 보상 완료 · XP 기록 유지','Season claimed · XP kept'):
+   t('시즌 XP · 성공 +3 XP · 실패 +1 XP','Season XP · Win +3 XP · Loss +1 XP'));
   node(s,'small',t('오늘의 퍼즐 · 주간 보스 · 계절 스테이지','Daily puzzle · Weekly boss · Season stages'),'count-rule');
  }
  if(filter==='set'){
@@ -446,7 +451,7 @@ function rewards(anchorRef){
  }
  const list=data.missions.filter(q=>group(q)===filter);
  if(list.some(q=>/^(week|day|event):/.test(q.ref))){
-  node(s,'small',t('퍼즐 완주로 달성 · 스테이지는 첫 성공만 인정','Finish any puzzle · Stages count once.'),'count-rule');
+  node(s,'small',t('여행은 첫 성공과 기록 경신도 집계해요. 경신은 판마다 주 1회예요.','Travel · First clear plus one improved result per stage each week.'),'count-rule');
  }
  const next=data.missions.find(q=>q.step!==undefined&&!q.claimed);
  const progress=readJourney().value;
@@ -505,11 +510,18 @@ function rewards(anchorRef){
  resizeMissions=show;
  show();
  if(filter==='week'){
-  button(tools,routine.trial?t('무료 체험 종료','End trial'):t('이번 주 무료 의상 체험','Try this week’s outfit'),async()=>{
+  const style=box(tools,'mission-trial');
+  const selected=routine.trial?itemById(trialOutfit(routine.week,routine.trialTheme).top).theme:data.pricing.themeId;
+  const name=avatarThemes.find(i=>i.id===selected)?.name||data.pricing.theme;
+  const trial=button(style,routine.trial?t('무료 체험 종료','End trial'):t('무료 체험','Try free'),async()=>{
    const result=await claimWeek({...period(),key:'trial',enable:!routine.trial});
    if(!result.ok)throw Error('다시 시도해 주세요.');
-   await load(true);notice('홈과 스테이지에 적용했어요');
+   await load(true);notice(t('홈과 스테이지에 적용했어요','Updated on Home and in stages.'));
   });
+  trial.prepend(node(trial,'small',name));
+  trial.setAttribute('aria-label',name+' · '+(routine.trial?t('무료 체험 종료','End trial'):t('이번 주 무료 의상 체험','Try this week’s outfit')));
+  const book=link(style,t('도감 ›','Book ›'),'#avatar?book='+selected);
+  book.setAttribute('aria-label',name+t(' 도감',' album'));
  }
  if(moreReceipt)receiptButton(tools);
  if(filter==='mail')link(tools,t('선물 수령 내역','Gift history'),'#hub?tab=history&view=stars');
@@ -576,9 +588,13 @@ function moonFrame(s){
    link(area,t('선물함 확인','Check gifts'),'#hub?tab=rewards&view=mail');
   });
  }
+ const ribbon=button(s,t('리본 교환 · 주 1회','Trade for a ribbon · Weekly'),()=>window.dispatchEvent(new Event('teum-ribbon')));
+ ribbon.classList.add('weekly-ribbon-link');
+ ribbon.setAttribute('aria-haspopup','dialog');
 }
 const historyModes=[['points',t('포인트','Points')],['stars',t('별 토큰','Tokens')],['closet',t('의상','Outfits')]];
 const historyKind=()=>historyModes.find(([key])=>view()===key)?.[0]||'points';
+window.addEventListener('teum-ribbon-paid',()=>{if(page()==='history'&&historyKind()==='stars')void load(true);});
 function historyPage(initial){
  const kind=historyKind();
  node(root,'h1',t('거래 내역','History'));
@@ -586,13 +602,13 @@ function historyPage(initial){
  const s=section({points:t('포인트 · ','Points · ')+num(avatarBalance(member.value))+' P',stars:t('별 토큰 · ','Star tokens · ')+num(data.stars),closet:t('보유 의상 획득 기록','Closet history')}[kind]);
  s.className='history-panel';
  if(kind==='stars'){
-  node(s,'p',t('지역 별은 의상을 열어요. 오늘의 퍼즐·시즌·선물로 모은 별 토큰은 광장에서 사용해요.','Stage stars unlock outfits. Earn tokens from daily puzzles, seasons and gifts to spend in the Plaza.'));
+  node(s,'p',t('지역 별은 의상을 열고, 별 토큰은 테두리나 리본으로 교환해요.','Stage stars unlock outfits. Trade tokens for a frame or ribbon.'));
   moonFrame(s);
  }
  return records(s,kind,(list,rows)=>{
   for(const r of rows){
    if(kind==='points')transaction(list,r);
-   else if(kind==='stars')row(list,r.ref.startsWith('mail:')?((en?r.giftEn:r.gift)||t('선물','Gift')):r.ref.startsWith('daily:')?t('오늘의 퍼즐','Daily puzzle'):r.ref.startsWith('season:')?'시즌 보상':t('교환','Exchange'),time(r.at)+' · '+r.delta+t(' 토큰',' tokens'));
+   else if(kind==='stars')row(list,r.ref.startsWith('mail:')?((en?r.giftEn:r.gift)||t('선물','Gift')):r.ref.startsWith('daily:')?t('오늘의 퍼즐','Daily puzzle'):r.ref.startsWith('season:')?t('시즌 보상','Season reward'):r.ref.startsWith('ribbon:')?t('리본 1개 교환','Redeemed 1 ribbon'):t('교환','Exchange'),time(r.at)+' · '+r.delta+t(' 토큰',' tokens'));
    else row(list,itemById(r.sku)?.name||r.sku,(labels[r.source]||r.source)+' · '+time(r.acquired));
   }
  },{initial});

@@ -13,6 +13,7 @@ export function validRunway(v){
     !Number.isSafeInteger(v.stamps.total)||v.stamps.total<1||v.stamps.total>v.stamps.last+1))return false;
  if(v.stamps?.credit!==undefined&&(!Number.isSafeInteger(v.stamps.credit)||v.stamps.credit<0||
     v.stamps.credit%10!==0||v.stamps.credit>v.stamps.total*10))return false;
+ if(v.stamps?.palette!==undefined&&![0,1].includes(v.stamps.palette))return false;
  const p=v.partner;
  if(p===undefined)return true;
  return !!p && validCloset(p.body,p.equipped,p.looks)&&p.body===(modelOf(v)==='female'?'male':'female')&&
@@ -58,13 +59,34 @@ const themes=[
 export function dressCode(v,now=Date.now()){
  const day=Math.floor(now/86400000);
  const [id,ko,en,a,x,b,y]=themes[day%themes.length];
- const rules=[[a,x],[b,y]].map(([slot,index])=>({slot,index,met:v.dyes?.[slot]===index}));
- return {id,day,ko,en,rules,ready:rules.every(r=>r.met),complete:v.stamps?.last>=day};
+ const pair=(first,second)=>[[a,first],[b,second]].map(([slot,index])=>({slot,index,met:v.dyes?.[slot]===index}));
+ const rules=pair(x,y),palettes=[rules];
+ // Keep the familiar pairing. The second palette changes on the next
+ // appearance of this same theme, even after a skipped check-in.
+ if(v.routine?.total>=8){
+  const variants=[[6,7],[4,3],[8,11],[9,0],[1,2],[5,10]];
+  const choices=variants.filter(([p,q])=>p!==x&&q!==y);
+  palettes.push(pair(...choices[(Math.floor(day/7)+id.length)%choices.length]));
+ }
+ return {id,day,ko,en,rules,palettes,ready:rules.every(r=>r.met),complete:v.stamps?.last>=day};
 }
-export function stampOutfit(v,day,now=Date.now()){
+export function stampOutfit(v,request,now=Date.now()){
  const code=dressCode(v,now);
- if(day!==code.day||code.complete||!code.ready)return {ok:false,reason:'changed',value:v};
+ const day=code.day,fail={ok:false,reason:'changed',value:v};
+ if(code.complete)return fail;
+ let choice={};
+ if(typeof request==='number'){
+  if(request!==day||!code.ready)return fail;
+ }else{
+  // A temporary runway look never modifies the wardrobe. Match the exact
+  // two swatches shown to the player against today's server-side options.
+  if(request?.day!==day||code.palettes.length!==2||![0,1].includes(request.palette))return fail;
+  const colors=request.colors;
+  if(!colors||typeof colors!=='object'||Array.isArray(colors)||Object.keys(colors).length!==2||
+     !code.palettes[request.palette].every(({slot,index})=>colors[slot]===index))return fail;
+  choice={palette:request.palette};
+ }
  // Past stamps predate the bonus. Credit only newly completed shows.
- return {ok:true,value:{...v,earned:v.earned+10,stamps:{last:day,total:(v.stamps?.total||0)+1,
+ return {ok:true,value:{...v,earned:v.earned+10,stamps:{last:day,...choice,total:(v.stamps?.total||0)+1,
   credit:(v.stamps?.credit||0)+10}}};
 }

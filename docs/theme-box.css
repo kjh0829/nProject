@@ -66,3 +66,35 @@
  #theme-box .bx-model{height:130px}
  #lookbook .album-pair .album-row{grid-template-columns:43px minmax(0,1fr) auto;font-size:12px}
 }
+
+/* Member-only box goals and the optional weekly trade. */
+#theme-box .bx-intent{display:flex;align-items:center;gap:5px}
+#theme-box .bx-intent button{padding:5px;line-height:1.2;font-weight:750}
+#theme-box .bx-intent .bx-goal{flex:1;background:#8b2551;color:white}
+#theme-box .bx-intent .bx-goal[aria-pressed=true]{background:#e0f8f0;color:#23564b}
+#theme-box .bx-intent .bx-star{min-width:44px;font-size:19px}
+#theme-box .bx-meter .bx-ways{font-size:13px;font-weight:750;min-height:44px;padding:5px 9px;background:#fff0f5;border:1px solid #e4a9bf;color:#8b164d}
+#theme-box:has(.bx-intent) .bx-caption{padding-block:3px}
+#theme-box:has(.bx-intent) .bx-caption strong{margin:2px 0 5px;font-size:15px}
+#ribbon-routes{width:min(92vw,390px);max-width:none;max-height:94dvh;border:0;color:#46253a;background:#fffaf6;margin:auto;border-radius:22px;padding:18px;box-sizing:border-box;overscroll-behavior:contain;word-break:keep-all}
+#ribbon-routes::backdrop{background:#26143970}
+#ribbon-routes .bx-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:10px}
+#ribbon-routes h2{font-size:18px;line-height:1.3;margin:0}
+#ribbon-routes button{min-width:44px;min-height:44px;background:#f4eaf6;color:#632d57;border:0;border-radius:13px;font:inherit;font-size:14px;font-weight:720;padding:5px;line-height:1.25;cursor:pointer}
+#ribbon-routes button:disabled{opacity:.7}
+#ribbon-routes .bx-close{font-size:25px}
+#ribbon-routes .ribbon-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#ribbon-routes .ribbon-tabs button[aria-pressed=true]{background:#842451;color:white}
+#ribbon-routes .ribbon-body{padding-top:12px;display:grid;gap:10px}
+#ribbon-routes strong{color:#821944;font-size:17px;line-height:1.35}
+#ribbon-routes p{font-size:14px;color:#66405b;margin:0;line-height:1.45}
+#ribbon-routes .ribbon-confirm{display:grid;grid-template-columns:1fr 1.6fr;gap:7px}
+#ribbon-routes .ribbon-action{font-size:15px;background:#ae164a;color:white;box-shadow:0 3px 0 #781339,inset 0 0 0 3px #ae164a,inset 0 0 0 4px #f28db0}
+#ribbon-routes .ribbon-money{display:flex;flex-wrap:wrap;justify-content:space-around;align-items:center;gap:6px;padding:12px 5px;background:#dff8f1;color:#165d56;border-radius:13px;font-size:15px}
+@media(max-height:380px) and (orientation:landscape){
+ #ribbon-routes{width:min(95vw,540px);padding:10px 14px}
+ #ribbon-routes .bx-head{margin-bottom:4px}
+ #ribbon-routes .ribbon-body{padding-top:5px;gap:5px}
+ #ribbon-routes .ribbon-money{padding:5px}
+ #ribbon-routes p{font-size:13px}
+}

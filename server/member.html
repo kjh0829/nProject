@@ -391,7 +391,7 @@ async function desk(){
   $('result').textContent+=' · '+(last?'최근 검증 '+Math.max(0,Math.floor((Date.now()-last)/60000))+'분 전':'검증 기록 없음')+' · 남은 공간 '+freeMB+' MB';
  }
  for(const f of backups)row('files',time(f.at)+' · '+(f.ok?'검증 완료 · 회원 '+f.members+'명 · 활동 '+f.activities+'건 · 별 거래 '+f.stars+'건':'검증 실패 · 복원 금지'),f.file);
- const labels={claimVisit:'출석',register:'가입',purchaseAvatar:'구매',purchaseAndWearAvatar:'코디 적용',claimAvatarGame:'게임 보상',saveFirstLook:'첫 코디',openThemeBox:'상자',equipAvatar:'착용',claimWardrobeRewards:'의상 보상',saveFair:'이벤트',claimWeek:'주간 보상'};
+ const labels={claimVisit:'출석',register:'가입',purchaseAvatar:'구매',purchaseAndWearAvatar:'코디 적용',claimAvatarGame:'게임 보상',saveFirstLook:'첫 코디',openThemeBox:'상자',tradeRibbon:'리본 교환',equipAvatar:'착용',claimWardrobeRewards:'의상 보상',saveFair:'이벤트',claimWeek:'주간 보상'};
  const events={'fair:daily':'오늘의 퍼즐','fair:boss':'주간 보스','fair:season':'계절 스테이지','fair:endless':'연속 도전','fair:pass':'시즌 패스','fair:return':'복귀 보상'};
  for(const h of history)row('history',h.name+' · '+(labels[h.action]||h.action)+' · '+(h.delta>0?'+':'')+h.delta+' '+h.unit+(h.balance===null?'':' → '+h.balance+' P'),new Date(h.at).toLocaleString('ko-KR')+' '+(h.action==='saveFair'&&events[h.detail]||h.detail));
  }

@@ -1,6 +1,20 @@
 /* Give payouts and wardrobe choices separate verbs and touch targets.
    All six goal groups stay one tap away, in a quieter navigation grid. */
 #hub .reward-top h1{flex:none}
+#hub .mission-trial{display:flex;gap:6px;align-items:stretch}
+#hub article .mission-trial button,#hub article .mission-trial a{
+ min-width:44px;min-height:46px;font-size:13px;line-height:1.3;padding:4px 7px;overflow-wrap:anywhere
+}
+#hub article .mission-trial button{flex:1;display:flex;flex-direction:column;gap:1px;background:#fff1f5;color:#982146}
+#hub article .mission-trial button small{font-size:12px;color:#66304d;font-weight:600}
+#hub article .mission-trial a{background:var(--rp-mint);color:var(--rp-teal);white-space:nowrap}
+#hub .history-panel .weekly-ribbon-link{min-height:44px;background:#fff0f4;color:#91244b;font-size:14px;padding:5px 8px}
+@media(max-width:360px){
+ #hub article .mission-trial button{padding-inline:2px}
+}
+@media(orientation:landscape) and (max-height:520px){
+ #hub article .mission-trial button,#hub article .mission-trial a{padding-inline:3px}
+}
 #hub .reward-top .payout-empty{color:var(--rp-muted);font-size:13px;text-align:right}
 #hub article .reward-top .claim-total{
  padding:5px 12px;min-width:126px;font-size:13px;gap:1px;

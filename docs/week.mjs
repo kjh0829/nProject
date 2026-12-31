@@ -1,6 +1,6 @@
 import {adaptOutfit} from './outfit-choices.mjs';
 import {language} from './locale.mjs';
-import {period,currentWeek,trialOutfit,dailyPoints,seventhBonus,goals,goalPoints} from './week-core.mjs';
+import {period,currentWeek,trialOutfit,trialThemeAt,dailyPoints,seventhBonus,goals,goalPoints,memberNow} from './week-core.mjs';
 import {readAvatar,claimWeek,AVATAR_KEY} from './avatar-store.mjs';
 import {itemById} from './avatar-data.mjs';
 import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v20';
@@ -68,7 +68,8 @@ function action(copy,request,disabled=false){
 function weekly(r,today,ready,value){
  body.append(node('h3',text('주간 목표','Weekly goals')));
  body.append(node('p',text('자동 출석 +'+dailyPoints+' P · 7번마다 +'+seventhBonus+' P · 누적 '+r.total+'일','Automatic +'+dailyPoints+' P daily · +'+seventhBonus+' P every 7th visit · '+r.total+' days')));
- body.append(node('p',text('월요일 0시에 바뀌어요. 그전에 완료한 목표의 포인트를 받아 주세요.','Claim rewards before Monday at midnight, local time.')));
+ body.append(node('p',window.runway?text('월요일 0시 갱신 · 달성한 보상은 보상함에 남아요.','Resets Monday midnight KST · Earned rewards stay in Gifts.'):
+  text('월요일 0시에 바뀌어요. 그전에 완료한 목표의 포인트를 받아 주세요.','Claim rewards before Monday at midnight, local time.')));
  goals.forEach(({key,target},i)=>{
   const row=node('div','','week-goal'),copy=node('div');
   const bar=node('progress');
@@ -80,7 +81,7 @@ function weekly(r,today,ready,value){
   if(r.counts[i]===target){
    row.append(action(paid?text('받음 ✓','Claimed ✓'):text('받기','Claim'),{...today,key},!ready||paid));
   }else if(i===0){
-   row.append(node('small',r.last===today.day?text('출석 완료','Checked in'):text('홈에서 자동 출석','Auto on Home')));
+   row.append(node('small',r.last===today.day?text('출석 완료','Checked in'):window.runway?text('자동 출석 확인 중','Checking in'):text('홈에서 자동 출석','Auto on Home')));
   }else{
    const link=node('a',i===1?text('퀘스트','Quests'):text('플레이','Play'));
    if(i===1){
@@ -96,7 +97,7 @@ function weekly(r,today,ready,value){
   }
   body.append(row);
  });
- const outfit=adaptOutfit(trialOutfit(r.week),value.body);
+ const outfit=adaptOutfit(trialOutfit(r.week,r.trial?r.trialTheme:trialThemeAt()),value.body);
  const trial=node('div','','week-preview'),art=node('div','','week-art'),details=node('div');
  details.append(node('strong',text('이번 주 무료 체험','Free this week')),
   node('p',[itemById(outfit.top).name,itemById(outfit.bottom).name].join(' · ')),
@@ -156,12 +157,17 @@ link.onclick=()=>{
  title.textContent=text('새 소식','Updates');
  newsDialog.showModal();showNews();
 };
+let lastPuzzleDay=Math.floor(memberNow()/86400000);
 function sync(resume=false){
  clearTimeout(midnight);
- const now=Date.now(),date=new Date(now),next=period(now).day;
- if(day!==next){day=next;news=null;window.dispatchEvent(new Event('teum-local-day'));}
+ const now=memberNow(),date=new Date(now),next=period(now).day;
+ const puzzleDay=Math.floor(now/86400000);
+ if(day!==next||window.runway&&lastPuzzleDay!==puzzleDay){
+  day=next;lastPuzzleDay=puzzleDay;news=null;window.dispatchEvent(new Event('teum-local-day'));
+ }
  date.setHours(24,0,0,0);
- midnight=setTimeout(sync,Math.max(100,date-now));
+ const boundary=window.runway?Math.min((next+1)*86400000-32400000,(puzzleDay+1)*86400000):+date;
+ midnight=setTimeout(sync,Math.max(100,boundary-now+30));
  // A release can arrive while the app is in the background. Revalidate
  // only on the news page and keep the last usable list while offline.
  if(location.hash.startsWith('#read')&&(!news||resume))loadNews();

@@ -67,10 +67,13 @@ try{
  assert.notEqual(rewardKey('journey',replay),rewardKey('journey',assisted));
  const improved=await claim(replay);
  assert(improved.duplicate);
+ assert.equal(improved.replayCredit,true);
  assert.equal(improved.records[6].stars,3);
  assert.equal(improved.value.earned,paid.value.earned);
  assert.equal((await claim(assisted)).records[6].stars,3);
- assert.equal(await progress(),6);
+ // A verified best counts as one mission clear, not a second 80 P award.
+ assert.equal((await claim(replay)).replayCredit,undefined);
+ assert.equal(await progress(),7);
  const seven=win(7);
  assert.equal((await claim({...seven,run:randomUUID(),auto:true})).records[7].stars,2);
  assert.equal((await claim({...seven,run:randomUUID(),hints:[0,1]})).records[7].stars,2);
@@ -95,9 +98,12 @@ try{
  assert.equal(previous.receipt.amount,80);
  const updated=await claim({...calibrated,run:randomUUID()});
  assert(updated.duplicate);
+ assert.equal(updated.replayCredit,true);
  assert.equal(updated.records[101].stars,3);
  assert.equal(updated.value.earned,previous.value.earned);
- assert((await claim(queued)).duplicate);
+ const delayed=await claim(queued);
+ assert(delayed.duplicate);
+ assert.equal(delayed.replayCredit,undefined);
  assert((await claim(win(102))).ok);
  const boss=await claim(win(25));
  assert.equal(boss.records[25].stars,3);

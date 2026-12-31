@@ -1,4 +1,5 @@
 import {queueScore} from './member-rank.mjs';
+import {syncServerClock} from './week-core.mjs';
 import {rewardKey,attemptData} from './journey-play.mjs';
 import {salePrice,outfitPrice} from './collection-core.mjs';
 import {itemById,owns} from './avatar-data.mjs';
@@ -33,6 +34,7 @@ async function request(action,args,retry=true,displayedPrice){
   }
   if(!r.ok)return fail(r.status>=500||[408,409,429].includes(r.status)?'pending':'invalid');
   const result=await r.json();
+  syncServerClock(result.serverTime);
   if(result.pricing)m.pricing=result.pricing;
   if(result.reason==='price')window.dispatchEvent(new Event('teum-avatar-changed'));
   if(result.rev!==m.rev){
@@ -155,6 +157,7 @@ async function readWallet(){
    location.replace('/');return false;
   }
   if(!Number.isSafeInteger(member.rev)||member.rev<m.rev||!member.value)return false;
+  syncServerClock(member.serverTime);
   if(member.rev>m.rev){
    Object.assign(m,member);
    try{localStorage.setItem(AVATAR_KEY,JSON.stringify(m.value));}catch{}
@@ -231,6 +234,8 @@ export const setAvatarBackground=send('setAvatarBackground',1);
 export const saveFirstLook=send('saveFirstLook',1);
 export const skipFirstLook=send('skipFirstLook',0);
 export const claimWeek=send('claimWeek',1);
-export const claimVisit=send('claimVisit',0);
+// A check-in has no user inputs to overwrite. Retry once on a stale revision,
+// including a concurrent check-in by another tab of the same member.
+export const claimVisit=()=>enqueue(()=>request('claimVisit',[]));
 export const switchModel=send('switchModel',1);
 export const earnStamp=send('earnStamp',1);

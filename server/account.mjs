@@ -1,5 +1,8 @@
 import {transaction} from './database.mjs';
 import {itemById} from '../docs/avatar-data.mjs';
+import {avatarBalance,validAvatar} from '../docs/avatar-core.mjs';
+import {boxLedger,ribbonTokenPrice} from '../docs/theme-boxes.mjs';
+import {calendar} from '../docs/fair-core.mjs';
 
 // Never derive server entitlements from an imported browser save.
 export function balance(db,owner,unit='star'){
@@ -61,6 +64,34 @@ export function exchangeFrame(db,owner){
   if(!grant(db,owner,'shop:moon-frame','moon-frame'))return false;
   post(db,owner,'shop:moon-frame',-5);
   return true;
+ });
+}
+
+// Server week, not a device timestamp, is the idempotency key. Keep the
+// entitlement and its debit together, even if the acknowledgement is lost.
+export function tradeRibbon(db,owner,body,check){
+ return transaction(db,()=>{
+  const {week}=calendar(),ref='ribbon:'+week;
+  const row=db.prepare('SELECT wallet,rev FROM members WHERE owner=?').get(owner);
+  const value=JSON.parse(row.wallet),weeks=value.ribbonWeeks||[];
+  const entries=db.prepare("SELECT ref,delta FROM ledger WHERE owner=? AND unit='star' AND ref LIKE 'ribbon:%' ORDER BY rowid").all(owner);
+  check(validAvatar(value)&&weeks.length===entries.length&&entries.every((r,i)=>
+   r.ref==='ribbon:'+weeks[i]&&r.delta===-ribbonTokenPrice),409);
+  const stars=balance(db,owner),ribbons=boxLedger(value).ribbons,used=weeks.includes(week);
+  const quote={week,rev:row.rev,stars,ribbons,used};
+  if(body.action==='quote')return quote;
+  check(body.action==='exchange');
+  check(body.week===week,409);
+  if(used)return {...quote,duplicate:true};
+  check(body.rev===row.rev&&body.stars===stars&&stars>=ribbonTokenPrice,409);
+  const next={...value,ribbonWeeks:[...weeks,week]};
+  check(validAvatar(next)&&boxLedger(next).ribbons===ribbons+1,409);
+  check(post(db,owner,ref,-ribbonTokenPrice)===1,409);
+  check(db.prepare('UPDATE members SET wallet=?,rev=rev+1 WHERE owner=? AND rev=?')
+   .run(JSON.stringify(next),owner,row.rev).changes===1,409);
+  db.prepare('INSERT INTO activity VALUES(NULL,?,?,?,?,?,?,?)')
+   .run(owner,Date.now(),'tradeRibbon',ref,0,avatarBalance(next),row.rev+1);
+  return {week,rev:row.rev+1,stars:stars-ribbonTokenPrice,ribbons:ribbons+1,used:true};
  });
 }
 // Offline exercises only. No HTTP route and no live receipts.

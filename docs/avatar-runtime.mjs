@@ -35,7 +35,7 @@ export function renderAvatar(target,value={},options={}){
  if(suspended)return;
  if(!options.outfit&&value.routine?.trial&&value.routine.week===period().week&&
     target.matches('[data-home-avatar],[data-avatar-mini],.map-player,#result-player')){
-  options={...options,outfit:{...value.equipped,...trialOutfit(value.routine.week)}};
+  options={...options,outfit:{...value.equipped,...trialOutfit(value.routine.week,value.routine.trialTheme)}};
  }
  if(target.matches('[data-home-avatar],#avatar-stage,#result-player,.catwalk .mix-model,[data-avatar-mini]')){
   const pieces=Object.values(options.outfit||value.equipped||{}).map(itemById);

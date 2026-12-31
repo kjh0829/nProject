@@ -780,7 +780,6 @@ function renderCheckout(v,outfit,progress,enabled){
   goal.onclick=()=>mutate(()=>same?setAvatarWish(null):setOutfitTarget({...outfit}),
    same?msg('목표 해제'):language==='en'?'See your goal on Home.':'홈에서 코디 목표를 확인하세요.');
  }
- wish.setAttribute('aria-pressed',String(!!wished));
  const fx=outfitEffect(outfit);
  let note='';
  const short=shortage>0&&!locked&&!exclusive&&!claimable.length;
@@ -1467,6 +1466,12 @@ function loadLinkedItem(){
  resetTools();
  const query=new URLSearchParams(location.hash.split('?')[1]);
  const request=itemById(query.get('item'));
+ if(window.runway&&query.has('boxGoal')){
+  const piece=itemById(query.get('boxGoal')),origin=location.hash;
+  if(piece?.box||piece?.reward)requestAnimationFrame(()=>{
+   if(location.hash===origin)window.dispatchEvent(new CustomEvent('teum-box',{detail:piece}));
+  });
+ }
  const item=request&&activeItem(request,readAvatar().value);
  if(item)recordPreview();
  linkedChoice=query.get('choose')==='1'&&item?.reward?item.id:null;

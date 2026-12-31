@@ -60,3 +60,23 @@
 #challenge .round-sheet #puzzle-result .round-details summary{
  word-break:keep-all;text-wrap:balance;overflow-wrap:anywhere
 }
+#style-goals .goal-switch{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch;padding-bottom:5px
+}
+#style-goals .goal-switch .goal-card{display:flex;min-width:0}
+#style-goals .goal-switch .goal-next{width:100%;padding:10px 12px;gap:4px}
+#style-goals .goal-switch .goal-next small{line-height:1.35}
+#style-goals .goal-switch .goal-more{
+ width:62px;border:1px solid #e8c8da;border-radius:16px;background:#fff5fa;
+ box-shadow:0 3px #e8d7e6;color:#83244a;white-space:normal;word-break:keep-all;
+ font-size:14px;line-height:1.35;padding:4px 8px
+}
+#style-goals .goal-switch .goal-more:active{transform:translateY(2px);box-shadow:none}
+#style-goals .goal-switch .tour-complete{grid-column:1/-1;color:var(--rp-teal);font-weight:800}
+#style-goals .style-item.seal-next{color:#8e163e;background:#fff6f8;border:2px solid #e89bb3}
+#challenge #round-payment:has(small){padding:3px 8px;text-align:center;font-size:13px;line-height:1.25}
+#challenge #round-payment small{display:block;font-size:13px;color:#694219;font-weight:750}
+@media(max-width:350px),(max-height:475px){
+ #style-goals .goal-switch .goal-next{font-size:14px;padding:8px 10px}
+ #style-goals .goal-switch .goal-more{width:54px;padding:4px}
+}

@@ -239,12 +239,12 @@ function score(n){
 }
 // The token balance can change independently of the daily score (opt-in
 // ranking, gifts, exchange). Never calculate a balance from a receipt.
-function dailyGoal(goal,best){
+function dailyGoal(goal,best,complete){
  const member=window.runway;
  function update(){
   const snapshot=member.tokenSummary;
   const personal=t('다음 목표 · '+score(best)+' 넘기','Next goal · Beat '+score(best));
-  if(member.testing||!snapshot||snapshot.rev!==member.rev||snapshot.frame){
+  if(member.testing||!snapshot||snapshot.rev!==member.rev||snapshot.frame||complete){
    goal.replaceChildren(make('b',personal));return;
   }
   const {stars}=snapshot;
@@ -266,7 +266,8 @@ function savedChallenge(mode,round,prior,result,hero,alert,actions){
  const win=round.status==='won',daily=mode==='daily';
  const receipt=result.value.fair;
  const again=()=>play(mode);
- const xp=t('시즌 XP','Season XP')+'\u00a0+'+(win?3:1);
+ const xp=receipt.pass>=targets.length?t('시즌 보상 완료','Season collected'):
+  t('시즌 XP','Season XP')+'\u00a0+'+(win?3:1);
  const heading=make('b','','fair-heading'),number=make('strong'),best=make('span','','fair-best');
  const goal=make('div','','fair-milestone');
  hero.classList.add('fair-record');
@@ -279,7 +280,7 @@ function savedChallenge(mode,round,prior,result,hero,alert,actions){
   best.textContent=t('오늘 내 최고 ','My best today · ')+score(receipt.daily);
   alert.textContent=(window.runway.testing?t('20 P는 하루 한 번','20 P once a day'):
    t('포인트와 토큰은 하루 한 번','Points & token once a day'))+' · '+xp;
-  dailyGoal(goal,receipt.daily);
+  dailyGoal(goal,receipt.daily,receipt.pass>=targets.length);
   actions.append(button(t('내 기록에 도전','Beat my score'),again,'gold-btn'));
  }else{
   heading.textContent=seasons[round.theme]+' · '+t((round.key%10+1)+'단계','Stage '+(round.key%10+1));

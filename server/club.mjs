@@ -151,13 +151,29 @@ export function createClub(db,find,derive){
  function recordRound(id,game,result){
   if(!game)return;
   const s=game.state;
-  if(game.kind==='journey')syncProgress(id,s.level);
+  if(game.kind==='journey'){
+   // Only the server's merged record can improve a personal best. Read the
+   // previous validated row before replacing it in this same wallet transaction.
+   const old=result.duplicate&&one('SELECT stars,moves,points FROM progress WHERE owner=? AND level=?',id,s.level);
+   const next=syncProgress(id,s.level);
+   if(old&&next&&(next.stars>old.stars||next.moves<old.moves||next.score>old.points)){
+    const now=Date.now(),week=calendar(now).week;
+    // A zero-value completion is separate from both the lifetime 80 P
+    // receipt and retry analytics. One slot per stable ID across v4 and v5.
+    const added=run(`INSERT INTO rounds(owner,kind,level,seed,points,chain,won,at,paid)
+      SELECT ?,'journey-improvement',?,?,0,0,1,?,0
+      WHERE NOT EXISTS (SELECT 1 FROM rounds WHERE owner=? AND kind='journey-improvement' AND level=? AND at>=?)`,
+     id,s.level,s.seed,now,id,s.level,(week*7-3)*dayMs);
+    if(added.changes)result.replayCredit=true;
+   }
+  }
   if(result.duplicate)return;
   run('INSERT INTO rounds VALUES(NULL,?,?,?,?,?,?,?,?,?)',id,game.kind,s.level??null,s.seed,s.score,Math.max(0,...s.turns),1,Date.now(),result.receipt.amount);
  }
  function syncProgress(id,level){
   const r=JSON.parse(find(id).journey).records[level];
   if(r)run('INSERT OR REPLACE INTO progress VALUES(?,?,?,?,?)',id,level,r.stars,r.score,r.moves);
+  return r;
  }
  function change(id,action,detail,update){
   const m=find(id);
@@ -192,7 +208,7 @@ export function createClub(db,find,derive){
  function missions(id,summary,now){
   const {week}=calendar(now),day=Math.floor((now+32400000)/dayMs);
   const fromDay=day*dayMs-32400000,fromWeek=(week*7-3)*dayMs;
-  const total=from=>one('SELECT count(*) n FROM rounds WHERE owner=? AND won=1 AND at>=?',id,from).n;
+  const total=(from,includeImprovements=true)=>one("SELECT count(*) n FROM rounds WHERE owner=? AND won=1 AND at>=? AND (?=1 OR kind<>'journey-improvement')",id,from,Number(includeImprovements)).n;
   const prizes=new Set(all('SELECT ref FROM prizes WHERE owner=?',id).map(r=>r.ref));
   const list=[];
   const add=(ref,name,n,goal,amount,ends)=>list.push({ref,name,n,goal,amount,ends,claimed:prizes.has(ref)});
@@ -203,7 +219,7 @@ export function createClub(db,find,derive){
    add('level:'+n,'레벨 '+n+' 달성',summary.level,n,20);
   }
   for(const f of all('SELECT * FROM festivals WHERE starts<=? AND ends>?',now,now))
-   add('event:'+f.id,f.label,total(f.starts),1,f.points,f.ends);
+   add('event:'+f.id,f.label,total(f.starts,false),1,f.points,f.ends);
   const wallet=JSON.parse(find(id).wallet);
   for(const theme of avatarThemes){
    const {n,goal}=collectionMission(theme.id,wallet);

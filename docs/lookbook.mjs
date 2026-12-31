@@ -5,10 +5,11 @@ import {signature} from './showcase-core.mjs';
 import {boxState,boxLedger,ribbonPrice} from './theme-boxes.mjs';
 import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v20';
 import {albumFor} from './lookbook-core.mjs';
-import {avatarSlots,avatarThemes} from './avatar-data.mjs';
+import {avatarSlots,avatarThemes,itemById} from './avatar-data.mjs';
+import {salePrice} from './collection-core.mjs';
 import {readAvatar} from './avatar-store.mjs';
 import {readJourney} from './journey-saves.mjs';
-import {designPatch,rewardStatus} from './wardrobe-core.mjs';
+import {designPatch,rewardStatus,collectionMission} from './wardrobe-core.mjs';
 import {language} from './locale.mjs';
 const t=(ko,en)=>language==='en'?en:ko;
 const seasonNames=[t('겨울','Winter'),t('봄','Spring'),t('여름','Summer'),t('가을','Autumn')];
@@ -155,6 +156,34 @@ function display(){
    compare.setAttribute('aria-haspopup','dialog');
    compare.onclick=()=>openComparison({value:wallet,items:set.pieces,themed,switchModel:true},()=>dialog.querySelector('.album-compare'));
    controls.replaceChildren(apply,compare);controls.hidden=false;controls.className='album-choice';
+   const mission=collectionMission(set.id,wallet);
+   if(mission&&window.runway){
+    const candidates=mission.missing.map(itemById);
+    const next=candidates.find(i=>salePrice(i)!==null);
+    const extra=make('small',t('남녀 합산 ','Both models ')+mission.n+'/'+mission.goal,'album-route');
+    // The three cuts listed above are per model. A six-slot mission
+    // counts either model and must not direct a player to an owned slot.
+    const action=make('button','','album-mission');
+    action.type='button';
+    if(next){
+     const slot=avatarSlots.find(s=>s.id===next.slot).name;
+     extra.append(' ',document.createElement('br'),t('다음 · ','Next · ')+slot+' '+salePrice(next)+' P');
+     action.textContent=slot+t(' 보기',' ›');
+     action.setAttribute('aria-label',next.name+' · '+salePrice(next)+' P');
+    }else{
+     extra.append(' ',document.createElement('br'),candidates.length?t('판매 중지','Off sale'):t('수집 완료','Collected'));
+     action.textContent=t('보상함','Rewards');
+    }
+    action.onclick=()=>{
+     const route=next?'#avatar?item='+next.id+'&theme='+set.id:'#hub?tab=rewards&view=set';
+     dialog.close();
+     if(history.state?.runwayDialog)location.replace(route);else location.hash=route;
+    };
+    copy.replaceChildren(make('strong',set.name),progress);
+    for(const piece of set.pieces)copy.append(make('small',(wallet.owned.includes(piece.id)?'✓ ':'○ ')+piece.name));
+    copy.append(extra);
+    controls.append(action);
+   }
    list.append(card);
    if(!box)continue;
   }

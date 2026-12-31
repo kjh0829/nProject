@@ -1,7 +1,7 @@
 import {language} from './locale.mjs';
 import {readAvatar,claimVisit} from './avatar-store.mjs';
 import {currentFair,targets} from './fair-core.mjs';
-import {period,currentWeek,goals} from './week-core.mjs';
+import {period,currentWeek,goals,memberNow} from './week-core.mjs';
 import {itemById,starterOutfit,maleStarter} from './avatar-data.mjs';
 export const t=(ko,en)=>language==='en'?en:ko;
 const $=id=>document.getElementById(id);
@@ -73,11 +73,12 @@ window.addEventListener('teum-played-turn',({detail:d})=>{
  if(prefs.buzz&&d.chain>=3&&!motion.matches)navigator.vibrate?.(d.chain>=5?[15,35,28]:16);
 });
 let paying=false;
-async function visit(){
- if(paying||document.hidden||document.body.dataset.view!=='home')return;
- const {writable,value}=readAvatar(),f=currentFair(value);
+async function visit(event){
+ if(paying||document.hidden||(!window.runway&&document.body.dataset.view!=='home'))return;
+ const {writable,value}=readAvatar(),f=currentFair(value,memberNow());
  if(!writable)return;
- if(value.routine?.last===period().day&&value.fair?.day===f.day&&!f.returning){update();return;}
+ const resume=window.runway&&(event?.type==='visibilitychange'||event?.type==='online'||event?.persisted);
+ if(!resume&&value.routine?.last===period().day&&value.fair?.day===f.day&&!f.returning){update();return;}
  paying=true;
  try{
   const r=await claimVisit();
@@ -93,7 +94,7 @@ async function visit(){
  }finally{paying=false;}
 }
 update();
-for(const event of ['pageshow','hashchange','teum-local-day'])window.addEventListener(event,visit);
+for(const event of ['pageshow','hashchange','teum-local-day','online'])window.addEventListener(event,visit);
 document.addEventListener('visibilitychange',visit);
 setInterval(visit,60000);
 void visit();

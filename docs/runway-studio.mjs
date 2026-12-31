@@ -4,6 +4,8 @@ import {readAvatar,earnStamp} from './avatar-store.mjs';
 import {modelOf,dressCode,runwayLooks} from './runway-core.mjs';
 import {openMix} from './mix-room.mjs';
 import {palette} from './atelier-color.mjs';
+import {scenery} from './landscape.mjs';
+import {memberNow} from './week-core.mjs';
 import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v20';
 const t=(ko,en)=>language==='en'?en:ko;
 const $=id=>document.getElementById(id);
@@ -38,9 +40,10 @@ export function mountStudio(change){
  panel.querySelector('#fabric-tools').before(link);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshDay();});
  function scheduleDay(){
-  setTimeout(()=>{refreshDay();scheduleDay();},86400000-Date.now()%86400000+100);
+  setTimeout(()=>{refreshDay();scheduleDay();},86400000-memberNow()%86400000+100);
  }
  scheduleDay();
+ window.addEventListener('teum-local-day',refreshDay);
  daily.onclick=()=>{
   if(challenge.open)return;
   showChallenge();challenge.showModal();
@@ -51,7 +54,7 @@ export function mountStudio(change){
  window.addEventListener('teum-avatar-art-ready',e=>{
   if(!e.detail?.target&&challenge.open)showChallenge();
  });
- challenge.addEventListener('close',()=>releaseAvatar(challenge));
+ challenge.addEventListener('close',()=>{weeklyRequest?.abort();releaseAvatar(challenge);});
 }
 export function updateStudio(v,enabled){
  for(const b of switches){
@@ -60,26 +63,110 @@ export function updateStudio(v,enabled){
  }
  updateDay(v);
  daily.disabled=!enabled;
+ // A direct link may open while the eighth check-in is still in flight.
+ if(challenge.open&&!challenge.classList.contains('day-choice')&&hasChoice(v))showChallenge();
 }
 // Refresh the badge and an open challenge when the UTC day changes.
 let lastDay;
 function refreshDay(){
  const value=readAvatar().value;
- if(dressCode(value).day===lastDay)return;
+ if(dressCode(value,memberNow()).day===lastDay)return;
  updateDay(value);
  if(challenge.open&&!$('mix-room').open)showChallenge();
 }
 function updateDay(v){
- const code=dressCode(v);
+ const code=dressCode(v,memberNow());
  lastDay=code.day;
  daily.textContent=code.complete?'✓ '+title:title;
 }
 const colors=t(['잉크','코코아','밀크티','진주','벚꽃','체리','라일락','자정','하늘','민트','세이지','꿀'],
  ['Ink','Cocoa','Milk tea','Pearl','Cherry blossom','Cherry','Lilac','Midnight','Sky','Mint','Sage','Honey']);
 const slots=t({hair:'머리',top:'상의',bottom:'하의',shoes:'신발',tips:'끝 색',eyes:'눈'}, {hair:'Hair',top:'Top',bottom:'Bottom',shoes:'Shoes',tips:'Tips',eyes:'Eyes'});
+const hasChoice=v=>window.runway&&v.routine?.total>=8;
+let weeklyRequest;
+async function sealHint(host){
+ const owner=runway.owner;
+ const abort=weeklyRequest=new AbortController();
+ const timeout=setTimeout(()=>abort.abort(),5000);
+ try{
+  const r=await fetch('/api/covers',{method:'POST',signal:abort.signal,headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({owner,action:'weekly'})});
+  if(!r.ok)return;
+  const {played,stamped,kind}=await r.json();
+  if(!host.isConnected||owner!==runway.owner||abort.signal.aborted)return;
+  const task={'fair-daily':t('오늘의 퍼즐','Daily puzzle'),'fair-boss':t('주간 보스','Weekly boss'),
+   score:t('자유 플레이','Free play'),quest:t('시간별 퀘스트','Hourly quest')}[kind];
+  host.textContent=played&&stamped?t('✓ 이번 주 도장 완료','✓ Weekly seal earned'):
+   played?t('주간 도장까지 코디 한 번','One look to your weekly seal'):
+   stamped?t('주간 도장까지 '+task+' 한 번','Weekly seal · '+task):t('주간 도장 · '+task+' + 코디','Seal · '+task+' + look');
+ }catch{/* Offline or signed out: the local preview is still useful. */}
+ finally{clearTimeout(timeout);}
+}
+function choosePalette(v,code,model){
+ const pairBox=el('div','','day-pairs');
+ pairBox.setAttribute('role','group');pairBox.setAttribute('aria-label',t('배색 선택','Pick a palette'));
+ const note=el('p','','day-preview-note');
+ note.setAttribute('role','status');
+ const line=el('div','','day-choice-title');
+ const reset=el('button',t('되돌리기','Undo'),'day-revert');
+ line.append(el('strong',t('오늘은 어떤 느낌으로?','Pick a mood')),reset);
+ const summary=el('a',t('이번 주 내 목표 ›','My weekly goal ›'),'day-seal');
+ summary.href='#play?style=1';
+ const claim=el('button','','mix-primary');
+ claim.id='claim-stamp';
+ const required=code.rules.map(r=>slots[r.slot]).join(' · ');
+ const footer=el('small',t('하루 한 번 +10 P · 오전 9시 갱신','+10 P once daily · 9 AM KST'));
+ const choices=code.palettes.map((pair,i)=>{
+  const btn=el('button','','day-pair');
+  btn.dataset.color=i;
+  const swatches=el('span','','day-swatches');
+  for(const {index} of pair){
+   const dot=el('i');dot.style.backgroundColor=palette[index];swatches.append(dot);
+  }
+  btn.append(swatches,el('span',pair.map(({index})=>colors[index]).join(' · ')));
+  btn.onclick=()=>preview(i);
+  pairBox.append(btn);return btn;
+ });
+ let selected,paint,busy=false,done=code.complete;
+ function preview(i){
+  if(busy)return;
+  selected=i;
+  paint=i===null?{}:Object.fromEntries(code.palettes[i].map(({slot,index})=>[slot,index]));
+  choices.forEach((b,k)=>b.setAttribute('aria-pressed',String(k===i)));
+  reset.disabled=i===null;
+  claim.disabled=done||i===null;
+  claim.textContent=done?t('✓ 오늘 완료','✓ Collected today'):t('이 배색으로 코디 완성','Finish with these colors');
+  note.textContent=i===null?t('원래 코디예요. 배색을 골라 보세요.','Original look. Pick a palette.'):
+   required+t(' 미리보기 · 기존 염색 유지',' preview · Dyes kept');
+  renderAvatar(model,{...v,dyes:{...v.dyes,...paint}},{outfit:v.equipped,pose:'runway',floor:true});
+ }
+ reset.onclick=()=>preview(null);
+ claim.onclick=async()=>{
+  if(busy||done||selected===null)return;
+  busy=true;
+  for(const b of [...choices,reset,claim])b.disabled=true;
+  const receipt=await earnStamp({day:code.day,palette:selected,colors:paint});
+  if(!claim.isConnected||!challenge.open)return;
+  busy=false;
+  done=receipt.ok||readAvatar().value.stamps?.last>=code.day;
+  for(const b of [...choices,reset])b.disabled=false;
+  claim.disabled=!!done;
+  if(done){
+   claim.textContent=receipt.ok?t('✓ 코디 완성 · +10 P','✓ Look complete · +10 P'):t('✓ 오늘 완료','✓ Collected today');
+   note.textContent=t('스탬프 '+readAvatar().value.stamps.total+'개 · 기존 염색 유지',readAvatar().value.stamps.total+' stamps · Dyes kept');
+   weeklyRequest?.abort();sealHint(summary);
+  }else if(dressCode(readAvatar().value,memberNow()).day!==code.day)showChallenge();
+  else note.textContent=t('연결을 확인하고 다시 시도해 주세요.','Check your connection and retry.');
+ };
+ challenge.append(line,pairBox,note,summary,claim,footer);
+ preview(done?v.stamps.palette??0:0);
+ sealHint(summary);
+}
 function showChallenge(message=''){
- const v=readAvatar().value,code=dressCode(v);
+ const v=readAvatar().value,code=dressCode(v,memberNow());
+ weeklyRequest?.abort();
  releaseAvatar(challenge);
+ challenge.classList.toggle('day-choice',!!hasChoice(v));
  const head=el('div','','mix-head'),name=el('h2',t(code.ko,code.en));
  name.id='dress-name';
  const close=el('button','×');close.setAttribute('aria-label',t('닫기','Close'));close.onclick=()=>challenge.close();
@@ -93,6 +180,16 @@ function showChallenge(message=''){
   const burst=el('div','✦     ✧     ✦','flash-stars');
   burst.setAttribute('aria-hidden','true');
   preview.append(burst);
+ }
+ if(hasChoice(v)){
+  const scene=el('div','','day-scene');
+  scene.setAttribute('aria-hidden','true');
+  const region={cafe:'cocoa-hill',sea:'shell-bay',garden:'glass-garden',library:'starlight-station',
+   picnic:'citrus-lane',concert:'aurora',parade:'prism-workshop'}[code.id];
+  scene.innerHTML=scenery(region,'daily-look');
+  preview.append(scene,model);
+  challenge.append(head,preview);
+  choosePalette(v,code,model);return;
  }
  preview.append(model,el('span',code.complete?'✦ ENCORE ✦':'RUNWAY  /  '+code.en.toUpperCase(),'marquee'));
  const note=el('p',message||(code.complete?t('오늘의 코디 완료 ✓','Daily look complete ✓'):t('두 색을 맞추면 코디 스탬프와 10 P를 받아요.','Match both colors on your look for a stamp and 10 P.')));

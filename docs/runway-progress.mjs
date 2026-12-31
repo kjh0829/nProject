@@ -6,6 +6,7 @@ import {milestones,starTargets,prizeLabels} from './stage-prizes.mjs';
 import {itemById} from './avatar-data.mjs';
 import {chosenPiece} from './outfit-choices.mjs';
 import {isFor} from './menswear.mjs';
+import {collectionGoal} from './member-wish.mjs';
 const t=(ko,en)=>language==='en'?en:ko;
 
 // One receipt per distinct free board. Replaying a seed or restoring a backup cannot farm XP.
@@ -93,17 +94,28 @@ export function outfitLink(el,progress,id,wallet=readAvatar().value){
  // Never advertise an unverified local win as a claimable item.
  const confirmed=home&&{records:home.records,slots:progress.slots};
  const pin=confirmed&&pinnedOutfit(confirmed,wallet);
- const next=(pin?.pending&&pin)||(home&&pendingOutfit(confirmed,wallet,id))||pin||nextOutfit(progress,id,wallet);
- el.toggleAttribute('data-pinned',!!next?.pinned);
+ const goal=home&&collectionGoal(wallet,confirmed);
+ const next=pin||goal||(home&&pendingOutfit(confirmed,wallet,id))||nextOutfit(progress,id,wallet);
+ el.toggleAttribute('data-pinned',!!next?.pinned||!!goal&&next===goal);
+ if(goal&&next===goal)el.dataset.wishKind=goal.kind;
+ else delete el.dataset.wishKind;
  el.toggleAttribute('data-choose-ready',!!next?.pending);
  if(!next||next.pending)delete el.dataset.progress;
  el.hidden=!next;
  if(!next){el.removeAttribute('href');el.replaceChildren();return;}
  const {chapter,unit,done,target}=next;
- const item=activeItem(next.item,wallet);
+ const item=next===goal?goal.item:activeItem(next.item,wallet);
  el.href='#avatar?item='+item.id;
  el.dataset.sample=item.id;
  const name=document.createElement('strong'),label=document.createElement('small'),amount=document.createElement('b');
+ if(goal&&next===goal){
+  el.href=goal.href;
+  label.textContent=t('내 목표 · ','Goal · ')+goal.caption;
+  name.textContent=goal.label+' ›';
+  amount.textContent=goal.amount;
+  el.replaceChildren(label,name,amount);
+  return;
+ }
  if(next.pending){
   el.href+='&choose=1&home=1';
   label.textContent=item.name;

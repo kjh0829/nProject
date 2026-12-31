@@ -61,7 +61,7 @@ function render() {
  const label=remaining.slice(0,2).map(id=>itemById(id).name).join(' + ')+(remaining.length>2?' +'+(remaining.length-2):'');
  // Region goals already occupy the home prize card and the result preview.
  // They are never for sale, even when the player has enough points.
- const wish=goal?{name:label||msg('내 목표 의상')}:!targetItem?.reward&&isFor(targetItem,value.body)&&targetItem;
+ const wish=goal?{name:label||msg('내 목표 의상')}:!targetItem?.box&&!targetItem?.reward&&isFor(targetItem,value.body)&&targetItem;
  const url=goal?'#avatar?goal=1':'#avatar?item='+wish?.id;
  for(const target of document.querySelectorAll('[data-wish-target]')) {
   releaseAvatar(target);target.hidden=!wish;

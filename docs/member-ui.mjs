@@ -2,7 +2,7 @@ import {firstGiftAvailable} from './debut.mjs';
 import {guardDialog} from './dialog-back.mjs';
 import {language} from './locale.mjs';
 import {scenery} from './landscape.mjs';
-import {currentFair,bossHP} from './fair-core.mjs';
+import {currentFair,bossHP,targets} from './fair-core.mjs';
 import {savedRound} from './fair-session.mjs';
 import {stageEntry} from './stage-entry.mjs';
 import {stageNumber,currentLevel,chapters,journeyLevels,order,nextJourneyLevel} from './campaign.mjs';
@@ -143,7 +143,6 @@ for(const b of document.querySelectorAll('[data-fair]')){
  b.onclick=()=>m.openEvent(b.dataset.fair);
  const mark=document.createElement('i');
  mark.className='season-mark';
- mark.textContent=en?'Season XP':'시즌 XP';
  b.append(mark);
 }
 function count(){
@@ -153,6 +152,19 @@ function count(){
 new MutationObserver(count).observe($('[data-quests]'),{childList:true});
 function paintEvents(){
  const f=currentFair(m.value);
+ const complete=f.pass>=targets.length;
+ if(complete!==seasonHint.matches('a')){
+  const next=document.createElement(complete?'a':'div');
+  next.className='xp-hint';next.hidden=seasonHint.hidden;
+  seasonHint.replaceWith(next);seasonHint=next;
+ }
+ if(complete){
+  seasonHint.href='#play?style=1';
+  seasonHint.textContent=en?'Season claimed · My goals ›':'시즌 보상 완료 · 내 목표 ›';
+ }else{
+  seasonHint.textContent=en?'Season XP · Win +3 XP · Loss +1 XP':'시즌 XP · 성공 +3 XP · 실패 +1 XP';
+ }
+ if($('#play').classList.contains('xp-only'))playHeading.textContent=complete?(en?'Season':'시즌'):(en?'Earn XP':'XP 얻기');
  const waiting=m.pendingFair?.(),draft=!waiting&&savedRound(f);
  $('#daily-note').textContent=f.daily?(en?'Best '+f.daily:'최고 '+f.daily+'점'):(en?'20 P · 1 token':'20 P · 토큰 1개');
  const active=waiting||draft;
@@ -163,6 +175,7 @@ function paintEvents(){
  for(const el of document.querySelectorAll('[data-boss-note]'))el.textContent=f.damage===bossHP?(en?'Won · Reset info':'격파 · 다음 일정'):(en?'HP ':'체력 ')+(bossHP-f.damage)+' / '+bossHP;
  for(const b of document.querySelectorAll('[data-fair]')){
   const note=b.querySelector('small'),mode=b.dataset.fair;
+  b.querySelector('.season-mark').textContent=complete?(en?'✓ Season':'✓ 시즌 완료'):(en?'Season XP':'시즌 XP');
   if(waiting)note.textContent=waiting.mode===mode?(en?'Saving · Check':'저장 대기 · 확인'):(en?'Pending save':'이전 판 저장 대기');
   else if(draft?.mode===mode){
    const left=draft.moves-draft.path.length;
@@ -199,9 +212,8 @@ function paint(){
 // retain the same protection as they do in the full Play menu.
 const playHeading=$('#play h1');
 const playAction=$('#play .rp-heading a');
-const seasonHint=document.createElement('div');
+let seasonHint=document.createElement('div');
 seasonHint.className='xp-hint';
-seasonHint.textContent=en?'Season XP · Win +3 XP · Loss +1 XP':'시즌 XP · 성공 +3 XP · 실패 +1 XP';
 $('#play .rp-heading').after(seasonHint);
 const styleLink=document.createElement('a'),stylePanel=document.createElement('div');
 stylePanel.id='style-goals';stylePanel.hidden=true;

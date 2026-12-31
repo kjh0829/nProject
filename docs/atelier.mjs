@@ -1,4 +1,6 @@
 import {itemById} from './avatar-data.mjs';
+import {isFor} from './menswear.mjs';
+import {otherModel} from './runway-core.mjs';
 import {activeItem} from './wardrobe-core.mjs';
 import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v20';
 import {scenery} from './landscape.mjs';
@@ -11,6 +13,7 @@ document.documentElement.classList.toggle('compact-fx',compact);
 export function dressSample(container,value){
  const item=itemById(container.dataset.sample);
  if(!item||container.closest('[hidden]'))return;
+ if(container.dataset.wishKind==='box'&&!isFor(item,value.body))value={...value,...otherModel(value)};
  const art=document.createElement('span');
  art.className='sewn-sample';
  art.setAttribute('aria-hidden','true');

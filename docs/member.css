@@ -64,7 +64,7 @@ body.phone #home .play-mode-card>span{display:none}
 #hub [hidden],#rp-notice[hidden],[data-ready][hidden]{display:none!important}
 #hub article h1{font-size:22px}
 #hub .reward-top button{min-width:108px}
-#star-banner{bottom:calc(var(--rp-bottom) + 12px)}
+body>#star-banner{top:auto;bottom:calc(var(--rp-bottom) + 12px)}
 @media(max-width:360px),(max-height:690px){
  body.phone #home:not([hidden]),body.phone #home .lobby-main{gap:6px}
  body.phone #home .play-mode-card{min-height:52px;padding-block:5px}

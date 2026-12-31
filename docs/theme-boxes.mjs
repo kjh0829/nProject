@@ -1,10 +1,11 @@
-import {itemById} from './avatar-data.mjs';
+import {itemById,regularId} from './avatar-data.mjs';
 import {editionItems} from './editions.mjs';
 import {choiceKey,chosenPiece} from './outfit-choices.mjs';
 import {themePieces} from './theme-pieces.mjs';
 import {milestones} from './stage-prizes.mjs';
 
 export const boxPrice=120, ribbonPrice=5;
+export const ribbonTokenPrice=5;
 export const boxThemes=[...new Set(themePieces.map(i=>i.box))];
 const exclusiveIds=new Set(themePieces.map(i=>i.id));
 const specials=new Map(boxThemes.map(id=>[id,themePieces.filter(i=>i.box===id)]));
@@ -13,12 +14,17 @@ const pairs=new Map(boxThemes.map(id=>[id,editionItems.filter(i=>i.edition===id&
 // One receipt per item, including subsequent duplicates. Balances are
 // derived, never restored from a second, independently writable balance.
 export function boxLedger(v){
+ // Weekly token trades are server receipts. A member restore never imports
+ // the wallet from a device backup. Older wallets have no such receipts.
+ const weeks=v.ribbonWeeks===undefined?[]:v.ribbonWeeks;
+ if(!Array.isArray(weeks)||!weeks.every((week,i)=>Number.isSafeInteger(week)&&week>0&&
+   week<15000000&&(!i||weeks[i-1]<week)))return null;
  const log=v.boxes;
  if(log!==undefined&&(!log||typeof log!=='object'||Array.isArray(log)))return null;
  const opened=new Set();
- if(log===undefined)return v.owned.some(id=>exclusiveIds.has(id))?null:{spend:0,ribbons:0,turns:0,opened};
+ if(log===undefined)return v.owned.some(id=>exclusiveIds.has(id))?null:{spend:0,ribbons:weeks.length,turns:0,opened};
  const owned=new Set(v.owned);
- let spend=0,ribbons=0,turns=0;
+ let spend=0,ribbons=weeks.length,turns=0;
  for(const [id,entry] of Object.entries(log)){
   const item=itemById(id);
   if(!item||!owned.has(id)||!entry)return null;
@@ -72,6 +78,21 @@ export function boxState(v,progress,region,ledger=boxLedger(v)){
  return {region,pool,missing,pending,draw,free,key,unlocked:m.complete,ribbons:ledger.ribbons,
   total:pool.length+pending.length,have:pool.length-missing.length,
   canPick:available&&!free&&ledger.ribbons>=ribbonPrice};
+}
+// Return the live draw denominator, never a probability for a future pool.
+// Ribbons from unopened regions are potential, not spendable, credit.
+export function boxGoal(v,progress,itemId=v.collection?.wish){
+ const item=itemById(regularId(itemId));
+ if(!item||!progress?.records||(!item.box&&!item.reward)||v.owned.includes(item.id))return null;
+ const region=item.box||item.edition,ledger=boxLedger(v);
+ const state=boxState(v,progress,region,ledger);
+ if(!state?.missing.some(i=>i.id===item.id))return null;
+ const {free,unlocked,ribbons,canPick,draw}=state;
+ const available=boxThemes.filter(id=>id!==region&&!ledger.opened.has(id));
+ const ready=available.filter(id=>milestones(id,progress)?.complete);
+ return {item,region,free,unlocked,ribbons,canPick,need:Math.max(0,ribbonPrice-ribbons),
+  freeReady:ready.length,freeLeft:available.length,freeRegion:ready[0],nextRegion:available[0],
+  chance:draw.some(i=>i.id===item.id)?draw.length:0};
 }
 export function openBox(v,progress,action,random=Math.random){
  const fail=reason=>({ok:false,reason,value:v});

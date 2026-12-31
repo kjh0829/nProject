@@ -67,6 +67,7 @@ window.addEventListener('teum-sound-setting',()=>queueMicrotask(refresh));
 window.addEventListener('teum-journey-saved',refresh);
 window.addEventListener('hashchange',refresh);
 window.addEventListener('teum-avatar-changed',refresh);
+window.addEventListener('runway-profile',()=>{if(document.body.dataset.view==='home')refresh();});
 window.addEventListener('teum-run-saved',refresh);
 window.addEventListener('storage',e=>{if(e.key===null||e.key===JOURNEY_KEY||e.key===AVATAR_KEY||e.key===SCORE_KEY||e.key==="teum-puzzle-sound")refresh();});
 refresh();

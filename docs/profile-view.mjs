@@ -199,7 +199,7 @@ export function mount(root){
  function paint(){
   if(!model||root.hidden)return;
   const w=model.wallet,r=w.routine;
-  const outfit=r?.trial&&r.week===period().week?{...w.equipped,...trialOutfit(r.week)}:w.equipped;
+  const outfit=r?.trial&&r.week===period().week?{...w.equipped,...trialOutfit(r.week,r.trialTheme)}:w.equipped;
   renderAvatar(portrait,w,{decorative:true,framing:'portrait',outfit});
  }
  window.addEventListener('teum-avatar-art-ready',e=>{if(!e.detail?.target)paint();});

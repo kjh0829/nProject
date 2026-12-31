@@ -2,7 +2,7 @@ import {soloCollection} from './covers.mjs';
 import {pageIndex} from './pages.mjs';
 import {members} from './member.mjs';
 import {seasonView,participate,settle} from './season.mjs';
-import {recordScore,balance,exchangeFrame,weekBoard,scoreBoard,claimMail} from './account.mjs';
+import {recordScore,balance,exchangeFrame,tradeRibbon,weekBoard,scoreBoard,claimMail} from './account.mjs';
 import {metric} from './analytics.mjs';
 import {openDatabase,transaction} from './database.mjs';
 import {createHash,randomBytes} from 'node:crypto';
@@ -108,6 +108,10 @@ export function service({path,origin,cloud=false,env=process.env,login=providers
   if(member&&route==='admin')return member.admin(uid,body,query);
   if(member){
    if(route==='delete')requireOk(false,403);
+   if(route==='ribbon'&&body){
+    requireOk(body.owner===uid&&!member.club.profile(uid).test,403);
+    return {body:tradeRibbon(db,uid,body,requireOk)};
+   }
    if(route==='covers'&&body)return {body:collection(uid,body)};
    if(route==='club')return member.club.call(uid,sid,body);
    if(route==='show'&&!body)return {body:member.club.show(uid)};

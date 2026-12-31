@@ -60,6 +60,13 @@ body #avatar #rack-studio .studio-tools #rp-sets:has(+[hidden]){grid-column:1/-1
  padding:1px 4px;background:var(--rp-lilac);white-space:nowrap
 }
 #lookbook .album-info small{word-break:keep-all}
+#lookbook .album-choice .album-mission{background:#d2f7ef;color:#075e58;min-height:44px}
+#lookbook .album-info:has(.album-route) .album-route{line-height:1.34}
+@media(orientation:landscape) and (max-height:420px){
+ #lookbook.album-detail:has(.album-mission) .album-info{grid-template-columns:32% minmax(0,1fr)}
+ #lookbook.album-detail:has(.album-mission) .album-route{padding:3px 7px;margin-block:2px}
+ #lookbook.album-detail:has(.album-mission) .album-route br{display:none}
+}
 @media(max-width:360px){
  #lookbook .album-choice button{font-size:13px;word-break:keep-all;overflow-wrap:anywhere}
 }

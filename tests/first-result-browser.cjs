@@ -75,6 +75,7 @@ const {chromium,webkit}=require('playwright');
   await play(1,3);
   assert.match(await p.innerText('#round-score small'),/지역 별 \+1/);
   assert.match(await p.innerText('#round-payment'),/이미 지급/);
+  assert.match(await p.innerText('#round-payment'),/완주 미션 \+1/);
   assert.match(await p.innerText('.round-main #result-prize'),/지역 별 3\/5/);
   await check('improvement');
   await p.tap('#puzzle-next');

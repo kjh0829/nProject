@@ -14,6 +14,7 @@ import {activeItem} from './wardrobe-core.mjs';
 import {movable,terrainLabels,weakPoints} from './puzzle-terrain.mjs';
 import {milestones} from './stage-prizes.mjs';
 import {stageEntry,stageMapLink} from './stage-entry.mjs';
+import {resultGap} from './solo-goals.mjs';
 import {questIds,questConfig} from './quest-data.mjs';
 import {readQuest,saveQuest,newQuestBoard} from './quest-saves.mjs';
 import {setupQuests,questResult} from './quest-ui.mjs';
@@ -329,7 +330,16 @@ function result(){
    if(window.runway){
     const en=language==='en';
     const score=$('round-score');
-    if(previousBest){
+    const objective=resultGap(progress,config.id,previousBest);
+    if(objective){
+     const {metric,gap}=objective;
+     const record=document.createElement('small');
+     record.textContent=!gap?(en?'Goal reached!':'목표 달성!'):
+      metric==='score'?(en?'':'목표까지 ')+gap.toLocaleString(formatLocale)+(en?' pts to go':'점'):
+      metric==='moves'?(en?'Cut '+gap+' moves':gap+'수 더 단축'):
+      (en?'Need ★':'목표까지 ★')+gap;
+     score.append(record);
+    }else if(previousBest){
      const gain=starsFor(state)-previousBest.stars;
      const savedMoves=previousBest.moves-state.turns.length;
      const points=state.score-previousBest.score;

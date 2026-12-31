@@ -135,6 +135,11 @@ export async function syncAvatarReward(game, containerId, beforeWin=null) {
       !result.ok?(en?'Check reward':'보상 확인 필요'):
       result.duplicate?(en?'Already paid':'이미 지급됨'):'+'+result.receipt.amount+' P';
     display.dataset.status=pending?'pending':result?.ok?'paid':'check';
+    if(result?.replayCredit){
+      const credit=document.createElement('small');
+      credit.textContent=en?'Mission +1':'완주 미션 +1';
+      display.append(credit);
+    }
     if(game.kind==='score'){
       const waiting=!result||pending;
       for(const id of ['puzzle-next','puzzle-retry','puzzle-new-round']){
@@ -156,7 +161,8 @@ export async function syncAvatarReward(game, containerId, beforeWin=null) {
   }
   const title = document.createElement('strong');
   title.textContent = result.ok
-    ? result.duplicate ? msg('이미 받은 꾸미기 보상') : msg('꾸미기 포인트 +{0} P', result.receipt.amount)
+    ? result.replayCredit ? (language==='en'?'Personal best · Counts once per stage this week':'기록 경신 · 이번 주 이 판의 완주 미션 인정')
+    : result.duplicate ? msg('이미 받은 꾸미기 보상') : msg('꾸미기 포인트 +{0} P', result.receipt.amount)
     : msg('꾸미기 보상을 저장하지 못했어요');
   const shop = document.createElement('a');
   shop.href = '#avatar?view=shop';

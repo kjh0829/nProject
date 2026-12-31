@@ -325,6 +325,43 @@ body #avatar .rack-panel .sheet-head button::before{content:"×";display:block;b
  #dress-code .mix-actions #claim-stamp{min-height:44px}
  body #avatar .avatar-shopping #avatar-item-detail:not([hidden]){grid-template-columns:55px auto minmax(0,1fr)}
 }
+#play .xp-hint[href]:not([hidden]){display:grid;place-items:center;min-height:44px;box-sizing:border-box}
+/* A daily preview never paints over the saved outfit. */
+#dress-code.day-choice[open]{
+ --paper:#fff;--wine:#8b204c;display:grid;box-sizing:border-box;gap:7px;align-items:center;
+ border-radius:22px;padding:10px 13px;width:min(94vw,396px);max-height:95dvh;
+}
+#dress-code.day-choice .mix-head{background:#fff;padding:0}
+#dress-code.day-choice .mix-head h2{font-size:19px;margin:0}
+#dress-code.day-choice .mix-stage{
+ height:clamp(116px,calc(95dvh - 344px),310px);border:0;border-radius:16px;background:#f6eee4;
+}
+#dress-code.day-choice .catwalk::before,#dress-code.day-choice .catwalk::after{display:none}
+#dress-code .day-scene,#dress-code .day-scene svg{position:absolute;inset:0;width:100%;height:100%}
+#dress-code.day-choice .mix-model{inset:3% 0;height:94%}
+#dress-code .day-choice-title{display:flex;gap:4px;align-items:center;justify-content:space-between;font-size:16px}
+#dress-code .day-revert{min-height:44px;padding:6px 10px;font-size:14px;border-radius:14px;background:#fff0f4;color:#8b204c}
+#dress-code .day-pairs{display:grid;gap:7px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#dress-code .day-pair{
+ min-height:60px;border:2px solid #e6dbe6;border-radius:14px;display:grid;align-content:center;
+ justify-items:center;gap:4px;padding:4px;background:white;color:#542c46;font-size:13px;word-break:keep-all;
+}
+#dress-code .day-pair[aria-pressed=true]{background:#fff3f6;border-color:#c12058;color:#921747}
+#dress-code .day-swatches{display:flex;align-items:center}
+#dress-code .day-swatches i{width:23px;height:23px;border-radius:50%;border:1px solid #50203744}
+#dress-code .day-swatches i+i{margin-left:-3px}
+#dress-code .day-preview-note,#dress-code.day-choice small{font-size:13px;text-align:center;line-height:1.35;margin:0;color:#684b65}
+#dress-code .day-seal{display:grid;place-items:center;background:#dbf6f1;color:#04574e;border-radius:13px;min-height:44px;font-weight:750;font-size:14px;text-decoration:none}
+#dress-code.day-choice #claim-stamp{min-height:48px;background:#b91852;border-radius:15px;font-size:16px;font-weight:750;color:#fff;outline:1px dashed #fff9;outline-offset:-5px}
+#dress-code.day-choice #claim-stamp:disabled{background:#785b72;opacity:1}
+@media(orientation:landscape) and (max-height:540px){
+ #dress-code.day-choice[open]{width:min(96vw,760px);gap:3px 10px;padding:6px 10px;grid-template-rows:auto auto auto auto auto auto auto}
+ #dress-code.day-choice .mix-stage{height:100%}
+ #dress-code.day-choice :is(.day-choice-title,.day-pair,.day-seal){font-size:13px}
+ #dress-code.day-choice .day-pair{display:flex;align-items:center;justify-content:center;min-height:44px}
+ #dress-code .day-swatches i{width:16px;height:16px}
+ #dress-code .day-preview-note,#dress-code.day-choice small{font-size:12px;line-height:1.2}
+}
 /* Gallery and competitions. Reserve a full tap target for voting. */
 #hub:has(.showcase){padding-block:2px 3px;max-width:620px}
 #hub article:has(.showcase){gap:6px}
