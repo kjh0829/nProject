@@ -24,8 +24,15 @@ if [[ ${1:-all} == chromium || ${1:-all} == all ]]; then
 fi
 if [[ ${1:-all} == webkit || ${1:-all} == all ]]; then
   export BROWSER=webkit
-  node tests/game-browser.cjs
-  node tests/member-phone-browser.cjs
-  node tests/phone-play-browser.cjs
-  node tests/member-operations-browser.cjs
+  # Each test owns its database and browser. Keep the other results even
+  # when a WebKit session fails, and still fail the job for any failure.
+  failed=()
+  for suite in game member-phone phone-play member-operations; do
+    echo "WebKit $suite"
+    node "tests/$suite-browser.cjs" || failed+=("$suite")
+  done
+  if (( ${#failed[@]} )); then
+    printf 'WebKit failed: %s\n' "${failed[@]}" >&2
+    exit 1
+  fi
 fi
