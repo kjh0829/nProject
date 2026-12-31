@@ -418,7 +418,7 @@ function rewards(anchorRef){
   }
   return;
  }
- const sectionName={day:t('일일 미션','Daily missions'),week:t('주간 목표','Weekly goals'),season:t('기간 미션과 시즌 보상','Events & season'),set:t('테마별 수집 보상','Collections'),growth:t('성장 미션','Level goals'),mail:t('선물함','Gifts')};
+ const sectionName={day:t('일일 미션','Daily missions'),week:t('주간 목표','Weekly goals'),season:t('기간 미션과 시즌 보상','Events & season'),set:t('수집 보상 · 남녀 합산','Collections · Either model'),growth:t('성장 미션','Level goals'),mail:t('선물함','Gifts')};
  const s=section(sectionName[filter]);s.className='mission-panel';
  const heading=box(s,'mission-heading');heading.append(s.firstElementChild);
  link(heading,t('‹ 전체','‹ All'),'#hub?tab=rewards').setAttribute('aria-label',t('보상함 전체','All rewards'));
@@ -440,7 +440,6 @@ function rewards(anchorRef){
   node(s,'small',t('오늘의 퍼즐 · 주간 보스 · 계절 스테이지','Daily puzzle · Weekly boss · Season stages'),'count-rule');
  }
  if(filter==='set'){
-  heading.querySelector('h2').textContent=t('수집 보상 · 남녀 합산','Collections · Either model');
   const links=box(s,'actions');
   link(links,t('도감과 상자','Book & boxes'),'#avatar?book=1');
   garmentLink(links);

@@ -140,11 +140,12 @@ async function loadNews(){
   const list=await response.json();
   if(!Array.isArray(list)||!list.length||!list.every(row=>row?.id&&row.date&&
    ['ko','en'].every(lang=>Array.isArray(row[lang])&&row[lang].length===2&&row[lang].every(v=>typeof v==='string'))))throw Error();
+  const changed=news?.[0].id!==list[0].id;
   news=list;
-  if(newsDialog.open)showNews();
+  if(newsDialog.open&&!document.hidden&&(changed||seen()!==list[0].id))showNews();
   else refreshNewsDot();
  }catch{
-  if(newsDialog.open){
+  if(newsDialog.open&&!news){
    const retry=node('button',text('다시 불러오기','Retry'));
    retry.onclick=showNews;
    newsBody.replaceChildren(node('p',text('소식을 열지 못했어요.','Unable to load updates.')),retry);
@@ -155,13 +156,15 @@ link.onclick=()=>{
  title.textContent=text('새 소식','Updates');
  newsDialog.showModal();showNews();
 };
-function sync(){
+function sync(resume=false){
  clearTimeout(midnight);
  const now=Date.now(),date=new Date(now),next=period(now).day;
  if(day!==next){day=next;news=null;window.dispatchEvent(new Event('teum-local-day'));}
  date.setHours(24,0,0,0);
  midnight=setTimeout(sync,Math.max(100,date-now));
- if(location.hash.startsWith('#read')&&!news)loadNews();
+ // A release can arrive while the app is in the background. Revalidate
+ // only on the news page and keep the last usable list while offline.
+ if(location.hash.startsWith('#read')&&(!news||resume))loadNews();
  refreshNewsDot();
  refresh();
 }
@@ -172,7 +175,7 @@ window.addEventListener('storage',e=>{
  if(!e.key||e.key===seenKey)refreshNewsDot();
  if(!e.key||e.key===AVATAR_KEY)refresh();
 });
-window.addEventListener('hashchange',()=>{newsDialog.close();sync();});
-window.addEventListener('pageshow',sync);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync();});
+window.addEventListener('hashchange',()=>{newsDialog.close();sync(true);});
+window.addEventListener('pageshow',()=>sync(true));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync(true);});
 sync();

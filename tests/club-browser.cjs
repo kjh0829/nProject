@@ -66,7 +66,7 @@ const {join}=require('node:path');
   await dock('꾸미기');await p.tap('#runway-day');await p.waitForSelector('#dress-code[open]');
   await p.evaluate(()=>document.querySelector('#dress-code').close());
   await p.tap('#rp-gift');await p.waitForSelector('#hub .reward-top');await check('rewards');
-  await hub('수집');await p.getByText('테마별 수집 보상').waitFor();
+  await hub('수집');await p.getByRole('heading',{name:'수집 보상 · 남녀 합산',exact:true}).waitFor();
   await mine('계정·보안');await p.getByText('최근 로그인').waitFor();await check('account');
   await tap('닉네임 변경');
   await p.fill('#fields input','보라별');await p.tap('footer .solid');

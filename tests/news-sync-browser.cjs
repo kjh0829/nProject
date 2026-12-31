@@ -30,12 +30,21 @@ const {chromium,webkit}=require('playwright');
   await b.bringToFront();
   await a.evaluate(k=>localStorage.setItem(k,'older-issue'),key);
   await b.waitForSelector(dot);
-  await b.evaluate(([k,v])=>{
-   localStorage.setItem(k,v);
-   window.dispatchEvent(new Event('pageshow'));
-  },[key,read]);
-  await b.waitForSelector(dot,{state:'detached'});
+  // Publish during a same-day absence. The old cached issue must not mask
+  // a new release or mark it as read before opening the dialog.
+  const latest='next-issue';
+  await b.route(/updates\.json/,route=>route.fulfill({json:[
+   {id:latest,date:'2026-12-31',ko:['겨울 소식','최신 글'],en:['Winter','Latest issue']}
+  ]}));
+  await b.evaluate(([k,v])=>localStorage.setItem(k,v),[key,read]);
+  await b.evaluate(()=>window.dispatchEvent(new Event('pageshow')));
+  await b.waitForSelector(dot);
+  assert.equal(await b.evaluate(k=>localStorage.getItem(k),key),read);
   assert(!await b.isVisible('#week-dialog'));
+  await b.tap(dot);
+  await b.waitForSelector('#week-dialog h3:has-text("겨울 소식")');
+  await b.waitForSelector(dot,{state:'detached'});
+  assert.equal(await b.evaluate(k=>localStorage.getItem(k),key),latest);
   console.log('PASS news read, cross-tab dot, newer issue and resume');
  }finally{await browser?.close();app.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
