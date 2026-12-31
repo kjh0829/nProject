@@ -20,6 +20,7 @@
 ### 확인 방법
 
 - 회원판 자동 검사는 Playwright 1.62.1로 실행한다. WebKit에서 지도 이동과 새로고침 사이에 캐릭터 표시까지 확인한다. 130% 글자에서 320×568 마이의 운영실과 하단 메뉴 간격, 667×315 플레이 카드 8개의 글자와 터치 영역을 점검한다.
+- 667×315 가로 지도에서 130% 글자로 첫 지역을 검사했다. WebKitGTK의 오른쪽 안내 영역은 322px, 의상 보상과 현재 위치는 각각 192×44px와 122×44px이며 두 버튼 사이에 8px가 남는다. 보상을 펼쳤을 때는 목록을 스크롤할 수 있다.
 - 중첩 팝업에서 뒤로 가기를 연달아 누르면 안쪽 창의 닫힘 이벤트가 늦게 전달될 수 있다. 닫힌 창은 즉시 목록에서 빼고 취소한 창은 유지한다. `tests/touch-dialog-browser.cjs`에서 두 창이 모두 닫히고 원래 버튼에 초점이 돌아오는지 검사한다.
 - Node.js 24에서 `bash scripts/check-members.sh server`를 실행한다. `tests/member-assets.test.mjs`에서 파일별 주소, 허용 목록, 사용자 정보 분리와 터치 시트 포함 여부를 확인한다.
 - `TZ=Asia/Seoul node tests/fast-home-browser.cjs`로 첫 화면과 재접속을 검사한다. 같은 방법으로 fast-looks, fast-flow, fast-storage를 실행한다. 서버는 모두 임시 SQLite 메모리 DB만 사용한다.

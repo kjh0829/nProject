@@ -56,6 +56,16 @@ body.phone:has(#rp-dock) #journey .map-footer .region-gift summary,
  width:calc(100% - var(--locate) - 8px);padding:6px 8px;line-height:1.35;align-content:center;
  border-radius:13px;background:var(--rp-blush);color:var(--rp-berry);font-size:14px
 }
+/* With the dock on the side, keep the enlarged region count and first
+   clear bonus on one line so both map actions fit below the stage. */
+@media(orientation:landscape) and (min-width:640px) and (max-height:365px){
+ body.phone:has(#rp-dock) #journey:not([hidden]){grid-template-columns:minmax(0,1fr) max(52%,min(56%,322px))}
+ #journey .map-heading{column-gap:4px}
+ #journey .journey-overview .board-preview{min-width:64px;width:64px}
+ #journey .journey-overview .preview-heading{column-gap:4px}
+ #journey .map-footer{--locate:122px}
+ #journey .map-footer #journey-current{line-height:1.2;gap:3px}
+}
 #journey .map-heading :is(#journey-region-prev,#journey-region-next),
 #journey #journey-level-preview .stage-controls :is(.stage-prev,.stage-next) {
  background:var(--rp-lilac);color:var(--rp-ink);box-shadow:none;border-color:var(--rp-line)
