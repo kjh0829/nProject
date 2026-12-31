@@ -207,7 +207,9 @@ export function mountRack(render,{clearFilter,weeklySale,toggleColor,toggleHeart
    heart.title=item.name+' · '+t('즐겨찾기','Favorite');
    heart.setAttribute('aria-label',heart.title);
   },
-  update({tab,theme,cost,count,shortage,comparison}){
+  update({tab,theme,cost,count,shortage,comparison,pinnable}){
+   info.textContent=pinnable?t('목표','Goal'):t('상세','Info');
+   info.setAttribute('aria-label',pinnable?t('의상 상세와 목표 설정','Item details and goal'):t('상세','Info'));
    const promo=avatarThemes.find(x=>x.id===globalThis.runway?.pricing?.themeId);
    daily.hidden=tab!=='wardrobe';
    sale.hidden=tab!=='shop'||!promo;

@@ -69,7 +69,13 @@ const {join}=require('node:path');
   await p.tap('#try-stage');await p.waitForSelector('.try-board [data-tip]');await shot('wide');await fit();
   assert.deepEqual(errors,[]);
   assert.deepEqual(posts,[]);
-  await p.setViewportSize({width:568,height:320});await fit();
+  // A wider fallback font can shrink a nominally 44px flex child.
+  const wideType=await p.addStyleTag({content:'#try-room h2{letter-spacing:1px}'});
+  for(const width of [568,550]){
+   await p.setViewportSize({width,height:320});await fit();
+   assert(await p.locator('#try-room header button').evaluate(b=>b.getBoundingClientRect().width>=44));
+  }
+  await wideType.evaluate(el=>el.remove());
   await p.setViewportSize({width:393,height:680});
   await p.tap('#try-body .try-actions button:last-child');
   await p.tap('.models [value=male]');await p.tap('.try-looks [value=dusk]');

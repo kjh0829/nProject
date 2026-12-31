@@ -104,6 +104,66 @@ export function appendChapter(catalog,pack){
  catalog.chapters.push({...meta,levelIds:ids,firstLevel:ids[0],lastLevel:ids.at(-1),legacy:ids,extra:ids.slice(4,-1)});
 }
 for(const pack of newChapters)appendChapter({chapters,levels:journeyLevels},pack);
+
+// Existing runs, retries waiting for the server and backups use these exact
+// configs. Only replace entries in the active catalog, never mutate their
+// nested layout / mission objects. These keys are persistent IDs, not numbers
+// displayed on the map (e.g. stage 25 = ID 101).
+export const campaignV4=journeyLevels.slice();
+function revise(id,changes){
+ const level={...campaignV4[id-1],...changes,revision:5};
+ validateLayout(level);
+ journeyLevels[id-1]=level;
+}
+const original=id=>campaignV4[id-1];
+revise(101,{moves:24,target:75,layout:{...original(101).layout,gift:[2]},
+ mission:{...original(101).mission,target:1}});
+revise(25,{target:95}); // Keep the guardian's HP and its phase transition.
+revise(113,{target:90});
+revise(115,{moves:26,ice:[42,26,47,36]});
+revise(57,{moves:24,target:55});
+revise(58,{moves:22,target:74});
+revise(59,{target:75});
+revise(118,{moves:26});
+revise(131,{layout:{...original(131).layout,thick:[31]}});
+revise(98,{target:86});
+
+// Replace the middle of two long parcel sequences and vary the final
+// challenge arc of each of the longer chapters. Reuse learned mechanics.
+function special(id,kind,count,options={}){
+ const {layout}=original(id);
+ const {label,subtitle}={
+  lightning:{label:msg('번개 만들기'),subtitle:msg('4개를 나란히 맞춰 번개를 만들어보세요.')},
+  bomb:{label:msg('폭탄 만들기'),subtitle:msg('T자와 L자 매치로 주변 폭탄을 만들어보세요.')},
+  activate:{label:msg('특수 조각 발동'),subtitle:msg('특수 조각을 터뜨리면서 얼음도 깨보세요.')}
+ }[kind];
+ const terrain={};
+ if(layout.gap)terrain.gap=layout.gap;
+ if(layout.thick)terrain.thick=layout.thick;
+ revise(id,{name:label,subtitle,layout:terrain,...options,inherit:false,delivery:false,mission:{kind,label,target:count}});
+}
+special(38,'lightning',3,{ice:[14,21]});
+special(78,'activate',4);
+special(133,'lightning',4);
+revise(137,{layout:{gap:original(137).layout.gap,portal:[1,5]},delivery:false,
+ mission:undefined,name:terrainTips.portal,subtitle:terrainTips.portal});
+special(145,'lightning',5,{variant:157});
+special(147,'bomb',2);
+special(153,'activate',5);
+
+// Each final belt crosses a different row, with the ice following its
+// path. Give the player a reason to aim ahead of the arrows.
+for(const [id,row,variant,ice] of [
+ [129,1,137,[8,10,12,22,24,26]],
+ [134,2,136,[15,19,31,9,17,25,39]],
+ [139,3,146,[22,24,26,38]],
+ [144,4,157,[29,30,33,18,40]],
+ [149,5,158,[35,41,38,22,24,26]],
+ [154,6,167,[43,45,47,37,39,31,52]]
+]){
+ revise(id,{ice,variant,layout:{...original(id).layout,belt:[row],thick:ice.slice(0,3)}});
+}
+
 export const order=chapters.flatMap(c=>c.levelIds);
 const numbers=new Map(order.map((id,i)=>[id,i+1]));
 export const stageNumber=id=>numbers.get(id);

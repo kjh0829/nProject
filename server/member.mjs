@@ -12,6 +12,7 @@ import * as store from '../docs/avatar-store.mjs';
 import {emptyAvatar,avatarBalance,validAvatar} from '../docs/avatar-core.mjs';
 import {emptyJourney,saveJourney,JOURNEY_KEY} from '../docs/journey-saves.mjs';
 import {createPuzzle,createCampaignPuzzle,createQuestPuzzle,createScorePuzzle,applyMove,dailySeed} from '../docs/puzzle-core.mjs';
+import {journeyLevels} from '../docs/campaign.mjs';
 import {questHour} from '../docs/quest-data.mjs';
 import {styleCode} from '../docs/style-code.mjs';
 
@@ -31,8 +32,12 @@ function replayGame(game,seed,lost=false){
  check(Array.isArray(s?.swaps)&&s.swaps.length>0&&s.swaps.length<=100);
  let board;
  if(kind==='journey'){
-  check(Number.isInteger(s.level)&&s.level>0);
-  board=createCampaignPuzzle(s.level);
+  check(Number.isInteger(s.level)&&s.level>0&&s.level<=journeyLevels.length);
+  const level=journeyLevels[s.level-1];
+  // A pending v4 claim still belongs to its original board. Rebuild either
+  // version from the fixed catalog and replay all moves before awarding it.
+  const old=level.revision===5&&s.seed==='score-journey-v4-'+s.level;
+  board=createCampaignPuzzle(s.level,old?4:undefined);
  }else if(kind==='stage'){
   check(Number.isInteger(s.stage)&&s.stage>=1&&s.stage<=5);
   board=createPuzzle(s.stage);

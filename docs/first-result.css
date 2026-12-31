@@ -1,3 +1,8 @@
+#avatar #rack-detail #avatar-wish:not([hidden]){
+ display:block;min-height:46px;width:100%;margin:6px 0;background:#fff1f5;color:#83244a;
+ border:1px solid #dba9bf;font-weight:750;font-size:15px
+}
+#avatar #rack-detail #avatar-wish[aria-pressed=true]:not([hidden]){background:#803051;color:white}
 /* The next reachable piece belongs beside the score. The same link moves
    back to the details panel when expanded. */
 #challenge .round-sheet #puzzle-result .round-main #result-prize:not([hidden]){

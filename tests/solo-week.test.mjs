@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {randomUUID} from 'node:crypto';
 import {service} from '../server/service.mjs';
-import {order} from '../docs/campaign.mjs';
+import {order,chapters,journeyLevels,stageNumber} from '../docs/campaign.mjs';
 import {applyMove,createCampaignPuzzle,bestHint} from '../docs/puzzle-core.mjs';
 import {startRound,advance,pairs,calendar} from '../docs/fair-core.mjs';
 import {dressCode} from '../docs/runway-core.mjs';
@@ -108,13 +108,14 @@ test('personal goals point to playable stages and preserve old completions',()=>
  const finished=regionalGoals(progress);
  assert(finished.every(g=>g.accessible&&g.done));
  assert.equal(new Set(finished.map(g=>g.stage)).size,6);
- assert.deepEqual(personalRoute(progress,wallet,7),{stars:undefined,upcoming:undefined,pending:true,record:order[7]});
+ assert.deepEqual(personalRoute(progress,wallet,7),{upcoming:undefined,pending:true,goal:{id:order[7],score:25000}});
  assert.deepEqual(progress,copy);
  for(const {id,goal,metric} of finished){
   progress.records[id][metric]=metric==='moves'?goal+1:goal-1;
  }
  assert(regionalGoals(progress).every(g=>!g.done));
- assert.equal(personalRoute(progress,wallet,7).stars,finished[2].id);
+ const daily=finished.map((_,d)=>personalRoute(progress,wallet,d).goal.contract?.id);
+ assert.deepEqual(daily,finished.map(g=>g.id));
 });
 
 test('nearest outfit counts fresh clears and incremental replay stars without rewriting old progress',async()=>{
@@ -150,4 +151,54 @@ test('nearest outfit counts fresh clears and incremental replay stars without re
  const original=nextOutfit(old,expanded.lastLevel);
  assert.equal(original.item.id,expanded.id+'-top');
  assert.equal(original.target-original.done,1);
+});
+
+test('23/24 pinned jacket finds the closest replay, stops at a server-confirmed choice, and preserves both models',()=>{
+ const progress={records:{},slots:{}};
+ const wallet={...emptyAvatar(),body:'male',collection:{wish:'m-aurora-spotlight-theme'}};
+ for(const id of order)progress.records[id]={stars:3,moves:6,score:25000};
+ const snow=chapters.find(c=>c.id==='aurora');
+ for(const id of snow.levelIds.slice(1,8))progress.records[id]={stars:2,moves:22,score:25000};
+ const id=snow.levelIds[1],limit=Math.floor(journeyLevels[id-1].moves/2);
+ assert.equal(stageNumber(id),98);
+ progress.records[id].moves=limit+1;
+ const snapshot=structuredClone(progress);
+ const today=d=>personalRoute(progress,wallet,d,[{id:'shell-bay'}]).goal;
+ for(const d of [0,1,2,3]){
+  const goal=today(d);
+  assert.equal(goal.item.id,wallet.collection.wish);
+  assert.deepEqual([goal.id,goal.stars,goal.target,goal.from,goal.to,goal.limit],[id,23,24,2,3,limit]);
+ }
+ assert.deepEqual(progress,snapshot);
+ progress.records[id].stars=3;
+ assert.equal(personalRoute(progress,wallet,0,[],snapshot.records).goal.claim,undefined);
+ assert.equal(today(1).claim.id,wallet.collection.wish);
+ wallet.owned.push('aurora-spotlight');
+ assert.equal(today(1).claim,undefined);
+ wallet.owned.pop();wallet.body='female';
+ assert.equal(today(1).claim,undefined);
+});
+test('completed tours rotate one-star outfits, missed records and covers, even with the same first incomplete board',()=>{
+ const progress={records:{},slots:{}},wallet=emptyAvatar();
+ for(const id of order)progress.records[id]={stars:3,moves:6,score:25000};
+ progress.records[1].stars=2;
+ progress.records[order[100]].score=10000;
+ const missing=[{id:'shell-bay'},{id:'meteor'}];
+ const day=d=>personalRoute(progress,wallet,d,missing).goal;
+ assert.equal(day(0).item.id,'citrus-lane-gold');
+ assert.equal(day(1).contract.stage,101);
+ assert.equal(day(2).cover.id,'shell-bay');
+ assert.equal(day(5).cover.id,'meteor');
+ progress.records[order[100]].score=25000;
+ assert.equal(personalRoute(progress,wallet,0).goal.id,1);
+ assert.notEqual(personalRoute(progress,wallet,1).goal.id,1);
+ const early={records:{1:progress.records[1]},slots:{}};
+ wallet.collection={wish:'aurora-spotlight'};
+ assert.equal(personalRoute(early,wallet,1).goal.id,2);
+ const old={records:{},slots:{25:{state:{status:'playing',turns:[1]}}}};
+ for(const id of order.slice(0,24))old.records[id]=progress.records[id];
+ wallet.collection.wish='shell-bay-top';
+ assert.equal(personalRoute(old,wallet,2).goal.id,25);
+ wallet.collection.wish=null;
+ assert.equal(personalRoute(old,wallet,2,missing).goal.resume,true);
 });

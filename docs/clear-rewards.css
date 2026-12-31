@@ -34,6 +34,10 @@
 #hub article nav.reward-grid a>small{font-size:13px;color:var(--rp-muted);text-wrap:balance}
 #hub .reward-grid em{line-height:1.25;font-size:12px;padding:3px 6px}
 #hub .reward-grid b{font-size:16px}
+#hub .mission-panel .row .collection-next{
+ max-width:53%;padding:5px 9px;line-height:1.25;overflow-wrap:anywhere;text-align:center;
+ color:var(--rp-teal);background:var(--rp-mint)
+}
 @media (max-height:819px) and (orientation:portrait){
  #hub .mission-tools:has(.mission-pager:not([hidden])){grid-template-columns:auto minmax(0,1fr);align-items:center}
  #hub .mission-tools:has(.mission-pager:not([hidden]))>button{font-size:13px;padding:5px;line-height:1.3}

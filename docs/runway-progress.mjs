@@ -5,6 +5,7 @@ import {chapters,journeyLevels,currentLevel} from './campaign.mjs';
 import {milestones,starTargets,prizeLabels} from './stage-prizes.mjs';
 import {itemById} from './avatar-data.mjs';
 import {chosenPiece} from './outfit-choices.mjs';
+import {isFor} from './menswear.mjs';
 const t=(ko,en)=>language==='en'?en:ko;
 
 // One receipt per distinct free board. Replaying a seed or restoring a backup cannot farm XP.
@@ -22,9 +23,25 @@ export function freeBadge(wallet){
  return name+' · '+finishes+'/'+next+t('판',' runs');
 }
 
-export function nextOutfit(progress,id=currentLevel(progress)){
+// Wishing is a preference, never a claim. Count only best stars or distinct
+// required clears, including old areas finished before later levels shipped.
+export function pinnedOutfit(progress,wallet){
+ const item=itemById(wallet?.collection?.wish);
+ if(!item?.reward||!isFor(item,wallet.body)||chosenPiece(wallet,item))return null;
+ const chapter=chapters.find(c=>c.id===item.edition);
+ if(!chapter)return null;
+ const earned=milestones(chapter.id,progress);
+ if(earned[item.reward])return {item,chapter,pinned:true,pending:true};
+ const target=starTargets[item.reward];
+ if(target)return {item,chapter,pinned:true,done:earned.stars,target,unit:'★'};
+ const levels=item.reward==='top'&&progress.slots?.[chapter.lastLevel]?chapter.legacy:chapter.levelIds;
+ return {item,chapter,pinned:true,done:levels.filter(i=>progress.records[i]).length,target:levels.length,unit:t('완주','Clear')};
+}
+export function nextOutfit(progress,id=currentLevel(progress),wallet){
  const chapter=chapters[journeyLevels[id-1]?.chapter];
  if(!chapter)return null;
+ const pin=pinnedOutfit(progress,wallet);
+ if(pin?.chapter===chapter&&!pin.pending)return pin;
  const m=milestones(chapter.id,progress);
  const labels=prizeLabels(chapter);
  // Count the best possible gain on each board just once. A replay of a
@@ -74,7 +91,10 @@ export function pendingOutfit(progress,wallet,id=currentLevel(progress)){
 export function outfitLink(el,progress,id,wallet=readAvatar().value){
  const home=el.id==='home-prize'&&globalThis.runway;
  // Never advertise an unverified local win as a claimable item.
- const next=(home&&pendingOutfit({records:home.records},wallet,id))||nextOutfit(progress,id);
+ const confirmed=home&&{records:home.records,slots:progress.slots};
+ const pin=confirmed&&pinnedOutfit(confirmed,wallet);
+ const next=(pin?.pending&&pin)||(home&&pendingOutfit(confirmed,wallet,id))||pin||nextOutfit(progress,id,wallet);
+ el.toggleAttribute('data-pinned',!!next?.pinned);
  el.toggleAttribute('data-choose-ready',!!next?.pending);
  if(!next||next.pending)delete el.dataset.progress;
  el.hidden=!next;
@@ -97,9 +117,9 @@ export function outfitLink(el,progress,id,wallet=readAvatar().value){
  if(home||el.id==='result-prize'){
   const left=target-done;
   el.dataset.progress=unit==='★'?'stars':'stages';
-  label.textContent=(unit==='★'
+  label.textContent=(next.pinned?t('내 목표 · ','Goal · '):'')+(unit==='★'
    ?t('별 '+left+'개 더',left+' more '+(left===1?'star':'stars'))
-   :t(left+'판 더 클리어',left+' more '+(left===1?'stage':'stages')))+t(' · 입어보기',' · Try on');
+   :t(left+'판 더 클리어',left+' more '+(left===1?'stage':'stages')))+(next.pinned?'':t(' · 입어보기',' · Try on'));
  }
  const labelUnit=home&&unit==='★'?t('지역 별','Stars'):unit;
  amount.textContent=labelUnit+' '+done+'/'+target;

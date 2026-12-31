@@ -15,7 +15,8 @@ const missionTips={...terrainTips,
 export function openingTip(state,config){
  const kind=config.mission?.kind;
  if(config.layout?.belt)return terrainTips.belt;
- if(config.delivery&&state.cleared<config.ice.length)return msg('목표 조각을 모으고, 얼음이 있는 자리에서 매치해 주세요.');
+ if(config.delivery&&state.cleared<config.ice.length)return language==='en'?'Break all ice, then clear below the gifts':'얼음을 모두 깨고 선물 아래를 맞춰요';
+ if(state.mode==='journey'&&state.level===7)return language==='en'?'Match hearts on ice for both goals':'얼음 위 하트를 맞춰 두 목표를 함께 채워요';
  if(kind==='lock')return language==='en'?'Match 3 including the locked piece':'잠긴 조각을 포함해 같은 색 3개를 이어요';
  if(kind==='boss'&&config.pattern!==undefined)return language==='en'?'Match next to the guardian · ★ deals 2':'수호자 옆에서 매치 · ★ 약점은 피해 2';
  return missionTips[kind]||(config.layout?.thick?terrainTips.thick:'');

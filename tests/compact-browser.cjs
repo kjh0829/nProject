@@ -76,8 +76,11 @@ const {join}=require('node:path');
    await p.waitForSelector(selector);
    if(!i)await measure('awards','.profile-head button','.profile-sheet',4);
    await p.tap('.profile-head>button');
+   await p.waitForFunction(()=>!document.querySelector('dialog[open]')&&!history.state?.runwayDialog);
   }
   await p.tap('[data-backup]');await p.waitForSelector('#backup-dialog[open]');await p.tap('#backup-close');
+  // The same-URL history entry is removed asynchronously after close().
+  await p.waitForFunction(()=>!document.querySelector('dialog[open]')&&!history.state?.runwayDialog);
   await go('avatar?view=shop','.avatar-item:not(:disabled)');
   const shopping='.avatar-tabs button,#avatar-slots button,.avatar-item,.rack-pages button,#rp-dock a,#avatar-preview-label,#avatar-zoom,#mix-dye,#mix-random';
   await measure('rack',shopping,'.avatar-shopping,#avatar-items',25);

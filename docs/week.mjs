@@ -106,6 +106,9 @@ function weekly(r,today,ready,value){
  body.append(trial);
  renderAvatar(art,value,{outfit:{...value.equipped,...outfit},mini:true,decorative:true});
 }
+function refreshNewsDot(){
+ if(news)link.toggleAttribute('data-dot',seen()!==news[0].id);
+}
 function showNews(){
  newsBody.replaceChildren();
  if(!news){
@@ -126,7 +129,7 @@ function showNews(){
   newsBody.append(article);
  }
  try{localStorage.setItem(seenKey,news[0].id);}catch{}
- link.toggleAttribute('data-dot',!!news?.length&&seen()!==news[0].id);
+ refreshNewsDot();
 }
 async function loadNews(){
  if(newsRequest)return;
@@ -139,7 +142,7 @@ async function loadNews(){
    ['ko','en'].every(lang=>Array.isArray(row[lang])&&row[lang].length===2&&row[lang].every(v=>typeof v==='string'))))throw Error();
   news=list;
   if(newsDialog.open)showNews();
-  else link.toggleAttribute('data-dot',!!news?.length&&seen()!==news[0].id);
+  else refreshNewsDot();
  }catch{
   if(newsDialog.open){
    const retry=node('button',text('다시 불러오기','Retry'));
@@ -159,12 +162,16 @@ function sync(){
  date.setHours(24,0,0,0);
  midnight=setTimeout(sync,Math.max(100,date-now));
  if(location.hash.startsWith('#read')&&!news)loadNews();
+ refreshNewsDot();
  refresh();
 }
 document.getElementById('week-close').onclick=()=>newsDialog.close();
 dialog.addEventListener('close',()=>{if(body){releaseAvatar(body);body=null;}});
 window.addEventListener('teum-avatar-changed',refresh);
-window.addEventListener('storage',e=>{if(!e.key||[AVATAR_KEY,seenKey].includes(e.key))refresh();});
+window.addEventListener('storage',e=>{
+ if(!e.key||e.key===seenKey)refreshNewsDot();
+ if(!e.key||e.key===AVATAR_KEY)refresh();
+});
 window.addEventListener('hashchange',()=>{newsDialog.close();sync();});
 window.addEventListener('pageshow',sync);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync();});

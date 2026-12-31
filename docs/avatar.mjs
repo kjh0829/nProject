@@ -726,7 +726,10 @@ function renderCheckout(v,outfit,progress,enabled){
   const focus=favoriteSelection();
   pages.heart(focus,!!collectionOf(v).favorites?.includes(focus?.id),!enabled,changes.length>0);
  }
- pages?.update({tab,theme:picker.value,cost,count:changes.length,shortage:locked||exclusive||claimable.length?0:shortage,
+ const regionGoal=pages&&item?.reward&&rewardStatus(item,progress,v);
+ pages?.update({tab,theme:picker.value,cost,count:changes.length,
+  pinnable:regionGoal&&!regionGoal.ready&&!regionGoal.claimed&&!owns(v.owned,item.id),
+  shortage:locked||exclusive||claimable.length?0:shortage,
   comparison:pending.length?{value:v,items:pending}:null});
  $('avatar-preview-cancel').hidden=detail.hidden;
  if(detail.hidden)return;
@@ -761,8 +764,10 @@ function renderCheckout(v,outfit,progress,enabled){
   };
  }
  const wished=item&&collectionOf(v).wish===item.id;
- wish.hidden=!item||item.box||item.reward||owns(v.owned,item.id)||(!wished&&!collectionOf(v).favorites?.includes(item.id));
- wish.textContent=wished?msg('목표 해제'):msg('대표 목표');
+ wish.setAttribute('aria-pressed',String(!!wished));
+ wish.hidden=!item||item.box||owns(v.owned,item.id)||(!wished&&(item.reward?
+  !regionGoal||regionGoal.claimed||regionGoal.ready:!collectionOf(v).favorites?.includes(item.id)));
+ wish.textContent=wished?msg('목표 해제'):regionGoal?labels('이 옷을 목표로','Set outfit goal'):msg('대표 목표');
  wish.disabled=!enabled;
  const goal=$('outfit-goal');
  goal.hidden=!!exclusive||rewards.length>0||!cost||changes.length<2;
@@ -1086,7 +1091,9 @@ const appearance=mountAppearance(expressionFrame,(key,id,name)=>
 $('avatar-wish').onclick=()=>{
  const item=itemById(selected);if(!item)return;
  const next=collectionOf(readAvatar().value).wish===item.id?null:item.id;
- void mutate(()=>setAvatarWish(next),next?msg('구매 목표로 정했어요. 홈과 게임 결과에서 확인해 보세요.'):msg('구매 목표를 해제했어요.'));
+ const feedback=item.reward?(next?labels('내 목표에서 이 옷을 얻을 판을 확인하세요.','See My goals for your next stage.'):msg('목표 해제')):
+  next?msg('구매 목표로 정했어요. 홈과 게임 결과에서 확인해 보세요.'):msg('구매 목표를 해제했어요.');
+ void mutate(()=>setAvatarWish(next),feedback);
 };
 $('avatar-preview-cancel').onclick=cancelPreview;
 function cancelPreview(){

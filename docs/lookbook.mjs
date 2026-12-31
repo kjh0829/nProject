@@ -2,7 +2,7 @@ import {guardDialog} from './dialog-back.mjs';
 import {openComparison} from './garment-compare.mjs';
 import {pageItems} from './pager.mjs';
 import {signature} from './showcase-core.mjs';
-import {boxState,boxLedger} from './theme-boxes.mjs';
+import {boxState,boxLedger,ribbonPrice} from './theme-boxes.mjs';
 import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v20';
 import {albumFor} from './lookbook-core.mjs';
 import {avatarSlots,avatarThemes} from './avatar-data.mjs';
@@ -44,6 +44,7 @@ function display(){
  clearStamps();
  const wallet=readAvatar().value,journey=readJourney().value;
  const {rows,total,tier,next,season}=albumFor(wallet);
+ const model=wallet.body==='male'?t('남성복','Men'):t('여성복','Women');
  const title=make('h2',t('세트 도감','Set album'));
  title.id='album-title';
  const close=make('button','×','album-close');
@@ -119,6 +120,7 @@ function display(){
    document.getElementById('avatar-stage').scrollIntoView({block:'center',behavior:'instant'});
   };
   const box=set.chapter&&boxState(wallet,journey,set.id,ledger);
+  const counterpart=box&&missing.find(item=>box.missing.some(i=>i.id===item.id));
   if(compact){
    if(!selected){
     b.setAttribute('aria-label',set.name+' · '+count+'/3'+(box?.unlocked&&box.free&&box.draw.length?t(' · 무료 상자',' · Free box'):''));
@@ -138,7 +140,15 @@ function display(){
    };
    header.prepend(back);
    const card=make('div',null,'album-info');
-   card.append(badge,copy,progress);
+   progress.textContent=model+' · '+count+'/3';
+   if(counterpart){
+    const route=!box.unlocked?t('지역 완주와 무료 개봉 후','Clear region and open free box'):
+     box.free?t('무료 상자 개봉 후','After opening the free box'):t('테마 상자에서','In the box');
+    copy.replaceChildren(make('strong',set.name));
+    copy.append(make('small',route+t(' 리본 '+ribbonPrice+'개로 반대편 의상 선택',' · Pick the other cut for '+ribbonPrice+' ribbons'),'album-route'));
+   }
+   copy.querySelector('strong').after(progress);
+   card.append(badge,copy);
    for(const piece of set.pieces)copy.append(make('small',(wallet.owned.includes(piece.id)?'✓ ':'○ ')+piece.name));
    const compare=make('button',t('내 옷 비교','Compare'),'album-compare');
    compare.type='button';
@@ -152,6 +162,7 @@ function display(){
   const pair=make('div',null,'album-pair');
   const action=make('button',null,'album-box');
   action.type='button';action.dataset.themeBox=set.id;
+  if(compact&&counterpart)action.dataset.boxFocus=counterpart.id;
   action.setAttribute('aria-haspopup','dialog');
   const label=!box.unlocked?t('상자 보기','View box'):box.free?t('무료 상자','Free box'):box.canPick?t('선택 상자','Choose'):t('상자','Box');
   action.append(make('strong',label),make('small',box.have+' / '+box.total));
@@ -174,9 +185,10 @@ function display(){
  }
  const hint=make('p',t('한 부위를 얻으면 일반과 테마 디자인을 함께 입을 수 있어요.','Unlock a piece once to wear both designs.'));
  if(compact){
-  hint.textContent=t('상의·하의·신발로 한 세트를 완성해요. 한 부위를 얻으면 두 디자인을 모두 입을 수 있어요.','A top, bottom and shoes complete a set. Each piece unlocks both designs.');
+  hint.textContent=t('도감은 같은 모델의 기본 상의·하의·신발로 완성해요. 지역 수집 보상은 남녀를 합쳐 부위별로 한 번씩 세요.',
+   'The album counts a matching base top, bottoms and shoes for one model. Regional rewards count each slot once across both models.');
   const progress=make('details',null,'album-stats');
-  progress.append(make('summary',t('완성 ','Completed ')+total+' / '+rows.length+' · '+tiers[tier]+t(' 테두리',' frame')),summary,hint);
+  progress.append(make('summary',model+' · '+total+' / '+rows.length+' · '+tiers[tier]+t(' 테두리',' frame')),hint,summary);
   const eligible=avatarThemes.length,parts=avatarSlots.length;
   const link=make('a',t('테마 '+eligible+'종 · '+parts+'부위 수집 보상 ›','Rewards · '+eligible+' themes, '+parts+' pieces each ›'),'collection-rewards-link');
   link.href='#hub?tab=rewards&view=set';

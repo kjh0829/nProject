@@ -1,5 +1,5 @@
 import {arenaTip} from './arena.mjs';
-import {msg,formatLocale} from './locale.mjs';
+import {msg,formatLocale,language} from './locale.mjs';
 import {stageNumber,previousLevel,nextJourneyLevel,chapters} from './campaign.mjs';
 import {boardPreview} from './journey-routes.mjs';
 import {pieceArt} from './soft-graphics.mjs';
@@ -133,14 +133,19 @@ export function createStagePreview(step){
   const {level,state,resume}=selected;
   const {cols,rows}=grid(state.board.length);
   title.textContent=msg('스테이지 {0}',stageNumber(level.id))+' · '+cols+' × '+rows;
-  const caption=chapters[level.chapter].name+' · '+(resume?msg('이어할 판'):msg('시작 배치'));
+  const caption=chapters[level.chapter].name+' · '+(resume?msg('이어할 판'):level.delivery?level.name:msg('시작 배치'));
   const tip=level.delivery&&state.cleared===level.ice.length?msg('선물 아래 조각을 없애 맨 아래로 배달하세요.'):
     level.phaseAt&&state.missionCount>=level.phaseAt?msg('2단계! 상자를 깨고 새 약점을 노리세요.'):level.subtitle;
   visual.replaceChildren(boardView(level,state));
   detail.replaceChildren(node('strong','zoom-caption',caption),targets(level,state,resume));
-  if(tip)detail.append(node('p','zoom-tip',tip));
+  if(level.delivery&&state.cleared<level.ice.length){
+   detail.append(node('p','zoom-tip delivery-steps',language==='en'?'1. Break all ice → 2. Clear below the gifts':'① 얼음 모두 깨기 → ② 선물 아래 맞추기'));
+  }else if(tip)detail.append(node('p','zoom-tip',tip));
   if(state.arena)detail.append(node('p','zoom-tip',arenaTip(level,state.turns.length)));
-  if(level.chapter>0)detail.append(node('p','zoom-tip',msg('★3 · 절반 이상 남기기, 힌트 한 수까지')));
+  if(level.chapter>0){
+   const limit=Math.floor(level.moves/2);
+   detail.append(node('p','zoom-tip',language==='en'?'★3 · Within '+limit+' moves, hint on one turn only':'★3 · '+limit+'수 이내, 힌트 한 수까지'));
+  }
   content.scrollTop=0;
  }
  function open(){

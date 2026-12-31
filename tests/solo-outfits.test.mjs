@@ -6,7 +6,7 @@ import {AVATAR_KEY,readAvatar,wearPrize,claimWardrobeRewards,switchModel,saveLoo
 import {avatarBalance,emptyAvatar,validAvatar} from '../docs/avatar-core.mjs';
 import {designId} from '../docs/avatar-data.mjs';
 import {currentModel,otherModel} from '../docs/runway-core.mjs';
-import {pendingOutfit,nextOutfit} from '../docs/runway-progress.mjs';
+import {pendingOutfit,nextOutfit,pinnedOutfit} from '../docs/runway-progress.mjs';
 import {JOURNEY_KEY} from '../docs/journey-saves.mjs';
 const records={},progress={version:1,records,slots:{}};
 const state=new Map(),storage={getItem:k=>state.get(k)??null,setItem:(k,v)=>state.set(k,v)};
@@ -16,7 +16,15 @@ const setWin=id=>{
  state.set(JOURNEY_KEY,JSON.stringify(progress));
 };
 const shoe='citrus-lane-shoe';
+const pin='citrus-lane-gold';
+const wanted={...emptyAvatar(),collection:{wish:pin}};
+assert.equal(pinnedOutfit(progress,wanted).target,15);
+assert.equal(pinnedOutfit(progress,{...wanted,body:'male'}),null);
+assert.equal(pinnedOutfit(progress,{...wanted,owned:[...wanted.owned,pin]}),null);
+assert.equal(pinnedOutfit(progress,{...wanted,collection:{wish:'top-coral'}}),null);
 setWin(1);
+assert.equal(nextOutfit(progress,1,wanted).item.id,pin);
+assert.equal(pinnedOutfit(progress,wanted).done,3);
 assert.equal(pendingOutfit(progress,read()),null);
 setWin(2);
 assert.equal(pendingOutfit(progress,read()).item.id,shoe);
@@ -44,6 +52,7 @@ for(const key of ['choices','owned','claims','purchases'])assert.deepEqual(after
 assert.equal(avatarBalance(after),avatarBalance(before));
 assert.equal((await claimWardrobeRewards([shoe],storage)).reason,'chosen');
 for(const stage of order.slice(2))setWin(stage);
+assert(pinnedOutfit(progress,wanted).pending);
 for(const chapter of chapters){
  assert.equal(pendingOutfit(progress,emptyAvatar(),chapter.lastLevel).item.id,chapter.id+'-shoe');
 }

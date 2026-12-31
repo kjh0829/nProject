@@ -47,7 +47,7 @@ function open(regionId,id){
 }
 document.addEventListener('click',event=>{
  const target=event.target.closest('[data-theme-box]');
- if(target)open(target.dataset.themeBox);
+ if(target)open(target.dataset.themeBox,target.dataset.boxFocus);
 });
 window.addEventListener('teum-box',e=>open(e.detail.box||e.detail.edition,e.detail.id));
 dialog.onclose=()=>{if(!dialog.open)releaseAvatar(dialog);};
@@ -114,7 +114,8 @@ function display(result=null,message=''){
  const dots=el('span','bx-dots');
  for(let n=0;n<ribbonPrice;n++)dots.append(el('i',n<ribbons?'lit':''));
  meter.append(el('b','',t('리본 ','Ribbons ')+ribbons),dots,
-  el('span','',ribbons>=ribbonPrice?t('선택 가능','Pick ready'):t('선택까지 '+(ribbonPrice-ribbons)+'개',(ribbonPrice-ribbons)+' to pick')));
+  el('span','',!unlocked?t('완주 후 개봉','Clear region first'):free?t('무료 개봉부터','Open free first'):
+    !missing.length?t('남은 의상 없음','None left'):canPick?t('선택 가능','Pick ready'):t('선택까지 '+(ribbonPrice-ribbons)+'개',(ribbonPrice-ribbons)+' to pick')));
  const list=el('div','bx-list');
  const thumbnails=[];
  for(const it of pool){
@@ -134,7 +135,8 @@ function display(result=null,message=''){
  const note=el('p','bx-rule',t('새 옷은 리본 1개, 중복은 리본 3개를 받아요. 리본 5개로 미보유 의상 하나를 고르세요.','New items give 1 ribbon, duplicates give 3. Pick an unowned piece for 5 ribbons.'));
  if(!unlocked)note.textContent=t('지역을 완주하면 첫 상자는 무료예요.','Complete this region for your free first box.');
  else if(!missing.length)note.textContent=pending.length?t('남은 클리어 보상을 선택하면 반대편 의상이 추가돼요.','Claim the remaining stage prizes to add their other styles.'):t('이 테마의 모든 아이템을 모았어요!','Collection complete!');
- else if(free)note.textContent=t('전용 3종 중 무작위 1개 + 리본 1개','1 of 3 exclusives at random + 1 ribbon');
+ else if(free)note.textContent=item.reward?t('전용 3종 중 무작위 1개 + 리본 1개. 이 옷은 개봉 후 리본 5개로 선택해요.','1 random exclusive + 1 ribbon. Pick this cut for 5 ribbons after opening.'):
+  t('전용 3종 중 무작위 1개 + 리본 1개','1 of 3 exclusives at random + 1 ribbon');
  else if(missing.length===1)note.textContent=t('마지막 한 벌은 확정으로 받아요.','Your last available item is guaranteed.');
  const bottom=el('div','bx-actions');
  const main=button('bx-open',free?t('무료로 열기','Open free'):t(boxPrice+'P로 열기','Open · '+boxPrice+' P'),()=>free?commit('free'):confirm('points'));

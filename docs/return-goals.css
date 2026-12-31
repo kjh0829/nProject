@@ -53,3 +53,10 @@
  #star-fair:has(.fair-record) #star-status{font-size:14px;padding:4px;margin:5px auto 0}
  #star-fair:has(.fair-record) .fair-actions{margin-top:0}
 }
+#style-goals .style-item.goal-next{overflow-wrap:anywhere}
+#style-goals .goal-next span{min-width:0}
+#style-goals .goal-next :is(small,b){color:inherit}
+#style-goals .goal-next small{font-variant-numeric:tabular-nums}
+#challenge .round-sheet #puzzle-result .round-details summary{
+ word-break:keep-all;text-wrap:balance;overflow-wrap:anywhere
+}

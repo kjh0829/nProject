@@ -1,8 +1,8 @@
 import {rewardKey} from './journey-play.mjs';
-import {salePrice} from './collection-core.mjs';
+import {salePrice,collectionOf} from './collection-core.mjs';
 import {targetFor} from './debut.mjs';
 import {chosenPiece} from './outfit-choices.mjs';
-import {activeItem} from './wardrobe-core.mjs';
+import {activeItem,catalog} from './wardrobe-core.mjs';
 import {journeyLevels,chapters} from './campaign.mjs';
 import {readJourney} from './journey-saves.mjs';
 import {prizeLabels,milestones} from './stage-prizes.mjs';
@@ -10,11 +10,17 @@ import {recalledPreview} from './earn.mjs';
 import {language,msg, formatLocale} from './locale.mjs';
 import {claimAvatarGame,readAvatar} from './avatar-store.mjs';
 import {avatarBalance} from './avatar-core.mjs';
-import {regularId,owns,studioItems as avatarItems,itemById} from './avatar-data.mjs';
-import {collectionOf} from './collection-core.mjs';
+import {owns,itemById} from './avatar-data.mjs';
+import {isFor} from './menswear.mjs';
 import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v20';
 
 const epochs = new Map();
+// A fast server can confirm the reward before the final board animation
+// finishes. Reapply only this round’s summary after the result card resets.
+let affordableSummary;
+function announceWish(){
+  if(affordableSummary)affordableSummary.label.textContent=affordableSummary.text;
+}
 
 export function refreshAvatarBadges() {
   const {value,writable} = readAvatar();
@@ -31,14 +37,17 @@ export function refreshAvatarBadges() {
   }
 }
 
-function suggestedItems(value) {
-  const affordable = avatarItems.map(item=>activeItem(item,value)).filter(item => item && !item.box && !item.reward && !owns(value.owned,item.id) && salePrice(item)!==null && salePrice(item) <= avatarBalance(value));
-  const wished = collectionOf(value).wish;
-  const wish = affordable.some(item => item.id === regularId(wished)) && itemById(wished);
+// Check the exact wearable first. A themed cut shares its regular price and
+// ownership, but the fitting-room link must keep the cut the player chose.
+export function suggestedItems(value) {
+  const balance=avatarBalance(value);
+  const available=item=>item&&isFor(item,value.body)&&!item.box&&!item.reward&&
+    !owns(value.owned,item.id)&&salePrice(item)!==null&&salePrice(item)<=balance;
   const target=targetFor(value);
-  const suggestions = target?Object.values(target.outfit).map(itemById)
-   .filter(item=>item&&!owns(value.owned,item.id)&&salePrice(item)!==null&&salePrice(item)<=avatarBalance(value)).slice(0,3):wish ? [wish] : [];
+  const ids=target?Object.values(target.outfit):[collectionOf(value).wish];
+  const suggestions=ids.map(itemById).filter(available).slice(0,3);
   if(suggestions.length===3)return suggestions;
+  const affordable=catalog.filter(available);
   for (const slot of ['top', 'bottom', 'hat', 'shoes', 'hair', 'accessory']) {
     if (suggestions.some(item => item.slot === slot)) continue;
     const item = affordable.find(item => item.slot === slot);
@@ -109,6 +118,7 @@ export async function syncAvatarReward(game, containerId, beforeWin=null) {
   if(stars)delete stars.dataset.points;
   const epoch = (epochs.get(containerId) || 0) + 1;
   epochs.set(containerId, epoch);
+  affordableSummary=null;
   if (game.state?.status !== 'won') {
     if(window.runway)for(const id of ['puzzle-next','puzzle-retry','puzzle-new-round'])document.getElementById(id)?.removeAttribute('aria-disabled');
     container.hidden = true;
@@ -173,12 +183,17 @@ export async function syncAvatarReward(game, containerId, beforeWin=null) {
         update(paid);
         title.textContent=paid.ok?(language==='en'?'Reward saved':'보상 지급 완료'):(language==='en'?'Check reward':'보상 확인 필요');
         notice.remove();
+        if(paid.ok)showOffers(game,container,prize,title,stars,paid,beforeWin);
       };
       window.addEventListener('runway-reward',done);
     }else notice.textContent = msg('결과를 다시 열면 보상 저장을 다시 시도해요.');
     container.append(notice);
     return;
   }
+  showOffers(game,container,prize,title,stars,result,beforeWin);
+}
+
+function showOffers(game,container,prize,title,stars,result,beforeWin){
   const {value,writable} = readAvatar();
   if(stars?.dataset.points&&writable){
     const balance=document.createElement('span');balance.dataset.avatarBalance='';
@@ -200,7 +215,10 @@ export async function syncAvatarReward(game, containerId, beforeWin=null) {
     const amount=avatarBalance(value);
     if(wish&&salePrice(wish)>amount-result.receipt.amount){
       const label=container.closest('#puzzle-result')?.querySelector('.round-details summary');
-      if(label)label.textContent=wish.name+(language==='en'?' · Affordable now':' · 지금 구매 가능');
+      if(label){
+        affordableSummary={label,text:wish.name+(language==='en'?' · Affordable now':' · 지금 구매 가능')};
+        announceWish();
+      }
     }
   }
   if (!items.length) return;
@@ -232,6 +250,7 @@ export async function syncAvatarReward(game, containerId, beforeWin=null) {
 }
 
 if (typeof window !== 'undefined') {
+  window.addEventListener('teum-game-finished',announceWish);
   window.addEventListener('teum-avatar-changed', refreshAvatarBadges);
   window.addEventListener('hashchange', refreshAvatarBadges);
   window.addEventListener('teum-avatar-art-ready', event => {

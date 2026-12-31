@@ -6,13 +6,13 @@ import {readScore} from './score-saves.mjs';
 import {freePlayLink} from './earn.mjs';
 import {currentLevel,journeyCatalog,stageNumber} from './campaign.mjs';
 import {stageEntry} from './stage-entry.mjs';
-import {avatarThemes,itemById} from './avatar-data.mjs';
+import {avatarThemes,avatarSlots,itemById} from './avatar-data.mjs';
 import {pager} from './pager.mjs';
 import {avatarBalance} from './avatar-core.mjs';
 import {currentWeek,period} from './week-core.mjs';
 import {claimWeek} from './avatar-store.mjs';
 import {firstGiftAvailable} from './debut.mjs';
-import {availableGifts} from './wardrobe-core.mjs';
+import {availableGifts,collectionMission} from './wardrobe-core.mjs';
 import {decodeStyle} from './style-code.mjs';
 import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v20';
 
@@ -332,6 +332,24 @@ function garmentLink(parent){
  choice.classList.add('pick-garment');
  if(single)choice.setAttribute('aria-label',label+' · '+first.name);
 }
+function missingPiece(row,q){
+ const theme=q.ref.slice(4);
+ const progress=collectionMission(theme,member.value);
+ if(!progress||progress.n!==q.n)return false;
+ const remaining=progress.missing.map(itemById);
+ const next=remaining.find(item=>data.pricing.list[item.id]!==null);
+ if(!next){
+  node(row,'small',t('판매 일시 중지','Off sale'));
+  return true;
+ }
+ const slot=avatarSlots.find(s=>s.id===next.slot).name;
+ const name=remaining.length===1?next.name:t('다음 · '+slot,'Next · '+slot);
+ const go=link(row,name+' ›','#avatar?item='+next.id+'&theme='+theme);
+ go.classList.add('collection-next');
+ go.setAttribute('aria-label',t('미보유 ','Missing ')+slot+' · '+next.name);
+ go.setAttribute('aria-description',remaining.map(i=>i.name).join(', '));
+ return true;
+}
 function rewards(anchorRef){
  // Measure the interval from the response rather than trusting the phone's wall clock.
  const serverTime=data.serverTime??Date.now(),started=summaryAt;
@@ -422,6 +440,7 @@ function rewards(anchorRef){
   node(s,'small',t('오늘의 퍼즐 · 주간 보스 · 계절 스테이지','Daily puzzle · Weekly boss · Season stages'),'count-rule');
  }
  if(filter==='set'){
+  heading.querySelector('h2').textContent=t('수집 보상 · 남녀 합산','Collections · Either model');
   const links=box(s,'actions');
   link(links,t('도감과 상자','Book & boxes'),'#avatar?book=1');
   garmentLink(links);
@@ -444,6 +463,7 @@ function rewards(anchorRef){
   const goalName=rewardName(q);
   const r=row(q.claimed?done:pending,goalName,q.mail?t('운영자 선물','Gift'):Math.min(q.n,q.goal)+' / '+q.goal+'  ·  '+q.amount+' P');
   r.dataset.mission=q.ref;
+  if(filter==='set')r.querySelector('b').textContent=avatarThemes.find(i=>i.id===q.ref.slice(4))?.name||goalName;
   if(q.held)node(r.firstChild,'small',t('마감 후 보관 · ','Saved · ')+time(q.expires),'expiring');
   else if(q.ends&&!q.claimed){
    const label=node(r.firstChild,'small','','expiring');
@@ -456,6 +476,7 @@ function rewards(anchorRef){
    const locked=q.step!==undefined&&q!==next;
    button(r,locked?t('이전 단계부터','Previous first'):t(q.amount+(q.mail?' 토큰':' P')+' 받기','Claim '+q.amount+(q.mail?' tokens':' P')),locked?null:()=>collect([q]),true).dataset.claim='';
   }else{
+   if(filter==='set'&&missingPiece(r,q))continue;
    const season=q.ref.startsWith('pass:');
    const target=q.routine==='score'?freePlayLink(readScore().value.run?.state):
     q.routine==='days'?'#home':q.routine==='quest'?'#play?quests=1':season?'#play?xp=1':

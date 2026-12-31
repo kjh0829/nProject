@@ -9,6 +9,8 @@ import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wra
 import {runwayTrim} from './runway-motifs.mjs';
 import {outfitEffect} from './editions.mjs';
 import {readAvatar} from './avatar-store.mjs';
+import {regularId} from './avatar-data.mjs';
+import {activeItem} from './wardrobe-core.mjs';
 import {movable,terrainLabels,weakPoints} from './puzzle-terrain.mjs';
 import {milestones} from './stage-prizes.mjs';
 import {stageEntry,stageMapLink} from './stage-entry.mjs';
@@ -246,6 +248,13 @@ function recordedStarGain(before,after,id){
  if(!before)return 0;
  return Math.max(0,(after.records[id]?.stars||0)-(before.records[id]?.stars||0));
 }
+function offersFor(value){
+ const choices=chapterOffers({kind:mode,state},value);
+ const wanted=regularId(value.collection?.wish);
+ const at=choices.findIndex(i=>i.id===wanted);
+ if(at>0)choices.unshift(...choices.splice(at,1));
+ return choices;
+}
 function resultPlayer(){
  const el=$('result-player');
  const show=mode==='journey'&&['won','lost'].includes(state?.status)&&document.body.dataset.view==='challenge'&&!document.body.classList.contains('game-focused');
@@ -265,18 +274,25 @@ function resultPlayer(){
   stage.style.setProperty('--look-dye',trim.style.color||'var(--region-tone,#a35564)');
   stage.append(trim);
  }
- // A preview is not an award. Only unclaimed, unlocked pieces for the active
- // model are layered over the current look. A choice is still required.
+ // Try on a single piece on intermediate wins. This preview never writes
+ // equipment or consumes the choice of which cut to receive.
  const options={decorative:true,mini:true,pose:state.status==='won'?'victory':'idle'};
- if(state.status==='won'&&config.mission?.kind==='boss'){
-  const prizes=chapterOffers({kind:mode,state},value);
-  if(prizes.length){
+ if(state.status==='won'&&mode==='journey'){
+  const prizes=offersFor(value);
+  const sample=!prizes.length&&window.runway&&config.chapter>0&&!isJourneyChapterEnd(config.id)?
+   nextOutfit(readJourney().value,config.id,value):null;
+  if(prizes.length||sample){
    const patch={};
-   for(const item of prizes)patch[item.slot]??=item.id;
+   const preview=sample?activeItem(sample.item,value):prizes[0];
+   patch[preview.slot]=preview.id;
+   if(config.mission?.kind==='boss'){
+    for(const item of prizes)patch[item.slot]??=item.id;
+   }
    options.outfit={...value.equipped,...patch};
    const caption=document.createElement('span');
    caption.className='prize-caption';
-   caption.textContent=language==='en'?'Reward preview':'보상 미리보기';
+   caption.dataset.preview=preview.id;
+   caption.textContent=sample?(language==='en'?'Try-on preview':'다음 옷 미리보기'):(language==='en'?'Reward preview':'보상 미리보기');
    stage.append(caption);
   }
  }
@@ -331,7 +347,7 @@ function result(){
      copy.textContent=en?'Star buttons are tiles. Region stars add up your best ratings per stage. Trade star tokens separately.':
       '별 단추는 조각, 지역 별은 단계별 최고 별점의 합이에요. 별 토큰은 교환에 써요.';
     }
-    const ready=writable?chapterOffers({kind:mode,state},wallet):[];
+    const ready=writable?offersFor(wallet):[];
     if(!prize.hidden)prize.href+='&fromStage='+config.id;
     const summary=$('puzzle-result').querySelector('.round-details summary');
     const shoe=firstShoes&&ready.find(item=>item.reward==='shoe');
@@ -369,10 +385,11 @@ function result(){
      if(!shoe)summary.parentElement.before(quickChoice(ready[0],config.id));
      summary.textContent=ready[0].name+(language==='en'?' · Claim details':' · 받기 안내');
     }else if(ready.length){
+     if(!shoe)summary.parentElement.before(quickChoice(ready[0],config.id));
      summary.textContent=language==='en'?'Choose rewards · '+ready.length:'보상 선택 · '+ready.length+'개';
     }
     else if(!prize.hidden){
-     const goal=nextOutfit(progress,config.id);
+     const goal=nextOutfit(progress,config.id,wallet);
      finale.showProgress(goal,config.chapter===0&&goal?.item.reward==='shoe');
     }
    }
@@ -428,7 +445,7 @@ function render(){
  if(state.status==='won')refreshAvatarBadges();$('puzzle-hint').disabled=busy||state.status!=='playing';$('puzzle-undo').disabled=busy||state.status==='won'||!undoState;guide.update(state,selected);}
 function initialize(force=false,freshScore=false){newClear=firstShoes=false;previousBest=null;drag?.cancel();guide.clear();const route=routeConfig();
 const wallet=route&&readAvatar().value;
-stitchGoal($('puzzle-board').parentElement,route?.mode==='journey'?nextOutfit(readJourney().value,route.id):null,wallet);
+ stitchGoal($('puzzle-board').parentElement,route?.mode==='journey'?nextOutfit(readJourney().value,route.id,wallet):null,wallet);
 if(route)fx.setLook(outfitEffect(wallet.equipped));
 if(route?.mode==='journey'&&route.retry){
  force=true;
@@ -532,7 +549,7 @@ async function choose(i) {
   return;
  }
 
- guide.used(state,first,i);
+ guide.used(state,first,i,turn.state);
  guide.moved();
  if(config.mission&&turn.state.missionCount>state.missionCount)learnedTerrain.add(config.mission.kind);
  undoState = state;
@@ -543,7 +560,10 @@ async function choose(i) {
  previousBest=beforeWin?.records[config.id]||null;
  firstShoes=!!beforeWin&&config.chapter===0&&!milestones(chapters[0].id,beforeWin).shoe;
  storeRun(beforeWin);
- if(beforeWin)stitchGoal($('puzzle-board').parentElement,nextOutfit(readJourney().value,config.id),readAvatar().value);
+ if(beforeWin){
+  const wallet=readAvatar().value;
+  stitchGoal($('puzzle-board').parentElement,nextOutfit(readJourney().value,config.id,wallet),wallet);
+ }
  if(newClear)rememberStop(config.id);
  if(['journey','score','quest'].includes(mode)){
   window.dispatchEvent(new CustomEvent('teum-played-turn',{detail:{
@@ -602,13 +622,17 @@ async function choose(i) {
   const phaseChange=config.phaseAt&&undoState.missionCount<config.phaseAt&&state.missionCount>=config.phaseAt;
   const giftDrop=config.delivery&&undoState.cleared<config.ice.length&&state.cleared===config.ice.length;
   if(phaseChange||giftDrop)fx.phase();
-  $('puzzle-live').textContent = phaseChange?
+  const defeated=config.phaseAt&&undoState.missionCount<config.mission.target&&state.missionCount>=config.mission.target;
+  const shortage=config.target-state.collected;
+  $('puzzle-live').textContent = defeated&&shortage>0?
+   (language==='en'?'Guardian down! '+pieces[config.color].name+' × '+shortage+' left':
+    '수호자 격파! '+pieces[config.color].name+' '+shortage+'개 남음'):phaseChange?
    (language==='en'?'Break boxes and hit the outlined weak spots':'상자를 깨고 테두리가 빛나는 약점을 노려요'):
    giftDrop?
    (language==='en'?'Clear below each gift toward ↓':'선물 아래 조각을 지워 ↓ 출구로 보내요'):turn.reshuffled ? msg('가능한 매치가 없어 새 배치로 바꿨어요. 남은 이동은 그대로!') :
    turn.frames.at(-1).blocked?(language==='en'?'Attack blocked!':'공격 방어 성공!'):
    turn.frames.length > 1 ? msg("{0}연쇄!", turn.frames.length) : '';
-  if(!phaseChange&&!giftDrop)attackHint();
+  if(!phaseChange&&!giftDrop&&!defeated)attackHint();
   return;
  }
 

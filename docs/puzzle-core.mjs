@@ -1,5 +1,5 @@
 import {cast} from './arena.mjs';
-import {journeyLevels as campaign} from './campaign.mjs';
+import {journeyLevels as campaign,campaignV4} from './campaign.mjs';
 import {grid} from './puzzle-grid.mjs';
 import {designs,tourDesigns} from './journey-designs.mjs';
 import {advancePhase,hitGuardian,canRestore,movable,populate,damage,settle,spread,terrainProgress} from './puzzle-terrain.mjs';
@@ -73,7 +73,13 @@ function collapse(s,combo=0){const fresh=[];for(let c=0;c<6;c++){const column=[]
  // Free play compares four refills, older burst rounds three, in the first two waves. Only newly
  // arriving tiles change; every displayed cascade still requires a real match.
  if(s.feel&&combo<=2&&fresh.length){let chosen=copyBoard(s.board),value=matchGroups(chosen).reduce((n,g)=>n+g.length,0);for(let attempt=0;attempt<(s.feel==='free-v2'?3:2);attempt++){const candidate=copyBoard(s.board);for(const i of fresh)candidate[i]=tile(s);const next=matchGroups(candidate).reduce((n,g)=>n+g.length,0);if(next>value){chosen=candidate;value=next;}}s.board=chosen;}}
-export const configFor=s=>s.mode==='quest'?questConfig(s.quest,s.hour):s.mode==='journey'?(s.revision===4?campaign:s.revision===3?tourDesigns:s.revision===2?designs:journeyLevels)[s.level-1]:stages[s.stage-1];
+function journeyConfig(level,revision){
+ const catalog=revision===5?campaign:revision===4?campaignV4:revision===3?tourDesigns:
+  revision===2?designs:revision===undefined?journeyLevels:null;
+ const config=catalog?.[level-1];
+ return config?.revision===revision?config:undefined;
+}
+export const configFor=s=>s.mode==='quest'?questConfig(s.quest,s.hour):s.mode==='journey'?journeyConfig(s.level,s.revision):stages[s.stage-1];
 export function createQuestPuzzle(id,hour,variant=0){
  const config=questConfig(id,hour),seed=questSeed(id,hour,variant);
  const s=createPuzzle(1,seed);
@@ -114,16 +120,22 @@ export function createTourPuzzle(level){
  }
  return s;
 }
-export function createCampaignPuzzle(level){
- const config=campaign[level-1];
- if(config.revision!==4)return createTourPuzzle(level);
+export function createCampaignPuzzle(level,revision){
+ const config=(revision===4?campaignV4:campaign)[level-1];
+ if(!config||(revision!==undefined&&config.revision!==revision))throw Error('Invalid campaign revision');
+ if(config.revision!==4&&config.revision!==5)return createTourPuzzle(level);
+ const seed='score-journey-v'+config.revision+'-'+level;
  if(!config.inherit){
-  const fresh=startJourney(config);
+  // Re-use the v4 random stream for calibrated boards. The version on the
+  // resulting state and its public seed identify the new rules for replay.
+  const fresh=startJourney({...config,revision:4});
+  fresh.seed=seed;
+  fresh.revision=config.revision;
   if(config.phaseAt&&config.chapter>=4)fresh.arena=2;
   return fresh;
  }
  const s=createTourPuzzle(level);
- return {...s,revision:4,seed:'score-journey-v4-'+level,moves:config.moves};
+ return {...s,revision:config.revision,seed,moves:config.moves};
 }
 function startJourney(config){
  if(!config)throw Error('Invalid journey level');
@@ -191,9 +203,9 @@ export function validSnapshot(s){
  if(s.mode!==undefined&&!['score','journey','quest'].includes(s.mode))return false;if(s.feel!==undefined&&(!['score','journey','quest'].includes(s.mode)||(s.feel!=='burst-v1'&&!(s.mode==='score'&&s.feel==='free-v2'))))return false;
  if(s.mode==='quest'&&(s.stage!==1||s.feel!=='burst-v1'||!questIds.includes(s.quest)||!validHour(s.hour)||
   !Number.isInteger(s.variant)||s.variant<0||s.variant>32||s.seed!==questSeed(s.quest,s.hour,s.variant)))return false;
- if(s.revision!==undefined&&(s.mode!=='journey'||(s.revision===4?campaign[s.level-1]?.revision!==4:s.revision===3?tourDesigns[s.level-1]?.revision!==3:s.revision!==2||designs[s.level-1]?.revision!==2)))return false;
- const scoreMode=s.mode==='score';if(scoreMode&&(s.stage!==1||!s.seed.startsWith('score-')))return false;if(s.mode==='journey'&&(!Number.isInteger(s.level)||!(s.revision===4?campaign:journeyLevels)[s.level-1]||s.stage!==1||s.seed!=='score-journey-v'+(s.revision||1)+'-'+s.level||s.feel!=='burst-v1'))return false;const config=configFor(s),total=scoreMode?20:config.moves;if(!Number.isInteger(s.rng)||s.rng<1||s.rng>4294967295||!Number.isInteger(s.moves)||s.moves<0||s.moves>total||!['playing','won','lost'].includes(s.status))return false;
- if(s.arena!==undefined&&(![1,2].includes(s.arena)||s.revision!==4||!config.phaseAt||config.chapter<4))return false;
+ if(s.revision!==undefined&&s.mode!=='journey')return false;
+ const scoreMode=s.mode==='score';if(scoreMode&&(s.stage!==1||!s.seed.startsWith('score-')))return false;if(s.mode==='journey'&&(!Number.isInteger(s.level)||!journeyConfig(s.level,s.revision)||s.stage!==1||s.seed!=='score-journey-v'+(s.revision||1)+'-'+s.level||s.feel!=='burst-v1'))return false;const config=configFor(s),total=scoreMode?20:config.moves;if(!Number.isInteger(s.rng)||s.rng<1||s.rng>4294967295||!Number.isInteger(s.moves)||s.moves<0||s.moves>total||!['playing','won','lost'].includes(s.status))return false;
+ if(s.arena!==undefined&&(![1,2].includes(s.arena)||![4,5].includes(s.revision)||!config.phaseAt||config.chapter<4))return false;
  if(s.replaying!==undefined&&(s.replaying!==true||s.mode!=='journey'))return false;
  if(s.hintTurn!==undefined&&(s.mode!=='journey'||!Number.isInteger(s.hintTurn)||s.hintTurn<0||s.hintTurn>total))return false;
  if(s.assisted!==undefined&&(s.mode!=='journey'||s.assisted!==true))return false;

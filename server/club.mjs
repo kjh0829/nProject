@@ -9,7 +9,7 @@ import {emptyJourney} from '../docs/journey-saves.mjs';
 import {period,updateWeek,routinePoints,currentWeek,goals,goalPoints} from '../docs/week-core.mjs';
 import {stageNumber,order} from '../docs/campaign.mjs';
 import {itemById,regularId,avatarThemes} from '../docs/avatar-data.mjs';
-import {catalog} from '../docs/wardrobe-core.mjs';
+import {catalog,collectionMission,matchesShopTheme} from '../docs/wardrobe-core.mjs';
 import {isFor} from '../docs/menswear.mjs';
 import {styleCode} from '../docs/style-code.mjs';
 import {calendar,targets,passRewards,currentFair,updateFair} from '../docs/fair-core.mjs';
@@ -204,17 +204,17 @@ export function createClub(db,find,derive){
   }
   for(const f of all('SELECT * FROM festivals WHERE starts<=? AND ends>?',now,now))
    add('event:'+f.id,f.label,total(f.starts),1,f.points,f.ends);
-  const owned=JSON.parse(find(id).wallet).owned;
+  const wallet=JSON.parse(find(id).wallet);
   for(const theme of avatarThemes){
-   const parts=items.filter(i=>i.id.endsWith('-'+theme.id)&&!i.body);
-   if(parts.length)add('set:'+theme.id,theme.name+' 컬렉션',parts.filter(i=>owned.includes(i.id)||owned.includes('m-'+i.id)).length,parts.length,50);
+   const {n,goal}=collectionMission(theme.id,wallet);
+   add('set:'+theme.id,theme.name+' 컬렉션',n,goal,50);
   }
   return list;
  }
  function prices(now=Date.now()){
   const theme=avatarThemes[calendar(now).week%avatarThemes.length];
   const list={};
-  for(const i of items)if(i.id.endsWith('-'+theme.id))list[i.id]=Math.floor(i.price*.8);
+  for(const i of items)if(matchesShopTheme(i,theme.id))list[i.id]=Math.floor(i.price*.8);
   for(const row of all('SELECT * FROM offers WHERE untilAt>?',now))list[row.sku]=row.enabled?row.price:null;
   return {list,theme:theme.name,themeId:theme.id};
  }

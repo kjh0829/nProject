@@ -12,6 +12,9 @@ export function trackResult(s){
  try{sessionStorage.setItem('star-practice',JSON.stringify(losses));}catch{}
 }
 export function helping(s){return assist&&keyOf(s)===assist;}
+export function firstRetry(s){
+ return s.mode==='journey'&&losses[keyOf(s)]===1&&!helping(s);
+}
 export function stopHelping(s){if(helping(s))assist=null;}
 export function offerHelp(s,config,retry){
  if(!button){
@@ -71,12 +74,21 @@ export function arrangeRetry(s,previous,config){
  actions.classList.add('retry-actions');
  if(s.mode==='journey'){
   next.textContent=t('지도','Map');
-  document.getElementById('round-missing').textContent=config.delivery?
+  const lesson=firstRetry(s)&&s.level===18&&s.missionCount<config.mission?.target?
+    t('같은 색 5개를 한 줄로 이으면 무지개가 생겨요','Match 5 in a straight line to make a rainbow'):
+   firstRetry(s)&&s.level===7?t('하트를 모으며 얼음도 함께 깨 보세요','Try clearing ice with a heart match'):'';
+  const collected=s.collected>=config.target;
+  const clearedBoss=config.phaseAt&&s.missionCount>=config.mission.target;
+  document.getElementById('round-missing').textContent=lesson||
+   (clearedBoss&&!collected?t('수호자 격파! 이제 목표 색을 모아 보세요','Guardian down! Collect the target color'):
+   config.delivery?
    (s.cleared<config.ice.length?t('얼음을 모두 깨면 선물이 나타나요','Break all ice to reveal gifts'):
     s.missionCount<config.mission.target?t('선물 아래를 지워 ↓ 출구로 보내요','Clear below the gifts toward ↓'):t('목표 조각을 더 모아 보세요','Collect the remaining pieces')):
    config.phaseAt&&s.missionCount<config.mission.target?
     (s.missionCount<config.phaseAt?t('약점에서 매치하면 피해가 두 배예요','Match at weak spots for double damage'):t('상자를 깨고 새 약점을 노려요','Break boxes and hit the new weak spots')):
-    possible?t('마지막 한 수로 뒤집을 수 있어요','One move can still win!'):t('새 판에서 다시 도전해 보세요','Try again on a fresh board');
+    !collected&&s.cleared>=config.ice.length&&(!config.mission||s.missionCount>=config.mission.target)?
+     t('목표 색을 무지개와 바꾸면 한꺼번에 모아요','Swap a rainbow with the target color'):
+    possible?t('마지막 한 수로 뒤집을 수 있어요','One move can still win!'):t('새 판에서 다시 도전해 보세요','Try again on a fresh board'));
  }
  if(guided){
   const advice=document.getElementById('round-missing');

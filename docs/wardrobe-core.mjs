@@ -43,6 +43,24 @@ export function availableGifts(value,progress){
 export function collectionCount(set,owned){
  return set.pieces.filter(i=>owned.includes(i.id)).length;
 }
+// A shop collection credits six slots across both models. This does not
+// change a cut's ownership or the three matching pieces in the set album.
+const themeHair={blossom:'hair-cloud',coast:'hair-dandy',starlit:'hair-shadow',forest:'hair-wolf',cafe:'hair-comma'};
+const collections=new Map(avatarThemes.map(({id})=>[id,
+ ['top','bottom','shoes','hat','acc','hair'].map(part=>{
+  const first=itemById(part+'-'+id);
+  const other=part==='hair'?themeHair[id]:forBody(first,'male');
+  return [first.id,other];
+ })
+]));
+export function collectionMission(theme,wallet){
+ const slots=collections.get(theme);
+ if(!slots)return null;
+ const missing=slots.filter(pair=>!pair.some(id=>wallet.owned.includes(id)))
+  .map(pair=>pair[Number(wallet.body==='male')]);
+ return {goal:slots.length,n:slots.length-missing.length,missing};
+}
+export const matchesShopTheme=(item,theme)=>item.theme===theme||themeHair[theme]===item.id;
 export function rewardStatus(item,progress,value){
  if(!item.reward)return null;
  const region=chapters.find(c=>c.id===item.edition);
@@ -67,7 +85,7 @@ export function visibleItems({value,tab,slot,filter,group,favoritesOnly,query,so
  const items=source.filter(i=>{
   if(tab==='shop'&&(i.box||salePrice(i)===null))return false;
   if(!isFor(i,value.body)||i.slot!==slot||owns(value.owned,i.id)!==(tab==='wardrobe'))return false;
-  if(group&&(i.edition||i.theme||'classic')!==group)return false;
+  if(group&&(i.edition||i.theme||'classic')!==group&&themeHair[group]!==i.id)return false;
   if(favoritesOnly&&!favorites.includes(i.id))return false;
   if(tab==='shop'&&filter==='affordable'&&(i.reward||salePrice(i)>balance))return false;
   if(tab==='shop'&&filter==='rewards'&&!i.reward)return false;

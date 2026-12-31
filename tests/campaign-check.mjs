@@ -1,6 +1,6 @@
 // Included by the tour suite in CI. All wallets here are in-memory fixtures.
 import assert from 'node:assert/strict';
-import {appendChapter,order,stageNumber,chapters,journeyLevels,journeyCatalog,currentLevel} from '../docs/campaign.mjs';
+import {appendChapter,campaignV4,order,stageNumber,chapters,journeyLevels,journeyCatalog,currentLevel} from '../docs/campaign.mjs';
 import {journeyMapState} from '../docs/journey-catalog.mjs';
 import {createCampaignPuzzle,createTourPuzzle,validSnapshot,applyMove,bestHint,starsFor,configFor} from '../docs/puzzle-core.mjs';
 import {validJourneySlot,saveJourney,readJourney,JOURNEY_KEY} from '../docs/journey-saves.mjs';
@@ -108,3 +108,68 @@ for(const id of [6,7,8,9,11,12,13,14,16,17,18,19]){
  assert.equal(next.rng,original.rng);
 }
 assert(order.slice(5,20).filter(id=>records[id].moves<=5).length<=3);
+
+
+// Keep the pre-calibration edition playable, including an undo after
+// resuming a v4 board and a restart whose new board uses the v5 rules.
+const byNumber=n=>journeyLevels[order[n-1]-1];
+const expected={
+ 25:[24,75],27:[28,95],62:[22,90],69:[26,60],74:[24,55],
+ 75:[22,74],76:[26,75],77:[26,89],105:[28,48],149:[26,86]
+};
+for(const [stage,pair] of Object.entries(expected)){
+ const level=byNumber(stage);
+ assert.deepEqual([level.moves,level.target],pair);
+}
+assert.equal(byNumber(25).mission.target,1);
+assert.equal(campaignV4[100].mission.target,2);
+assert.equal(byNumber(27).mission.target,26);
+assert.equal(byNumber(69).ice.length,4);
+assert.equal(byNumber(105).layout.thick.length,1);
+assert.equal(byNumber(44).mission.kind,'lightning');
+assert.equal(byNumber(109).mission.kind,'activate');
+for(const start of [42,107]){
+ assert.deepEqual([0,1,2,3,4].map(offset=>byNumber(start+offset).mission.kind==='gift'),[true,true,false,true,true]);
+ assert(byNumber(start+4).delivery);
+}
+const endings=new Set(),rows=new Set();
+for(const chapter of chapters.slice(14,20)){
+ const arc=chapter.levelIds.slice(-6).map(id=>journeyLevels[id-1]);
+ const row=arc[2].layout.belt[0];
+ assert(arc[2].ice.some(i=>Math.floor(i/7)===row));
+ rows.add(row);
+ endings.add(arc.map(c=>c.mission?.kind||(c.layout.belt?'belt':'portal')).join(','));
+}
+assert.equal(endings.size,6);
+assert.equal(rows.size,6);
+const oldSlots={};
+for(const {id} of journeyLevels.filter(c=>c.revision===5)){
+ const initial=createCampaignPuzzle(id,4),next=createCampaignPuzzle(id);
+ assert.equal(initial.revision,4);
+ assert.equal(next.revision,5);
+ assert.equal(configFor(initial),campaignV4[id-1]);
+ assert(!validSnapshot({...next,revision:4}));
+ assert(!validSnapshot({...initial,revision:5}));
+ assert(!validSnapshot({...next,revision:6,seed:'score-journey-v6-'+id}));
+ const step=applyMove(initial,...bestHint(initial).pair).state;
+ const resumed=JSON.parse(JSON.stringify(step));
+ assert(validJourneySlot({state:resumed,undo:initial},id));
+ assert(!validJourneySlot({state:resumed,undo:next},id));
+ oldSlots[id]={state:next,restart:{state:resumed,undo:initial}};
+ assert(validJourneySlot(oldSlots[id],id));
+ let legacy=resumed;
+ while(legacy.status==='playing'){
+  legacy=applyMove(legacy,...bestHint(legacy).pair).state;
+  assert(validSnapshot(legacy));
+ }
+ assert.equal(starsFor(legacy),3);
+ if(id===101)assert((await claimAvatarGame({state:legacy,kind:'journey'},store)).duplicate);
+}
+assert(!validSnapshot({...createCampaignPuzzle(6),revision:5,seed:'score-journey-v5-6'}));
+values.set(JOURNEY_KEY,JSON.stringify({version:1,records,slots:oldSlots}));
+const mixed=await pack(readSlots(store));
+assert.equal((await verify(mixed)).points,180);
+const restored=readJourney({getItem:k=>mixed.slots[k]});
+assert(restored.writable);
+assert.deepEqual(restored.value.slots,JSON.parse(JSON.stringify(oldSlots)));
+console.log(Object.keys(oldSlots).length+' v4/v5 boards, undo, retry, backup, unique arcs and one reward per ID PASS');

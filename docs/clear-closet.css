@@ -51,3 +51,30 @@ body #avatar #rack-studio .studio-tools #rp-sets:has(+[hidden]){grid-column:1/-1
  padding:5px 8px;min-height:44px;line-height:1.25;border-radius:12px;
  background:#ffe6ef;color:#9e1545;font-size:14px;font-weight:700;text-decoration:none;
 }
+#lookbook .album-info .album-route{
+ background:var(--rp-mint);color:var(--rp-teal);line-height:1.35;
+ padding:5px 7px;border-radius:9px;margin-block:4px;font-size:13px
+}
+#lookbook .album-info .album-ratio{
+ position:static;display:inline-block;margin-inline-start:5px;font-size:13px;line-height:1.3;
+ padding:1px 4px;background:var(--rp-lilac);white-space:nowrap
+}
+#lookbook .album-info small{word-break:keep-all}
+@media(max-width:360px){
+ #lookbook .album-choice button{font-size:13px;word-break:keep-all;overflow-wrap:anywhere}
+}
+@media(orientation:landscape) and (max-height:520px){
+ #lookbook .album-info small{padding-block:1px;font-size:12px;line-height:1.25}
+ #lookbook .album-info .album-route{margin-block:2px;padding-block:3px}
+ #lookbook.album-detail .album-body .album-list{margin:0}
+}
+/* Keep the draw rules with the action even when the pool or odds wrap. */
+@media(orientation:portrait) and (max-height:800px){
+ #theme-box[open]:has(.bx-contents){display:flex;flex-direction:column;max-height:96dvh;box-sizing:border-box}
+ #theme-box .bx-contents{overflow:auto;overscroll-behavior:contain;min-height:72px}
+ #theme-box:has(.bx-contents)>:not(.bx-contents){flex:none}
+ #theme-box .bx-contents .bx-info{margin:5px 0}
+ #theme-box .bx-item .bx-thumb{height:clamp(36px,7dvh,56px)}
+ #theme-box .bx-rule{margin:4px 0;font-size:12px}
+ #theme-box .bx-actions{padding-top:4px}
+}

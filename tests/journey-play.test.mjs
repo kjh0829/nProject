@@ -5,8 +5,8 @@ import {createCampaignPuzzle,applyMove,bestHint,legalMoves} from '../docs/puzzle
 import {canRescue} from '../docs/star-assist.mjs';
 import {rewardKey} from '../docs/journey-play.mjs';
 
-function path(level,choose){
- let state=createCampaignPuzzle(level),previous;
+function path(level,choose,revision){
+ let state=createCampaignPuzzle(level,revision),previous;
  const swaps=[];
  while(state.status==='playing'){
   const pair=choose(state);
@@ -80,5 +80,28 @@ try{
  const stats=info.runs.find(r=>r.level===6);
  assert.deepEqual([stats.firsts,stats.firstWins,stats.retries,stats.retryWins],[1,1,1,1]);
  assert.equal(info.runs.find(r=>r.level===2).starts,2);
+ // A pre-update award can reach the server after the release. The seed
+ // selects only a published edition. Moves, score and unlocks are replayed.
+ for(let n=8;n<=24;n++)assert((await claim(win(n))).ok);
+ const queued=path(101,s=>bestHint(s).pair,4).state;
+ const calibrated=win(101);
+ assert.equal(queued.seed,'score-journey-v4-101');
+ assert.equal(calibrated.seed,'score-journey-v5-101');
+ await assert.rejects(claim({...queued,seed:'score-journey-v6-101'}),{status:400});
+ await assert.rejects(claim({...calibrated,seed:queued.seed}),{status:400});
+ await assert.rejects(claim({...queued,score:queued.score+1}),{status:400});
+ const previous=await claim({...queued,run:randomUUID(),auto:true});
+ assert.equal(previous.records[101].stars,2);
+ assert.equal(previous.receipt.amount,80);
+ const updated=await claim({...calibrated,run:randomUUID()});
+ assert(updated.duplicate);
+ assert.equal(updated.records[101].stars,3);
+ assert.equal(updated.value.earned,previous.value.earned);
+ assert((await claim(queued)).duplicate);
+ assert((await claim(win(102))).ok);
+ const boss=await claim(win(25));
+ assert.equal(boss.records[25].stars,3);
+ assert((await claim(path(25,s=>bestHint(s).pair,4).state)).duplicate);
+ console.log('PASS queued v4 and new v5 claims in both orders, forged seeds and scores rejected');
  console.log('PASS server hint record, offline hints, first/retry stats, highest stars, rescue and one-time payout');
 }finally{api.close();}
