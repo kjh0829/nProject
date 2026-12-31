@@ -32,6 +32,11 @@ const paths={
  quest:'M7 5H4v16h16V5h-3M8 3h8v4H8Zm0 10 3 3 5-6',
  season:'M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3Z'
 };
+// Illustrate the two play cards that have no puzzle piece or guardian art.
+const playArt={
+ dice:'<g transform="rotate(-13 24 24)" stroke="#592445" stroke-width="2.5" stroke-linejoin="round"><path d="M5 12 29 6 43 16 41 37 18 44 5 33Z" fill="#f69b67"/><path d="M5 12 29 6 43 16 18 23Z" fill="#fff7d6"/><path d="M5 12 18 23V44L5 33Z" fill="#ffccc0"/><path d="M18 23 43 16 41 37 18 44Z" fill="#ffda7a"/><g fill="#702443" stroke="none"><ellipse cx="24" cy="14" rx="4" ry="2.7"/><circle cx="25" cy="28" r="3"/><circle cx="34" cy="34" r="3"/><circle cx="11" cy="28" r="2.8"/></g></g>',
+ quest:'<g transform="rotate(9 24 24)" stroke="#483050" stroke-width="2.5" stroke-linejoin="round"><rect x="7" y="8" width="33" height="36" rx="6" fill="#4dd4c5"/><rect x="12" y="13" width="23" height="25" rx="3" fill="#fff9df"/><path d="M16 14V8h4a4 4 0 0 1 8 0h4v6Z" fill="#ffcf67"/><path d="m18 25 5 5 7-9" fill="none" stroke-width="4" stroke-linecap="round" stroke="#137977"/></g>'
+};
 const icon=key=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[key]+'"/></svg>';
 $('#home .home-target').inert=false;
 $('#home .play-mode-grid').inert=false;
@@ -130,7 +135,8 @@ if(en){
 }
 for(const el of document.querySelectorAll('[data-art]')){
  const key=el.dataset.art;
- const art=key==='boss'||key==='events'?guardianPortrait(currentFair(m.value).week%4):key==='day'?pieceArt(0):icon(key);
+ const art=key==='boss'||key==='events'?guardianPortrait(currentFair(m.value).week%4):key==='day'?pieceArt(0):
+  playArt[key]?'<svg class="game-charm" viewBox="0 0 48 48">'+playArt[key]+'</svg>':icon(key);
  el.insertAdjacentHTML('afterbegin','<span aria-hidden="true">'+art+'</span>');
 }
 for(const b of document.querySelectorAll('[data-fair]')){
@@ -280,7 +286,7 @@ function later(event){
 }
 window.addEventListener('runway-debut-deferred',paint);
 window.addEventListener('runway-debut-claimed',({detail})=>{
- const show=()=>notice(en?detail.name+' · Added to your closet':detail.name+' 코디와 헤어를 받았어요.');
+ const show=()=>notice(en?detail.name+' · Added to your closet':detail.name+' 코디와 헤어를 받았어요.',{gift:detail.name});
  if(location.hash.startsWith('#hub?tab=rewards'))load(true).then(show).catch(show);
  else show();
 });

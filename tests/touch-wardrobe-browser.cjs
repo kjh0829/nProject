@@ -54,8 +54,9 @@ const assert=require('node:assert/strict');
    }
   };
   await page.goto(origin);
+  await page.tap('#open-register');
   await page.fill('#user','touchlooks');await page.fill('#pass','test-outfit-152');
-  await tap('[value=register]');await page.waitForSelector('#first-open');await tap('#first-skip');
+  await tap('[value=register]');await tap('#join-accept');await page.waitForSelector('#first-open');await tap('#first-skip');
   await page.waitForFunction(()=>!runway.value.welcomeLook);
   await page.goto(origin+'/?lang=ko#avatar?item=top-mint');
   await page.waitForSelector('#avatar-item-action[data-action=buy]:enabled');

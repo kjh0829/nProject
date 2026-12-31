@@ -3,7 +3,7 @@ import {stageDrape,dressSample,rememberStop,stitchGoal} from './atelier.mjs';
 import {outfitLink,freeBadge,nextOutfit} from './runway-progress.mjs';
 import {forecast,arenaLabel,arenaTip,arenaKind} from './arena.mjs';
 import {attemptData,markAttempt} from './journey-play.mjs';
-import {trackResult,offerHelp,helping,arrangeRetry} from './star-assist.mjs';
+import {trackResult,offerHelp,helping,stopHelping,arrangeRetry} from './star-assist.mjs';
 import {installMusic} from './puzzle-music.mjs';
 import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v20';
 import {runwayTrim} from './runway-motifs.mjs';
@@ -95,7 +95,10 @@ function attackHint(){
  $('puzzle-live').textContent=attack.hint;
 }
 function paintBoard(board=state.board,ice=state.ice,damage=state.missionCount){
- if(!busy&&selected<0&&helping(state)&&state.status==='playing')hints=bestHint(state)?.pair||[];
+ if(!busy&&helping(state)&&state.status==='playing'){
+  const pair=bestHint(state)?.pair||[];
+  hints=selected<0?pair:pair.includes(selected)?pair.filter(i=>i!==selected):[];
+ }
  const {cols,rows,size}=grid(board.length);
  const weak=damage<config.mission?.target?weakPoints(config,Math.max(0,state.turns.length-(busy?1:0)),damage,state.arena):[];
  const danger=!busy&&state.status==='playing'?forecast(state,config):null;
@@ -238,7 +241,7 @@ function react(frame){
 }
 window.addEventListener('hashchange',clearCheer);
 window.addEventListener('pagehide',clearCheer);
-let newClear=false,firstShoes=false;
+let newClear=false,firstShoes=false,previousBest=null;
 function recordedStarGain(before,after,id){
  if(!before)return 0;
  return Math.max(0,(after.records[id]?.stars||0)-(before.records[id]?.stars||0));
@@ -289,7 +292,7 @@ function result(){
  finale.updateSummary(state);
  $('round-cover')?.remove();
  const seal=$('chapter-seal'),prize=$('result-prize');
- seal.hidden=true;prize.hidden=true;
+ seal.hidden=true;prize.hidden=true;prize.removeAttribute('aria-label');
  resultPlayer();$('stage-unlock').hidden=true;$('puzzle-reopen-result').hidden=state.status==='playing';if(mode==='quest'){questResult(state,questCompletedAt,finale,questSaved);return;}
  if(mode==='journey'){
   const done=state.status!=='playing';
@@ -308,6 +311,26 @@ function result(){
    const {value:wallet,writable}=readAvatar();
    if(!prize.hidden)dressSample(prize,wallet);
    if(window.runway){
+    const en=language==='en';
+    const score=$('round-score');
+    if(previousBest){
+     const gain=starsFor(state)-previousBest.stars;
+     const savedMoves=previousBest.moves-state.turns.length;
+     const points=state.score-previousBest.score;
+     const improvement=gain>0?(en?'Region stars +':'지역 별 +')+gain:
+      savedMoves>0?(en?savedMoves+' fewer moves':savedMoves+'수 단축'):
+      points>0?(en?'Best +':'최고점 +')+points.toLocaleString(formatLocale):'';
+     if(improvement){
+      const record=document.createElement('small');
+      record.textContent=improvement;
+      score.append(record);
+     }
+    }
+    if(config.chapter===0){
+     const copy=$('puzzle-result-copy');
+     copy.textContent=en?'Star buttons are tiles. Region stars add up your best ratings per stage. Trade star tokens separately.':
+      '별 단추는 조각, 지역 별은 단계별 최고 별점의 합이에요. 별 토큰은 교환에 써요.';
+    }
     const ready=writable?chapterOffers({kind:mode,state},wallet):[];
     if(!prize.hidden)prize.href+='&fromStage='+config.id;
     const summary=$('puzzle-result').querySelector('.round-details summary');
@@ -349,8 +372,8 @@ function result(){
      summary.textContent=language==='en'?'Choose rewards · '+ready.length:'보상 선택 · '+ready.length+'개';
     }
     else if(!prize.hidden){
-     const label=prize.querySelector('small').textContent.split(' · ')[0];
-     summary.textContent=prize.querySelector('strong').textContent.replace(' ›','')+' · '+label;
+     const goal=nextOutfit(progress,config.id);
+     finale.showProgress(goal,config.chapter===0&&goal?.item.reward==='shoe');
     }
    }
    if(end){
@@ -394,8 +417,16 @@ function render(){
  }
  offerHelp(state,config,requestRestart);
  if(window.runway&&state.status==='lost')arrangeRetry(state,undoState,config);
- if(state.status==='won')refreshAvatarBadges();$('puzzle-hint').disabled=busy||state.status!=='playing';$('puzzle-undo').disabled=busy||state.status==='won'||!undoState;guide.update(state);}
-function initialize(force=false,freshScore=false){newClear=firstShoes=false;drag?.cancel();guide.clear();const route=routeConfig();
+ if(window.runway&&state.status==='lost'&&mode==='journey'&&$('puzzle-retry').parentElement.classList.contains('guided-retry')){
+  const goals=puzzleObjectives(state,config).filter(goal=>!goal.complete);
+  if(goals.length===1&&goals[0].id==='collection'){
+   const title=$('puzzle-result-title'),remaining=goals[0].remaining;
+   if(language!=='en')title.textContent=pieces[config.color].name+' '+remaining+'개만 더 모으면 돼요';
+   title.insertAdjacentHTML('afterbegin',pieceArt(config.color));
+  }
+ }
+ if(state.status==='won')refreshAvatarBadges();$('puzzle-hint').disabled=busy||state.status!=='playing';$('puzzle-undo').disabled=busy||state.status==='won'||!undoState;guide.update(state,selected);}
+function initialize(force=false,freshScore=false){newClear=firstShoes=false;previousBest=null;drag?.cancel();guide.clear();const route=routeConfig();
 const wallet=route&&readAvatar().value;
 stitchGoal($('puzzle-board').parentElement,route?.mode==='journey'?nextOutfit(readJourney().value,route.id):null,wallet);
 if(route)fx.setLook(outfitEffect(wallet.equipped));
@@ -509,6 +540,7 @@ async function choose(i) {
  state = turn.state;
  const beforeWin=mode==='journey'&&state.status==='won'?readJourney().value:null;
  newClear=!!beforeWin&&!beforeWin.records[config.id];
+ previousBest=beforeWin?.records[config.id]||null;
  firstShoes=!!beforeWin&&config.chapter===0&&!milestones(chapters[0].id,beforeWin).shoe;
  storeRun(beforeWin);
  if(beforeWin)stitchGoal($('puzzle-board').parentElement,nextOutfit(readJourney().value,config.id),readAvatar().value);
@@ -597,10 +629,14 @@ async function choose(i) {
  window.dispatchEvent(new CustomEvent('teum-game-finished', {detail: {score: state.score,mode,level:config.id,quest:state.quest,won}}));
 }
 drag=createPuzzleDrag($('puzzle-board'),{canPlay:()=>document.body.dataset.view==='challenge'&&!document.hidden&&!busy&&state?.status==='playing',onTap:choose,onSwap:(first,second)=>{if(!movable(state.board[first])||!movable(state.board[second]))return;selected=first;void choose(second);}});
-function undoLastMove(fromResult=false){if(busy||state.status==='won'||!undoState)return;finale.dismiss();objectives.reset();generation++;if(state.hintTurn!==undefined)undoState.hintTurn=state.hintTurn;if(state.assisted)undoState.assisted=true;Object.assign(undoState,attemptData(state));state=undoState;undoState=null;selected=-1;hints=[];storeRun();render();if(document.body.dataset.view==='challenge'){if(fromResult)$('puzzle-board').scrollIntoView({block:'center',behavior:'instant'});$('puzzle-board').children[focusIndex]?.focus({preventScroll:true});}$('puzzle-live').textContent=msg('한 수 전으로 돌아왔어요. 조각·얼음·점수·이동이 함께 복원됩니다.');attackHint();}
+function undoLastMove(fromResult=false){if(busy||state.status==='won'||!undoState)return;finale.dismiss();objectives.reset();generation++;if(state.hintTurn!==undefined)undoState.hintTurn=state.hintTurn;if(state.assisted)undoState.assisted=true;Object.assign(undoState,attemptData(state));state=undoState;undoState=null;selected=-1;hints=[];storeRun();render();if(document.body.dataset.view==='challenge'){if(fromResult)$('puzzle-board').scrollIntoView({block:'center',behavior:'instant'});$('puzzle-board').children[focusIndex]?.focus({preventScroll:true});}$('puzzle-live').textContent=fromResult&&config.layout?.belt?
+ (language==='en'?'One move left · Arrow row shifts right →':'마지막 한 수 · 화살표 줄은 오른쪽으로 한 칸 →'):
+ msg('한 수 전으로 돌아왔어요. 조각·얼음·점수·이동이 함께 복원됩니다.');attackHint();}
 $('puzzle-undo').addEventListener('click',()=>undoLastMove());
 $('puzzle-result-undo').addEventListener('click',()=>undoLastMove(true));
-$('puzzle-restart').addEventListener('click',requestRestart);$('puzzle-retry').addEventListener('click',()=>{requestRestart();$('puzzle-board').scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});});$('puzzle-hint').addEventListener('click',()=>{if(busy||state.status!=='playing')return;const suggestion=bestHint(state);
+$('puzzle-restart').addEventListener('click',requestRestart);$('puzzle-retry').addEventListener('click',()=>{
+ if(window.runway&&mode==='journey')stopHelping(state);
+ requestRestart();$('puzzle-board').scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});});$('puzzle-hint').addEventListener('click',()=>{if(busy||state.status!=='playing')return;const suggestion=bestHint(state);
  if(suggestion&&hintCounts(state)){useHint(state);markAttempt(state);storeRun();}
  hints=suggestion?.pair||[];selected=-1;render();
  $('puzzle-live').textContent=(hintCounts(state)?(state.assisted?msg('힌트 도움 · 이번 판은 별 2개까지'):msg('다음 수부터 힌트를 쓰면 최대 ★2'))+' · ':'')+objectiveHint(state,suggestion);});

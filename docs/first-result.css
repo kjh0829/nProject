@@ -1,0 +1,89 @@
+/* The next reachable piece belongs beside the score. The same link moves
+   back to the details panel when expanded. */
+#challenge .round-sheet #puzzle-result .round-main #result-prize:not([hidden]){
+ display:grid;grid-template-columns:54px minmax(0,1fr) auto;grid-template-rows:auto auto 5px;
+ padding:8px 10px;gap:3px 8px;margin:0;border-radius:17px;
+ background:#fff4e3;color:#5e2945;line-height:1.3;overflow-wrap:anywhere
+}
+#challenge .round-main #result-prize .sewn-sample{grid-area:1/1/4/2;align-self:center;width:54px;height:51px}
+#challenge .round-main #result-prize small{grid-area:1/2/2/4;font-size:16px;line-height:1.3}
+#challenge .round-main #result-prize strong{grid-area:2/2;font-size:13px}
+#challenge .round-main #result-prize b{grid-area:2/3;font-size:13px;color:#864225;white-space:nowrap}
+#challenge .round-main #result-prize .outfit-track{grid-area:3/2/4/4;margin:0}
+#challenge .round-sheet #round-score small{display:block;color:#09655c;font-size:13px;line-height:1.24}
+#challenge .round-sheet #puzzle-result.show-details #puzzle-result-copy:not(:empty){
+ padding:4px 8px;background:#fff4e3;color:#683a51;font-size:13px;line-height:1.35;border-radius:10px
+}
+/* Read the answer to “Region stars?” before optional store recommendations.
+   On short screens the same cards can fit by removing unused art padding. */
+#challenge .round-sheet #puzzle-result.show-details[data-next-piece] .round-more{display:flex;flex-direction:column}
+#challenge .round-sheet #puzzle-result.show-details[data-next-piece] #puzzle-result-copy{order:-1}
+#challenge .round-sheet #puzzle-result.show-details[data-next-piece] #result-prize:not([hidden]){
+ min-height:46px;margin:2px 0 0;grid-template-columns:44px minmax(0,1fr) auto;
+ padding:2px 6px;gap:1px 6px;line-height:1.3
+}
+#challenge .round-sheet #puzzle-result.show-details[data-next-piece] .outfit-track{display:none}
+#challenge .round-sheet #puzzle-result.show-details[data-next-piece] .sewn-sample{width:44px;height:44px}
+#challenge .round-sheet #puzzle-result.show-details[data-next-piece] .avatar-reward-offer{grid-template-rows:42px 1fr auto}
+#challenge .round-sheet #puzzle-result.show-details[data-next-piece] .avatar-game-reward{padding-block:1px 3px;margin-top:3px}
+#challenge .round-sheet #puzzle-result.show-details[data-next-piece] .round-stats{min-height:44px;padding:3px}
+#challenge .round-sheet #puzzle-result.show-details[data-next-piece]{row-gap:3px;padding-block:5px 8px}
+#challenge .round-sheet #puzzle-result.show-details[data-next-piece] .result-awards{padding-block:2px}
+@media(orientation:portrait) and (max-height:600px){
+ #challenge .round-sheet #puzzle-result.show-details[data-next-piece] .avatar-reward-offer{
+  grid-template-rows:34px 1fr auto;gap:1px;padding:3px
+ }
+ #challenge .round-sheet #puzzle-result.show-details[data-next-piece] .avatar-reward-art{height:34px}
+ #challenge .round-sheet #puzzle-result.show-details[data-next-piece] .result-actions{padding-block:1px 3px}
+}
+@media(orientation:landscape) and (max-height:520px){
+ #challenge .round-sheet #puzzle-result.show-details .round-details{max-height:calc(100dvh - 48px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+}
+#challenge .round-sheet #puzzle-result:has(.guided-retry) #round-missing{
+ border:1px solid #b8e4d9;border-radius:14px;color:#08665f;background:#edfbf6;
+ font-size:15px;word-break:keep-all;padding:8px 12px
+}
+#challenge .round-sheet #puzzle-result:has(.guided-retry):not(.show-details) .finish-stage:not(:has(.victory:not([hidden]))){
+ background:#e3f6ee
+}
+#challenge .round-sheet #puzzle-result .result-actions.guided-retry:has(#puzzle-result-undo:not([hidden])){
+ grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)
+}
+#challenge .round-sheet #puzzle-result .result-actions.guided-retry > .secondary:not([hidden]){
+ font-size:14px;min-width:48px;padding-inline:5px;grid-column:auto
+}
+#challenge .round-sheet #puzzle-result .result-actions.guided-retry > .secondary::before{display:none}
+#challenge .round-sheet #puzzle-result .guided-retry .star-help[hidden]{display:none}
+#challenge .round-sheet #puzzle-result .guided-retry .star-help.primary{margin:0;grid-column:1/-1}
+#challenge .round-sheet #puzzle-result .guided-retry .star-help.primary::before{
+ content:'';display:block;flex:none;width:25px;height:25px;
+ background:url('./icons/controls.svg') var(--rp-bulb) / 600% 600% no-repeat
+}
+@media(max-height:640px){
+ #challenge .round-sheet #puzzle-result .round-main #result-prize:not([hidden]){
+  grid-template-columns:44px minmax(0,1fr) auto;gap:2px 6px;padding:6px 8px
+ }
+ #challenge .round-main #result-prize .sewn-sample{width:44px;height:44px}
+ #challenge .round-main #result-prize small{font-size:15px}
+}
+@media(orientation:landscape) and (max-height:350px){
+ #challenge .round-sheet #puzzle-result[data-next-piece] .finish-stage:has(.victory:not([hidden])){--dais:96px}
+ #challenge .round-sheet #puzzle-result:has(.guided-retry):not(.show-details) .finish-stage:not(:has(.victory:not([hidden]))){min-height:75px}
+}
+#challenge #puzzle-board .guide-tile:not([data-guide-arrow]){outline:3px solid #fff589;outline-offset:-2px}
+#challenge .round-sheet #puzzle-result:has(.guided-retry):not(.show-details) .finish-stage:has(#result-player:not([hidden])){
+ grid-template-columns:minmax(0,1fr) 30%;align-items:center;gap:6px;padding:8px 14px
+}
+#challenge .round-sheet #puzzle-result:has(.guided-retry) .finish-stage #puzzle-result-title{
+ grid-area:1/1;text-align:left;word-break:keep-all;overflow-wrap:anywhere;letter-spacing:-.03em
+}
+#challenge .round-sheet #puzzle-result:has(.guided-retry) #result-player:not([hidden]){
+ display:grid;grid-area:1/2;justify-self:center;place-items:center;grid-template:100% / 100%;
+ width:100%;height:clamp(76px,20dvh,154px);background:none;box-shadow:none;border-radius:0
+}
+#challenge .round-sheet #puzzle-result:has(.guided-retry) #result-player canvas.avatar-sprite{height:100%}
+#challenge .round-sheet #puzzle-result-title .piece-art{display:block;width:36px;height:36px;margin-bottom:7px}
+#challenge .round-sheet .show-details #puzzle-result-title .piece-art{display:none}
+@media(orientation:landscape) and (max-height:390px){
+ #challenge .round-sheet #puzzle-result-title .piece-art{display:none}
+}

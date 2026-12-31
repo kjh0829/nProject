@@ -41,7 +41,20 @@
   };
  }
  const proxy=scope(storage,mirrors);
- Object.defineProperty(window,'sessionStorage',{value:scope(access('sessionStorage'))});
+ // Consume the guest preview before session keys acquire the member prefix.
+ // It is a suggestion for this account's first gift, never a wallet update.
+ const session=access('sessionStorage');
+ try{
+  const raw=session?.getItem('rp-trial-look-v1');
+  if(raw){
+   session.removeItem('rp-trial-look-v1');
+   const trial=JSON.parse(raw);
+   if(trial?.name===m.name.toLowerCase()&&m.value?.welcomeLook===true&&
+      ['female','male'].includes(trial.body)&&['lagoon','dusk'].includes(trial.set))
+    m.trialLook={body:trial.body,set:trial.set};
+  }
+ }catch{/* Storage is optional for a guest preference. */}
+ Object.defineProperty(window,'sessionStorage',{value:scope(session)});
  Object.defineProperty(window,'localStorage',{value:proxy});
  // A full storage area cannot notify other tabs of a changed account.
  let channel;

@@ -29,8 +29,9 @@ const {join}=require('node:path');
    await p.waitForFunction(()=>document.querySelectorAll('#collection-looks canvas').length===6);
   };
   await p.goto(origin+'/?lang=ko');
+  await p.tap('#open-register');
   await p.fill('#user','코디속도');await p.fill('#pass','look-test-185');
-  await tap('[value=register]');await tap('#first-skip');
+  await tap('[value=register]');await tap('#join-accept');await tap('#first-skip');
   await p.waitForFunction(()=>window.runway?.value&&!runway.value.welcomeLook);
   const initial=await p.evaluate(async()=>{
    const {setDyes,saveLook}=await import('./avatar-store.mjs');

@@ -59,6 +59,7 @@ function contrastChecks(groups){
    await page.waitForSelector(selector);
   }
   await page.goto(origin);
+  await page.tap('#open-register');
   for(const width of [320,390]){
    await page.setViewportSize({width,height:width===320?568:844});
    const result=await page.evaluate(contrastChecks,[['#access button']]);
@@ -66,7 +67,7 @@ function contrastChecks(groups){
    checks.push(...result.ratios);
   }
   await page.fill('#user','색상검사');await page.fill('#pass','palette-sample-55');
-  await page.tap('[value=register]');await page.waitForSelector('#rp-gift');
+  await page.tap('[value=register]');await page.tap('#join-accept');await page.waitForSelector('#rp-gift');
   if(await page.locator('#first-skip').isVisible())await page.tap('#first-skip');
   const dock=['#rp-dock a[aria-current]'];
   const inactive=['#rp-dock a:not([aria-current])','#rp-dock'];

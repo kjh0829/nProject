@@ -60,8 +60,9 @@ async function catalogCheck(){
    await p.waitForSelector('#fitting-sheet[open] .collection-looks');
   };
   await p.goto(origin+'/?lang=ko');
+  await p.tap('#open-register');
   await p.fill('#user','코디검색');await p.fill('#pass','session-outfit-167');
-  await tap('[value=register]');await tap('#first-skip');
+  await tap('[value=register]');await tap('#join-accept');await tap('#first-skip');
   await p.waitForFunction(()=>window.runway?.value&&!runway.value.welcomeLook);
   await tap('#rp-dock [href="#avatar"]');await p.waitForSelector('.avatar-item:enabled');
   await tap('[data-avatar-tab=shop]');await tap('[data-avatar-slot=bottom]');

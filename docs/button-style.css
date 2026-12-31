@@ -1,0 +1,120 @@
+/* Member game only. Reuse the original controls so their validation, keyboard
+   activation, disabled states and translated labels have one source of truth. */
+:root {
+ --key-pop:#c61d54;--key-edge-pop:#8e163e;
+ --key-shadow:0 4px var(--key-edge-pop),0 6px 9px #80255220,inset 0 2px #ffffff22;
+ --key-rim:0 2px #dfd1e5;
+}
+body :is(
+ #home #welcome-look #first-open,
+ #home:not(:has(#welcome-look:not([hidden]))) .lobby-main:not(:has([data-choose-ready])) .play-mode-stage,
+ #home .home-target #home-prize[data-choose-ready] b,
+ #journey .journey-play,#style-goals .goal-next,#play .stage-feature #play-continue,
+ #first-dialog:not(.keep-current,.verifying) #first-play,
+ #first-dialog:is(.keep-current,.verifying) #first-save,
+ #reward-choice .choice-confirm,#confirm-prize #accept-prize,
+ #avatar #prize-continue button:first-of-type,
+ #avatar .avatar-shopping #avatar-item-action,
+ #star-fair .fair-actions .gold-btn,#solo-album .solo-primary,
+ #hub .reward-top .claim-total,#hub .cover-actions button.solid,
+ #challenge .round-sheet #puzzle-result #round-choose.first-shoes,
+ #challenge .round-sheet #puzzle-result:not(:has(.first-shoes:not([hidden]))) .result-actions>.primary
+):not(:disabled){
+ background:var(--key-pop);color:#fff;text-shadow:0 1px #74113948;
+ border-color:#b11b50;border-radius:17px;box-shadow:var(--key-shadow);
+ outline:1px dashed #ffe7abac;outline-offset:-5px;
+}
+body :is(
+ #first-dialog.keep-current #first-play,#first-dialog:not(.keep-current,.verifying) #first-save,
+ #reward-choice header .choice-compare,#confirm-prize [value=cancel],
+ #avatar #prize-continue button:last-child,
+ #challenge .round-sheet #puzzle-result .result-actions>:is(#puzzle-retry,#puzzle-result-undo):not(.primary),
+ #star-fair .fair-finished .fair-list,#hub .my-style button.solid
+){
+ background:#fffdfd;color:#694278;border:1px solid #bda7c9;box-shadow:var(--key-rim);text-shadow:none;border-radius:15px
+}
+body :is(#home #home-prize,#first-dialog .debut-actions,#confirm-prize,#reward-choice,
+ #star-fair .fair-actions,#hub .my-style,#challenge .round-sheet #puzzle-result .result-actions)
+ :is(a,button):focus-visible,body .play-mode-grid a:focus-visible{
+ outline:3px solid #125db2!important;outline-offset:-4px
+}
+body #home:has(#welcome-look:not([hidden])) .play-mode-stage{background:var(--rp-blush);color:var(--rp-berry);box-shadow:0 2px #edd6e1}
+body #home .play-mode-grid .play-mode-random{
+ background:#ecfff9;box-shadow:0 2px #a5dbd3;border-color:#8dd6c8;color:#065c59;border-radius:17px
+}
+body #home .lobby-main .play-mode-grid{padding:0 0 4px}
+body #home .catwalk #rp-notice:not([hidden]){
+ position:absolute;inset:9px 9px auto auto;transform:none;z-index:6;pointer-events:none;
+ background:#fffefa;color:#075952;box-shadow:0 2px 8px #3e1d4026;border:1px solid #a8dcd3;
+ border-radius:15px;max-width:calc(100% - 22px);max-height:calc(100% - 12px);
+ padding:8px 11px;font-size:14px;line-height:1.3;word-break:keep-all;overflow-wrap:anywhere;overflow:auto
+}
+body #home .catwalk #rp-notice[data-gift]:not([hidden]){max-width:39%;padding:7px 9px;font-size:13px}
+#home .catwalk #rp-notice[data-gift]::before{content:"✓ ";font-weight:900}
+#home .home-target #home-prize[data-choose-ready] b{padding-inline:12px}
+#play .rp-games :is([data-art=dice],[data-art=quest]) span{background:none;transform:none;box-shadow:none}
+#play .rp-games svg.game-charm{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 1px #51213e22)}
+#play .rp-games>:is(a,button)[data-art]{box-shadow:0 2px #eadfea,0 4px 8px #4b243d08}
+#hub article>nav.plaza-tabs a[aria-current=page],
+html.illustrated #avatar .avatar-shopping .avatar-tabs button[data-avatar-tab][aria-pressed=true]:not(#filter-toggle){
+ background:#ffeff4;color:#a01045;border-color:transparent;box-shadow:inset 0 -3px #cc2057;text-shadow:none
+}
+#hub article .my-style button.solid{color:#94214c;border-color:#e1a3bb}
+#hub .my-style button:not(.solid){color:#763044}
+#avatar #rack-studio .studio-tools :is(a,button){box-shadow:0 2px #e7dfea;position:relative}
+#avatar #rack-studio .studio-tools :is(#rack-album,#rack-daily){box-shadow:0 2px #a5dbd3}
+#avatar #rack-studio .studio-tools svg{display:block;width:22px;height:22px;flex:none}
+@media(max-height:620px){
+ #avatar #rack-studio .studio-tools svg{width:18px;height:18px}
+}
+#first-dialog .debut-actions{padding-bottom:5px;gap:8px}
+body #first-dialog.keep-current .debut-actions #first-save{order:-1}
+#first-dialog #first-state{line-height:1.35}
+body #first-dialog [data-choice]{position:relative}
+body #first-dialog [data-choice][aria-pressed=true]{
+ border-color:#c91d57;box-shadow:inset 0 0 0 1px #c91d57
+}
+body #first-dialog [data-choice][aria-pressed=true]::after{
+ content:"✓";position:absolute;display:grid;place-content:center;inset:-2px -1px auto auto;
+ width:17px;height:17px;color:white;background:#b8174f;border-radius:50%;border:1px solid white;
+ line-height:1;font-size:12px;font-weight:900;pointer-events:none
+}
+#reward-choice.single-choice .choice-cards button[aria-pressed=false]::before{
+ content:'';position:absolute;top:6px;right:6px;width:22px;height:22px;border:1px solid #b899c4;
+ border-radius:50%;background:white
+}
+#reward-choice .choice-footer{padding-bottom:4px}
+#reward-choice .choice-confirm:disabled,#first-dialog .debut-actions :disabled{
+ opacity:1;color:#62546e;background:#eee9f1;box-shadow:0 2px #d8cddd;text-shadow:none
+}
+#confirm-prize.action-confirm{padding:19px;border-radius:22px;width:min(94vw,390px);max-height:94dvh;overflow:auto;box-sizing:border-box}
+#confirm-prize #action-question{
+ white-space:pre-line;font-size:16px;line-height:1.55;color:#402645;word-break:keep-all;overflow-wrap:anywhere;margin:0 auto 15px
+}
+#confirm-prize #action-question::first-line{color:#a21348;font-size:18px}
+#confirm-prize form{display:grid;gap:8px;grid-template-columns:1fr 1.36fr}
+#confirm-prize form button{min-width:0;white-space:normal;min-height:48px;padding:6px 9px;line-height:1.25}
+@media(min-height:620px){
+ body #challenge .round-sheet #puzzle-result .result-actions>.primary,
+ body #challenge .round-sheet #puzzle-result #round-choose.first-shoes,
+ body #star-fair .fair-finished .fair-actions>.gold-btn,
+ body #reward-choice .choice-confirm,
+ body #confirm-prize form button,
+ body #first-dialog .debut-actions button{min-height:54px}
+}
+@media(prefers-reduced-motion:no-preference){
+ body:not(.gentle) :is(#rp-dock,.play-mode-grid,.rp-games,.rp-tools,#hub,.avatar-shopping,.result-actions,
+  #rack-studio,#first-dialog,#reward-choice,#confirm-prize,#solo-album,#star-fair) :is(a,button):not(:disabled){
+  transition-property:translate,box-shadow,filter;transition-duration:110ms;transition-timing-function:ease-out
+ }
+ body:not(.gentle) :is(#home #home-prize,#home .play-mode-grid .play-mode-card,#home #first-open,
+  #play .rp-games>:is(a,button),#style-goals .goal-next,#play #play-continue,#first-dialog .debut-actions button,#reward-choice .choice-confirm,
+  #confirm-prize form button,#avatar .avatar-shopping #avatar-item-action,#avatar #prize-continue button,
+  #hub .claim-total,#hub .cover-actions button,#hub .my-style button,#avatar #rack-studio .studio-tools>*,
+  #star-fair .fair-actions button,#solo-album .solo-primary,
+  #challenge .round-sheet #puzzle-result .result-actions>.primary,
+  #challenge .round-sheet #puzzle-result #round-choose):not(:disabled):active{
+  translate:0 3px;filter:brightness(.96);
+  box-shadow:0 1px #8a305641,inset 0 2px #45092422;transition-duration:0s
+ }
+}

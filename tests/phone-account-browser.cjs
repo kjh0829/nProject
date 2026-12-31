@@ -44,6 +44,8 @@ function fit({controls,top,bottom}){
   };
   const login='#access input,#access button,#lang';
   await p.goto(origin);
+  await check('intro','#landing button,#open-lang');
+  await p.tap('#open-login');
   await check('login',login);
   await p.tap('#switch');
   await check('password reset',login+',#no-code summary');
@@ -52,7 +54,7 @@ function fit({controls,top,bottom}){
   await check('portrait login',login);
   const name='런웨이팝'.repeat(6);
   await p.fill('#user',name);await p.fill('#pass','preview-testing-147');
-  await p.tap('[value=register]');await p.waitForSelector('#first-open');
+  await p.tap('[value=register]');await p.tap('#join-accept');await p.waitForSelector('#first-open');
   await p.tap('#first-open');await p.tap('#first-save:enabled');
   await p.waitForFunction(()=>window.runway?.value&&!runway.value.welcomeLook&&!document.querySelector('dialog[open]'));
   await navigate('read','#backup-open[data-state=saved]');

@@ -27,15 +27,34 @@ export function nextOutfit(progress,id=currentLevel(progress)){
  if(!chapter)return null;
  const m=milestones(chapter.id,progress);
  const labels=prizeLabels(chapter);
- for(const key of ['shoe','skirt','top','gold','runway','spotlight']){
-  if(!labels[key]||m[key])continue;
+ // Count the best possible gain on each board just once. A replay of a
+ // two-star board can add one star, even if it earns three this time.
+ const gains=chapter.levelIds.map(i=>3-(progress.records[i]?.stars||0)).sort((a,b)=>b-a);
+ // currentLevel preserves a boss that was in progress before the extra
+ // stages were published. Its original clear still unlocks the top.
+ const oldBoss=!!progress.slots?.[chapter.lastLevel];
+ let nearest=null,fewest=Infinity;
+ for(const key of Object.keys(labels)){
+  if(m[key])continue;
   const item=itemById(chapter.id+'-'+key);
   if(!item)continue;
-  const target=starTargets[key]||chapter.levelIds.length;
-  const done=starTargets[key]?m.stars:chapter.levelIds.filter(i=>progress.records[i]).length;
-  return {item,target,done,chapter,unit:starTargets[key]?'★':t('완주','Clear')};
+  const stars=starTargets[key];
+  const levels=key==='top'&&oldBoss?chapter.legacy:chapter.levelIds;
+  const target=stars||levels.length;
+  const done=stars?m.stars:levels.filter(i=>progress.records[i]).length;
+  let rounds=target-done;
+  if(stars){
+   let possible=done;
+   rounds=0;
+   while(possible<target&&rounds<gains.length)possible+=gains[rounds++];
+   if(possible<target)continue;
+  }
+  // Display order breaks ties. A tie never displaces the first shoes.
+  if(rounds>=fewest)continue;
+  fewest=rounds;
+  nearest={item,target,done,chapter,unit:stars?'★':t('완주','Clear')};
  }
- return null;
+ return nearest;
 }
 // A milestone can be complete before a player chooses the cut. Keep that
 // decision within reach even when the next stop belongs to another region.
@@ -57,6 +76,7 @@ export function outfitLink(el,progress,id,wallet=readAvatar().value){
  // Never advertise an unverified local win as a claimable item.
  const next=(home&&pendingOutfit({records:home.records},wallet,id))||nextOutfit(progress,id);
  el.toggleAttribute('data-choose-ready',!!next?.pending);
+ if(!next||next.pending)delete el.dataset.progress;
  el.hidden=!next;
  if(!next){el.removeAttribute('href');el.replaceChildren();return;}
  const {chapter,unit,done,target}=next;
@@ -74,7 +94,7 @@ export function outfitLink(el,progress,id,wallet=readAvatar().value){
  }
  name.textContent=item.name+' ›';
  label.textContent=t('다음 의상 · 입어보기','Next look · Try on');
- if(el.id==='result-prize'){
+ if(home||el.id==='result-prize'){
   const left=target-done;
   el.dataset.progress=unit==='★'?'stars':'stages';
   label.textContent=(unit==='★'

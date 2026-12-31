@@ -5,6 +5,21 @@ import {language} from './locale.mjs';
 import {avatarThemes} from './avatar-data.mjs';
 const t=(ko,en)=>language==='en'?en:ko;
 
+// Static tool pictograms, separate from the labels and their translations.
+const symbols={
+ face:'M4 11a8 8 0 1 1 16 0v2a8 8 0 0 1-16 0Zm0-1q6 0 9-6 2 5 7 5M9 12v.6M15 12v.6M10 16q2 2 4 0',
+ scene:'M3 4h18v16H3Zm0 14 7-8 5 6 2-3 4 5M16 8h.1',
+ save:'M9 6a3 3 0 1 1 3 3v2l9 6q2 2-1 2H4q-3 0-1-2l9-6',
+ camera:'M2 7h6l1-3h6l1 3h6v13H2Zm6 6a4 4 0 1 0 8 0 4 4 0 1 0-8 0Z',
+ album:'M4 3h16v18H4zM8 3v18m3-13h6v7h-6z',
+ style:'M12 3q3 7 9 9-6 2-9 9-2-7-9-9 7-2 9-9ZM5 3v4M3 5h4',
+ theme:'M5 17 2 6l6 4 4-7 4 7 6-4-3 11H5Zm1 4h12',
+ gift:'M2 7h20v5H2zM4 12v9h16v-9M12 7v14M12 7Q2 6 6 3q3-2 6 4 3-6 6-4 4 3-6 4'
+};
+function markTool(control,tool){
+ control.insertAdjacentHTML('afterbegin','<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="#fff9e6" fill-rule="evenodd" stroke-linecap="round" stroke-linejoin="round"><path d="'+symbols[tool]+'"/></svg>');
+}
+
 // Relocate live controls, so pricing, rewards and selection stay in avatar.mjs.
 export function mountRack(render,{clearFilter,weeklySale,toggleColor,toggleHeart}){
  const $=id=>document.getElementById(id);
@@ -102,12 +117,13 @@ export function mountRack(render,{clearFilter,weeklySale,toggleColor,toggleHeart
  const group=document.createElement('div');
  group.className='studio-tools';
  tools.append(group);
- for(const [name,selector,note] of [
-  [t('외모 · 모델','Model'),'[data-pin=face]'],[t('배경','Scene'),'[data-pin=scene]'],
-  [t('코디 저장·입기','Saved looks'),'[data-pin=save]',t('모델별 6칸','6 per model')],
-  [t('사진 내보내기','Export photo'),'[data-pin=camera]',t('PNG 저장 · 공유','Save or share PNG')]
+ for(const [name,tool,note] of [
+  [t('외모 · 모델','Model'),'face'],[t('배경','Scene'),'scene'],
+  [t('코디 저장·입기','Saved looks'),'save',t('모델별 6칸','6 per model')],
+  [t('사진 내보내기','Export photo'),'camera',t('PNG 저장 · 공유','Save or share PNG')]
  ]){
-  const control=button(group,name,()=>{studio.close();document.querySelector(selector).click();});
+  const control=button(group,name,()=>{studio.close();document.querySelector('[data-pin="'+tool+'"]').click();});
+  markTool(control,tool);
   control.setAttribute('aria-haspopup','dialog');
   if(note)control.append(hint(note));
  }
@@ -130,6 +146,7 @@ export function mountRack(render,{clearFilter,weeklySale,toggleColor,toggleHeart
  style.append(hint(t('색 맞추기','Match colors')));
  const rewards=document.createElement('a');
  rewards.id='rp-sets';rewards.href='#hub?tab=rewards&view=set';rewards.textContent=t('테마 수집 보상','Theme rewards');
+ markTool(album,'album');markTool(style,'style');markTool(rewards,'theme');markTool($('unclaimed'),'gift');
  group.append(rewards,$('unclaimed'));
  $('unclaimed').addEventListener('click',()=>studio.close());
  tools.append($('avatar-owned-count'));

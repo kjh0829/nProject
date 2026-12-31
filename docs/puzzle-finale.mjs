@@ -27,7 +27,7 @@ export function createPuzzleFinale(section) {
 
   // Keep the original controls and reward links so keyboard, share and undo still work.
   const compact=!!window.runway;
-  let details,arrangeDetails;
+  let details,arrangeDetails,positionPrize;
   if(compact){
     dialog.classList.add('round-sheet');
     const en=language==='en';
@@ -54,6 +54,14 @@ export function createPuzzleFinale(section) {
     // Keep a single accessible title and the same star, award and action nodes.
     // Restore them synchronously on close so another round can render immediately.
     const goals=card.querySelector('#puzzle-result-objectives');
+    const prize=card.querySelector('#result-prize');
+    const prizeMark=document.createComment('outfit preview');
+    prize.before(prizeMark);
+    // Keep the original try-on link, preview canvas and return-to-stage route.
+    positionPrize=()=>{
+      if(card.hasAttribute('data-next-piece')&&!details.open)main.append(prize);
+      else if(prize.parentElement===main)prizeMark.after(prize);
+    };
     const positions=[title,stars,actions,goals].map(node=>{
       const mark=document.createComment('summary');
       node.before(mark);
@@ -62,6 +70,7 @@ export function createPuzzleFinale(section) {
     arrangeDetails=expanded=>{
       if(expanded===card.classList.contains('show-details'))return;
       card.classList.toggle('show-details',expanded);
+      positionPrize();
       if(expanded){
         skipAnimation();
         tools.prepend(title);
@@ -78,6 +87,8 @@ export function createPuzzleFinale(section) {
   }
   function updateSummary(state){
     if(!compact||state.status==='playing')return;
+    card.removeAttribute('data-next-piece');
+    positionPrize();
     card.querySelector('#round-choose')?.remove();
     const won=state.status==='won';
     card.classList.toggle('quest-won',won&&state.mode==='quest');
@@ -93,6 +104,25 @@ export function createPuzzleFinale(section) {
       missing.textContent=[...card.querySelectorAll('.unmet-goal')].map(li=>
         li.querySelector('span').textContent+' · '+li.querySelector('strong').textContent).join('  /  ');
     }
+  }
+
+  function showProgress(goal,firstShoes){
+    if(!compact||!goal)return;
+    const prize=card.querySelector('#result-prize');
+    const en=language==='en';
+    const remaining=goal.target-goal.done;
+    const stars=goal.unit==='★';
+    const label=prize.querySelector('small');
+    const count=prize.querySelector('b');
+    const name=prize.querySelector('strong');
+    if(firstShoes){
+      label.textContent=en?'First shoes in '+remaining+(remaining===1?' star':' stars'):'첫 신발까지 별 '+remaining+'개';
+      details.querySelector('summary').textContent=en?'About region stars & details':'지역 별이란? · 상세 기록';
+    }
+    if(stars)count.textContent=(en?'Region stars ':'지역 별 ')+goal.done+'/'+goal.target;
+    if(firstShoes)prize.setAttribute('aria-label',[label.textContent,name.textContent,count.textContent,en?'Try on':'입어보기'].join(' · '));
+    card.setAttribute('data-next-piece','');
+    positionPrize();
   }
 
   // Only animate the increase in the saved record. Reopens, retries with
@@ -199,5 +229,5 @@ export function createPuzzleFinale(section) {
   });
   reopen.addEventListener('click', () => open());
   window.addEventListener('hashchange', () => dismiss());
-  return {open, dismiss, setStars, flyStars, updateSummary};
+  return {open, dismiss, setStars, flyStars, updateSummary, showProgress};
 }

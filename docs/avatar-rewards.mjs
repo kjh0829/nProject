@@ -157,7 +157,8 @@ export async function syncAvatarReward(game, containerId, beforeWin=null) {
   header.append(title, shop);
   container.replaceChildren(header);
   // Keep the immediately playable next stage above optional purchases.
-  const prize=document.getElementById('result-prize');
+  // A late payment response must not move a visible try-on link below the fold.
+  const prize=document.querySelector('#result-prize:not(.round-main *)');
   if(game.kind==='journey'&&prize)container.before(prize);
   if (!result.ok) {
     const notice = document.createElement('p');

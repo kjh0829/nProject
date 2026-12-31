@@ -1,4 +1,4 @@
-import {msg} from './locale.mjs';
+import {msg,language} from './locale.mjs';
 import {bestHint} from './puzzle-core.mjs';
 const key='teum-puzzle-guide-v1';
 const explanations={row:msg('가로 번개는 한 줄을 지워요. 옆 조각과 바꿔보세요.'),col:msg('세로 번개는 한 열을 지워요. 옆 조각과 바꿔보세요.'),bomb:msg('폭탄은 주변 3×3을 지워요. 번개와 합치면 더 넓게 터져요.'),rainbow:msg('무지개는 옆 조각과 같은 색을 모두 지워요.')};
@@ -26,7 +26,7 @@ export function createPuzzleGuide(board) {
    delete tile.dataset.guideArrow;
   }
  }
- function update(state) {
+ function update(state,selected=-1) {
   clear();currentSpecial=null;
   if(learned.off||state.moves<=3||state.status!=='playing'||document.body.dataset.view!=='challenge')return;
   if(state.turns.length>0&&!learned.move){learned.move=true;save();}
@@ -36,12 +36,17 @@ export function createPuzzleGuide(board) {
    if (cells.length === 0) return;
    copy.textContent=msg('표시된 두 조각을 바꿔요.');
    dismiss.textContent=msg('건너뛰기');
+   if(cells.includes(selected)){
+    cells=cells.filter(index=>index!==selected);
+    copy.textContent=language==='en'?'Tap the other glowing piece.':'이제 빛나는 옆 조각을 눌러요.';
+   }
   }else {
    const index=state.board.findIndex(tile=>tile.special&&!learned.specials.includes(tile.special));
    if(index<0)return;
    currentSpecial=state.board[index].special;cells=[index];
    copy.textContent=explanations[currentSpecial];dismiss.textContent=msg('알겠어요');
   }
+  dismiss.title=dismiss.textContent;
   box.hidden=false;
   for (const [position, index] of cells.entries()) {
    const tile = board.children[index];
@@ -55,7 +60,8 @@ export function createPuzzleGuide(board) {
  }
  dismiss.addEventListener('click',()=>{
   if(currentSpecial)learned.specials.push(currentSpecial);
-  else learned.off=true;
+  // Skip this introduction only. Preserve existing opt-outs when loading.
+  else learned.move=true;
   save();clear();
  });
  function moved(){

@@ -19,6 +19,7 @@ input::placeholder{color:var(--rp-muted);opacity:1}button{min-height:44px;backgr
  h1{font-size:21px}p,h1{margin-bottom:8px}button,input{margin:4px 0 8px;padding:9px 12px}
 }
 .access-head{display:flex;align-items:center;justify-content:space-between;gap:5px}.access-head h1{margin:0}
+#lang{min-width:44px;justify-content:center}
 #lang,#no-code summary{display:inline-flex;align-items:center;min-height:44px;font-size:14px;color:var(--rp-berry);font-weight:700;cursor:pointer}
 #no-code summary{display:list-item;line-height:44px}#access input{font-size:16px}
 #access:has(#recover:not([hidden]))>p{display:none}
@@ -36,7 +37,7 @@ body{
  main:not(.wide){width:min(100%,700px)}
  #access{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:4px 22px;align-items:center;padding:12px 18px}
  .access-head{flex-wrap:wrap}
- #access h1{font-size:19px}
+ #access h1{font-size:18px;letter-spacing:-.04em}
  #access p{margin:0}
  .access-actions,#access>p,#access output,#no-code{grid-column:1}
  #access form{grid-area:1/2/6/3;display:grid;grid-template-columns:1fr 1.25fr;gap:6px 8px}
@@ -58,9 +59,47 @@ body{
 #member-terms details{border-top:1px solid var(--rp-line)}
 #member-terms summary{display:list-item;font-weight:700;line-height:1.4;cursor:pointer;color:var(--rp-berry);min-height:46px;padding:12px 0}
 #member-terms a{display:block;min-height:44px;padding:8px 0;font-size:14px}
+#access #show-intro{display:block;margin:0 auto}
+#access:not(:has(#recover[hidden])) #show-intro{display:none}
+#access #login-actions{display:flex;flex-direction:column;gap:8px}
+#login-actions button{margin:0;line-height:1.25;padding:7px}
+#access #login-actions .alt{background:white;color:#674577;border:1px solid #bca5ca;box-shadow:0 2px #e1d3e7}
+#join-confirm{width:min(360px,94vw);overscroll-behavior:contain;background:#fffcfa;color:inherit;border:0;padding:20px;border-radius:24px}
+#join-confirm::backdrop{background:var(--rp-veil)}
+#join-confirm h2{font-size:21px;overflow-wrap:anywhere;line-height:1.35;margin:0 0 8px}
+#join-confirm p{margin:0}
+#join-confirm button{margin:6px 0}
+#join-cancel{padding:7px}
+button.press{
+ position:relative;min-height:54px;border-radius:19px;background:#cc2057;color:#fff;
+ border:1px solid #ad1649;box-shadow:0 4px #911941,0 7px 10px #9e104322,inset 0 2px #ffffff24;
+ letter-spacing:-.035em;padding:7px 18px;text-shadow:0 1px #81133555;
+}
+button.press:before{content:"";position:absolute;inset:4px;border:1.5px dashed #fff7d791;border-radius:14px;pointer-events:none}
+button.press:active:enabled{transform:translateY(3px);background:#b7194c;box-shadow:0 1px #911941}
+button.press:disabled{color:#5b5268;background:#eee9f0;border-color:#d8cddd;box-shadow:0 2px #d8cddd;text-shadow:none}
+button.press:disabled:before{display:none}
+button{touch-action:manipulation}
+@media(prefers-reduced-motion:no-preference){button{transition:transform .1s,box-shadow .1s,background-color .1s}}
+@media(max-height:730px){
+ main:not(.wide)>img{display:none}
+ #access{padding:10px 15px}
+ #access input{min-height:44px;margin:2px 0 6px;padding-block:8px}
+ #access button{margin-block:3px;padding-block:7px}
+}
+@media(orientation:landscape) and (min-width:550px) and (max-height:440px){
+ #access form{grid-row:1/7}
+ #access #login-actions{grid-column:1/-1;flex-direction:row}
+ #login-actions button{min-height:46px;min-width:0}
+ #access #show-intro{grid-column:1}
+ #join-confirm{width:min(560px,93vw);padding:12px 20px;max-height:97dvh}
+ #join-confirm h2{font-size:18px;margin-bottom:5px}
+ #join-confirm button{margin:0}
+ #join-confirm #join-accept{margin:0 0 6px}
+}
 </style>
 <main>
-<img src="/icons/runway-logo.webp" alt="런웨이팝">
+<!-- guest -->
 <section id="access">
 <div class="access-head"><h1>런웨이팝 로그인</h1><a id="lang" lang="en" href="?lang=en">English</a></div>
 <p>개인 클라우드 시험판 · 포인트와 의상은 계정에 저장돼요.</p>
@@ -68,12 +107,13 @@ body{
 <label>아이디<input id="user" required minlength="3" maxlength="24" autocomplete="username" autocapitalize="none" placeholder="한글, 영문, 숫자, 밑줄 3~24자"></label>
 <label>비밀번호<input id="pass" type="password" required minlength="8" maxlength="128" autocomplete="current-password" placeholder="8자 이상"></label>
 <label id="recover" hidden>일회용 복구 코드<input id="code" autocomplete="off" maxlength="36" autocapitalize="none"></label>
-<button value="login">로그인</button>
-<button value="register">이 정보로 회원가입</button>
+<div id="login-actions"><button value="login" class="press">로그인</button>
+<button value="register" class="alt">이 정보로 회원가입</button></div>
 </form>
 <div class="access-actions"><button type="button" id="switch" style="background:#fff;color:var(--rp-berry)">비밀번호 재설정</button>
 <button id="access-policy" type="button" aria-haspopup="dialog">약관·개인정보</button></div>
 <output role="status"></output>
+<button id="show-intro" type="button">‹ 가입 없이 체험하기</button>
 <details id="no-code" hidden><summary>복구 코드가 없나요?</summary><p></p></details>
 </section>
 <section hidden id="desk">
@@ -89,6 +129,13 @@ body{
 <details><summary>거래와 활동</summary><div id="history"></div></details>
 </section>
 </main>
+<dialog id="join-confirm" aria-labelledby="join-heading" aria-describedby="join-explain">
+ <h2 id="join-heading"></h2>
+ <p id="join-explain">약관과 개인정보 안내를 읽고 동의하면 가입하세요. 다른 서비스와 다른 비밀번호를 사용하세요.</p>
+ <button id="join-policy" type="button" aria-haspopup="dialog">약관·개인정보</button>
+ <button id="join-accept" type="button" class="press">동의하고 가입하기</button>
+ <button id="join-cancel" type="button" autofocus>다시 확인하기</button>
+</dialog>
 <dialog id="member-notice" aria-labelledby="notice-heading">
 <header><h2 id="notice-heading">약관과 개인정보</h2><button type="button" id="notice-close" autofocus>닫기</button></header>
 <div id="member-terms"></div>
@@ -101,10 +148,21 @@ try{if(!requested)en=localStorage.getItem('rp-login-lang')==='en';}catch{}
 const t=(ko,english)=>en?english:ko;
 if(en){
  document.documentElement.lang='en';document.title='Runway Pop · Member preview';
- document.querySelector('main img').alt='Runway Pop';
+ document.querySelector('#landing .brand').alt='Runway Pop';
+ $('opening-heading').textContent='Play puzzles. Unlock outfits.';
+ $('opening-intro').textContent='Collect star buttons and pick a first look.';
+ $('open-lang').href='?lang=ko';$('open-lang').lang='ko';$('open-lang').textContent='한국어';$('open-lang').setAttribute('aria-label','한국어');
+ $('try-stage').lastElementChild.textContent='Try a round for free';
+ $('open-login').lastElementChild.textContent='Sign in';$('open-register').lastElementChild.textContent='Join';
+ $('opening-policy').textContent=$('join-policy').textContent='Terms & privacy';
+ $('private-preview').textContent='Private preview ·';
+ $('show-intro').textContent='‹ Try without joining';
+ $('join-explain').textContent='Review the terms and privacy notice. Use a unique password. Only join if you agree.';
+ $('join-accept').textContent='Agree and create account';
+ $('join-cancel').textContent='Go back';
  $('lang').href='?lang=ko';$('lang').lang='ko';$('lang').textContent='한국어';
  document.querySelector('#access h1').textContent='Runway Pop · Sign in';
- document.querySelector('#access>p').textContent='Private preview · Your account keeps points and outfits.';
+ document.querySelector('#access>p').textContent='Private preview · Saves points and outfits.';
  for(const [id,label,hint] of [['user','User ID','3–24 letters, numbers or _'],['pass','Password','8+ characters'],['code','One-time recovery code','36 characters']]){
   $(id).parentNode.firstChild.textContent=label;$(id).placeholder=hint;
  }
@@ -117,13 +175,18 @@ if(en){
  $('no-code').firstElementChild.textContent='No recovery code?';
 }
 if(document.querySelector('meta[name="runway-production"]')?.content==='1'){
+ $('private-preview').hidden=true;
  document.title=t('런웨이팝 · 로그인','Runway Pop · Sign in');
  document.querySelector('#access>p').textContent=t('포인트와 의상은 계정에 저장돼요.','Your account keeps your points and outfits.');
 }
-$('access-policy').onclick=async()=>{
+function showDialog(dialog,opener){
+ dialog.showModal();
+ import('/dialog-back.mjs').then(({guardDialog})=>guardDialog(dialog,opener)).catch(()=>{});
+}
+for(const trigger of ['opening-policy','access-policy','join-policy'])$(trigger).onclick=async()=>{
  const area=$('member-terms');
  area.textContent=t('불러오는 중…','Loading…');
- $('member-notice').showModal();
+ showDialog($('member-notice'),$(trigger));
  try{
   const {memberPolicy}=await import('/member-policy.mjs');
   memberPolicy(area,en);
@@ -131,10 +194,63 @@ $('access-policy').onclick=async()=>{
  }catch{area.textContent=t('연결을 확인한 후 다시 열어 주세요.','Check your connection and reopen this notice.');}
 };
 $('notice-close').onclick=()=>$('member-notice').close();
-$('member-notice').onclose=()=>$('access-policy').focus({preventScroll:true});
+$('join-accept').onclick=()=>$('join-confirm').close('agree');
+$('join-cancel').onclick=()=>$('join-confirm').close();
+function confirmJoin(name){
+ const dialog=$('join-confirm');
+ $('join-heading').textContent=t(name+' 계정을 만들까요?','Create '+name+'?');
+ dialog.returnValue='';
+ showDialog(dialog,register);
+ return new Promise(resolve=>dialog.addEventListener('close',()=>resolve(dialog.returnValue==='agree'),{once:true}));
+}
 $('no-code').lastElementChild.textContent=t('현재 비밀번호를 안다면 로그인 후 미리 발급하세요. 비밀번호와 코드가 모두 없으면 직접 재설정할 수 없습니다. 공개 문의에 비밀번호·코드·백업을 올리지 마세요.','Generate it while you still know your password. Self-service reset needs a saved code. Never post passwords, codes or backups.');
 const post=(path,data,signal)=>fetch('/api/'+path,{signal,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+const admin=location.pathname.startsWith('/admin');
+const login=document.querySelector('[value=login]'),register=document.querySelector('[value=register]');
+const loginNote=document.querySelector('#access>p').textContent;
+let suggestion=null;
+function mode(join){
+ const primary=join?register:login,secondary=join?login:register;
+ primary.className='press';secondary.className='alt';
+ $('login-actions').prepend(primary);
+ $('pass').autocomplete=join?'new-password':'current-password';
+ document.querySelector('#access h1').textContent=join?t('런웨이팝 회원가입','Runway Pop · Join'):t('런웨이팝 로그인','Runway Pop · Sign in');
+ document.querySelector('#access>p').textContent=join?
+  t('가입 후 첫 코디와 헤어를 골라요.','Choose one free outfit and hairstyle after joining.'):loginNote;
+ register.textContent=join?t('회원가입','Create account'):t('이 정보로 회원가입','Create account');
+ login.textContent=t('로그인','Sign in');
+}
+function access(join=false,look=null){
+ suggestion=look;
+ $('landing').hidden=true;$('access').hidden=false;
+ $('show-intro').hidden=admin;
+ mode(join);
+}
+function intro(){
+ $('access').hidden=true;$('landing').hidden=false;
+ suggestion=null;
+ $('pass').value='';$('code').value='';
+ document.querySelector('#access output').textContent='';
+}
+$('open-login').onclick=()=>access();
+$('open-register').onclick=()=>access(true);
+$('show-intro').onclick=intro;
+let returning=false;
+try{returning=!!localStorage.getItem('rp-login-lang');}catch{}
+if(admin||returning)access();else intro();
+const playTrial=$('try-stage');
+playTrial.onclick=async()=>{
+ playTrial.disabled=true;
+ $('opening-error').textContent='';
+ try{
+  const {openTrial}=await import('/try-stage.mjs');
+  if(!$('landing').hidden)openTrial(en,playTrial,look=>access(true,look));
+ }catch{$('opening-error').textContent=t('체험을 열지 못했어요. 연결을 확인하고 다시 눌러 주세요.','Check your connection and try again.');}
+ finally{playTrial.disabled=false;}
+};
 function showReset(reset){
+ suggestion=null;
+ mode(false);
  document.querySelector('#access output').removeAttribute('data-success');
  $('recover').hidden=!reset;$('code').required=reset;$('pass').value='';$('code').value='';
  $('no-code').hidden=!reset;$('no-code').open=false;
@@ -142,13 +258,19 @@ function showReset(reset){
  $('pass').placeholder=t('8자 이상','8+ characters');
  $('pass').autocomplete=reset?'new-password':'current-password';
  document.querySelector('#access h1').textContent=reset?t('비밀번호 재설정','Reset password'):t('런웨이팝 로그인','Runway Pop · Sign in');
- const btn=document.querySelector('form button');btn.value=reset?'reset':'login';btn.textContent=reset?t('새 비밀번호 저장','Save password'):t('로그인','Sign in');
+ const btn=login;btn.value=reset?'reset':'login';btn.textContent=reset?t('새 비밀번호 저장','Save password'):t('로그인','Sign in');
  document.querySelector('[value=register]').hidden=reset;
  $('switch').textContent=reset?t('로그인으로 돌아가기','Back to sign in'):t('비밀번호 재설정','Reset password');
- document.querySelector('output').textContent=reset?t('마이 → 계정·보안에서 미리 발급한 일회용 코드를 입력하세요. 모든 기기에서 로그아웃됩니다.','Use the code saved from Me → Account. All sessions will end.'):'';
+ document.querySelector('#access output').textContent=reset?t('마이 → 계정·보안에서 미리 발급한 일회용 코드를 입력하세요. 모든 기기에서 로그아웃됩니다.','Use the code saved from Me → Account. All sessions will end.'):'';
 }
 $('switch').onclick=()=>showReset($('recover').hidden);
-function enterGame(){
+function enterGame(registeredName){
+ // Never copy scores, progress or clothing receipts from the disposable board.
+ try{
+  const key='rp-trial-look-v1';
+  sessionStorage.removeItem(key);
+  if(registeredName&&suggestion)sessionStorage.setItem(key,JSON.stringify({...suggestion,name:registeredName.toLowerCase()}));
+ }catch{/* The normal first-look picker works without session storage. */}
  const target=new URL(location.href);
  if(en||requested)target.searchParams.set('lang',en?'en':'ko');
  if(target.href===location.href)location.reload();else location.replace(target.href);
@@ -162,22 +284,23 @@ async function checkRegistration(name,out){
   const r=await fetch('/api/profile',{cache:'no-store',signal:controller.signal});
   if(r.ok){
    const {member}=await r.json();
-   if(member?.name===name.toLowerCase()){enterGame();return;}
+   if(member?.name===name.toLowerCase()){enterGame(name);return;}
   }
  }catch{/* Keep the entered ID so a manual sign-in is easy. */}
  finally{clearTimeout(timeout);}
  out.textContent=t('가입 여부를 확인하지 못했어요. 연결 후 입력한 정보로 먼저 로그인해 보세요.','Registration not confirmed. Reconnect and try signing in with these details first.');
+ mode(false);
  document.querySelector('[value=login]').textContent=t('로그인해 보기','Try signing in');
 }
 document.querySelector('form').onsubmit=async e=>{
  e.preventDefault();
  if($('switch').disabled)return;
- const action=$('recover').hidden?(e.submitter?.value||'login'):'reset',out=document.querySelector('output');
+ const action=$('recover').hidden?(e.submitter?.value||'login'):'reset',out=document.querySelector('#access output');
  const data={name:$('user').value,password:$('pass').value};
  out.removeAttribute('data-success');
  if(action==='reset')data.code=$('code').value.trim();
  if(!/^[가-힣A-Za-z0-9_]{3,24}$/.test(data.name)){out.textContent=t('아이디는 한글, 영문, 숫자, 밑줄로 3~24자를 입력하세요.','Use 3–24 Korean or English letters, digits or _.');return;}
- if(action==='register'&&!confirm(t(data.name+' 계정을 만들까요? 약관·개인정보를 확인한 후 동의하시면 계속하세요. 다른 서비스와 다른 비밀번호를 사용하세요.','Create '+data.name+'? Continue after reviewing and accepting the terms and privacy notice. Use a unique password.')))return;
+ if(action==='register'&&!await confirmJoin(data.name))return;
  const buttons=document.querySelectorAll('#access button');
  const fields=e.target.querySelectorAll('input');
  $('lang').inert=true;
@@ -209,7 +332,7 @@ document.querySelector('form').onsubmit=async e=>{
     out.textContent=t('새 비밀번호로 로그인 후 복구 코드를 새로 발급하세요.','Sign in with your new password and get a new recovery code.');
     return;
    }
-   enterGame();
+   enterGame(action==='register'?data.name:null);
    return;
   }
   if(action==='register'&&(r.status>=500||r.status===408))return await checkRegistration(data.name,out);
@@ -282,6 +405,6 @@ async function desk(){
   }catch{$('result').textContent='백업을 완료하지 못했습니다.';$('backup').disabled=false;}
  };
 }
-if(location.pathname.startsWith('/admin'))desk();
+if(admin)desk();
 </script>
 </html>

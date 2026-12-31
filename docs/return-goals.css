@@ -1,0 +1,55 @@
+/* The completed round is one receipt. Keep the score separate from both
+   the token goal and the server’s acknowledgement below the actions. */
+#star-fair .fair-finished .fair-record{
+ flex-direction:column;justify-content:center;gap:5px;background:#f1ebff;
+ padding:clamp(12px,3dvh,24px) 8px;border-radius:20px;text-align:center;max-height:none
+}
+#star-fair .fair-record .fair-art{width:58px;flex:auto;filter:drop-shadow(0 3px 0 #632e5024)}
+#star-fair .fair-record .fair-art svg{max-width:58px}
+#star-fair .fair-record .fair-heading{font-size:17px;line-height:1.3}
+#star-fair .fair-record strong{color:#582560;font-size:clamp(27px,5dvh,36px);letter-spacing:-.04em;line-height:1.25}
+#star-fair .fair-best{
+ font-size:14px;line-height:1.4;padding:4px 10px;font-weight:750;
+ background:white;border-radius:12px;color:var(--rp-teal)
+}
+#star-fair .fair-milestone{
+ display:grid;justify-items:center;gap:4px;text-align:center;margin-block:10px;
+ background:#fff6e7;color:#5e3554;border:1px solid #f2d5a3;border-radius:16px;
+ padding:10px 12px;font-size:16px;line-height:1.4;word-break:keep-all
+}
+#star-fair .daily-milestone{min-height:78px;box-sizing:border-box;align-content:center}
+#star-fair .fair-milestone progress{
+ appearance:none;inline-size:min(220px,100%);height:7px;
+ overflow:hidden;border:0;border-radius:10px;background:#edd7c2;accent-color:var(--rp-pink)
+}
+#star-fair .fair-milestone progress::-webkit-progress-bar{background:#edd7c2}
+#star-fair .fair-milestone progress::-webkit-progress-value{background:var(--rp-pink);border-radius:10px}
+#star-fair .fair-milestone progress::-moz-progress-bar{background:var(--rp-pink);border-radius:10px}
+#star-fair .fair-milestone small{font-size:13px}
+#star-fair .fair-milestone:has(button){padding:0}
+#star-fair .fair-milestone button{color:var(--rp-berry);background:none;width:100%}
+#star-fair #star-body.fair-finished .fair-milestone+.fair-alert{
+ grid-area:auto;line-height:1.45;font-size:14px;margin:5px 0;min-height:0;overflow:visible;word-break:keep-all
+}
+#star-fair:has(.fair-record) #star-status{position:static;font-size:15px;line-height:1.4;margin:10px auto 0}
+#star-fair:has(.fair-record) .fair-actions{align-items:stretch}
+@media(max-height:470px){
+ #star-fair[open]:has(.fair-record){width:min(95vw,640px);padding:0 12px 6px}
+ #star-fair:has(.fair-record) .star-head{min-height:44px}
+ #star-fair .fair-finished:has(.fair-record){
+  display:grid;grid-template-columns:36% minmax(0,1fr);
+  align-items:center;gap:4px 10px
+ }
+ #star-fair .fair-finished .fair-record{
+  grid-area:1/1/5/2;align-self:stretch;padding:4px;gap:3px
+ }
+ #star-fair .fair-record .fair-art{display:none}
+ #star-fair .fair-record .fair-heading{font-size:14px}
+ #star-fair .fair-record strong{font-size:23px}
+ #star-fair .fair-record .fair-best{padding:3px;font-size:13px}
+ #star-fair .fair-finished .fair-milestone{padding:5px;font-size:14px;gap:1px;margin:0}
+ #star-fair .daily-milestone{min-height:59px}
+ #star-fair #star-body.fair-finished .fair-milestone+.fair-alert{font-size:13px;margin:0}
+ #star-fair:has(.fair-record) #star-status{font-size:14px;padding:4px;margin:5px auto 0}
+ #star-fair:has(.fair-record) .fair-actions{margin-top:0}
+}

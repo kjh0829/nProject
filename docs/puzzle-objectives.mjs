@@ -14,6 +14,7 @@ const missionTips={...terrainTips,
 // Keep the first lesson short enough to fit the phone feedback strip.
 export function openingTip(state,config){
  const kind=config.mission?.kind;
+ if(config.layout?.belt)return terrainTips.belt;
  if(config.delivery&&state.cleared<config.ice.length)return msg('목표 조각을 모으고, 얼음이 있는 자리에서 매치해 주세요.');
  if(kind==='lock')return language==='en'?'Match 3 including the locked piece':'잠긴 조각을 포함해 같은 색 3개를 이어요';
  if(kind==='boss'&&config.pattern!==undefined)return language==='en'?'Match next to the guardian · ★ deals 2':'수호자 옆에서 매치 · ★ 약점은 피해 2';
@@ -53,6 +54,9 @@ export function retryAdvice(state,config=configFor(state)) {
  if(config.delivery&&state.cleared<config.ice.length)return config.subtitle;
  const remaining=puzzleObjectives(state,config).filter(goal=>!goal.complete);
  if(!remaining.length)return msg('모든 목표를 달성했어요.');
+ if(config.layout?.belt)return language==='en'?
+  'After a swap, the arrow row shifts one space right. Line up the piece on its left.':
+  '한 수 뒤 화살표 줄이 오른쪽으로 한 칸 움직여요. 맞출 자리의 왼쪽 조각을 살펴보세요.';
  if(remaining.some(goal=>goal.id==='mission'))return missionTips[config.mission.kind];
  if(remaining.some(goal=>goal.id==='ice'))return msg('얼음이 남은 자리에서 매치하거나, 그 자리를 지나는 번개를 터뜨려보세요.');
  return pieces[config.color].name+msg(' 조각을 직접 맞추거나 무지개와 바꿔 같은 색을 모아보세요.');

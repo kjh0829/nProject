@@ -116,3 +116,38 @@ test('personal goals point to playable stages and preserve old completions',()=>
  assert(regionalGoals(progress).every(g=>!g.done));
  assert.equal(personalRoute(progress,wallet,7).stars,finished[2].id);
 });
+
+test('nearest outfit counts fresh clears and incremental replay stars without rewriting old progress',async()=>{
+ const {chapters}=await import('../docs/campaign.mjs');
+ const {nextOutfit,pendingOutfit}=await import('../docs/runway-progress.mjs');
+ const aurora=chapters.find(c=>c.id==='aurora');
+ const progress={records:{},slots:{}};
+ const wallet=emptyAvatar();
+ for(const id of aurora.levelIds.slice(0,4))progress.records[id]={stars:3};
+ const before=structuredClone(progress);
+ const level=aurora.levelIds[4];
+ const target=nextOutfit(progress,level);
+ assert.equal(target.item.id,'aurora-gold');
+ assert.equal(target.target-target.done,3);
+ assert.equal(pendingOutfit(progress,wallet,level).item.id,'aurora-shoe');
+ assert.deepEqual(progress,before);
+ const first=chapters[0];
+ for(const id of first.levelIds.slice(0,4))progress.records[id]={stars:1};
+ assert.equal(nextOutfit(progress,5).item.id,'citrus-lane-shoe');
+ progress.records[2].stars=2;
+ // Five earned stars. A last clear takes one round, another five stars need two.
+ assert.equal(nextOutfit(progress,5).item.id,'citrus-lane-top');
+ progress.records[5]={stars:2};
+ progress.records[1].stars=2;
+ const replay=nextOutfit(progress,5);
+ assert.equal(replay.item.id,'citrus-lane-skirt');
+ assert.equal(replay.target-replay.done,2);
+ for(const id of first.levelIds)progress.records[id].stars=3;
+ assert.equal(nextOutfit(progress,5),null);
+ const expanded=chapters.find(c=>c.levelIds.length>c.legacy.length);
+ const old={records:{},slots:{[expanded.lastLevel]:{}}};
+ for(const id of expanded.legacy.slice(0,-1))old.records[id]={stars:3};
+ const original=nextOutfit(old,expanded.lastLevel);
+ assert.equal(original.item.id,expanded.id+'-top');
+ assert.equal(original.target-original.done,1);
+});

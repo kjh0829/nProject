@@ -33,6 +33,8 @@ const {join}=require('node:path');
   const logout='.member-account button:not(.sync-state)',warning='#member-storage-warning';
   const signOut=async()=>{
    await p.tap(logout);
+   await p.waitForSelector('#access:visible, #open-login:visible');
+   if(await p.isVisible('#open-login'))await p.tap('#open-login');
    await p.waitForSelector('#user');
    assert.equal(await member(),null);
   };

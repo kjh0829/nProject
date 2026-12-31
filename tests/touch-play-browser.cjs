@@ -16,10 +16,10 @@ const assert=require('node:assert/strict');
   page.on('pageerror',e=>errors.push(e.message));
   page.setDefaultTimeout(20000);
   await page.goto(origin+'/?lang=ko');
+  await page.tap('#open-register');
   await page.fill('#user','터치검사');
   await page.fill('#pass','test-gesture-2026');
-  page.once('dialog',dialog=>dialog.accept());
-  await page.tap('[value=register]');
+  await page.tap('[value=register]');await page.tap('#join-accept');
   await page.waitForFunction(()=>window.runway?.summary?.level>0);
   await page.tap('#rp-dock a[href="#play"]');
   const size=async(width,height)=>{

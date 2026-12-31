@@ -1,3 +1,5 @@
+import {confirmAction} from './confirm-action.mjs';
+import {guardDialog} from './dialog-back.mjs';
 import {detailFrame} from './mix-room.mjs';
 import {openComparison} from './garment-compare.mjs';
 import {prizeLight} from './prize-light.mjs';
@@ -78,6 +80,7 @@ export function showPrizeLook(value,pieces){
 export function chooseRewards(v,items,region,save,afterClaim){
  if(dialog.open||!items.length)return;
  const single=items.length===1;
+ const opener=document.activeElement;
  const heading=el('h2',t('보상 선택','Choose rewards'));
  heading.id='choice-heading';
  const head=el('header'),close=el('button','×');
@@ -87,9 +90,10 @@ export function chooseRewards(v,items,region,save,afterClaim){
  const intro=el('div','','choice-intro');
  const sub=el('p',region+' · '+(single?t('한쪽을 고르면','Pick one for'):t('부위별로 고르면','Pick per piece for'))+
   t(' 일반·테마 2종을 받아요. 확정 후 변경할 수 없어요.',' both designs. Claims are final.'));
- if(single&&window.runway)sub.textContent=t(
-  '한쪽의 일반·테마 2종 선택 · 변경 불가. 다른 쪽은 지역 완주 후 테마 상자에서 만나요.',
-  'One cut, both designs. Final choice. Find the other in theme boxes after clearing the region.');
+ if(single&&window.runway){
+  heading.textContent=slots[items[0].slot]+t(' 고르기',' · Pick a cut');
+  sub.textContent=t('선택한 쪽의 일반·테마 두 디자인을 받아요. 선택은 한 번뿐이에요.','Get both designs for one cut. You can only choose once.');
+ }
  intro.append(head,sub);
  const models=[currentModel(v),otherModel(v)].sort((a,b)=>a.body===b.body?0:a.body==='female'?-1:1);
  const selected=new Map(),rows=[];
@@ -181,9 +185,23 @@ export function chooseRewards(v,items,region,save,afterClaim){
  }
  confirm.onclick=async()=>{
   if(waiting||!selected.size)return;
-  waiting=true;confirm.disabled=true;
-  for(const input of intro.querySelectorAll('input'))input.disabled=true;
+  waiting=true;
   const ids=[...selected.values()];
+  if(window.runway){
+   const list=ids.map(id=>{
+    const item=itemById(id);
+    return captions[item.body||'female']+' · '+item.name;
+   }).join('\n');
+   const ok=await confirmAction(list+'\n'+t(
+    '일반·테마 두 디자인을 받을까요? 확정 후에는 바꿀 수 없어요. 다른 쪽은 지역 완주 후 테마 상자에서 만나요.',
+    'Claim both designs? Your choice is final. The other cut is available from theme boxes after you finish the region.'),
+    t('확정하고 받기','Claim now'),{id:'confirm-prize',acceptId:'accept-prize',opener:confirm,cancelLabel:t('다시 고르기','Go back')});
+   if(!dialog.open||!confirm.isConnected)return;
+   if(!ok){waiting=false;return;}
+   confirm.textContent=t('지급 확인 중…','Claiming…');
+  }
+  confirm.disabled=true;
+  for(const input of intro.querySelectorAll('input'))input.disabled=true;
   const result=await save(ids);
   if(!dialog.open||!confirm.isConnected)return;
   if(result?.ok){
@@ -198,4 +216,5 @@ export function chooseRewards(v,items,region,save,afterClaim){
  };
  dialog.append(footer);
  update();dialog.showModal();dialog.scrollTop=0;paint();
+ if(window.runway)guardDialog(dialog,()=>opener?.isConnected&&opener!==document.body?opener:document.getElementById('avatar-item-action'));
 }

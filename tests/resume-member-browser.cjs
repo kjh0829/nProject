@@ -17,8 +17,9 @@ const {join}=require('node:path');
   p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>d.accept());
   p.setDefaultTimeout(12000);
   await p.goto(origin+'/?lang=ko');
+  await p.tap('#open-register');
   await p.fill('#user','기기복원테스트');await p.fill('#pass','member-test-165');
-  await p.tap('[value=register]');await p.tap('#first-skip');
+  await p.tap('[value=register]');await p.tap('#join-accept');await p.tap('#first-skip');
   await p.waitForFunction(()=>window.runway?.summary?.level>0&&!runway.value.welcomeLook);
   const session=await p.context().newCDPSession(p);
   const resize=async(width,height,left=0,bottom=0)=>{

@@ -55,9 +55,10 @@ const {chromium}=require('playwright');
   const profile=()=>page.evaluate(async()=>(await (await fetch('/api/profile')).json()).member.value.fair);
 
   await page.goto(origin+'/?lang=ko');
+  await page.tap('#open-register');
   await page.fill('#user','이벤트연결검사');
   await page.fill('#pass','test-round-165');
-  await page.tap('[value=register]');
+  await page.tap('[value=register]');await page.tap('#join-accept');
   await page.waitForFunction(()=>window.runway?.value.routine);
   await page.tap('#rp-dock [href="#play"]');
   await page.tap('#play [data-art=events]');

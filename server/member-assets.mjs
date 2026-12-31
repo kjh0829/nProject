@@ -3,6 +3,8 @@
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {posix} from 'node:path';
+import {scenery} from '../docs/landscape.mjs';
+import {pieceArt} from '../docs/soft-graphics.mjs';
 import {avatarBalance} from '../docs/avatar-core.mjs';
 import {firstGiftAvailable} from '../docs/debut.mjs';
 
@@ -53,7 +55,7 @@ export function memberAssets(origin,env={}){
   .replace(/url\(["']?(?:\.\/)?(icons\/[\w.-]+)["']?\)/g,(tag,name)=>art['/'+name]?'url("'+art['/'+name]+'")':tag);
  let html=page(docs('/index.html').toString())
   .replace('https://kjh0829.github.io/nProject/icons/',origin+'/icons/')
-  .replace('</head>',['round-sheet','club','member','member-pages','member-theme','solo','style-week','clear-menu','clear-rewards','clear-closet','clear-social']
+  .replace('</head>',['round-sheet','club','member','member-pages','member-theme','solo','style-week','clear-menu','clear-rewards','clear-closet','clear-social','first-result','return-goals','button-style']
    .map(name=>'<link rel="stylesheet" href="/'+name+'.css">').join('')+'</head>')
   .replace('<div class="play-mode-grid"','<div class="play-mode-grid" inert')
   // Keep the clothing goal separate from the model. Reserve its space before
@@ -83,19 +85,14 @@ export function memberAssets(origin,env={}){
  html=rewrite(html.replace('<script src="./language-start.js"></script>',''))
   .replace('<body class="soft-theme" data-view="home">',tag=>tag+'<script>if(window.runway.phone)document.body.classList.add("phone")</script>');
  add('/member-theme.css',Buffer.from(sheet('/member-theme.css')));
- const guest=rewrite(page(server('member.html'))
-  .replace('<form>',()=>server('try.html')+'<form>')
-  .replace("const t=(ko,english)=>en?english:ko;",line=>line+`
-const playTrial=$('try-stage');
-playTrial.textContent=t('가입 없이 한 판 해보기 ›','Try a round without joining ›');
-playTrial.onclick=async()=>{
- playTrial.disabled=true;
- try{
-  const {openTrial}=await import('/try-stage.mjs');
-  if(!$('access').hidden)openTrial(en,playTrial);
- }catch{document.querySelector('#access output').textContent=t('체험을 열지 못했어요. 연결을 확인하고 다시 눌러 주세요.','Check your connection and try again.');}
- finally{playTrial.disabled=false;}
-};`));
+ // Render the two sample outfits ahead of time so the sign-in screen never
+ // needs to load the wardrobe renderer or a saved avatar.
+ for(const look of ['lagoon','dusk']){
+  add('/entry/'+look+'.webp',readFileSync(new URL('./entry/'+look+'.webp',import.meta.url)));
+ }
+ add('/entry/sky.svg',Buffer.from(scenery('studio','lobby')));
+ const guest=rewrite(page(server('member.html')).replace('<!-- guest -->',()=>
+  server('try.html').replace('<!-- star -->',()=>pieceArt(0))));
  return {files,guest,game(member){
   const json=JSON.stringify(member).replaceAll('<','\\u003c');
   const invited=member.value.welcomeLook&&firstGiftAvailable(member.value);

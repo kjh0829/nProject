@@ -90,7 +90,7 @@ export function openAlbum(region){
  head.append(title,el('span','solo-private',t('나만 보기','Private')),close);
  note.setAttribute('role','status');
  dialog.append(head,body,note);document.body.append(dialog);
- dialog.showModal();guardDialog(dialog,opener);
+ dialog.showModal();guardDialog(dialog,()=>opener?.isConnected?opener:document.querySelector('#style-goals .goal-next'));
  window.addEventListener('hashchange',()=>dialog.close(),{signal});
  dialog.onclose=()=>{events.abort();releaseAvatar(dialog);dialog.remove();};
  let covers=[],redraw=()=>{},page=0,busy=false;
@@ -111,6 +111,7 @@ export function openAlbum(region){
    const next=await request(owner,action,values,signal);
    if(!live())return;
    covers=next;done();
+   if(action!=='list')window.dispatchEvent(new CustomEvent('runway-covers',{detail:new Set(covers.map(c=>c.region))}));
   }catch(error){
    if(!live())return;
    view(t('여행 앨범','Travel album'),'check');

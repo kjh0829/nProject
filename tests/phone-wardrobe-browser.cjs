@@ -16,8 +16,9 @@ const origin='http://127.0.0.1:29053';
    page.on('dialog',dialog=>dialog.accept());
    const tap=s=>page.locator(s).first().tap();
    await page.goto(origin);
+   await page.tap('#open-register');
    await page.fill('#user','fitting'+body);await page.fill('#pass','fitting-phone-139');
-   await tap('[value=register]');await page.waitForSelector('#first-open');
+   await tap('[value=register]');await tap('#join-accept');await page.waitForSelector('#first-open');
    if(body==='male'){
     await tap('#first-open');await tap('#first-model [value=male]');await tap('#first-save:enabled');
     await page.waitForFunction(()=>runway.value.body==='male');

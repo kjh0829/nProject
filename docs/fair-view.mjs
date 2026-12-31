@@ -19,7 +19,7 @@ const names={daily:t('오늘의 퍼즐','Daily puzzle'),boss:t('주간 보스','
 const make=(tag,txt='',cls='')=>{const el=document.createElement(tag);el.className=cls;el.textContent=txt;return el;};
 const button=(txt,fn,cls='')=>{const b=make('button',txt,cls);b.type='button';b.onclick=fn;return b;};
 function art(svg){const el=make('span','','fair-art');el.innerHTML=svg;el.setAttribute('aria-hidden','true');return el;}
-let version=0,locked=false,requestExit,stopWaiting;
+let version=0,locked=false,requestExit,stopWaiting,stopSummary;
 const confirmExit=make('dialog');
 confirmExit.id='fair-exit';
 confirmExit.setAttribute('aria-labelledby','fair-exit-title');
@@ -29,6 +29,7 @@ function release(){
  version++;
  requestExit=null;
  stopWaiting?.();
+ stopSummary?.();
  if(confirmExit.open)confirmExit.close();
 }
 dialog.addEventListener('close',()=>{if(!dialog.open)release();});
@@ -233,6 +234,72 @@ function victory(f){
   make('p',t('다음 보스 · ','Next boss · ')+resetTime(f)),
   historyButton());
 }
+function score(n){
+ return n.toLocaleString(language==='en'?'en-US':'ko-KR')+t('점',' pts');
+}
+// The token balance can change independently of the daily score (opt-in
+// ranking, gifts, exchange). Never calculate a balance from a receipt.
+function dailyGoal(goal,best){
+ const member=window.runway;
+ function update(){
+  const snapshot=member.tokenSummary;
+  const personal=t('다음 목표 · '+score(best)+' 넘기','Next goal · Beat '+score(best));
+  if(member.testing||!snapshot||snapshot.rev!==member.rev||snapshot.frame){
+   goal.replaceChildren(make('b',personal));return;
+  }
+  const {stars}=snapshot;
+  if(stars>=5){
+   goal.replaceChildren(button(t('달빛 테두리 교환 보기 ›','View moon frame ›'),()=>location.replace('#hub?tab=history&view=stars')));
+   return;
+  }
+  const bar=make('progress');
+  bar.max=5;bar.value=stars;bar.setAttribute('aria-label',t('별 토큰','Star tokens'));
+  goal.replaceChildren(make('b',t('달빛 테두리까지 '+(5-stars)+'개',5-stars+' more for the moon frame')),
+   make('small',t('별 토큰 '+stars+' / 5 · 공개 없이 획득','Tokens '+stars+' / 5 · No sharing required')),bar);
+ }
+ window.addEventListener('runway-profile',update);
+ stopSummary=()=>{window.removeEventListener('runway-profile',update);stopSummary=null;};
+ update();
+}
+const trophy='<svg class="trophy" viewBox="0 0 76 76" aria-hidden="true"><g stroke="#763956" fill="#ffdb60" stroke-width="3" stroke-linejoin="round"><path d="M27 18H4Q6 44 29 43M49 18h23Q70 44 47 43"/><path d="M33 46v14l-9 4v5h28v-5l-9-4V46M17 12Q17 51 38 51T59 12Z"/><rect x="14" y="8" width="48" height="8" rx="4"/><rect x="21" y="64" width="34" height="7" rx="3" fill="#e56784"/><path d="M23 21q0 9 3 14M20 12h15" fill="none" stroke="#fffbc6" stroke-linecap="round"/><path d="m38 21 3.6 7 7.5 1-5.3 5.6 1.2 7.4-7-3.6-7 3.6 1.3-7.4L27 29l7.5-1Z" fill="#ff9568" stroke-width="1.7"/></g></svg>';
+function savedChallenge(mode,round,prior,result,hero,alert,actions){
+ const win=round.status==='won',daily=mode==='daily';
+ const receipt=result.value.fair;
+ const again=()=>play(mode);
+ const xp=t('시즌 XP','Season XP')+'\u00a0+'+(win?3:1);
+ const heading=make('b','','fair-heading'),number=make('strong'),best=make('span','','fair-best');
+ const goal=make('div','','fair-milestone');
+ hero.classList.add('fair-record');
+ hero.replaceChildren(art(win?trophy:pieceArt(round.theme)),heading,number,best);
+ if(daily){
+  goal.classList.add('daily-milestone');
+  heading.textContent=result.pay?t('오늘 첫 완주!','First finish today!'):
+   round.progress>prior.daily?t('오늘의 신기록!','New daily best!'):t('오늘의 퍼즐 완주!','Daily puzzle complete!');
+  number.textContent=score(round.progress);
+  best.textContent=t('오늘 내 최고 ','My best today · ')+score(receipt.daily);
+  alert.textContent=(window.runway.testing?t('20 P는 하루 한 번','20 P once a day'):
+   t('포인트와 토큰은 하루 한 번','Points & token once a day'))+' · '+xp;
+  dailyGoal(goal,receipt.daily);
+  actions.append(button(t('내 기록에 도전','Beat my score'),again,'gold-btn'));
+ }else{
+  heading.textContent=seasons[round.theme]+' · '+t((round.key%10+1)+'단계','Stage '+(round.key%10+1));
+  number.textContent=win?t('클리어!','Cleared!'):t((round.goal-round.progress)+'점 부족',(round.goal-round.progress)+' short');
+  best.textContent=round.progress+' / '+round.goal;
+  alert.textContent=t('단계별 첫 성공만 +25 P','First clear +25 P')+' · '+xp;
+  const total=receipt.stages;
+  goal.append(make('b',t('계절 스테이지 ','Season stages ')+total+' / 4'));
+  if(total===4){
+   goal.append(make('small',t('완주! 마지막 단계에 다시 도전할 수 있어요.','Complete! You can replay the last stage.')));
+   actions.append(button(t('마지막 판 다시','Replay finale'),again,'gold-btn'));
+  }else if(win){
+   actions.append(button(t('다음 '+(total+1)+'단계 시작','Start stage '+(total+1)),again,'gold-btn'));
+  }else{
+   goal.append(make('small',t('움직이는 별을 지우면 2점이에요.','Hit the moving star for 2 points.')));
+   actions.append(button(t('다시 도전','Retry stage'),again,'gold-btn'));
+  }
+ }
+ hero.after(goal);
+}
 function play(mode){
  const ticket=window.runway?.pendingFair();
  if(ticket){pendingPage(ticket,mode);return;}
@@ -357,7 +424,7 @@ function play(mode){
    note.dataset.rankNote='';note.setAttribute('role','status');
    body.append(note);
   }
-  await commit(action,()=>{
+  await commit(action,result=>{
    if(window.runway){
     body.querySelector('.star-back')?.remove();
     const actions=make('div','','fair-actions');
@@ -368,6 +435,9 @@ function play(mode){
       list.className='fair-list';
       actions.append(button(t('다시 공격 · 체력 '+hp,'Attack again · '+hp+' HP'),()=>play('boss'),'gold-btn'));
      }else body.append(make('small',t('다음 보스 · ','Next boss · ')+resetTime(latest)));
+    }else if(mode==='daily'||mode==='season'){
+     list.className='fair-list';
+     savedChallenge(mode,r,f,result,hero,alert,actions);
     }
     actions.append(list);
     body.append(actions);

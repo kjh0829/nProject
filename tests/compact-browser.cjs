@@ -59,8 +59,9 @@ const {join}=require('node:path');
    console.log(name,issues.filter(x=>x.name===name));
   }
   await p.goto(origin);
+  await p.tap('#open-register');
   await p.fill('#user','휴대폰테스트');await p.fill('#pass','demo-account-123');
-  await p.tap('[value=register]');await p.waitForSelector('#rp-gift');
+  await p.tap('[value=register]');await p.tap('#join-accept');await p.waitForSelector('#rp-gift');
   const member=await p.evaluate(()=>runway.owner);
   const request=p.request;
   const mail=await request.post(origin+'/api/club',{headers:{origin},data:{owner:member,target:member,action:'mail',amount:2,message:'테스트 선물',reason:'브라우저 검사',request:crypto.randomUUID()}});
@@ -134,9 +135,13 @@ const {join}=require('node:path');
   await p.locator('.studio-tools').getByText('외모 · 모델').tap();
   await p.waitForSelector('#fitting-sheet[open] #avatar-faces');
   await p.tap('#fitting-sheet [data-dismiss]');
+  // The previous dialog restores focus before its transient history entry
+  // has been consumed. Let Back finish before requesting a different URL.
+  await p.waitForFunction(()=>!document.querySelector('dialog[open]')&&!history.state?.runwayDialog);
   await go('avatar?daily=1','#dress-code[open]');
   await measure('dress','#dress-code button','#dress-code',4);
   await p.tap('#dress-code .mix-head button');
+  await p.waitForFunction(()=>!document.querySelector('dialog[open]')&&!history.state?.runwayDialog);
   await go('hub?tab=history','#hub .record-list .row');
   for(const kind of ['stars','closet','points']){
    await p.tap('#hub nav [href$="='+kind+'"]');

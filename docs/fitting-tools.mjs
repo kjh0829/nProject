@@ -66,12 +66,14 @@ window.addEventListener('hashchange',()=>{
 });
 const tr=(ko,en)=>language==='en'?en:ko;
 let look,committing=false,awaitingGift=null,giftStatus='';
-const setName=id=>$('first-sets').querySelector('button[value="'+id+'"]')?.textContent||tr('첫 코디','First look');
+const setName=id=>$('first-sets').querySelector('button[value="'+id+'"]')?.getAttribute('aria-label')||tr('첫 코디','First look');
 function giftActions(){
  const verify=!!awaitingGift;
- $('first-play').hidden=verify||(!fromRewards&&!!readJourney().value.records[1]);
- $('first-play').textContent=fromRewards?tr('옷장에만 받기','Keep current look'):tr('이 모습으로 1판 시작','Save & play stage 1');
- $('first-save').textContent=verify?tr('지급 내역 확인','Check gift'):(fromRewards?tr('받고 입기','Claim & wear'):tr('저장하고 홈으로','Save & go home'));
+ $('first-play').hidden=verify||(!window.runway&&!!readJourney().value.records[1]);
+ first.classList.toggle('keep-current',keepOption);
+ first.classList.toggle('verifying',verify);
+ $('first-play').textContent=keepOption?tr('옷장에만 받기','Closet only'):tr('이 모습으로 1판 시작','Save & play stage 1');
+ $('first-save').textContent=verify?tr('지급 내역 확인','Check gift'):(keepOption?tr('받고 입기','Claim & wear'):tr('저장하고 홈으로','Save & go home'));
  $('first-skip').disabled=verify;
  for(const b of first.querySelectorAll('[data-choice]'))b.disabled=verify;
 }
@@ -168,14 +170,20 @@ if(window.runway){
  $('first-skip').textContent=tr('나중에 받기','Later');
  $('first-open').textContent=tr('첫 코디 입기','First look');
 }
-let fromRewards=false;
+let keepOption=false;
 function openFirstLook(opener){
  const v=readAvatar().value;
  if(!firstGiftAvailable(v)||first.open)return;
- fromRewards=location.hash.startsWith('#hub?tab=rewards');
- const body=awaitingGift?.look.body||v.body||'female';
+ const fromRewards=location.hash.startsWith('#hub?tab=rewards');
+ const progress=readJourney().value;
+ const played=Object.keys(progress.records).length>0||Object.values(progress.slots).some(slot=>slot.state.turns.length)||
+  Object.values(v.claims).some(claim=>claim.kind==='score');
+ keepOption=fromRewards||!!(window.runway&&played);
+ const preview=v.welcomeLook&&window.runway?.trialLook;
+ const body=awaitingGift?.look.body||preview?.body||v.body||'female';
  choices('hair',firstCuts(body).map(itemById));
- look=awaitingGift?.look||{body,set:'berry',skin:v.skin,face:v.face,hair:suggestedHair(body)};
+ const cut=preview&&firstCuts(body)[preview.set==='lagoon'?1:2];
+ look=awaitingGift?.look||{body,set:preview?.set||'berry',skin:v.skin,face:v.face,hair:cut||suggestedHair(body)};
  if(!awaitingGift)giftStatus='';
  giftActions();
  showPart(parts[0]);first.showModal();first.scrollTop=0;drawFirst();
@@ -207,6 +215,7 @@ function giftDone(value){
  const play=order?.play&&first.open&&order.origin===location.hash&&
   value.debut?.body===order.look.body&&value.debut?.set===order.look.set&&value.firstHair===order.look.hair;
  awaitingGift=null;committing=false;giftStatus='';
+ if(window.runway)delete window.runway.trialLook;
  first.close();
  if(play)navigateTo('#challenge?journey=1');
  else if(window.runway)window.dispatchEvent(new CustomEvent('runway-debut-claimed',{detail:{name:setName(value.debut?.set)}}));
@@ -237,10 +246,10 @@ async function finishFirst(play){
  if(awaitingGift)return checkGift();
  if(!hasAvatarPreview($('first-art')))return;
  committing=true;
- awaitingGift={look:{...look},play:play&&!fromRewards,origin:location.hash};
+ awaitingGift={look:{...look},play:play&&!keepOption,origin:location.hash};
  giftActions();
  giftMessage(setName(look.set)+tr(' 코디 저장 중…',' · Saving…'));
- const result=await saveFirstLook({...look,keepOutfit:fromRewards&&play});
+ const result=await saveFirstLook({...look,keepOutfit:keepOption&&play});
  committing=false;
  if(result.ok||window.runway&&result.value&&!firstGiftAvailable(result.value))giftDone(result.value);
  else if(window.runway&&['pending','stale'].includes(result.reason))await checkGift();

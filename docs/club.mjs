@@ -77,10 +77,18 @@ const params=()=>new URLSearchParams(location.hash.split('?')[1]);
 const page=()=>location.hash.startsWith('#hub?')?params().get('tab'):null;
 const view=()=>params().get('view');
 const playerName=id=>id===member.owner?'나':id?.slice(0,6);
-export function notice(msg){
+export function notice(msg,{gift}={}){
  const toast=document.getElementById('rp-notice');
- clearTimeout(timer);toast.textContent=msg;toast.hidden=false;
- timer=setTimeout(()=>toast.hidden=true,3500);
+ // Keep the live region inside the runway while on Home. An absolute
+ // position follows its size even while the browser toolbar is moving.
+ const runway=document.body.dataset.view==='home'&&document.querySelector('#home .catwalk');
+ const host=runway||document.body;
+ if(toast.parentElement!==host)host.append(toast);
+ toast.toggleAttribute('data-gift',!!(runway&&gift));
+ toast.textContent=runway&&gift?gift+t(' 받음',' saved'):msg;
+ toast.setAttribute('aria-label',msg);
+ clearTimeout(timer);toast.hidden=false;
+ timer=setTimeout(()=>toast.hidden=true,runway?2400:3500);
 }
 window.addEventListener('hashchange',()=>{
  clearTimeout(timer);
@@ -1179,6 +1187,7 @@ async function readSummary(ticket){
  data=info;member.ranksHidden=info.ranksHidden;
  if(info.ranksHidden)setRanks(false);
  member.pricing=info.pricing;member.summary=info.summary;
+ member.tokenSummary={rev:info.rev,stars:info.stars,frame:info.frame};
  member.nick=info.nick;member.title=info.title;
  document.body.classList.toggle('moon-frame',info.frame);
  const tokens=document.getElementById('rp-stars');

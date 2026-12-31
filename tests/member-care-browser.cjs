@@ -25,17 +25,17 @@ const assert=require('node:assert/strict');
   assert.ok(admin.ok());
   for(const lang of ['en','ko']){
    await p.goto(origin+'/?lang='+lang);
-   await p.tap('#access-policy');
+   await p.tap('#open-login');await p.tap('#access-policy');
    await p.tap('#member-terms details:nth-of-type(2) summary');
    assert.match(await p.innerText('#member-terms'),/Runway <QA>/);
    assert.match(await p.innerText('#member-terms'),/Example disclosure/);
    assert.equal(await p.getAttribute('#member-terms a','href'),'mailto:team@example.invalid');
    await fit();await shot('privacy-'+lang);
    await p.tap('#notice-close');
+   await p.waitForFunction(()=>!history.state?.runwayDialog);
   }
   await p.fill('#user',name);await p.fill('#pass',password);
-  p.once('dialog',d=>d.accept());
-  await p.tap('[value=register]');await p.tap('#first-skip');
+  await p.tap('[value=register]');await p.tap('#join-accept');await p.tap('#first-skip');
   await p.evaluate(()=>location.hash='hub?tab=account');
   await p.tap('#hub .account-name .button');
   await p.getByText('문의하기',{exact:true}).tap();

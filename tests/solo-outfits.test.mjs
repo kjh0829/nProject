@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import {chapters,order} from '../docs/campaign.mjs';
+import {createCampaignPuzzle,configFor} from '../docs/puzzle-core.mjs';
+import {openingTip,retryAdvice} from '../docs/puzzle-objectives.mjs';
 import {AVATAR_KEY,readAvatar,wearPrize,claimWardrobeRewards,switchModel,saveLook,setDyes} from '../docs/avatar-store.mjs';
 import {avatarBalance,emptyAvatar,validAvatar} from '../docs/avatar-core.mjs';
 import {designId} from '../docs/avatar-data.mjs';
@@ -59,3 +61,13 @@ assert((await wearPrize(shoe,storage)).ok);
 assert.equal(read().equipped.shoes,shoe);
 assert.deepEqual(read().collection,legacy.collection);
 console.log('Solo shoe and region priorities, explicit wear, paired looks and legacy entitlements PASS');
+
+// An arrow row can also contain double ice. Teach its movement before
+// generic ice advice on each of the last six regional belt boards.
+for(const chapter of chapters.slice(-6)){
+ const state=createCampaignPuzzle(chapter.levelIds.at(-4));
+ const config=configFor(state);
+ assert(config.layout.belt);
+ assert.match(openingTip(state,config),/오른쪽|right/);
+ assert.match(retryAdvice(state,config),/왼쪽|left/);
+}

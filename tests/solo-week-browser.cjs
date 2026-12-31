@@ -45,18 +45,60 @@ const {join}=require('node:path');
   await p.waitForSelector('.style-postcard');
   await p.tap('#play .rp-heading [href="#play"]');
   await p.tap('#play [data-fair=daily]');
-  for(let i=0;i<10;i++){
-   await p.tap('#star-body .gold-btn');
-   const pair=await p.locator('.festival-board .suggest').evaluateAll(els=>els.map(e=>e.dataset.puzzleIndex));
-   assert.equal(pair.length,2);
-   for(const j of pair)await p.tap('.festival-board [data-puzzle-index="'+j+'"]');
+  async function daily(){
+   for(let i=0;i<10;i++){
+    await p.tap('#star-body .gold-btn');
+    const pair=await p.locator('.festival-board .suggest').evaluateAll(els=>els.map(e=>e.dataset.puzzleIndex));
+    assert.equal(pair.length,2);
+    for(const j of pair)await p.tap('.festival-board [data-puzzle-index="'+j+'"]');
+    if(i<9)assert.equal(await p.innerText('.fair-count b:last-child'),(9-i)+'수');
+   }
   }
-  await p.waitForSelector('.fair-finished .gold-btn');await shot('token');
+  await daily();
+  await p.waitForSelector('.fair-finished .gold-btn');
+  await p.waitForSelector('.fair-milestone progress[value="1"]');
+  assert.match(await p.innerText('.fair-best'),/오늘 내 최고/);
+  assert.match(await p.innerText('.fair-milestone'),/테두리까지 4개/);
+  for(const [width,height] of [[320,568],[393,648],[667,315],[844,390]]){
+   await p.setViewportSize({width,height});await p.waitForTimeout(200);
+   await shot('token'+width);
+   const overflow=await p.locator('#star-fair').evaluate(d=>[d.scrollHeight-d.clientHeight,d.scrollWidth-d.clientWidth]);
+   assert(overflow.every(n=>n<=1),width+' '+overflow);
+  }
   assert.match(await p.innerText('#star-status'),/별 토큰 \+1/);
   assert.deepEqual(scores,[]);
   assert.equal((await api('club')).stars,1);
   assert.equal((await api('community?section=ranks&period=day')).count,0);
+  await p.setViewportSize({width:393,height:648});
+  const first=(await api('profile')).member.value.fair;
   await p.tap('.fair-finished .gold-btn');
+  await p.waitForSelector('.festival-board');
+  await daily();
+  await p.waitForSelector('.fair-finished .fair-list');
+  assert.doesNotMatch(await p.innerText('#star-status'),/\+20 P|토큰/);
+  assert.match(await p.innerText('.fair-alert'),/시즌 XP\s\+3/);
+  const second=(await api('profile')).member.value.fair;
+  assert.equal(second.xp-first.xp,3);
+  assert.equal(second.daily,first.daily);
+  assert.equal(second.credit,first.credit);
+  assert.equal((await api('club')).stars,1);
+  assert.deepEqual(scores,[]);
+  await p.waitForSelector('.fair-milestone progress[value="1"]');
+  // Rehearse the two other display states without issuing an exchange or a grant.
+  const hints=await p.evaluate(()=>{
+   const saved=runway.tokenSummary;
+   const simulate=patch=>{
+    runway.tokenSummary={...saved,...patch};
+    window.dispatchEvent(new Event('runway-profile'));
+    return document.querySelector('.fair-milestone').innerText;
+   };
+   const labels=[simulate({stars:5}),simulate({frame:true})];
+   simulate({});
+   return labels;
+  });
+  assert.match(hints[0],/교환 보기/);
+  assert.match(hints[1],/다음 목표.*넘기/);
+  await p.tap('.fair-finished .fair-list');
   await p.waitForFunction(()=>document.querySelector('#rp-stars')?.textContent==='1');
   assert.deepEqual(errors,[]);
   console.log('PASS solo tabs, six region goals, unranked daily token and 320/393/667/844 mobile');
