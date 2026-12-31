@@ -13,7 +13,7 @@ const {join}=require('node:path');
   const errors=[];
   const make=async()=>{
    const p=await browser.newPage({viewport:{width:393,height:680},isMobile:true,hasTouch:true,reducedMotion:'reduce',locale:'ko-KR'});
-   p.on('pageerror',e=>errors.push(e.message));
+   p.on('pageerror',e=>errors.push([p.url(),e.message]));
    p.setDefaultTimeout(15000);return p;
   };
   const post=async(p,route,data)=>{
@@ -40,7 +40,7 @@ const {join}=require('node:path');
   assert.equal(await a.evaluate(()=>runway.value.collection.wish),'citrus-lane-gold');
   assert.equal((await profile(a)).value.collection.wish,'citrus-lane-gold');
   await shot(a,'pin');
-  await a.goto(origin+'/?lang=ko#home');
+  await a.evaluate(()=>{location.hash='home'});
   await a.waitForSelector('#home-prize[data-pinned] canvas');
   assert.match(await a.innerText('#home-prize'),/0\/15/);
   assert(!await a.isVisible('#home [data-wish-target]'));
@@ -60,8 +60,11 @@ const {join}=require('node:path');
   // Wait for the matching server summary on Home before leaving it.
   await p.waitForFunction(()=>window.runway.tokenSummary?.rev===window.runway.rev);
   await p.evaluate(()=>{sessionStorage.setItem('star-practice',JSON.stringify({j7:1,j18:1}))});
+  // The check-in can schedule one more summary after the first response.
+  await p.waitForLoadState('networkidle');
+  await p.goto(origin+'/?lang=ko&retry=1#challenge?journey=7');
   for(const n of [7,18]){
-   await p.goto(origin+'/?lang=ko&retry=1#challenge?journey='+n);
+   if(n!==7)await p.evaluate(n=>{location.hash='#challenge?journey='+n},n);
    await p.waitForSelector('.guide-tile[data-guide-arrow]');
    assert.equal(await p.locator('.guide-tile').count(),2);
    assert.match(await p.innerText('.puzzle-guide'),n===7?/얼음/:/5개/);
@@ -79,7 +82,9 @@ const {join}=require('node:path');
    assert.equal(await p.locator('.guide-tile').count(),0);
   }
   const route=await p.evaluate(async()=>{const {stageMapLink}=await import('/stage-entry.mjs');return stageMapLink(101)});
-  await p.goto(origin+'/?lang=ko'+route);
+  // The first move of lesson 18 refreshes /api/club. Use the in-app map
+  // transition so the document serving that request stays alive.
+  await p.evaluate(hash=>{location.hash=hash},route);
   await p.tap('.journey-overview .board-preview');
   await p.waitForSelector('.delivery-steps');
   assert.match(await p.innerText('.stage-zoom'),/클로버 75개/);
