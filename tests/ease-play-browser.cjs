@@ -130,7 +130,13 @@ const {join}=require('node:path');
   await tap('#play [data-art=quest]');await tap('#quest-dialog a[data-quest="1"]');
   for(let i=0;i<9;i++){
    await turn();
-   await page.waitForFunction(n=>document.querySelector('.round-sheet[open]')||JSON.parse(localStorage.getItem('teum-quest-v1-1'))?.run?.state.turns.length>=n,i+1);
+   // The winning move is saved before the cascade and result sheet finish.
+   // Short hourly boards can end before the ninth hint.
+   await page.waitForFunction(n=>{
+    if(document.querySelector('.round-sheet[open]'))return true;
+    const state=JSON.parse(localStorage.getItem('teum-quest-v1-1'))?.run?.state;
+    return state?.turns.length>=n&&state.status==='playing'&&document.querySelector('#puzzle-hint:enabled');
+   },i+1);
    if(await page.locator('.round-sheet[open]').count())break;
   }
   await visible('.round-sheet[open] .round-details summary');
