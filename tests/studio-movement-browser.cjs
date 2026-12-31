@@ -90,7 +90,10 @@ const {join}=require('node:path');
   assert.equal(await count(),before+1);
   assert.deepEqual(await wallet(),original);
   await tap('#fitting-sheet [data-dismiss]');
-  await page.goto(origin+'/#home');
+  // Closing both studio layers unwinds their same-URL history entries.
+  await page.waitForFunction(()=>!document.querySelector('dialog[open]')&&!history.state?.runwayDialog);
+  await tap('#rp-dock [href="#home"]');
+  await page.waitForURL(url=>url.hash==='#home');
   await page.waitForSelector('[data-home-avatar] canvas[data-pose=wave]');
   assert.equal(await count(),before+1);
   assert.equal((await memory()).motionPixels,0);
