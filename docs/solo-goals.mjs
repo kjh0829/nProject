@@ -3,7 +3,6 @@ import {prizeLabels,milestones,starTargets} from './stage-prizes.mjs';
 import {chosenPiece} from './outfit-choices.mjs';
 import {itemById} from './avatar-data.mjs';
 import {isFor} from './menswear.mjs';
-import {memberNow} from './week-core.mjs';
 
 // Optional targets use best records only. No new level IDs or save versions.
 // Scores and moves refer to a single stage, never the total of repeated tries.
@@ -52,7 +51,15 @@ function outfitStep(progress,chapter,item,accessible){
  const options=ids.filter(id=>records[id]?.stars<3).map(id=>retry(records,id,needed));
  options.sort((a,b)=>(b.to-b.from)-(a.to-a.from)||a.shortfall-b.shortfall||a.to-b.to);
  const best=options[0];
- const info={item,stars,target};
+ // Sum each board's remaining stars at most once. This is a lower bound,
+ // never a promise of how many attempts the player will need.
+ let gain=0,rounds=0;
+ for(const step of options){
+  gain+=step.to-step.from;
+  rounds++;
+  if(gain>=needed)break;
+ }
+ const info={item,stars,target,rounds:gain>=needed?rounds:undefined};
  if(uncleared&&(!best||best.to-best.from<needed))return {...info,id:uncleared};
  return best&&{...info,...best};
 }
@@ -67,16 +74,43 @@ function rotate(list,day){
  const first=day%list.length;
  return [...list.slice(first),...list.slice(0,first)];
 }
+// Interleave regions instead of offering neighbouring boards for a week.
+// A region gets a different board each cycle, including its extra stages.
+function tourRotation(bests,day){
+ const byId=new Map(bests.map(g=>[g.id,g]));
+ const regions=rotate(chapters,day).map(c=>rotate(c.levelIds.map(id=>byId.get(id)).filter(Boolean),Math.floor(day/chapters.length)));
+ return Array.from({length:Math.max(...regions.map(r=>r.length))},(_,i)=>regions.map(r=>r[i]).filter(Boolean)).flat();
+}
+const replayKey='teum-tour-replay-v1';
+export function rememberReplay(progress,id){
+ if(!progress.records[id]||!playing(progress,id))return;
+ try{localStorage.setItem(replayKey,String(id));}catch{}
+}
+function playing(progress,id){
+ const state=progress.slots?.[id]?.state;
+ return state?.status==='playing'&&state.turns.length>0;
+}
+export function unfinishedReplay(progress){
+ let last;
+ try{last=Number(localStorage.getItem(replayKey));}catch{}
+ return order.includes(last)&&playing(progress,last)?last:order.find(id=>playing(progress,id));
+}
 export function routeOptions(progress,wallet,day,missingCovers=[],confirmed=progress.records,recent=[]){
  const {records}=progress;
  const frontier=currentLevel(progress);
  const accessible=new Set(order.slice(0,stageNumber(frontier)));
  const upcoming=records[frontier]?order.find(id=>!records[id]):frontier;
+ let ready;
  const pending=chapters.some(c=>{
   const met=milestones(c.id,{records:confirmed});
-  return Object.keys(prizeLabels(c)).some(key=>met[key]&&!chosenPiece(wallet,{id:c.id+'-'+key}));
+  const key=Object.keys(prizeLabels(c)).find(key=>met[key]&&!chosenPiece(wallet,{id:c.id+'-'+key}));
+  if(!key)return false;
+  ready=itemById((wallet.body==='male'?'m-':'')+c.id+'-'+key);
+  return true;
  });
  const priority=[];
+ const replay=!upcoming&&unfinishedReplay(progress);
+ if(replay)priority.push({id:replay,resume:true});
  const pin=itemById(wallet.collection?.wish);
  if(pin?.reward&&isFor(pin,wallet.body)&&!chosenPiece(wallet,pin)){
   const chapter=chapters.find(c=>c.id===pin.edition);
@@ -93,12 +127,12 @@ export function routeOptions(progress,wallet,day,missingCovers=[],confirmed=prog
  const looks=[];
  for(const c of chapters){
   const met=milestones(c.id,progress);
-  const reward=Object.keys(prizeLabels(c)).find(key=>starTargets[key]===met.stars+1);
+  const reward=Object.keys(prizeLabels(c)).find(key=>starTargets[key]>met.stars);
   if(!reward)continue;
   const piece=itemById((wallet.body==='male'?'m-':'')+c.id+'-'+reward);
   if(!piece||chosenPiece(wallet,piece))continue;
   const step=outfitStep(progress,c,piece,accessible);
-  if(step)looks.push(step);
+  if(step?.from&&(!upcoming||step.rounds===1))looks.push(step);
  }
  const challenges=regionalGoals(progress).filter(g=>g.accessible&&g.current!==null&&!g.done&&!looks.some(l=>l.id===g.id))
   .map(contract=>({id:contract.id,contract}));
@@ -107,21 +141,25 @@ export function routeOptions(progress,wallet,day,missingCovers=[],confirmed=prog
  const bests=order.filter(id=>!featured.has(id)&&records[id]?.stars===3).map(id=>({id,score:records[id].score}));
  const blocks=[looks,challenges,photos,stars].filter(list=>list.length);
  const complete=!upcoming&&!blocks.length&&!pending;
+ const scores=!upcoming&&!pending?tourRotation(bests,day):rotate(bests,day);
+ const closest=rotate(looks,day).sort((a,b)=>a.rounds-b.rounds||a.shortfall-b.shortfall);
  let candidates;
  if(upcoming){
   // A star within reach is useful even early in the tour. A player who
   // declines the first photo can carry on without having to shoot it.
-  candidates=[...rotate(looks,day),...rotate(photos,day),{id:upcoming},...rotate(challenges,day)];
- }else if(!blocks.length)candidates=rotate(bests,day);
+  candidates=[...closest,...rotate(photos,day),{id:upcoming},...rotate(challenges,day)];
+ }else if(!blocks.length)candidates=scores;
  else{
   // Leave room for a different score stage when only one or two goals
   // remain. Two hard contracts should not alternate for weeks.
   const count=blocks.flat().length;
   const period=count<=2?blocks.length*Math.ceil(4/count):blocks.length;
   const index=Math.floor(day/period);
-  const ordered=rotate(blocks,day%period).map(list=>rotate(list,index)).flat();
-  const scores=rotate(bests,day);
+  const ordered=rotate(blocks,day%period).map(list=>list===looks?closest:rotate(list,index)).flat();
   candidates=day%period>=blocks.length?[...scores,...ordered]:[...ordered,...scores];
+  // An unfinished album must never lock the player into a photo-only queue.
+  if(photos.length&&!looks.length&&!challenges.length&&!stars.length&&day%2)
+   candidates=[...scores,...ordered];
  }
  // Use the last three actual display days, not login streaks. Explicitly
  // pinned goals and resumes never enter the cooldown. Keep choices usable
@@ -136,7 +174,19 @@ export function routeOptions(progress,wallet,day,missingCovers=[],confirmed=prog
   if(seen.has(key))return false;
   seen.add(key);return true;
  });
- return {pending,upcoming,goals,priority:!!priority.length,complete};
+ return {pending,ready,upcoming,goals,priority:!!priority.length,complete};
+}
+
+// After the finale, use a single lead on Home, Play and the daily result.
+// Only a confirmed server record may become a claim. Local slots can resume.
+export function tourLead(options,wish){
+ const {upcoming,goals,priority,ready}=options;
+ if(upcoming)return;
+ if(goals[0]?.resume)return goals[0];
+ if(wish)return {wish};
+ if(priority)return goals[0];
+ if(ready)return {claim:ready};
+ return goals.find(g=>g.item&&g.from);
 }
 
 export function personalRoute(progress,wallet,day,missingCovers=[],confirmed=progress.records){
@@ -144,33 +194,4 @@ export function personalRoute(progress,wallet,day,missingCovers=[],confirmed=pro
  return {pending,upcoming,goal:goals[0]};
 }
 
-export function regionalGap(progress,id,prior){
- const g=regionalGoals(progress).find(row=>row.id===id);
- if(!g||g.current===null)return;
- const {metric,goal,current}=g;
- if(prior&&(metric==='moves'?prior.moves<=goal:prior[metric]>=goal))return;
- return {metric,goal,gap:Math.max(0,metric==='moves'?current-goal:goal-current)};
-}
-
-// The map remains a normal link. This one-tab preference only controls
-// which of several simultaneous improvements to describe on the result.
-const focusKey='teum-personal-retry-v1';
-export function focusRetry(goal){
- try{
-  const {id,from,to,score,contract}=goal;
-  const selected=from?{metric:'stars',goal:to}:score!==undefined?{metric:'score',goal:score+1}:null;
-  if(contract||!selected)sessionStorage.removeItem(focusKey);
-  else sessionStorage.setItem(focusKey,JSON.stringify({...selected,id,day:Math.floor(memberNow()/86400000)}));
- }catch{}
-}
-export function resultGap(progress,id,prior){
- try{
-  const selected=JSON.parse(sessionStorage.getItem(focusKey));
-  if(selected?.id===id&&selected.day===Math.floor(memberNow()/86400000)&&prior&&
-   ['score','stars'].includes(selected.metric)&&Number.isSafeInteger(selected.goal)&&prior[selected.metric]<selected.goal){
-   const {goal,metric}=selected;
-   return {metric,goal,gap:Math.max(0,goal-progress.records[id][metric])};
-  }
- }catch{}
- return regionalGap(progress,id,prior);
-}
+export {focusRetry,regionalGap,resultGap} from './replay-goals.mjs';

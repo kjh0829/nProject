@@ -661,12 +661,12 @@ function confirmWear(value,outfit,items,total){
 // tap, even for a prize claimed for the other model. Navigation remains live.
 function offerNextStage(id,value){
  const origin=location.hash,query=new URLSearchParams(origin.split('?')[1]);
- if(!query.has('fromStage')&&!query.has('home'))return;
  const {value:progress}=readJourney(),source=Number(query.get('fromStage'));
  const current=currentLevel(progress);
  const next=progress.records[source]?nextJourneyLevel(source):current;
  const finished=journeyLevels.every(l=>progress.records[l.id]);
- const target=!finished&&next&&stageNumber(next)<=stageNumber(current)?stageEntry(progress,next).href:'#journey';
+ const throughTour=query.has('fromStage')||query.has('home');
+ const target=finished||!throughTour?null:next&&stageNumber(next)<=stageNumber(current)?stageEntry(progress,next).href:'#journey';
  const item=itemById(id),cross=!isFor(item,value.body);
  const receipt=document.createElement('section');
  receipt.id='prize-continue';
@@ -678,7 +678,8 @@ function offerNextStage(id,value){
  const keep=document.createElement('button'),wear=document.createElement('button');
  keep.type=wear.type='button';
  keep.textContent=labels('보관만 하기','Keep only');
- wear.textContent=target==='#journey'?labels('입고 지도로','Wear & map'):labels('입고 다음 판으로','Wear & play');
+ wear.textContent=!target?labels('입고 꾸미기','Wear & style'):
+  target==='#journey'?labels('입고 지도로','Wear & map'):labels('입고 다음 판으로','Wear & play');
  const rack=grid.closest('.avatar-shopping');
  const events=new AbortController();
  function close(){
@@ -693,7 +694,12 @@ function offerNextStage(id,value){
   status.textContent=labels('입는 중…','Putting on…');
   const result=await mutate(()=>wearPrize(id),labels('착용했어요.','Wearing prize.'));
   if(!receipt.isConnected||location.hash!==origin)return;
-  if(result?.ok){close();commitPreview(result.value);location.hash=target;return;}
+  if(result?.ok){
+   close();commitPreview(result.value);
+   if(target)location.hash=target;
+   else{tab='wardrobe';slot=item.slot;resetFilters();render();rack.querySelector('[data-avatar-tab=wardrobe]')?.focus({preventScroll:true});}
+   return;
+  }
   keep.disabled=false;
   wear.disabled=result?.reason==='pending';
   status.textContent=labels('착용을 확인하지 못했어요. 옷장을 확인해 주세요.','Check your closet to confirm the change.');
@@ -1483,7 +1489,7 @@ function loadLinkedItem(){
  draft=item?{[item.slot]:item.id}:{};
  picker.value=item?.edition||item?.theme||(query.has('sale')?globalThis.runway?.pricing?.themeId:query.get('theme')||'')||'';
  const goal=query.has('goal')&&targetFor(readAvatar().value);
- const previous=goal?{origin:location.hash,patch:goal.outfit}:recalledPreview(readAvatar().value);
+ const previous=query.has('boxGoal')?null:goal?{origin:location.hash,patch:goal.outfit}:recalledPreview(readAvatar().value);
  if(query.has('book')){
   const id=query.get('book'),origin=location.hash;
   requestAnimationFrame(()=>{

@@ -85,3 +85,43 @@ body #avatar #rack-studio .studio-tools #rp-sets:has(+[hidden]){grid-column:1/-1
  #theme-box .bx-rule{margin:4px 0;font-size:12px}
  #theme-box .bx-actions{padding-top:4px}
 }
+
+/* Member wardrobe and box comparisons. Counts refer to the regular item
+   IDs. The price, odds and confirm buttons stay outside the scrolling list. */
+#lookbook .album-owned{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px;
+ background:#fff1f5;border-radius:13px;padding:4px 7px;margin-bottom:6px;color:#84173f;
+}
+#lookbook .album-owned strong{font-size:14px}
+#lookbook .album-owned :is(button,a){min-height:44px;display:flex;align-items:center;justify-content:center;
+ border:0;background:white;border-radius:10px;font-weight:750;font-size:13px;padding:4px 8px;color:#8d2150}
+#lookbook .album-owned :is(a,small){grid-column:1/-1;font-size:13px;text-align:center;word-break:keep-all}
+#lookbook .album-owned button[aria-pressed=true]{background:#9d1446;color:white}
+#lookbook .album-info .album-piece-status{font-size:13px;line-height:1.2}
+#theme-box .bx-rule:has(.bx-costs){text-align:center;line-height:1.22;margin:6px 0 0}
+#theme-box .bx-costs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;font-size:12px}
+#theme-box .bx-costs>span{background:#f5eefa;color:#62317e;border-radius:10px;padding:5px 1px}
+#theme-box .bx-costs>span:first-child{color:#00635f;background:#dff8ef}
+#theme-box .bx-costs>span:nth-child(2){background:#fff0df;color:#853e10}
+#theme-box .bx-costs b{display:block;font-size:14px}
+#theme-box .bx-advice{display:block;font-size:12px;margin:4px 0 1px;color:#613855}
+#theme-box .bx-actions :is(.bx-open,.bx-pick){overflow-wrap:anywhere;word-break:keep-all}
+#earn-dialog .sheet-content a.earn-box-back,#hub .reward-top h1 .reward-box-return{
+ display:flex;min-height:44px;align-items:center;width:fit-content;margin:0;
+ font-size:14px;line-height:1.2;font-weight:750;text-align:left;color:#8b164d;text-decoration:underline;
+}
+#challenge #round-payment:has(.round-box-return){
+ display:flex;align-items:center;gap:4px;padding:0 0 0 8px;font-size:13px
+}
+#challenge #round-payment a.round-box-return{
+ display:flex;justify-content:center;align-items:center;min-width:44px;min-height:44px;box-sizing:border-box;
+ text-decoration:none;border-radius:14px;background:#fae2eb;color:#9e1643;font-weight:800;font-size:13px;
+ padding:3px 7px;text-align:center;line-height:1.2
+}
+@media(orientation:landscape) and (max-height:480px){
+ #theme-box .bx-rule:has(.bx-costs){grid-column:1/-1;margin:2px 0}
+ #theme-box .bx-costs>span{display:flex;justify-content:center;align-items:center;gap:5px;padding:3px}
+ #theme-box .bx-costs b{font-size:13px}
+ #theme-box .bx-advice{margin:2px 0 0}
+ #lookbook.album-detail .album-piece-status{font-size:12px;padding:1px 0}
+}

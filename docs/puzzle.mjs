@@ -14,7 +14,8 @@ import {activeItem} from './wardrobe-core.mjs';
 import {movable,terrainLabels,weakPoints} from './puzzle-terrain.mjs';
 import {milestones} from './stage-prizes.mjs';
 import {stageEntry,stageMapLink} from './stage-entry.mjs';
-import {resultGap} from './solo-goals.mjs';
+import {replayTitle,replayResult,clearReplay} from './replay-ui.mjs';
+import {encoreLink} from './encore.mjs';
 import {questIds,questConfig} from './quest-data.mjs';
 import {readQuest,saveQuest,newQuestBoard} from './quest-saves.mjs';
 import {setupQuests,questResult} from './quest-ui.mjs';
@@ -307,6 +308,7 @@ window.addEventListener('teum-avatar-changed',()=>{
  if(mode==='score'&&state?.status==='won'&&document.body.dataset.view==='challenge')result();
 });
 function result(){
+ if(window.runway)clearReplay();
  finale.updateSummary(state);
  $('round-cover')?.remove();
  const seal=$('chapter-seal'),prize=$('result-prize');
@@ -322,37 +324,16 @@ function result(){
   finale.setStars(won?'★'.repeat(starsFor(state))+'☆'.repeat(3-starsFor(state)):msg('다시 도전할 수 있어요'),msg('별 {0}개',starsFor(state)));
   $('puzzle-best').textContent=record?msg('★ {0} / 3 · 내 최고 {1}점',record.stars,record.score.toLocaleString(formatLocale)):'';
   $('puzzle-result-copy').textContent=won&&state.assisted?msg('힌트 도움 · 이번 판은 별 2개까지'):'';
+  let encore;
   if(won&&record){
    const chapter=chapters[config.chapter],end=isJourneyChapterEnd(config.id);
    $('puzzle-result').style.setProperty('--region-tone',chapter.color);
    outfitLink(prize,progress,end&&id?id:config.id);
    const {value:wallet,writable}=readAvatar();
+   if(window.runway)encore=encoreLink(progress,wallet,runway.records);
    if(!prize.hidden)dressSample(prize,wallet);
    if(window.runway){
     const en=language==='en';
-    const score=$('round-score');
-    const objective=resultGap(progress,config.id,previousBest);
-    if(objective){
-     const {metric,gap}=objective;
-     const record=document.createElement('small');
-     record.textContent=!gap?(en?'Goal reached!':'목표 달성!'):
-      metric==='score'?(en?'':'목표까지 ')+gap.toLocaleString(formatLocale)+(en?' pts to go':'점'):
-      metric==='moves'?(en?'Cut '+gap+' moves':gap+'수 더 단축'):
-      (en?'Need ★':'목표까지 ★')+gap;
-     score.append(record);
-    }else if(previousBest){
-     const gain=starsFor(state)-previousBest.stars;
-     const savedMoves=previousBest.moves-state.turns.length;
-     const points=state.score-previousBest.score;
-     const improvement=gain>0?(en?'Region stars +':'지역 별 +')+gain:
-      savedMoves>0?(en?savedMoves+' fewer moves':savedMoves+'수 단축'):
-      points>0?(en?'Best +':'최고점 +')+points.toLocaleString(formatLocale):'';
-     if(improvement){
-      const record=document.createElement('small');
-      record.textContent=improvement;
-      score.append(record);
-     }
-    }
     if(config.chapter===0){
      const copy=$('puzzle-result-copy');
      copy.textContent=en?'Star buttons are tiles. Region stars add up your best ratings per stage. Trade star tokens separately.':
@@ -411,11 +392,21 @@ function result(){
     seal.hidden=false;
    }
   }
+  if(window.runway&&record){
+   replayResult(state,progress,won?previousBest:record,starsFor(state));
+   if(won&&previousBest){
+    const summary=$('puzzle-result').querySelector('.round-details summary');
+    summary.textContent=(language==='en'?'Compare · ':'기록 비교 · ')+summary.textContent;
+   }
+  }
   const next=$('puzzle-next');
   next.hidden=false;
   next.href=canContinue?stageEntry(progress,id).href:'#journey';
   next.textContent=canContinue?msg('스테이지 {0} 시작 →',stageNumber(id)):msg('스테이지 지도 →');
-  if(window.runway&&canContinue){
+  if(encore){
+   next.href=encore.href;
+   next.textContent=encore.href.startsWith('#challenge')?encore.label+' · '+encore.note+' ›':encore.note;
+  }else if(window.runway&&canContinue){
    const eta=stageEstimate(id,stageEntry(progress,id).remaining);
    next.textContent=(language==='en'?'Stage ':'스테이지 ')+stageNumber(id)+' · '+eta+' →';
   }
@@ -513,6 +504,7 @@ if(route?.fresh&&!window.runway?.pendingScore?.()){history.replaceState(null,'',
   const tip=openingTip(state,config);
   if(tip)$('puzzle-live').textContent=tip;
  }
+ if(window.runway&&mode==='journey'&&state.status==='playing')replayTitle(config.id,readJourney().value.records[config.id]);
  render();attackHint();storeRun();if(state.status!=='playing'){recordResult();result();}}
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
 function requestRestart(){if(mode==='score'&&window.runway?.pendingScore?.())return;if(mode==='quest'&&state.status==='won')return;if(state?.turns.length)restartBackup={key,state,undo:undoState};initialize(true);if(restartBackup)$('puzzle-live').textContent=msg('새 판을 열었어요. 위의 다시 시작 취소 버튼으로 이전 판을 복원할 수 있어요.');}

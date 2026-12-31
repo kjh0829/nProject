@@ -1,6 +1,7 @@
 import {guardDialog} from './dialog-back.mjs';
 import {readJourney} from './journey-saves.mjs';
 import {afterDaily} from './daily-route.mjs';
+import {focusRetry} from './solo-goals.mjs';
 import {savedRound,rememberRound,clearRound,pauseRound} from './fair-session.mjs';
 import {language} from './locale.mjs';
 import {mountGoals} from './week.mjs';
@@ -286,7 +287,10 @@ function savedChallenge(mode,round,prior,result,hero,alert,actions){
   const progress=readJourney();
   if(progress.writable){
    const next=afterDaily(result.value,progress.value,window.runway.records);
-   const go=button('',()=>location.replace(next.href),'gold-btn daily-next');
+   const go=button('',()=>{
+    if(next.retry)focusRetry(next.retry);
+    location.replace(next.href);
+   },'gold-btn daily-next');
    go.append(make('b',next.title+' ›'),make('small',next.note));
    actions.append(go);
   }

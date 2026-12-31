@@ -55,7 +55,7 @@ export function memberAssets(origin,env={}){
   .replace(/url\(["']?(?:\.\/)?(icons\/[\w.-]+)["']?\)/g,(tag,name)=>art['/'+name]?'url("'+art['/'+name]+'")':tag);
  let html=page(docs('/index.html').toString())
   .replace('https://kjh0829.github.io/nProject/icons/',origin+'/icons/')
-  .replace('</head>',['round-sheet','club','member','member-pages','member-theme','solo','style-week','clear-menu','clear-rewards','clear-closet','clear-social','first-result','return-goals','play-session','button-style']
+  .replace('</head>',['round-sheet','club','member','member-pages','member-theme','solo','tour-keepsakes','style-week','clear-menu','clear-rewards','clear-closet','clear-social','first-result','return-goals','play-session','button-style']
    .map(name=>'<link rel="stylesheet" href="/'+name+'.css">').join('')+'</head>')
   .replace('<div class="play-mode-grid"','<div class="play-mode-grid" inert')
   // Keep the clothing goal separate from the model. Reserve its space before

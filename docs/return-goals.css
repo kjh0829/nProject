@@ -101,3 +101,65 @@
  #style-goals .goal-switch .goal-next{font-size:14px;padding:8px 10px}
  #style-goals .goal-switch .goal-more{width:54px;padding:4px}
 }
+
+/* One stage can close a two-star gap. Preview either cut without changing the avatar. */
+#tour-outfit-goal{
+ width:min(390px,calc(100vw - 20px));padding:12px;box-sizing:border-box;margin:auto;
+ border:1px solid #efdde7;border-radius:24px;background:#fffafd;color:#371f40;
+ max-height:calc(100dvh - 18px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+ box-shadow:0 18px 56px #30103345;overscroll-behavior:contain;line-height:1.35;word-break:keep-all
+}
+#tour-outfit-goal[open]{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+#tour-outfit-goal::backdrop{background:#27173291;backdrop-filter:blur(3px)}
+#tour-outfit-goal :is(.og-head,.og-line){display:flex;align-items:center;justify-content:space-between;gap:5px}
+#tour-outfit-goal h2{font-size:18px;letter-spacing:-.05em;margin:0}
+#tour-outfit-goal small{font-size:12px;color:#6b526f;font-weight:700}
+#tour-outfit-goal .og-head small{margin-left:auto}
+#tour-outfit-goal button{background:white;color:#5e4866;border:1px solid #eedbe6;box-shadow:0 2px #ecdce6;min-height:44px;min-width:44px;font-weight:750;border-radius:15px;padding:5px}
+#tour-outfit-goal .og-close{font-size:24px;line-height:1}
+#tour-outfit-goal .og-scene{position:relative;isolation:isolate;height:clamp(145px,100dvh - 345px,255px);background:#feedd9;border-radius:18px;overflow:hidden}
+#tour-outfit-goal .og-scene svg{position:absolute;inset:0;width:100%;height:100%}
+#tour-outfit-goal .og-model{position:absolute;inset:3% 0;display:grid;grid-template-columns:100%;grid-template-rows:100%;place-items:center;pointer-events:none}
+#tour-outfit-goal .og-model canvas{width:100%;height:100%;object-fit:contain}
+#tour-outfit-goal .og-scene span{position:absolute;padding:6px 9px;border-radius:11px;font-size:12px;font-weight:800;box-shadow:0 1px 8px #38152d18}
+#tour-outfit-goal .og-place{left:9px;top:9px;background:white}
+#tour-outfit-goal .og-try{right:9px;bottom:9px;background:var(--rp-berry);color:white}
+#tour-outfit-goal .og-cuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#tour-outfit-goal .og-cuts button{font-size:13px;line-height:1.35;min-height:52px;overflow-wrap:anywhere}
+#tour-outfit-goal .og-cuts b{display:block}
+#tour-outfit-goal button[aria-pressed=true]{background:#ffe7f0;border-color:var(--rp-berry);color:var(--rp-berry);box-shadow:0 2px var(--rp-berry)}
+#tour-outfit-goal button[aria-pressed=true] b::before{content:"✓ "}
+#tour-outfit-goal .og-info{display:grid;gap:6px;align-content:center;background:white;padding:11px;border-radius:16px;border:1px solid #f0dfe9}
+#tour-outfit-goal .og-line{font-size:15px;color:var(--rp-berry)}
+#tour-outfit-goal .og-line b+b{color:var(--rp-teal)}
+#tour-outfit-goal progress{width:100%;height:8px;border:0;border-radius:8px;overflow:hidden;background:#f9ebf1;accent-color:var(--rp-pink)}
+#tour-outfit-goal progress::-webkit-progress-bar{background:#f9ebf1}
+#tour-outfit-goal progress::-webkit-progress-value{background:var(--rp-pink)}
+#tour-outfit-goal p{margin:0;font-size:13px;color:#634c69;font-weight:700}
+#tour-outfit-goal .og-start{display:grid;place-items:center;background:var(--rp-pink);color:white;text-decoration:none;min-height:48px;font-weight:800;border-radius:16px;font-size:16px;outline:1px dashed #ffffff9a;outline-offset:-5px;box-shadow:0 4px #961344;margin-bottom:4px}
+#tour-outfit-goal .og-start:focus-visible{outline:3px solid #006558;outline-offset:1px}
+@media(max-height:520px) and (min-width:540px){
+ #tour-outfit-goal[open]{width:min(690px,95vw);grid-template-columns:minmax(0,4fr) minmax(0,5fr);gap:7px;padding:9px}
+ #tour-outfit-goal .og-scene{grid-area:1/1/5/2;height:100%;min-height:170px}
+ #tour-outfit-goal .og-info{padding:6px}
+}
+@media(max-width:350px){
+ #tour-outfit-goal[open]{gap:8px;padding:9px}
+ #tour-outfit-goal h2{font-size:16px}
+ #tour-outfit-goal .og-cuts button{font-size:12px}
+}
+#style-goals .encore-records{
+ width:100%;min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px
+}
+#style-goals .encore-records>small{
+ grid-column:1/-1;color:#604461;font:700 13px/1.35 system-ui;overflow-wrap:anywhere
+}
+#style-goals .goal-switch .encore-records a{
+ display:grid;place-content:center;justify-items:center;gap:3px;box-sizing:border-box;
+ min-height:59px;padding:7px 3px;line-height:1.3;border-radius:15px;font-size:14px;
+ text-align:center;overflow-wrap:anywhere;text-decoration:none;font-weight:800
+}
+#style-goals .encore-records a span{font-size:12px;font-weight:700}
+#style-goals .encore-records .goal-next{color:white;background:var(--rp-pink)}
+#style-goals .encore-moves{background:#defbf6;color:#05675d;box-shadow:0 3px #81cfc5;border:1px solid #91d8ce}
+#style-goals .encore-moves:active{transform:translateY(2px);box-shadow:none}

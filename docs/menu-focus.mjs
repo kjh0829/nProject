@@ -2,6 +2,8 @@ import {dressSample} from './atelier.mjs';
 import {outfitLink} from './runway-progress.mjs';
 import {freePlayLink} from './earn.mjs';
 import {stageEntry} from './stage-entry.mjs';
+import {encoreLink} from './encore.mjs';
+import {rememberReplay} from './solo-goals.mjs';
 import {dailyStatus,stageEstimate} from './playtime.mjs';
 import {msg,language} from './locale.mjs';
 import {readScore,SCORE_KEY} from './score-saves.mjs';
@@ -11,11 +13,28 @@ import {readJourney,JOURNEY_KEY} from './journey-saves.mjs';
 import {readAvatar,AVATAR_KEY} from './avatar-store.mjs';
 
 // Navigation summaries only read validated saves. No initialization or migration.
-function refresh(){
+function refresh(event){
  const journey=readJourney(),avatar=readAvatar(),progress=journey.value;
+ if(window.runway&&event?.type==='teum-journey-saved'&&location.hash.startsWith('#challenge?')){
+  const active=Number(new URLSearchParams(location.hash.split('?')[1]).get('journey'));
+  if(active)rememberReplay(progress,active);
+  // Recompute the hidden lobby on navigation, not on every move.
+  if(document.body.dataset.view==='challenge')return;
+ }
  const map=journeyMapState(journeyCatalog,progress),id=map.current;
  const prize=document.getElementById('home-prize');
- if(journey.writable)outfitLink(prize,progress,id,avatar.value);else prize.hidden=true;
+ const encore=window.runway&&journey.writable&&avatar.writable&&encoreLink(progress,avatar.value,runway.records);
+ if(journey.writable)outfitLink(prize,progress,id,avatar.value,encore?.offer);else prize.hidden=true;
+ prize.onclick=encore?.look?async e=>{
+  e.preventDefault();
+  const href=prize.href,at=location.href;
+  try{
+   const {showOutfitGoal}=await import('./outfit-goal.mjs');
+   if(at===location.href&&!prize.hidden)showOutfitGoal(encore.look,prize);
+  }catch(error){console.error(error);if(at===location.href)location.assign(href);}
+ }:null;
+ if(encore?.look)prize.setAttribute('aria-haspopup','dialog');
+ else prize.removeAttribute('aria-haspopup');
  if(!prize.hidden&&!prize.closest('[hidden]'))dressSample(prize,avatar.value);
  const stars=Object.values(progress.records).reduce((sum,r)=>sum+r.stars,0);
  const entry=stageEntry(progress,id);
@@ -62,11 +81,15 @@ function refresh(){
   if(entry.remaining!==null)stage.setAttribute('aria-description',language==='en'?'Resume on this device':'이 기기에서 계속');
   else stage.removeAttribute('aria-description');
  }
- if(window.runway&&entry.remaining===null&&journeyCatalog.levels.every(l=>progress.records[l.id])){
-  stage.href='#play?style=regions';
-  stage.querySelector('[data-menu-journey-label]').textContent=language==='en'?'Tour cleared':'여행 완주';
+ if(encore){
+  stage.href=encore.href;
+  stage.querySelector('[data-menu-journey-label]').textContent=encore.label;
   action.textContent=language==='en'?'Explore':'둘러보기';
-  reward.textContent=language==='en'?'Personal goals ›':'내 기록 도전 ›';
+  if(encore.remaining!=null){
+   stage.setAttribute('aria-description',language==='en'?'Resume on this device':'이 기기에서 계속');
+   action.textContent=msg('이어하기');
+  }
+  reward.textContent=encore.note;
  }
  if(location.hash==='#read?help=1')document.getElementById('profile-help').open=true;
  const sound=document.getElementById('puzzle-sound'),toggle=document.getElementById('profile-sound');

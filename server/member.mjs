@@ -88,7 +88,7 @@ export function members(db,path,cookie,env={}){
  const timer=setInterval(tick,300000);
  timer.unref();
  function find(id){return one('SELECT owner,name,admin,wallet,journey,seed,rev FROM members WHERE owner=?',id);}
- const view=(m,p=club.profile(m.owner))=>({production,serverTime:Date.now(),ranksHidden:!!one('SELECT 1 FROM hidden_scores WHERE owner=?',m.owner),pricing:club.prices(),nick:p.nick,title:p.title,testing:!!p.test,testEpoch:p.epoch,owner:m.owner,name:m.name,admin:!!m.admin,value:JSON.parse(m.wallet),records:JSON.parse(m.journey).records,seed:m.seed,rev:m.rev});
+ const view=(m,p=club.profile(m.owner))=>({production,serverTime:Date.now(),replayWeek:club.replayWeek(m.owner),ranksHidden:!!one('SELECT 1 FROM hidden_scores WHERE owner=?',m.owner),pricing:club.prices(),nick:p.nick,title:p.title,testing:!!p.test,testEpoch:p.epoch,owner:m.owner,name:m.name,admin:!!m.admin,value:JSON.parse(m.wallet),records:JSON.parse(m.journey).records,seed:m.seed,rev:m.rev});
  const seed=()=>'score-'+randomUUID();
  let backing=false;
  const admit=authAdmission();

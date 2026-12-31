@@ -89,13 +89,13 @@ export function pendingOutfit(progress,wallet,id=currentLevel(progress)){
  }
  return null;
 }
-export function outfitLink(el,progress,id,wallet=readAvatar().value){
+export function outfitLink(el,progress,id,wallet=readAvatar().value,offer){
  const home=el.id==='home-prize'&&globalThis.runway;
  // Never advertise an unverified local win as a claimable item.
  const confirmed=home&&{records:home.records,slots:progress.slots};
  const pin=confirmed&&pinnedOutfit(confirmed,wallet);
  const goal=home&&collectionGoal(wallet,confirmed);
- const next=pin||goal||(home&&pendingOutfit(confirmed,wallet,id))||nextOutfit(progress,id,wallet);
+ const next=pin||goal||offer||(home&&pendingOutfit(confirmed,wallet,id))||nextOutfit(progress,id,wallet);
  el.toggleAttribute('data-pinned',!!next?.pinned||!!goal&&next===goal);
  if(goal&&next===goal)el.dataset.wishKind=goal.kind;
  else delete el.dataset.wishKind;

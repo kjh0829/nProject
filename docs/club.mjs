@@ -3,7 +3,7 @@ import {joined as ranksEnabled,participate as setRanks} from './member-rank.mjs'
 import {language} from './locale.mjs';
 import {readJourney} from './journey-saves.mjs';
 import {readScore} from './score-saves.mjs';
-import {freePlayLink} from './earn.mjs';
+import {freePlayLink,recalledBox} from './earn.mjs';
 import {currentLevel,journeyCatalog,stageNumber} from './campaign.mjs';
 import {stageEntry} from './stage-entry.mjs';
 import {avatarThemes,avatarSlots,itemById} from './avatar-data.mjs';
@@ -367,7 +367,14 @@ function rewards(anchorRef){
  tick();
  const ready=data.missions.filter(eligible),gift=firstGiftAvailable(member.value);
  const header=box(root,'reward-top');
- node(header,'h1',t('보상함','Rewards'));
+ const rewardTitle=node(header,'h1',t('보상함','Rewards'));
+ const back=recalledBox();
+ if(back){
+  rewardTitle.textContent='';
+  const target=link(rewardTitle,t('‹ 테마 상자','‹ Theme box'),back.href);
+  target.className='reward-box-return';
+  target.setAttribute('aria-label',back.item.name+t(' · 상자로 돌아가기',' · Return to box'));
+ }
  const claimGift=parent=>{
   const openGift=()=>document.getElementById('first-open').click();
   button(parent,t('첫 코디 받기','First look'),openGift,true).classList.add('debut-gift');
@@ -1224,6 +1231,7 @@ async function readSummary(ticket){
  if(info.ranksHidden)setRanks(false);
  member.pricing=info.pricing;member.summary=info.summary;
  member.tokenSummary={rev:info.rev,stars:info.stars,frame:info.frame};
+ member.replayWeek=info.replayWeek;
  member.nick=info.nick;member.title=info.title;
  document.body.classList.toggle('moon-frame',info.frame);
  const tokens=document.getElementById('rp-stars');

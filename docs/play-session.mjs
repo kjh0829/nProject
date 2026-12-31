@@ -1,6 +1,7 @@
 import {language} from './locale.mjs';
 import {memberNow} from './week-core.mjs';
 import {guardDialog} from './dialog-back.mjs';
+import {order} from './campaign.mjs';
 
 const t=(ko,en)=>language==='en'?en:ko;
 const labels={tour:t('여행','Tour'),daily:t('오늘의 퍼즐','Daily puzzle'),play:t('기타 퍼즐','Other puzzles'),
@@ -8,6 +9,12 @@ const labels={tour:t('여행','Tour'),daily:t('오늘의 퍼즐','Daily puzzle')
 const reasons=[t('선택 안 함','Skip'),t('목표 달성','Goal reached'),t('시간이 부족해서','Out of time'),
  t('반복돼서','Repetitive'),t('어려워서','Too difficult'),t('연출이 길어서','Long effects'),t('기타','Other')];
 const storageKey='playtime-v1';
+// Only in the optional local diary after a tour. Do not store item IDs,
+// snapshots, member names or a persistent date of campaign completion.
+const intentions=[t('선택 안 함','Skip'),t('의상 모으기','Collect clothing'),
+ t('기록 도전','Beat a record'),t('코디·화보','Style a look or cover'),
+ t('보상만 받기','Just claim rewards'),t('자유롭게 한 판','Play for fun'),t('기타','Other')];
+const duplicate=t('상자에서 중복이 나와서','Duplicate box item');
 
 // Count only the preceding visible interval. A wake or the first input after
 // a break starts a new interval without charging time spent away.
@@ -30,7 +37,7 @@ export function stopwatch(start){
 function activity(){
  const fair=document.querySelector('#star-fair[open] .festival-board');
  if(fair)return fair.getAttribute('aria-busy')==='true'?'effects':fair.dataset.activity;
- if(document.querySelector('#dress-code[open]'))return 'style';
+ if(document.querySelector('#dress-code[open],#solo-album[open],#tour-outfit-goal[open],#theme-box[open]'))return 'style';
  if(document.querySelector('dialog[open]'))return 'other';
  if(document.body.dataset.view==='avatar')return 'style';
  if(document.body.dataset.view!=='challenge'||!document.querySelector('#puzzle-result[hidden]'))return 'other';
@@ -86,7 +93,7 @@ function duration(ms){
 function past(){
  try{
   const rows=JSON.parse(localStorage.getItem(storageKey)||'[]');
-  return rows.filter(row=>row&&typeof row.day==='string'&&Number.isInteger(row.reason)&&reasons[row.reason]&&
+  return rows.filter(row=>row&&typeof row.day==='string'&&Number.isInteger(row.reason)&&row.reason>=0&&row.reason<=reasons.length&&
    (!row.first||Object.hasOwn(labels,row.first))&&Object.keys(labels).every(k=>Number.isSafeInteger(row.times?.[k])&&row.times[k]>=0)).slice(0,14);
  }catch{return [];}
 }
@@ -131,7 +138,9 @@ export function openSession(opener){
    for(const row of rows){
     const card=el('article','',history);
     summary(card,row);
-    el('small',reasons[row.reason],card);
+    if(Number.isInteger(row.intent)&&row.intent>0&&row.intent<intentions.length)
+     el('small',t('방문 목적 · ','Visit · ')+intentions[row.intent],card);
+    el('small',reasons[row.reason]||duplicate,card);
    }
    const remove=el('button',t('시간 기록 삭제','Delete history'),history);
    remove.onclick=()=>{
@@ -158,11 +167,20 @@ export function openSession(opener){
   const prompt=el('label',t('여기서 멈춘 이유 (선택)','Reason for stopping (optional)'),content);
   const choice=el('select','',prompt);
   reasons.forEach(reason=>el('option',reason,choice));
+  let intent;
+  if(order.every(id=>globalThis.runway?.records?.[id])){
+   el('option',duplicate,choice);
+   const label=el('label',t('오늘 다시 온 이유 (선택)','Reason for returning (optional)'),content);
+   intent=el('select','',label);
+   intentions.forEach(value=>el('option',value,intent));
+  }
   close.hidden=true;
   el('button',t('저장 안 함','Discard'),actions).onclick=()=>dialog.close();
   el('button',t('이 기기에 저장','Save locally'),actions).onclick=()=>{
    try{
-    const rows=[{...result,reason:choice.selectedIndex},...past()].slice(0,14);
+    const row={...result,reason:choice.selectedIndex};
+    if(intent?.selectedIndex>0)row.intent=intent.selectedIndex;
+    const rows=[row,...past()].slice(0,14);
     localStorage.setItem(storageKey,JSON.stringify(rows));
     status.textContent=t('이 기기에 저장했어요.','Saved on this device.');
     close.hidden=false;

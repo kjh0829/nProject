@@ -36,6 +36,7 @@ async function request(action,args,retry=true,displayedPrice){
   const result=await r.json();
   syncServerClock(result.serverTime);
   if(result.pricing)m.pricing=result.pricing;
+  if(result.replayWeek&&result.rev>=m.rev)m.replayWeek=result.replayWeek;
   if(result.reason==='price')window.dispatchEvent(new Event('teum-avatar-changed'));
   if(result.rev!==m.rev){
    Object.assign(m,{value:result.value,rev:result.rev,seed:result.seed,records:result.records});

@@ -5,6 +5,7 @@ import {scenery} from './landscape.mjs';
 import {currentFair,bossHP,targets} from './fair-core.mjs';
 import {savedRound} from './fair-session.mjs';
 import {stageEntry} from './stage-entry.mjs';
+import {encoreLink} from './encore.mjs';
 import {stageNumber,currentLevel,chapters,journeyLevels,order,nextJourneyLevel} from './campaign.mjs';
 import {readJourney} from './journey-saves.mjs';
 import {guardianPortrait} from './guardian.mjs';
@@ -208,14 +209,14 @@ function paint(){
  gift.textContent=gift.hidden?'':en?'First look ›':'첫 코디 받기 ›';
  $('#rp-level').textContent='Lv. '+(m.summary?.level||1);
  if(document.body.dataset.view==='play'){
-  const progress=readJourney().value,id=currentLevel(progress),entry=stageEntry(progress,id);
+  const progress=readJourney().value,encore=encoreLink(progress,m.value,m.records);
+  const id=encore?.id||currentLevel(progress),entry=stageEntry(progress,id);
   const chapter=chapters[journeyLevels[id-1].chapter],scene=$('#play-landscape');
-  const complete=entry.remaining===null&&order.every(level=>progress.records[level]);
   $('#play-region').textContent=chapter.name+' · '+stageNumber(id)+' / '+order.length;
-  $('#play-stage').textContent=complete?(en?'Personal bests ›':'내 기록 도전 ›'):
+  $('#play-stage').textContent=encore&&entry.remaining===null?encore.note:
    entry.remaining!==null?(en?'Resume · '+entry.remaining+' left ›':'이어하기 · '+entry.remaining+'수 ›'):
    (en?'Stage '+stageNumber(id)+' ›':'스테이지 '+stageNumber(id)+' 시작 ›');
-  $('#play-continue').href=complete?'#play?style=regions':entry.href;
+  $('#play-continue').href=encore?.href||entry.href;
   if(scene.dataset.chapter!==chapter.id){
    scene.dataset.chapter=chapter.id;
    scene.innerHTML=scenery(chapter.id,'play-scene');

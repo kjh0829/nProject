@@ -8,6 +8,10 @@ import {confirmAction} from './confirm-action.mjs';
 import {language} from './locale.mjs';
 import {stageEntry} from './stage-entry.mjs';
 import {readJourney} from './journey-saves.mjs';
+import {tourMilestones,weeklyCover,coverTones,restyleOptions,restyledCover} from './tour-keepsakes.mjs';
+import {calendar} from './fair-core.mjs';
+import {memberNow} from './week-core.mjs';
+import {palette} from './atelier-color.mjs';
 import {currentLevel} from './campaign.mjs';
 
 const t=(ko,en)=>language==='en'?en:ko;
@@ -79,7 +83,7 @@ function nextTrip(){
 
 // The gallery contains a snapshot for each region, not a pointer to a mutable
 // saved outfit. No account data is put into the URL, history state or storage.
-export function openAlbum(region){
+export function openAlbum(region,intent){
  if(!window.runway||document.getElementById('solo-album'))return;
  const member=window.runway,owner=member.owner;
  const opener=document.activeElement,events=new AbortController(),{signal}=events;
@@ -123,7 +127,7 @@ export function openAlbum(region){
   }finally{busy=false;body.inert=false;}
  }
  const load=()=>sync('list',{},()=>{
-  const selected=regionPrizes.find(p=>p.id===region);
+  const selected=regionPrizes.find(p=>p.id===region)||(!region&&intent==='restyle'?weeklyCover(covers):null);
   if(selected&&!unlocked(selected)){
    // A local boss finish can precede the server receipt while disconnected.
    view(selected.name,'check');
@@ -131,7 +135,8 @@ export function openAlbum(region){
     button(t('다시 확인','Check again'),'solo-primary',load));
   }else if(selected){
    page=Math.floor(regionPrizes.indexOf(selected)/4);
-   if(find(selected))detail(selected);
+   if(find(selected)&&intent==='restyle')restyle(selected);
+   else if(find(selected))detail(selected);
    else edit(selected);
   }else if(!unlocked(regionPrizes[0]))edit(regionPrizes[0]);
   else gallery();
@@ -162,7 +167,27 @@ export function openAlbum(region){
    }
    grid.append(tile);
   }
-  body.append(el('p','solo-count',t('완성한 표지 ','Covers ')+covers.length+' / '+regionPrizes.length),grid,pager);
+  const info=el('div','solo-souvenirs'),medals=el('div','solo-medals');
+  const awards=tourMilestones(member.value,member.records);
+  medals.append(el('span','solo-count',t('표지 ','Covers ')+covers.length+'/'+regionPrizes.length));
+  for(const [key,label,alt] of [
+   ['tour',t('156 완주','156 ✓'),t('156개 스테이지 완주','156 stages cleared')],
+   ['perfect','★ 468',t('여행 별 468개 달성','All 468 stars')],
+   ['closet',t('31세트','31 sets'),t('한 모델의 세트 31종 완성','31 sets complete for one model')]
+  ]){
+   if(!awards[key])continue;
+   const medal=el('b','',label);
+   medal.dataset.award=key;
+   medal.setAttribute('aria-label',alt);
+   medals.append(medal);
+  }
+  info.append(medals);
+  const weekly=weeklyCover(covers);
+  if(weekly)info.append(button(t('이번 주 · ','This week · ')+weekly.name+t(' 다시 입기 ›',' remix ›'),'solo-weekly',()=>{
+   page=Math.floor(regionPrizes.indexOf(weekly)/4);
+   restyle(weekly);
+  }));
+  body.append(info,grid,pager);
   redraw=()=>draw.forEach(fn=>fn());redraw();
  }
  function preview(prize){
@@ -183,9 +208,93 @@ export function openAlbum(region){
      sync('delete',{region:prize.id,previous:saved.at},gallery);
    }));
   const stamp=new Date(saved.at).toLocaleDateString(language==='en'?'en-US':'ko-KR');
-  tools.append(el('h3','',prompts[prize.id]),el('p','',stamp+' · '+poseLabel(saved.look,saved.pose)),actions,nextTrip());
+  const continueRow=el('div','solo-buttons');
+  continueRow.append(button(t('다시 입기','Restyle'),'solo-secondary solo-restyle',()=>restyle(prize)),nextTrip());
+  tools.append(el('h3','',prompts[prize.id]),el('p','',stamp+' · '+poseLabel(saved.look,saved.pose)),actions,continueRow);
   body.append(print,tools);
   redraw=()=>paint(art,saved.look,saved.pose,false);
+  redraw();
+ }
+ // A second shoot keeps the same background and pose. The original is
+ // immutable until the user confirms a replacement of that exact revision.
+ function restyle(prize){
+  const original=find(prize),wallet=readAvatar().value,rev=member.rev;
+  const looks=runwayLooks(wallet),options=restyleOptions(wallet,looks);
+  const week=calendar(memberNow()).week;
+  const {print,art}=preview(prize),tools=el('div','solo-tools');
+  const modes=el('div','solo-buttons'),controls=el('div','solo-picker'),swatches=el('div','solo-swatches');
+  const category=el('select','solo-category'),option=el('select','solo-wardrobe');
+  const actions=el('div','solo-buttons');
+  view(prize.name,'restyle');
+  const caption=el('span','solo-version');
+  caption.setAttribute('aria-live','polite');
+  print.append(caption);
+  let source=false,tone=null;
+  function compare(old){
+   source=old;
+   redraw();
+  }
+  const before=button(t('원본','Original'),'solo-secondary',()=>compare(true));
+  const after=button(t('새 연출','New look'),'solo-secondary',()=>compare(false));
+  modes.append(before,after);
+  category.setAttribute('aria-label',t('의상 종류','Outfit type'));
+  option.setAttribute('aria-label',t('보유한 옷과 코디','Owned clothes and looks'));
+  const categories={sets:t('세트','Sets'),looks:t('코디','Looks'),tops:t('상의','Tops')};
+  for(const [key,label] of Object.entries(categories)){
+   if(!options[key].length)continue;
+   const opt=el('option','',label);opt.value=key;category.append(opt);
+  }
+  const active=()=>options[category.value][option.selectedIndex];
+  const fill=()=>{
+   option.replaceChildren();
+   const entries=options[category.value];
+   const suitable=[];
+   for(const [i,entry] of entries.entries()){
+    const model=looks[entry.index];
+    const name=entry.name||t('현재 코디','Current look');
+    const label=(model.body==='male'?t('남','M'):t('여','F'))+' · '+name;
+    const o=el('option','',label);
+    o.value=entry.index+'/'+entry.id;
+    option.append(o);
+    if(model.body===original.look.body&&entry.id!=='set:'+prize.id&&
+       entry.patch?.top!==original.look.equipped.top)suitable.push(i);
+   }
+   option.selectedIndex=suitable.length?suitable[week%suitable.length]:0;
+  };
+  category.onchange=()=>{fill();compare(false);};
+  option.onchange=()=>compare(false);
+  fill();
+  controls.append(category,option);
+  const colors=[t('기본','Base'),t('분홍','Pink'),t('보라','Violet'),t('파랑','Blue'),t('민트','Mint')];
+  swatches.setAttribute('role','group');
+  swatches.setAttribute('aria-label',t('화보 상의 염색','Cover top dye'));
+  for(const [i,value] of coverTones.entries()){
+   const swatch=button(i?'':colors[i],'solo-swatch',()=>{tone=value;compare(false);});
+   swatch.setAttribute('aria-label',t('상의 염색 · ','Top dye · ')+colors[i]);
+   if(i)swatch.style.setProperty('--tone',palette[value]);
+   swatches.append(swatch);
+  }
+  const save=button(t('표지 교체','Replace cover'),'solo-primary',async()=>{
+   if(source||busy||save.disabled)return;
+   const {id,index}=active();
+   const payload={region:prize.id,index,rev,pose:original.pose,previous:original.at,restyle:{id,tone}};
+   if(!await confirmAction(t('기존 표지를 새 연출로 교체할까요? 저장 코디와 옷장 염색은 그대로예요.',
+    'Replace this cover? Saved looks and closet dyes stay unchanged.'),t('교체','Replace'),{opener:save}))return;
+   if(live()&&save.isConnected)sync('save',payload,()=>detail(prize,true));
+  });
+  actions.append(button(t('원본 유지','Keep original'),'solo-secondary',()=>detail(prize)),save);
+  tools.append(modes,controls,swatches,actions);
+  body.append(print,tools);
+  redraw=()=>{
+   before.setAttribute('aria-pressed',String(source));
+   after.setAttribute('aria-pressed',String(!source));
+   for(const [i,b] of [...swatches.children].entries())b.setAttribute('aria-pressed',String(coverTones[i]===tone));
+   const {index,id}=active();
+   const look=source?original.look:restyledCover(wallet,looks,index,{id,tone});
+   caption.textContent=source?before.textContent:after.textContent;
+   save.disabled=true;
+   paint(art,look,original.pose,false,()=>{save.disabled=source;});
+  };
   redraw();
  }
  function edit(prize){

@@ -9,7 +9,7 @@ import {avatarSlots,avatarThemes,itemById} from './avatar-data.mjs';
 import {salePrice} from './collection-core.mjs';
 import {readAvatar} from './avatar-store.mjs';
 import {readJourney} from './journey-saves.mjs';
-import {designPatch,rewardStatus,collectionMission} from './wardrobe-core.mjs';
+import {designPatch,rewardStatus,collectionMission,wardrobeSummary} from './wardrobe-core.mjs';
 import {language} from './locale.mjs';
 const t=(ko,en)=>language==='en'?en:ko;
 const seasonNames=[t('겨울','Winter'),t('봄','Spring'),t('여름','Summer'),t('가을','Autumn')];
@@ -121,7 +121,8 @@ function display(){
    document.getElementById('avatar-stage').scrollIntoView({block:'center',behavior:'instant'});
   };
   const box=set.chapter&&boxState(wallet,journey,set.id,ledger);
-  const counterpart=box&&missing.find(item=>box.missing.some(i=>i.id===item.id));
+  const counterpart=box&&(missing.find(item=>box.missing.some(i=>i.id===item.id))||
+   (count===3&&box.missing.find(item=>item.reward)));
   if(compact){
    if(!selected){
     b.setAttribute('aria-label',set.name+' · '+count+'/3'+(box?.unlocked&&box.free&&box.draw.length?t(' · 무료 상자',' · Free box'):''));
@@ -142,15 +143,26 @@ function display(){
    header.prepend(back);
    const card=make('div',null,'album-info');
    progress.textContent=model+' · '+count+'/3';
+   if(box)copy.replaceChildren(make('strong',set.name));
    if(counterpart){
     const route=!box.unlocked?t('지역 완주와 무료 개봉 후','Clear region and open free box'):
      box.free?t('무료 상자 개봉 후','After opening the free box'):t('테마 상자에서','In the box');
-    copy.replaceChildren(make('strong',set.name));
     copy.append(make('small',route+t(' 리본 '+ribbonPrice+'개로 반대편 의상 선택',' · Pick the other cut for '+ribbonPrice+' ribbons'),'album-route'));
    }
    copy.querySelector('strong').after(progress);
    card.append(badge,copy);
-   for(const piece of set.pieces)copy.append(make('small',(wallet.owned.includes(piece.id)?'✓ ':'○ ')+piece.name));
+   for(const piece of set.pieces){
+    const owns=wallet.owned.includes(piece.id);
+    if(!box){
+     copy.append(make('small',(owns?'✓ ':'○ ')+piece.name));
+     continue;
+    }
+    const prize=piece.reward&&rewardStatus(piece,{records:window.runway.records},wallet);
+    const chosen=piece.body==='male'?'여성복 선택':'남성복 선택';
+    const state=owns?t('✓ 보유','✓ Owned'):prize?.claimed?t(chosen+' · 상자','Other cut · Box'):
+     prize?.ready?t('선택 가능','Choose'):prize?.label||'○';
+    copy.append(make('small',state+' · '+piece.name,'album-piece-status'));
+   }
    const compare=make('button',t('내 옷 비교','Compare'),'album-compare');
    compare.type='button';
    compare.setAttribute('aria-haspopup','dialog');
@@ -193,7 +205,8 @@ function display(){
   action.type='button';action.dataset.themeBox=set.id;
   if(compact&&counterpart)action.dataset.boxFocus=counterpart.id;
   action.setAttribute('aria-haspopup','dialog');
-  const label=!box.unlocked?t('상자 보기','View box'):box.free?t('무료 상자','Free box'):box.canPick?t('선택 상자','Choose'):t('상자','Box');
+  const label=!box.unlocked?t('상자 보기','View box'):!box.missing.length?t('상자 보기','View box'):
+   box.free?t('무료 상자','Free box'):box.canPick?t('선택 상자','Choose'):t('상자','Box');
   action.append(make('strong',label),make('small',box.have+' / '+box.total));
   action.setAttribute('aria-label',set.name+' · '+label+' '+box.have+'/'+box.total);
   if(compact)controls.append(action);
@@ -217,11 +230,32 @@ function display(){
   hint.textContent=t('도감은 같은 모델의 기본 상의·하의·신발로 완성해요. 지역 수집 보상은 남녀를 합쳐 부위별로 한 번씩 세요.',
    'The album counts a matching base top, bottoms and shoes for one model. Regional rewards count each slot once across both models.');
   const progress=make('details',null,'album-stats');
-  progress.append(make('summary',model+' · '+total+' / '+rows.length+' · '+tiers[tier]+t(' 테두리',' frame')),hint,summary);
+  const current=wardrobeSummary(wallet,{records:window.runway.records});
+  const headline=model+' '+current.owned+'/'+current.total+t(' · 세트 ',' · Sets ')+total+'/'+rows.length;
+  summary.prepend(make('strong',tiers[tier]+t(' 테두리 · ',' frame · ')));
+  progress.append(make('summary',headline),hint,summary);
   const eligible=avatarThemes.length,parts=avatarSlots.length;
   const link=make('a',t('테마 '+eligible+'종 · '+parts+'부위 수집 보상 ›','Rewards · '+eligible+' themes, '+parts+' pieces each ›'),'collection-rewards-link');
   link.href='#hub?tab=rewards&view=set';
   progress.firstElementChild.after(link);
+  const totals=make('div',null,'album-owned');
+  const count=make('strong'),both=make('button',t('남녀 합산','Both models'));
+  both.type='button';
+  function showCounts(combined){
+   const data=combined?wardrobeSummary(wallet,{records:window.runway.records},true):current;
+   count.textContent=(combined?t('남녀 전체','Both'):model)+t(' 보유 ',' owned ')+data.owned+'/'+data.total;
+   both.setAttribute('aria-pressed',String(combined));
+   both.textContent=combined?t('현재 모델','Current model'):t('남녀 합산','Both models');
+   const note=t('지역 보상 · 이미 선택 ','Regional choices · Claimed ')+data.picked+'/'+data.choices+
+    t(' · 선택 가능 ',' · Ready ')+data.ready;
+   const line=make(data.ready?'a':'small',note+(data.ready?' ›':''));
+   if(data.ready)line.href='#avatar?gifts=1';
+   totals.replaceChildren(count,both,line);
+  }
+  both.onclick=()=>showCounts(both.getAttribute('aria-pressed')!=='true');
+  progress.open=dialog.open&&!!dialog.querySelector('.album-stats[open]');
+  showCounts(progress.open&&!!dialog.querySelector('.album-owned button[aria-pressed=true]'));
+  progress.firstElementChild.after(totals);
   const body=make('div',null,'album-body');
   if(!selected)body.append(progress,designs,tabs);
   else body.append(designs);

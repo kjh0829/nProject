@@ -11,6 +11,46 @@ import {readScore} from './score-saves.mjs';
 import {readJourney,unlockedLevel} from './journey-saves.mjs';
 import {order,stageNumber} from './campaign.mjs';
 import {stageEntry} from './stage-entry.mjs';
+import {boxPrice,boxState} from './theme-boxes.mjs';
+
+// Carry only the intended item and the chosen activity. Never persist a
+// price, candidate list or authorisation to spend. Storage is member scoped.
+const boxKey='teum-box-return-v1';
+let boxTrip;
+function activity(hash){
+ const [page,query]=hash.split('?');
+ const p=new URLSearchParams(query);
+ if(page==='#hub'&&p.get('tab')==='rewards')return 'rewards';
+ if(page!=='#challenge')return null;
+ if(p.get('journey'))return 'journey:'+p.get('journey');
+ if(p.get('quest'))return 'quest:'+p.get('quest');
+ return p.get('mode')==='score'?'score':null;
+}
+export function rememberBox(id,href){
+ boxTrip=id?{id,activity:activity(href),at:Date.now()}:null;
+ try{if(boxTrip)sessionStorage.setItem(boxKey,JSON.stringify(boxTrip));else sessionStorage.removeItem(boxKey);}catch{}
+}
+globalThis.window?.addEventListener('teum-game-restored',()=>rememberBox(null));
+export function boxTarget(value,progress,id){
+ const item=itemById(id);
+ if(!item||(!item.reward&&!item.box))return null;
+ const state=boxState(value,progress,item.box||item.edition);
+ if(!state?.pool.some(i=>i.id===item.id))return null;
+ const owned=value.owned.includes(item.id);
+ const cost=owned||state.free||!state.draw.length?0:boxPrice;
+ return {item,owned,cost,shortage:Math.max(0,cost-avatarBalance(value)),
+  href:'#avatar?boxGoal='+encodeURIComponent(item.id)+'&boxReturn=1'};
+}
+export function recalledBox(){
+ const member=globalThis.runway;
+ if(!member)return null;
+ let save=boxTrip;
+ try{save??=JSON.parse(sessionStorage.getItem(boxKey));}catch{}
+ const now=Date.now();
+ if(!save?.activity||!Number.isFinite(save.at)||save.at>now||now-save.at>3600000||
+  save.activity!==activity(location.hash))return null;
+ return boxTarget(member.value,{records:member.records},save.id);
+}
 
 const key='teum-fitting-return-v1';
 let pending;
@@ -118,7 +158,7 @@ function planSummary(steps){
 }
 
 let opened=0;
-export async function openEarnings(patch=null){
+export async function openEarnings(patch=null,boxId=null){
  const modal=document.getElementById('earn-dialog');
  const body=modal.querySelector('.sheet-content');
  const member=globalThis.runway;
@@ -148,7 +188,8 @@ export async function openEarnings(patch=null){
  }
  const revision=member?.rev;
  const now=Date.now(),wallet=readAvatar(),v=wallet.value;
- const cost=patch?outfitPrice(v,patch):0;
+ const box=boxId&&boxTarget(v,member?{records:member.records}:readJourney().value,boxId);
+ const cost=box?box.cost:patch?outfitPrice(v,patch):0;
  const need=cost===null?0:Math.max(0,cost-avatarBalance(v));
  const slots=questIds.map(id=>readQuest(id,now));
  const journey=readJourney(),score=readScore();
@@ -159,6 +200,22 @@ export async function openEarnings(patch=null){
  header.textContent=cost===null?t('현재 구매할 수 없는 코디예요.','This look is unavailable.'):
   need?parts.join(' + ')+' · '+msg('{0} P 부족',need):msg('보유 {0} P',avatarBalance(v));
  body.append(header);
+ if(box){
+  const back=document.createElement('a');
+  back.className='earn-box-back';
+  back.href=box.href;
+  back.textContent=box.item.name+' · '+t('상자로 ›','Back to box ›');
+  back.onclick=e=>{
+   modal.close();
+   if(location.hash===box.href){
+    e.preventDefault();window.dispatchEvent(new CustomEvent('teum-box',{detail:box.item}));
+   }
+  };
+  header.replaceChildren(back);
+  header.append(need?t('개봉 '+cost+' P · '+need+' P 더 필요',cost+' P draw · '+need+' P short'):
+   box.owned?t('이미 보유한 의상','Already owned'):t('상자에서 다시 확인','Review the box'));
+  if(!need)return;
+ }
  if(!wallet.writable||!journey.writable||!score.writable||slots.some(s=>!s.writable&&!s.paid)){
   const alert=document.createElement('p');
   alert.textContent=msg('저장을 확인할 수 없어요. 브라우저 저장 공간과 설정을 확인해 주세요.');
@@ -192,8 +249,9 @@ export async function openEarnings(patch=null){
   link.onclick=e=>{
    if(e.ctrlKey||e.metaKey||e.shiftKey)return;
    if(Date.now()>=nextHour(now)||member?.rev!==revision||patch&&outfitPrice(readAvatar().value,patch)!==cost){
-    e.preventDefault();openEarnings(patch);return;
+    e.preventDefault();openEarnings(patch,boxId);return;
    }
+   rememberBox(box?.item.id,option.href);
    if(patch&&cost!==null)rememberPreview(patch);
    modal.close();
   };
@@ -204,7 +262,7 @@ export async function openEarnings(patch=null){
   note.textContent=msg('완료한 퀘스트는 다음 정각에 바뀌어요.');
   body.append(note);
  }
- if(!patch){
+ if(!patch&&!box){
   const shop=document.createElement('a');shop.href='#avatar?view=shop';shop.textContent=msg('상점 열기 →');
   shop.className='panel-icon earn-shop';
   shop.onclick=()=>modal.close();body.append(shop);

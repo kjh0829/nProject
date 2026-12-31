@@ -1,6 +1,7 @@
 import {transaction} from './database.mjs';
 import {calendar} from '../docs/fair-core.mjs';
 import {migrateShared} from '../docs/outfit-choices.mjs';
+import {restyledCover} from '../docs/tour-keepsakes.mjs';
 import {runwayLooks} from '../docs/runway-core.mjs';
 import {regionPrizes,unlockedPrizes} from '../docs/collection-core.mjs';
 
@@ -37,7 +38,7 @@ export function soloCollection(db,check){
    CREATE INDEX IF NOT EXISTS style_rounds ON rounds(owner,at,kind);`);
  const list=id=>db.prepare('SELECT region,pose,look,at FROM private_covers WHERE owner=? ORDER BY at DESC,region').all(id)
   .map(r=>({...r,look:JSON.parse(r.look)}));
- return (id,{owner,action,region,pose,index,rev,previous})=>{
+ return (id,{owner,action,region,pose,index,rev,previous,restyle})=>{
   check(owner===id,403);
   if(action==='list')return {covers:list(id)};
   if(action==='weekly')return weeklyStyle(db,id);
@@ -53,9 +54,12 @@ export function soloCollection(db,check){
     check(member.rev===rev,409);
     check(['wave','victory','runway'].includes(pose)&&Number.isInteger(index)&&index>=0);
     check(unlockedPrizes(JSON.parse(member.journey)).some(p=>p.id===region),403);
-    // The client only chooses a slot. Never persist names or player-supplied
-    // clothing, dye, or art data. A cover cannot be imported into a wallet.
-    const look=runwayLooks(migrateShared(JSON.parse(member.wallet)))[index];
+    // The client selects a slot and can request an owned outfit and a
+    // standard top dye for an existing cover. Rebuild the snapshot here.
+    // Never write a patch, client-supplied name or art data into the wallet.
+    const wallet=migrateShared(JSON.parse(member.wallet)),looks=runwayLooks(wallet);
+    if(restyle!==undefined)check(old,409);
+    const look=restyle===undefined?looks[index]:restyledCover(wallet,looks,index,restyle);
     check(look);
     const {body,skin,face,eyeShape,equipped,dyes,fabric}=look;
     const snapshot=JSON.stringify({body,skin,face,eyeShape,equipped,dyes,fabric});

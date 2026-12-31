@@ -43,6 +43,18 @@ export function availableGifts(value,progress){
 export function collectionCount(set,owned){
  return set.pieces.filter(i=>owned.includes(i.id)).length;
 }
+// Themed variants and dyes share ownership with their base item. Choosing one
+// cut spends a single regional entitlement, even if both cuts are owned later.
+export function wardrobeSummary(wallet,progress,both=false){
+ const owned=new Set(wallet.owned);
+ const visible=both?catalog:catalog.filter(item=>isFor(item,wallet.body));
+ const regions=new Map(chapters.map(c=>[c.id,milestones(c.id,progress)]));
+ const prizes=catalog.filter(item=>item.reward&&!item.body);
+ const picked=prizes.filter(item=>chosenPiece(wallet,item)).length;
+ const ready=prizes.filter(item=>regions.get(item.edition)?.[item.reward]&&!chosenPiece(wallet,item)).length;
+ return {total:visible.length,owned:visible.filter(item=>owned.has(item.id)).length,
+  choices:prizes.length,picked,ready};
+}
 // A shop collection credits six slots across both models. This does not
 // change a cut's ownership or the three matching pieces in the set album.
 const themeHair={blossom:'hair-cloud',coast:'hair-dandy',starlit:'hair-shadow',forest:'hair-wolf',cafe:'hair-comma'};

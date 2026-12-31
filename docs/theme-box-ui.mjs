@@ -1,5 +1,5 @@
 import {prizeLight} from './prize-light.mjs';
-import {openEarnings} from './earn.mjs';
+import {openEarnings,rememberBox} from './earn.mjs';
 import {language} from './locale.mjs';
 import {chapters} from './campaign.mjs';
 import {boxThemes,boxState,boxLedger,boxGoal,boxPrice,ribbonPrice,ribbonTokenPrice} from './theme-boxes.mjs';
@@ -40,10 +40,27 @@ function refreshHome(){
  home.dataset.themeBox=(free[0]||pick).region;
  home.textContent=free.length?t('무료 상자 ','Free box ×')+free.length:t('선택 상자','Pick a gift');
 }
-function open(regionId,id){
+let opening=0;
+async function open(regionId,id){
  if(busy||!boxThemes.includes(regionId))return;
+ const ticket=++opening;
  region=regionId;selected=id;
  if(!dialog.open)dialog.showModal();
+ // A return link is a destination, never authority to reuse a previous
+ // draw. Reload this member before deriving a new pool and a new quote.
+ if(window.runway&&new URLSearchParams(location.hash.split('?')[1]).has('boxReturn')){
+  rememberBox(null);
+  const message=el('p','bx-note',t('잔액과 후보 확인 중…','Checking balance and items…'));
+  const close=button('bx-close',t('닫기','Close'),()=>dialog.close());
+  dialog.replaceChildren(message,close);
+  const fresh=await window.runway.confirmWallet();
+  if(ticket!==opening||!dialog.open)return;
+  if(!fresh){
+   message.textContent=t('잔액을 확인하지 못했어요.','Could not verify your balance.');
+   dialog.prepend(button('bx-back',t('다시 확인','Retry'),()=>open(regionId,id)));
+   return;
+  }
+ }
  display();
 }
 document.addEventListener('click',event=>{
@@ -59,9 +76,10 @@ for(const name of ['teum-avatar-changed','teum-journey-saved','teum-game-restore
 }
 refreshHome();
 
-function display(result=null,message=''){
+function display(result=null,message='',returnTo=null){
  const {value:v,writable}=readAvatar(),journey=readJourney();
- const state=boxState(v,journey.value,region);
+ const progress=window.runway?{records:window.runway.records}:journey.value;
+ const state=boxState(v,progress,region);
  if(!state){dialog.close();return;}
  const {free,unlocked,pool,missing,pending,draw,have,total,ribbons,canPick}=state;
  const chapter=chapters.find(c=>c.id===region);
@@ -132,8 +150,8 @@ function display(result=null,message=''){
  meter.append(el('b','',t('리본 ','Ribbons ')+ribbons),dots,
   el('span','',!unlocked?t('완주 후 개봉','Clear region first'):free?t('무료 개봉부터','Open free first'):
     !missing.length?t('남은 의상 없음','None left'):canPick?t('선택 가능','Pick ready'):t('선택까지 '+(ribbonPrice-ribbons)+'개',(ribbonPrice-ribbons)+' to pick')));
- const goal=window.runway&&!result&&boxGoal(v,journey.value,item.id);
- if(window.runway&&!result){
+ const goal=window.runway&&!result&&boxGoal(v,progress,item.id);
+ if(window.runway&&!result&&missing.length){
   const ways=button('bx-ways',t('리본 '+ribbons+' · 얻는 법 ›','Ribbons '+ribbons+' · Ways ›'),
    ()=>showRoutes(goal));
   ways.setAttribute('aria-haspopup','dialog');
@@ -163,20 +181,31 @@ function display(result=null,message=''){
  else if(missing.length===1)note.textContent=t('마지막 한 벌은 확정으로 받아요.','Your last available item is guaranteed.');
  if(goal&&unlocked){
   const odds=goal.chance===1?'100%':goal.chance?'1/'+goal.chance:'0%';
-  const chance=free?t('첫 무료 ','Free draw '):boxPrice+' P ';
-  const route=canPick?t('리본 5개로 확정 선택','Pick for 5 ribbons'):
-   free?t('무료 개봉 후 리본 5개로 선택','Open free first, then pick for 5 ribbons'):
-   goal.freeReady?t('다른 무료 상자 '+goal.freeReady+'곳 열림',goal.freeReady===1?'1 free box ready':goal.freeReady+' free boxes ready'):
-   goal.need<=goal.freeLeft?t('무료 상자 '+goal.need+'개로 선택 가능',goal.need===1?'1 more free draw to pick':goal.need+' more free draws to pick'):
-   t('미보유품은 리본 5개로 선택','Pick for 5 ribbons');
-  note.textContent=chance+odds+' · '+route;
+  const compare=el('span','bx-costs');
+  function entry(title,value){
+   const cell=el('span');
+   cell.append(el('span','',title),el('b','',value));
+   compare.append(cell);
+  }
+  entry(t('첫 무료','First free'),free?odds:t('사용함','Used'));
+  entry(boxPrice+' P',free?t('개봉 후','After free'):odds);
+  entry(t('리본 5개','5 ribbons'),canPick?t('확정','Pick now'):
+   free?t('개봉 후','After free'):t(goal.need+'개 더',goal.need+' more'));
+  const advice=free?(goal.chance?t('전용 3종 중 하나 · 리본 +1','1 of 3 exclusives · +1 ribbon'):
+    t('다른 쪽 보상은 첫 무료 개봉 후에 나와요.','Other cuts unlock after your free box.')):
+   goal.chance===1?t('마지막 후보 확정 · 120 P로 받으면 리본 +1','Guaranteed last item · 120 P also earns 1 ribbon'):
+   t('새 옷 +1 · 중복 +3 리본','Ribbons · New +1 · Repeat +3');
+  note.replaceChildren(compare,el('span','bx-advice',advice));
  }
  const bottom=el('div','bx-actions');
  const main=button('bx-open',free?t('무료로 열기','Open free'):t(boxPrice+'P로 열기','Open · '+boxPrice+' P'),()=>free?commit('free'):confirm('points'));
  main.disabled=!safe||!canPay;
  const pick=button('bx-pick',t('리본 5개로 선택','Pick · 5 ribbons'),()=>confirm('pick'));
  pick.disabled=!safe||owns;
- const back=button('bx-back',t('도감 보기','View collection'),()=>{selected=null;display();});
+ const back=button('bx-back',t('도감 보기','View collection'),()=>{
+  selected=missing.some(i=>i.id===returnTo)?returnTo:null;
+  display();
+ });
  main.classList.add('panel-icon');back.classList.add('panel-icon');
  if(result)bottom.append(back);
  else if(!unlocked){
@@ -184,14 +213,21 @@ function display(result=null,message=''){
   route.href='#journey?region='+region;
   route.onclick=()=>dialog.close();
   bottom.append(route);
+ }else if(draw.length&&window.runway&&owns){
+  // A different device may have obtained the requested cut while the
+  // player was earning points. Never quote a different item in its place.
+  note.textContent=t('이미 보유한 의상이에요.','Already in your closet.');
+  bottom.append(button('bx-back',t('남은 의상 보기','View remaining items'),()=>{selected=null;display();}));
  }else if(draw.length){
-  if(canPick)bottom.append(pick);
+  if(canPick&&!owns)bottom.append(pick);
   if(!canPay&&safe){
-   note.textContent+=' '+t('개봉 비용은 '+boxPrice+'P예요.','Opening costs '+boxPrice+' P.');
    main.disabled=false;
    const need=boxPrice-avatarBalance(v);
    main.textContent=t(need+'P 더 모으기','Earn '+need+' P more');
-   main.onclick=()=>{dialog.close();document.getElementById('lookbook').close();openEarnings();};
+   main.onclick=()=>{
+    dialog.close();document.getElementById('lookbook').close();
+    openEarnings(null,window.runway?item.id:null);
+   };
   }
   bottom.append(main);
  }else bottom.append(button('bx-back',t('닫기','Close'),()=>dialog.close()));
@@ -244,7 +280,7 @@ function display(result=null,message=''){
    display(null,outcome.reason==='stale'?t('보상 목록이 변경됐어요. 다시 확인해 주세요.','Rewards changed. Please review again.'):t('개봉 내역을 다시 확인해 주세요.','Please check your box history.'));return;
   }
   selected=outcome.item.id;
-  display(outcome);
+  display(outcome,'',item.id);
  }
 }
 
@@ -313,7 +349,7 @@ function showRoutes(goal){
    }).catch(()=>{if(key===serial&&routes.open)recover()});
    return;
   }
-  const state=boxGoal(member.value,readJourney().value,goal.item.id);
+  const state=boxGoal(member.value,{records:member.records},goal.item.id);
   if(!state){
    content.replaceChildren(line(t('보유 내역을 다시 확인해 주세요.','Check your collection again.')));
    return;
@@ -357,13 +393,19 @@ function showRoutes(goal){
    action(t('잔액 확인','Check balance'),()=>select(0)));
  }
  function showQuote(q){
-  const price=ribbonTokenPrice,can=!q.used&&q.stars>=price;
+  const ledger=boxLedger(member.value);
+  const allOwned=!!ledger&&boxThemes.every(id=>{
+   const state=boxState(member.value,{records:member.records},id,ledger);
+   return state&&state.have===state.total;
+  });
+  const price=ribbonTokenPrice,can=!allOwned&&!q.used&&q.stars>=price;
   if(q.rev>member.rev){
    refresh=true;
    void member.confirmWallet();
   }
   const label=t('별 토큰 '+price+'개로 리본 1개',price+' tokens for 1 ribbon');
-  const status=q.used?t('이번 주 교환 완료','Already traded this week'):
+  const status=allOwned?t('상자 수집 완료 · 별 토큰을 보관해요','All box items owned · Keep your tokens'):
+   q.used?t('이번 주 교환 완료','Already traded this week'):
    can?label:t('별 토큰 '+(price-q.stars)+'개 더 필요','More tokens needed · '+(price-q.stars));
   const money=el('div','ribbon-money');
   money.append(el('b','',t('별 토큰 ','Tokens ')+q.stars+(can?' → '+(q.stars-price):'')),
@@ -371,7 +413,7 @@ function showRoutes(goal){
   const timing=t('주 1회 · 월요일 오전 9시 갱신 (한국)','Once a week · Mon 9 AM KST');
   content.replaceChildren(strong(status),money,line(timing));
   if(!can){
-   if(!q.used)content.append(line(label+' · '+t('오늘의 퍼즐 하루 1개','1 token per daily puzzle')));
+   if(!q.used&&!allOwned)content.append(line(label+' · '+t('오늘의 퍼즐 하루 1개','1 token per daily puzzle')));
    content.append(action(t('확인','Done'),()=>routes.close()));
    return;
   }

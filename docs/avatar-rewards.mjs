@@ -6,7 +6,8 @@ import {activeItem,catalog} from './wardrobe-core.mjs';
 import {journeyLevels,chapters} from './campaign.mjs';
 import {readJourney} from './journey-saves.mjs';
 import {prizeLabels,milestones} from './stage-prizes.mjs';
-import {recalledPreview} from './earn.mjs';
+import {recalledPreview,recalledBox} from './earn.mjs';
+import {replayReceipt} from './replay-goals.mjs';
 import {language,msg, formatLocale} from './locale.mjs';
 import {claimAvatarGame,readAvatar} from './avatar-store.mjs';
 import {avatarBalance} from './avatar-core.mjs';
@@ -140,6 +141,16 @@ export async function syncAvatarReward(game, containerId, beforeWin=null) {
       credit.textContent=en?'Mission +1':'완주 미션 +1';
       display.append(credit);
     }
+    if(game.kind==='journey')replayReceipt(display,game.state,result);
+    const box=result?.ok&&recalledBox();
+    if(box){
+      const back=document.createElement('a');
+      back.className='round-box-return';
+      back.href=box.href;
+      back.textContent=box.shortage?(en?'Box · '+box.shortage+' P short ›':'상자 · '+box.shortage+' P 부족 ›'):(en?'Box ›':'상자로 ›');
+      back.setAttribute('aria-label',box.item.name+' · '+(en?'Back to box':'상자로 돌아가기'));
+      display.append(back);
+    }
     if(game.kind==='score'){
       const waiting=!result||pending;
       for(const id of ['puzzle-next','puzzle-retry','puzzle-new-round']){
@@ -206,7 +217,15 @@ function showOffers(game,container,prize,title,stars,result,beforeWin){
     balance.textContent=avatarBalance(value).toLocaleString(formatLocale)+' P';
     title.replaceChildren(language==='en'?'Balance ':'보유 포인트 ',balance);
   }
-  const preview=recalledPreview(value);
+  const box=recalledBox();
+  const preview=box?null:recalledPreview(value);
+  if(box){
+    const back=document.createElement('a');
+    back.className='return-look';
+    back.href=box.href;
+    back.textContent=box.item.name+(language==='en'?' · Back to box ›':' · 상자로 돌아가기 ›');
+    container.append(back);
+  }
   if(preview){
     const back=document.createElement('a');
     back.className='return-look';

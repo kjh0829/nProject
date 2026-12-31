@@ -45,6 +45,7 @@ test('improvements use lifetime bests, one mission clear per week, no repeat poi
  }
  const first=await claim(run(394));
  assert.equal(first.receipt.amount,80);
+ assert.deepEqual(first.replayWeek.ids,[]);
  assert.equal(first.records[1].stars,1);
  assert.deepEqual(await counts(),[1,1]);
  now+=120000; // Monday 00:01, still the same game week.
@@ -53,6 +54,8 @@ test('improvements use lifetime bests, one mission clear per week, no repeat poi
  assert.deepEqual(await counts(),[0,1]);
  const second=await claim(improved);
  assert.equal(second.replayCredit,true);
+ assert.deepEqual(second.replayWeek.ids,[1]);
+ assert.deepEqual((await call('club')).replayWeek,second.replayWeek);
  assert.equal(second.duplicate,true);
  assert.equal(second.value.earned,first.value.earned);
  assert.equal((await claim(improved)).replayCredit,undefined);
@@ -61,9 +64,11 @@ test('improvements use lifetime bests, one mission clear per week, no repeat poi
  assert.equal(upgrade.replayCredit,undefined);
  assert.deepEqual(await counts(),[1,2]);
  now=Date.UTC(2026,11,7,0); // Monday 09:00 KST
+ assert.deepEqual((await call('profile')).member.replayWeek,{week:second.replayWeek.week+1,ids:[]});
  assert.equal((await claim(improved)).replayCredit,undefined);
  assert.deepEqual(await counts(),[1,0]);
  const faster=await claim(run(1));
+ assert.deepEqual(faster.replayWeek.ids,[1]);
  assert.equal(faster.records[1].moves,3);
  assert.equal(faster.replayCredit,true);
  assert.equal((await claim(run(4))).replayCredit,undefined);

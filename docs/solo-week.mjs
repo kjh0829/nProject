@@ -3,12 +3,14 @@ import {pieceArt} from './soft-graphics.mjs';
 import {readJourney} from './journey-saves.mjs';
 import {readScore} from './score-saves.mjs';
 import {freePlayLink} from './earn.mjs';
-import {stageMapLink} from './stage-entry.mjs';
+import {stageMapLink,stageEntry} from './stage-entry.mjs';
 import {stageNumber,journeyLevels} from './campaign.mjs';
 import {currentFair,bossHP,targets} from './fair-core.mjs';
 import {unlockedPrizes} from './collection-core.mjs';
-import {routeOptions,regionalGoals,goalKey,focusRetry} from './solo-goals.mjs';
-import {collectionGoal} from './member-wish.mjs';
+import {regionalGoals,tourLead,focusRetry} from './solo-goals.mjs';
+import {dailyRoute} from './encore.mjs';
+import {nextScore,replayStatus,weekLabel} from './replay-goals.mjs';
+import {showOutfitGoal} from './outfit-goal.mjs';
 import {memberNow} from './week-core.mjs';
 
 const en=language==='en',t=(ko,english)=>en?english:ko;
@@ -78,8 +80,32 @@ async function covers(action,signal){
   return await response.json();
  }finally{clearTimeout(timer);signal.removeEventListener('abort',stop);}
 }
-function goalRow(goal,open){
+function personalBest(goal){
+ const {id,score}=goal;
+ const progress=readJourney().value;
+ const {href}=stageEntry(progress,id);
+ const group=el('div','','encore-records');
+ const stage=t('스테이지 ','Stage ')+stageNumber(id);
+ group.append(el('small',stage+' · '+weekLabel(replayStatus(id))));
+ const moves=progress.records[id].moves;
+ const offers=[
+  [goal,t('최고점','Score'),nextScore(score).toLocaleString(en?'en':'ko')+t('점 이상','+ pts')],
+  moves>1?[{id,moves},t('최소 이동','Moves'),t((moves-1)+'수 이내','≤ '+(moves-1)+' moves')]:
+   [{id,practice:true},t('개인 연습','Practice'),t('목표 없이','No target')]
+ ];
+ for(const [target,title,value] of offers){
+  const link=action('',href,target===goal?'goal-next':'encore-moves');
+  link.append(el('b',title),el('span',value));
+  link.setAttribute('aria-label',stage+' · '+title+' · '+value);
+  link.addEventListener('click',()=>focusRetry(target));
+  group.append(link);
+ }
+ return group;
+}
+function goalRow(goal,open,finished){
  const style='style-item goal-next';
+ if(finished&&goal.score!==undefined)return personalBest(goal);
+ if(goal.restyle)return action(t('이번 주 화보 · 다시 입기 ›','Restyle this week’s cover ›'),()=>open(undefined,'restyle'),style);
  if(goal.boss)return action(t('주간 보스 · 남은 체력 ','Weekly boss · HP ')+goal.boss+' / '+bossHP+' ›',()=>runway.openEvent('boss'),style);
  if(goal.daily)return action(t('오늘 최고 ','Best today · ')+goal.daily.toLocaleString(en?'en':'ko')+t('점 넘기 ›',' pts · Retry ›'),()=>runway.openEvent('daily'),style);
  if(goal.wish){
@@ -98,7 +124,10 @@ function goalRow(goal,open){
  }
  const {id,from,to,item,contract}=goal;
  const stage=t('스테이지 ','Stage ')+stageNumber(id);
- const link=action('',stageMapLink(id),style),copy=el('span','');
+ const preview=finished&&item&&from;
+ const direct=finished&&!preview&&!contract;
+ const link=action('',preview?()=>showOutfitGoal(goal,link):direct?stageEntry(readJourney().value,id).href:stageMapLink(id),style),copy=el('span','');
+ if(preview)link.setAttribute('aria-haspopup','dialog');
  let heading=goal.resume?t('여행 이어하기','Resume tour'):t('여행 계속하기','Continue tour');
  let line=stage;
  if(contract){
@@ -109,42 +138,26 @@ function goalRow(goal,open){
   if(metric==='stars')line+=' · ★ '+target;
  }else if(goal.score!==undefined){
   heading=t('개인 최고 기록 도전','Beat your best');
-  line+=' · '+goal.score.toLocaleString(en?'en':'ko')+t('점 넘기','+ pts');
+  line+=' · '+nextScore(goal.score).toLocaleString(en?'en':'ko')+t('점 이상','+ pts');
  }else if(item){
   heading=item.name;
   if(goal.target)heading+=' · ★ '+goal.stars+'/'+goal.target;
   if(goal.unlock)line+=' → '+goal.region+t(' '+goal.unlock+'번부터',' from '+goal.unlock);
  }else if(from)heading=t('지역 별 모으기','Find missing stars');
- link.addEventListener('click',()=>focusRetry(goal));
+ if(!preview&&!goal.resume)link.addEventListener('click',()=>focusRetry(goal));
  copy.append(el('span',heading));
  if(from){
   line+=' · ★'+from+' → ★'+to;
   const cap=to===3&&journeyLevels[id-1].chapter>0?t(' · 힌트 한 수까지',' · one hint turn max'):'';
-  copy.append(el('small',line),el('small',t('다시 도전 · ','Retry · ')+goal.limit+t('수 이내',' moves or less')+cap));
+  const prefix=preview?t('미리 입기 · ','Try on · '):t('다시 도전 · ','Retry · ');
+  copy.append(el('small',line),el('small',prefix+goal.limit+t('수 이내',' moves or less')+(preview?'':cap)));
  }else copy.append(el('small',line));
+ if(goal.score!==undefined)copy.append(el('small',weekLabel(replayStatus(id))));
  link.append(copy,el('b','›'));
  return link;
 }
 
-// A short, account-scoped display history is optional. Never put a goal
-// preference into a journey snapshot, a point receipt or a public profile.
-const historyKey='teum-solo-goal-days-v1';
 const postponeKey='teum-solo-postponed-v1';
-function dailyRoute(progress){
- const day=Math.floor(memberNow()/86400000);
- let recent=[];
- try{
-  const list=JSON.parse(localStorage.getItem(historyKey)||'[]');
-  if(Array.isArray(list))recent=list.filter(g=>Number.isInteger(g?.day)&&g.day<=day&&day-g.day<=3).slice(-4);
- }catch{}
- const options=missing=>routeOptions(progress,runway.value,day,missing,runway.records,recent);
- function remember(g){
-  const next=recent.filter(old=>old.day!==day);
-  next.push({day,id:g.id,key:goalKey(g)});
-  try{localStorage.setItem(historyKey,JSON.stringify(next));}catch{}
- }
- return {day,options,remember,wish:collectionGoal(runway.value,{records:runway.records,slots:progress.slots})};
-}
 
 function suggest(content,route,open,signal){
  const f=currentFair(runway.value,memberNow());
@@ -156,14 +169,25 @@ function suggest(content,route,open,signal){
  function show(ids){
   if(signal.aborted||!slot.isConnected)return;
   const missing=ids?unlocked.filter(p=>!ids.has(p.id)):[];
-  const {goals,priority,complete}=route.options(missing);
+  const options=route.options(missing);
+  const {goals,complete,upcoming}=options;
+  const lead=tourLead(options,route.wish);
+  const priority=options.priority||!!lead;
   if(f.damage>0&&f.damage<bossHP)goals.splice(priority?1:0,0,{boss:bossHP-f.damage});
   if(route.wish)goals.unshift({wish:route.wish});
+  if(lead)goals.unshift(lead);
+  if(!upcoming&&ids?.size)goals.push({restyle:true});
   if(f.pass===targets.length&&f.daily)goals.push({daily:f.daily});
-  // Limit manual browsing to one of each kind, even after 156 clears.
-  const kind=g=>g.wish?'wish':g.claim?'claim':g.cover?'cover':g.boss?'boss':g.daily?'daily':
+  // Show the other kinds before the two alternative boards. All three
+  // can be selected even if only personal records remain.
+  const kind=g=>g.restyle?'restyle':g.wish?'wish':g.claim?'claim':g.cover?'cover':g.boss?'boss':g.daily?'daily':
    g.item?'outfit':g.contract?'contract':g.from?'stars':g.score!==undefined?'score':'tour';
   const list=[...new Set(goals.map(kind))].map(k=>goals.find(g=>kind(g)===k));
+  if(!upcoming){
+   const extras=goals.filter(g=>g.id&&!g.resume&&!list.some(entry=>entry.id===g.id));
+   list.push(...extras.slice(0,Math.max(0,3-list.filter(g=>g.id&&!g.resume).length)));
+  }
+  const key=g=>kind(g)+(g.id?':'+g.id:'');
   // Let the other activities come first for the rest of this game day.
   // Never postpone a fresh pin, an unfinished stage or the reward itself.
   let postponed=[];
@@ -176,11 +200,11 @@ function suggest(content,route,open,signal){
   card.setAttribute('aria-live','polite');
   const more=el('button',t('다른 목표','Other goal'),'goal-more');
   more.type='button';
-  let at=Math.max(0,list.findIndex(g=>choice===kind(g)));
+  let at=Math.max(0,list.findIndex(g=>choice===key(g)));
   function render(){
    const selected=list[at];
-   card.replaceChildren(goalRow(selected,open));
-   if(!choice&&!priority&&!route.wish&&(selected.id||selected.cover))route.remember(selected);
+   card.replaceChildren(goalRow(selected,open,!upcoming));
+   if(!choice&&!options.priority&&!route.wish&&(selected.id||selected.cover))route.remember(selected);
   }
   more.onclick=()=>{
    const current=kind(list[at]);
@@ -188,7 +212,7 @@ function suggest(content,route,open,signal){
     postponed.push(current);
     try{localStorage.setItem(postponeKey,JSON.stringify({day:route.day,kinds:postponed}));}catch{}
    }
-   at=(at+1)%list.length;choice=kind(list[at]);render();
+   at=(at+1)%list.length;choice=key(list[at]);render();
   };
   slot.replaceChildren();
   if(complete&&ids&&!route.wish)slot.append(el('p',t('여행·별·화보 모두 완성!','All stages, stars and covers complete!'),'tour-complete'));
@@ -205,7 +229,7 @@ function suggest(content,route,open,signal){
 function regions(content,open,signal){
  const p=readJourney();
  if(!p.writable){content.append(el('p',t('먼저 저장 기록을 확인해 주세요.','Check your save first.')));return;}
- const route=dailyRoute(p.value);
+ const route=dailyRoute(p.value,runway.value,runway.records);
  const goals=regionalGoals(p.value);
  suggest(content,route,open,signal);
  if(route.options().pending)content.append(action(t('아직 고르지 않은 의상 ›','Pick unclaimed outfits ›'),'#avatar?gifts=1','style-item'));
@@ -233,12 +257,12 @@ export async function showStyle(panel,selected,signal){
   if(selected===id)tab.setAttribute('aria-current','page');
   tabs.append(tab);
  }
- async function open(region){
+ async function open(region,intent){
   if(album.disabled)return;
   album.disabled=true;
   try{
    const {openAlbum}=await import('./solo-studio.mjs');
-   if(!signal.aborted)openAlbum(region);
+   if(!signal.aborted)openAlbum(region,intent);
   }catch{
    if(!signal.aborted)content.textContent=t('연결을 확인하고 내 화보를 다시 열어 주세요.','Check your connection and reopen Covers.');
   }finally{album.disabled=false;}
@@ -256,7 +280,7 @@ export async function showStyle(panel,selected,signal){
   weekly(content,data);
   if(data.played&&data.stamped){
    const p=readJourney();
-   if(p.writable)suggest(content,dailyRoute(p.value),open,signal);
+   if(p.writable)suggest(content,dailyRoute(p.value,runway.value,runway.records),open,signal);
   }
  }catch{
   if(!signal.aborted)content.replaceChildren(action(t('다시 불러오기','Retry'),()=>showStyle(panel,selected,signal),'style-item'));
