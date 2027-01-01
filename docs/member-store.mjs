@@ -26,6 +26,8 @@ async function request(action,args,retry=true,displayedPrice){
  try{
   const r=await fetch('/api/wallet',{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,
    body:JSON.stringify({owner:m.owner,rev:m.rev,action,args,
+    quoteWeek:displayedPrice===undefined?undefined:m.pricing?.week,
+    quoteWish:displayedPrice===undefined?undefined:m.pricing?.wishSale?.id,
     quote:displayedPrice??(action==='purchaseAvatar'?salePrice(itemById(args[0])):undefined)})});
   if(r.status===401){m.signOut();return fail('pending');}
   if(r.status===403){
@@ -138,7 +140,45 @@ window.addEventListener('pageshow',flush);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)flush();});
 if(navigator.onLine)flush();
 export const ensureAvatar=send('ensureAvatar',0);
-export const openThemeBox=send('openThemeBox',1);
+// Store a lookup key only, never a reusable instruction to spend. The tab's
+// session storage is already scoped to this member and trial epoch.
+const boxKey='box-check-v1';
+let opening;
+try{
+ const id=sessionStorage.getItem(boxKey);
+ if(id&&/^[a-f0-9]{32}$/.test(id))opening={id};
+}catch{}
+function rememberOpening(order){
+ opening=order;
+ try{
+  if(order)sessionStorage.setItem(boxKey,order.id);
+  else sessionStorage.removeItem(boxKey);
+ }catch{}
+}
+m.boxPending=()=>!!opening;
+async function verifyBox(){
+ if(!opening)return {ok:false,reason:'unconfirmed'};
+ const record={id:opening.id},rev=m.rev;
+ if(!await readWallet(record))return unresolved();
+ rememberOpening(null);
+ if(m.rev!==rev)window.dispatchEvent(new Event('teum-avatar-changed'));
+ if(!record.receipt)return {ok:false,reason:'unconfirmed',value:m.value};
+ const {item,ribbons}=record.receipt;
+ return {ok:true,reconciled:true,value:m.value,item:itemById(item),delta:ribbons,duplicate:ribbons===3};
+}
+m.checkBox=()=>enqueue(verifyBox);
+export function openThemeBox(action,shownRev=m.rev){
+ return enqueue(async()=>{
+  if(opening)return unresolved();
+  if(m.rev!==shownRev)return {ok:false,reason:'stale',value:m.value};
+  const id=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+  rememberOpening({id});
+  const result=await request('openThemeBox',[{...action,requestId:id}],false);
+  if(result.reason==='pending')return verifyBox();
+  rememberOpening(null);
+  return result;
+ });
+}
 // A lost response does not imply a failed purchase. Reconcile through a
 // read-only profile lookup. Never replay a payment when the connection returns.
 let checkout=null,checking=null,checkTimer;
@@ -146,20 +186,24 @@ m.purchasePending=()=>!!checkout;
 const unresolved=()=>({ok:false,value:m.value,reason:'checking'});
 // One read-only reconciliation path for purchases, saved looks and first gifts.
 // Do not replace a newer wallet or let a response cross account/test boundaries.
-async function readWallet(){
+async function readWallet(box){
  const owner=m.owner,epoch=m.testEpoch;
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),8000);
  try{
-  const r=await fetch('/api/profile',{cache:'no-store',signal:controller.signal});
+  const r=await fetch('/api/profile'+(box?'?box='+box.id:''),{cache:'no-store',signal:controller.signal});
   if(r.status===401){m.signOut();return false;}
   if(!r.ok)return false;
-  const {member}=await r.json();
+  const {member,box:receipt}=await r.json();
   if(!member||member.owner!==owner||member.testEpoch!==epoch||m.owner!==owner||m.testEpoch!==epoch){
    location.replace('/');return false;
   }
   if(!Number.isSafeInteger(member.rev)||member.rev<m.rev||!member.value)return false;
+  if(box){
+   if(receipt===undefined||receipt&&(!itemById(receipt.item)||receipt.rev>member.rev))return false;
+   box.receipt=receipt;
+  }
   syncServerClock(member.serverTime);
-  if(member.rev>m.rev){
+  if(member.rev>m.rev||box){
    Object.assign(m,member);
    try{localStorage.setItem(AVATAR_KEY,JSON.stringify(m.value));}catch{}
   }
@@ -206,9 +250,13 @@ window.addEventListener('online',recheck);
 window.addEventListener('pageshow',recheck);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)recheck();});
 function purchase(action,args,cost){
+ const {rev,pricing}=m;
  return enqueue(async()=>{
   if(checkout)return unresolved();
-  const rev=m.rev;
+  // A queued wallet action may change the entitlement even if the amount
+  // stays the same. Only send the quote the player actually confirmed.
+  if(rev!==m.rev||pricing?.week!==m.pricing?.week||pricing?.wishSale?.id!==m.pricing?.wishSale?.id)
+   return {ok:false,reason:'stale',value:m.value};
   const result=await request(action,args,false,cost);
   if(result.reason!=='pending'||cost===0)return result;
   const patch=action==='purchaseAndWearAvatar'?args[0]:null;

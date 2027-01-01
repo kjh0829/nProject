@@ -12,7 +12,7 @@ import {mountStudio,updateStudio} from './runway-studio.mjs';
 import {switchModel} from './avatar-store.mjs';
 import {openMix,detailFrame} from './mix-room.mjs';
 import {trouserFitLabel} from './avatar-garment-fit.mjs?v=2';
-import {earningLabel,openEarnings,rememberPreview,recalledPreview} from './earn.mjs';
+import {earningLabel,openEarnings,rememberPreview,recalledPreview,freePlayRange} from './earn.mjs';
 import {mountRack} from './rack-pages.mjs';
 import {openPanel,availableGifts,initialWallet,expressionFrame} from './fitting-tools.mjs';
 import {guardianPortrait} from './guardian.mjs';
@@ -21,7 +21,7 @@ import {outfitEffect} from './editions.mjs';
 import {catalog,cardName,garmentQuery,matchesItem,designPatch,wardrobeSets,setsFor,activeItem,setSlots,collectionCount,rewardStatus,visibleItems} from './wardrobe-core.mjs';
 import {language,msg, formatLocale} from './locale.mjs';
 import {grade} from './style-code.mjs';
-import {collectionOf,salePrice,outfitPrice,regionPrizes,unlockedPrizes} from './collection-core.mjs';
+import {collectionOf,salePrice,weeklyWishPrice,outfitPrice,regionPrizes,unlockedPrizes} from './collection-core.mjs';
 import {readJourney} from './journey-saves.mjs';
 import {currentLevel,journeyLevels,nextJourneyLevel,stageNumber} from './campaign.mjs';
 import {stageEntry} from './stage-entry.mjs';
@@ -604,6 +604,11 @@ bundle.onclick=()=>{
  expandBundle(open);
  if(!open)revealRack();
 };
+// Both designs share the same purchase, even when the preview shows the
+// other cut. Keep the precise saved design until the player clears the goal.
+function activeWishOffer(item){
+ return !!item&&globalThis.runway?.pricing?.wishSale?.id===regularId(item.id);
+}
 // The quote is informational. The wallet still checks ownership, prices,
 // balance and revision when the confirmed patch reaches the server.
 function confirmWear(value,outfit,items,total){
@@ -620,6 +625,12 @@ function confirmWear(value,outfit,items,total){
  for(const item of items){
   const row=document.createElement('li'),art=document.createElement('span'),name=document.createElement('strong');
   name.textContent=item.name;row.append(art,name);
+  if(activeWishOffer(item)){
+   const tag=document.createElement('small');
+   tag.className='wish-sale-applied';
+   tag.textContent=labels('이번 주 20% 할인 사용','Uses this week’s 20% off');
+   name.append(tag);
+  }
   if(items.length>1){
    const unit=document.createElement('b');unit.textContent=salePrice(item)+' P';row.append(unit);
   }
@@ -733,7 +744,9 @@ function renderCheckout(v,outfit,progress,enabled){
   pages.heart(focus,!!collectionOf(v).favorites?.includes(focus?.id),!enabled,changes.length>0);
  }
  const regionGoal=pages&&item?.reward&&rewardStatus(item,progress,v);
- pages?.update({tab,theme:picker.value,cost,count:changes.length,
+ const offerPrice=pages&&!multi&&pending.some(i=>i.id===item?.id)?weeklyWishPrice(item):null;
+ const wishOffer=offerPrice!==null;
+ pages?.update({tab,theme:picker.value,cost,count:changes.length,wishOffer,
   pinnable:regionGoal&&!regionGoal.ready&&!regionGoal.claimed&&!owns(v.owned,item.id),
   shortage:locked||exclusive||claimable.length?0:shortage,
   comparison:pending.length?{value:v,items:pending}:null});
@@ -769,11 +782,13 @@ function renderCheckout(v,outfit,progress,enabled){
    (detail.hidden?grid.querySelector('.avatar-item'):bundle.hidden?title.querySelector('button'):bundle)?.focus({preventScroll:true});
   };
  }
- const wished=item&&collectionOf(v).wish===item.id;
+ const wished=item&&(collectionOf(v).wish===item.id||activeWishOffer(item));
  wish.setAttribute('aria-pressed',String(!!wished));
- wish.hidden=!item||item.box||owns(v.owned,item.id)||(!wished&&(item.reward?
+ wish.hidden=!item||item.box||owns(v.owned,item.id)||(!wished&&!wishOffer&&(item.reward?
   !regionGoal||regionGoal.claimed||regionGoal.ready:!collectionOf(v).favorites?.includes(item.id)));
  wish.textContent=wished?msg('목표 해제'):regionGoal?labels('이 옷을 목표로','Set outfit goal'):msg('대표 목표');
+ if(wishOffer&&!wished)wish.textContent=v.collection?.wish||v.collection?.target?
+  labels('목표 변경 · 20% 할인','Switch goal · 20% off'):labels('목표로 정하기 · 20% 할인','Set goal · 20% off');
  wish.disabled=!enabled;
  const goal=$('outfit-goal');
  goal.hidden=!!exclusive||rewards.length>0||!cost||changes.length<2;
@@ -800,7 +815,7 @@ function renderCheckout(v,outfit,progress,enabled){
   bundle.setAttribute('aria-label',[labels('선택 내역','Review selection'),...Array.from(bundle.childNodes,n=>n.textContent)].join(' · '));
  }
  detail.classList.toggle('points-short',short);
- if(short&&!(multi&&pages))note=[note,msg('{0} P 부족',shortage)].filter(Boolean).join(' · ');
+ if(short&&!(multi&&pages)&&!wishOffer)note=[note,msg('{0} P 부족',shortage)].filter(Boolean).join(' · ');
  const extra=[];
  if(fx?.full)extra.push(fx.symbol+' '+(fx.guardian!=null?msg('3연쇄에 수호자 등장'):msg('세트 효과 발동')));
  go.hidden=true;go.onclick=null;
@@ -815,11 +830,12 @@ function renderCheckout(v,outfit,progress,enabled){
  action.onclick=async()=>{
   if(busy||$('wear-checkout'))return;
   if(pages&&cost){
-   const revision=globalThis.runway.rev,origin=location.hash;
+   const {rev:revision,pricing}=globalThis.runway,origin=location.hash;
    if(!await confirmWear(v,outfit,pending,cost))return;
    if(origin!==location.hash)return;
    const current=readAvatar().value;
-   if(revision!==globalThis.runway.rev||avatarBalance(current)!==avatarBalance(v)||cost!==outfitPrice(current,patch)){
+   if(revision!==globalThis.runway.rev||avatarBalance(current)!==avatarBalance(v)||cost!==outfitPrice(current,patch)||
+      pricing?.week!==globalThis.runway.pricing?.week||pricing?.wishSale?.id!==globalThis.runway.pricing?.wishSale?.id){
     render();say(labels('보유 포인트와 가격을 다시 확인해 주세요.','Review the latest balance and price.'));
     return;
    }
@@ -908,7 +924,7 @@ function renderCheckout(v,outfit,progress,enabled){
    info.className='bundle-info';info.textContent=extra.join(' · ');title.append(info);
   }else note=[note,...extra].filter(Boolean).join(' · ');
  }
- if(globalThis.runway&&item&&tab==='shop'&&!item.reward&&!item.box){
+ if(globalThis.runway&&item&&tab==='shop'&&!item.reward&&!item.box&&!wishOffer){
   const price=salePrice(item);
   const info=price===null?(language==='en'?'Unavailable':'판매 중지'):[(language==='en'?['Basic','Rare','Special']:['기본','레어','스페셜'])[grade(item)],price<item.price?item.price+' → '+price+' P':''].filter(Boolean).join(' · ');
   note=[info,note].filter(Boolean).join(' · ');
@@ -921,7 +937,22 @@ function renderCheckout(v,outfit,progress,enabled){
    action.onclick=()=>{originalColors=false;render();};
   }
  }
- $('avatar-item-description').textContent=note;
+ const description=$('avatar-item-description');
+ description.textContent=note;
+ if(wishOffer){
+  const need=offerPrice-avatarBalance(v);
+  const panel=document.createElement('span'),price=document.createElement('strong'),progress=document.createElement('progress');
+  const caption=document.createElement('small');
+  panel.className='wish-sale';
+  price.textContent=(wished?labels('목표 할인','Goal price'):labels('할인 예상','Preview'))+' · '+item.price+' → '+offerPrice+' P';
+  progress.max=offerPrice;progress.value=Math.min(offerPrice,avatarBalance(v));
+  progress.setAttribute('aria-label',labels('할인가까지 모은 포인트','Points saved for the discounted price'));
+  caption.textContent=labels('주 1회 · 구매 시 20% 할인 · 중복 불가','20% off one purchase a week · No stacking');
+  panel.append(price,progress,need>0?
+   labels(need+' P 부족 · 자유 플레이 '+freePlayRange(need),need+' P short · '+freePlayRange(need)+' of free play'):
+   labels('할인가로 구매 가능','Enough points for this offer'),caption);
+  description.prepend(panel);
+ }
 }
 // Only replay a complete set when it changes or is explicitly requested.
 let previewEdition=null;
@@ -1095,7 +1126,7 @@ const appearance=mountAppearance(expressionFrame,(key,id,name)=>
  mutate(()=>setAvatarLook(key,id),language==='en'?name+' saved.':name+' 저장 완료'));
 $('avatar-wish').onclick=()=>{
  const item=itemById(selected);if(!item)return;
- const next=collectionOf(readAvatar().value).wish===item.id?null:item.id;
+ const next=collectionOf(readAvatar().value).wish===item.id||activeWishOffer(item)?null:item.id;
  const feedback=item.reward?(next?labels('내 목표에서 이 옷을 얻을 판을 확인하세요.','See My goals for your next stage.'):msg('목표 해제')):
   next?msg('구매 목표로 정했어요. 홈과 게임 결과에서 확인해 보세요.'):msg('구매 목표를 해제했어요.');
  void mutate(()=>setAvatarWish(next),feedback);

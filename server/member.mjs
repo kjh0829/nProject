@@ -72,7 +72,10 @@ export function members(db,path,cookie,env={}){
   admin INTEGER NOT NULL, wallet TEXT NOT NULL,journey TEXT NOT NULL,seed TEXT NOT NULL,rev INTEGER DEFAULT 0);
  CREATE TABLE IF NOT EXISTS activity(
   id INTEGER PRIMARY KEY,owner TEXT REFERENCES members(owner) ON DELETE CASCADE,
-  at INTEGER,action TEXT,detail TEXT,delta INTEGER,balance INTEGER,rev INTEGER,UNIQUE(owner,rev));`);
+  at INTEGER,action TEXT,detail TEXT,delta INTEGER,balance INTEGER,rev INTEGER,UNIQUE(owner,rev));
+ CREATE TABLE IF NOT EXISTS box_receipts(
+  owner TEXT NOT NULL,request TEXT NOT NULL,rev INTEGER NOT NULL,item TEXT NOT NULL,ribbons INTEGER NOT NULL,
+  PRIMARY KEY(owner,request),FOREIGN KEY(owner,rev) REFERENCES activity(owner,rev) ON DELETE CASCADE);`);
  const one=(sql,...args)=>db.prepare(sql).get(...args);
  const run=(sql,...args)=>db.prepare(sql).run(...args);
  let deriving=0;
@@ -88,7 +91,7 @@ export function members(db,path,cookie,env={}){
  const timer=setInterval(tick,300000);
  timer.unref();
  function find(id){return one('SELECT owner,name,admin,wallet,journey,seed,rev FROM members WHERE owner=?',id);}
- const view=(m,p=club.profile(m.owner))=>({production,serverTime:Date.now(),replayWeek:club.replayWeek(m.owner),ranksHidden:!!one('SELECT 1 FROM hidden_scores WHERE owner=?',m.owner),pricing:club.prices(),nick:p.nick,title:p.title,testing:!!p.test,testEpoch:p.epoch,owner:m.owner,name:m.name,admin:!!m.admin,value:JSON.parse(m.wallet),records:JSON.parse(m.journey).records,seed:m.seed,rev:m.rev});
+ const view=(m,p=club.profile(m.owner),now=Date.now(),value=JSON.parse(m.wallet))=>({production,serverTime:now,replayWeek:club.replayWeek(m.owner,now),ranksHidden:!!one('SELECT 1 FROM hidden_scores WHERE owner=?',m.owner),pricing:club.prices(now,m.owner,value),nick:p.nick,title:p.title,testing:!!p.test,testEpoch:p.epoch,owner:m.owner,name:m.name,admin:!!m.admin,value,records:JSON.parse(m.journey).records,seed:m.seed,rev:m.rev});
  const seed=()=>'score-'+randomUUID();
  let backing=false;
  const admit=authAdmission();
@@ -151,11 +154,17 @@ export function members(db,path,cookie,env={}){
    return result;
   });
  }
- async function mutate(uid,sid,{action,args,rev,owner,quote}){
+ async function mutate(uid,sid,{action,args,rev,owner,quote,quoteWeek,quoteWish}){
   check(owner===uid,403);
   check(typeof action==='string'&&Object.hasOwn(actions,action)&&Array.isArray(args)&&args.length===actions[action]);
   const m=find(uid),before=JSON.parse(m.wallet);
   if(rev!==m.rev)return {body:{...view(m),ok:false,reason:'stale'}};
+  const boxId=action==='openThemeBox'?args[0]?.requestId:undefined;
+  if(boxId!==undefined){
+   check(typeof boxId==='string'&&/^[a-f0-9]{32}$/.test(boxId));
+   if(one('SELECT 1 FROM box_receipts WHERE owner=? AND request=?',uid,boxId))
+    return {body:{...view(m),ok:false,reason:'stale'}};
+  }
   const data=new Map([[store.AVATAR_KEY,m.wallet],[JOURNEY_KEY,m.journey]]);
   const storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)};
   if(action==='claimAvatarGame'){
@@ -170,7 +179,7 @@ export function members(db,path,cookie,env={}){
    args=[game];
   }
   const shopping=['purchaseAvatar','purchaseAndWearAvatar'].includes(action);
-  const result=shopping?club.purchase(before,action,args[0],quote):await store[action](...args,storage);
+  const result=shopping?club.purchase(before,action,args[0],quote,uid,quoteWeek,quoteWish):await store[action](...args,storage);
   if(shopping&&result.ok){
    check(validAvatar(result.value));
    storage.setItem(store.AVATAR_KEY,JSON.stringify(result.value));
@@ -196,6 +205,10 @@ export function members(db,path,cookie,env={}){
     if(['purchaseAndWearAvatar','equipAvatar','loadLook','claimWardrobeRewards','wearPrize'].includes(action)
        &&Object.keys(after.equipped).some(k=>before.equipped[k]!==after.equipped[k]))play.wear(uid);
     run('INSERT INTO activity VALUES(NULL,?,?,?,?,?,?,?)',uid,Date.now(),action,detail,bal-avatarBalance(before),bal,rev+1);
+    // Correlate a lost reply to this particular opening, even if the next
+    // device also opened a box. Old activity and wallet entries stay intact.
+    if(boxId)run('INSERT INTO box_receipts(owner,request,rev,item,ribbons) VALUES(?,?,?,?,?)',
+     uid,boxId,rev+1,result.item.id,result.delta);
    });
   }
   return {body:{...result,...view(find(uid))}};

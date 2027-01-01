@@ -43,6 +43,15 @@ export function salePrice(item){
  const id=regularId(item.id),list=globalThis.runway?.pricing?.list;
  return list&&Object.hasOwn(list,id)?list[id]:item.price;
 }
+// Preview only. The member service recalculates this against its own active
+// prices and entitlement before it debits a single item or an outfit.
+export function weeklyWishPrice(item,pricing=globalThis.runway?.pricing){
+ if(!pricing?.wishSale||pricing.wishSale.used||!item||item.reward||item.box)return null;
+ const id=regularId(item.id),base=itemById(id);
+ if(!(base?.price>=300))return null;
+ if(Object.hasOwn(pricing.list,id))return pricing.wishSale.id===id?pricing.list[id]:null;
+ return Math.floor(base.price*.8);
+}
 export function outfitPrice(value,patch) {
  const outfit = {...value.equipped,...patch};
  if (!matchingOutfit(outfit,value.body)||!validOutfit(outfit, Object.values(outfit).filter(Boolean))) return null;

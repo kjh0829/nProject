@@ -11,6 +11,7 @@ import {stageNumber,order} from '../docs/campaign.mjs';
 import {itemById,regularId,avatarThemes} from '../docs/avatar-data.mjs';
 import {catalog,collectionMission,matchesShopTheme} from '../docs/wardrobe-core.mjs';
 import {isFor} from '../docs/menswear.mjs';
+import {weeklyWishPrice} from '../docs/collection-core.mjs';
 import {styleCode} from '../docs/style-code.mjs';
 import {calendar,targets,passRewards,currentFair,updateFair} from '../docs/fair-core.mjs';
 import {balance,redeemMail} from './account.mjs';
@@ -132,6 +133,7 @@ export function createClub(db,find,derive){
   run('INSERT INTO logins VALUES(?,?,?,?,?)',randomUUID(),id,sid,Date.now(),os+' · '+browser);
  }
  function record(id,action,before,after,game,result,event){
+  if(action==='purchaseAvatar'||action==='purchaseAndWearAvatar')recordWishSale(id,result);
   sync(id,after,null,action,Date.now(),before);
   if(action==='saveFair'&&after.fair.serial!==(before.fair?.serial||0)){
    // updateFair validated this specific path and incremented the serial once.
@@ -233,18 +235,35 @@ export function createClub(db,find,derive){
   }
   return list;
  }
- function prices(now=Date.now()){
-  const theme=avatarThemes[calendar(now).week%avatarThemes.length];
+ function prices(now,owner,wallet){
+  const {week}=calendar(now);
+  const theme=avatarThemes[week%avatarThemes.length];
   const list={};
   for(const i of items)if(matchesShopTheme(i,theme.id))list[i.id]=Math.floor(i.price*.8);
   for(const row of all('SELECT * FROM offers WHERE untilAt>?',now))list[row.sku]=row.enabled?row.price:null;
-  return {list,theme:theme.name,themeId:theme.id};
+  const used=!!one('SELECT 1 FROM prizes WHERE owner=? AND ref=?',owner,'wish-sale:'+week);
+  const pricing={list,theme:theme.name,themeId:theme.id,week,wishSale:{id:null,used}};
+  const item=itemById(regularId(wallet.collection?.wish));
+  const amount=weeklyWishPrice(item,pricing);
+  if(amount!==null&&!wallet.owned.includes(item.id)&&isFor(item,wallet.body)){
+   pricing.wishSale.id=item.id;
+   list[item.id]=amount;
+  }
+  return pricing;
  }
- function purchase(before,action,input,quote){
+ // One zero-value entitlement per member and week. Both checkout paths call
+ // this inside the transaction that writes the wallet and actual paid amount.
+ function recordWishSale(owner,result){
+  if(result.wishWeek===undefined)return;
+  const now=Date.now();
+  check(calendar(now).week===result.wishWeek,409);
+  check(run('INSERT OR IGNORE INTO prizes VALUES(?,?,?,0)',owner,'wish-sale:'+result.wishWeek,now).changes,409);
+ }
+ function purchase(before,action,input,quote,owner,quoteWeek,quoteWish){
   const wear=action==='purchaseAndWearAvatar';
   check(!wear||input&&typeof input==='object'&&!Array.isArray(input));
-  const v=structuredClone(before),rates=prices().list;
-  let total=0,changed=false;
+  const v=structuredClone(before),{list:rates,week,wishSale}=prices(Date.now(),owner,before);
+  let total=0,changed=false,useWish=false;
   for(const id of new Set((wear?Object.values(input):[input]).filter(x=>x!==null).map(regularId))){
    if(v.owned.includes(id)){
     if(!wear)return {ok:false,reason:'owned'};
@@ -252,6 +271,11 @@ export function createClub(db,find,derive){
    }
    const item=items.find(i=>i.id===id);
    if(!item||!isFor(item,v.body)||rates[id]===null)return {ok:false,reason:'locked'};
+   if(wishSale.id===id||quoteWish===id){
+    // An operator offer with the same price must not silently use a new week.
+    if(week!==quoteWeek||quoteWish!==wishSale.id)return {ok:false,reason:'price'};
+    useWish=true;
+   }
    const price=rates[id]??item.price;
    total+=price;changed||=price!==item.price;
    if(avatarBalance(v)<price)return {ok:false,reason:'funds'};
@@ -259,7 +283,9 @@ export function createClub(db,find,derive){
   }
   if(!wear&&typeof input!=='string')return {ok:false,reason:'invalid'};
   if((changed||quote!==undefined)&&total!==quote)return {ok:false,reason:'price'};
-  return wear?dressAvatar(v,input):{ok:true,value:v};
+  const result=wear?dressAvatar(v,input):{ok:true,value:v};
+  if(result.ok&&useWish)result.wishWeek=week;
+  return result;
  }
  function activeRewards(id,summary,now){
   const v=JSON.parse(find(id).wallet),routine=currentWeek(v,now),fair=currentFair(v,now);
@@ -358,7 +384,7 @@ export function createClub(db,find,derive){
  }
  function home(id){
   const p=profile(id),summary=stats(id),now=Date.now(),m=find(id),{week}=calendar(now);
-  return {owner:id,serverTime:now,replayWeek:replayWeek(id,now),ranksHidden:!!one('SELECT 1 FROM hidden_scores WHERE owner=?',id),frame:!!one("SELECT 1 FROM inventory WHERE owner=? AND sku='moon-frame'",id),nick:p.nick,display:label(id),title:p.title,summary,missions:rewards(id,summary,now),pricing:prices(now),rev:m.rev,
+  return {owner:id,serverTime:now,replayWeek:replayWeek(id,now),ranksHidden:!!one('SELECT 1 FROM hidden_scores WHERE owner=?',id),frame:!!one("SELECT 1 FROM inventory WHERE owner=? AND sku='moon-frame'",id),nick:p.nick,display:label(id),title:p.title,summary,missions:rewards(id,summary,now),pricing:prices(now,id,JSON.parse(m.wallet)),rev:m.rev,
    theme:avatarThemes[week%avatarThemes.length].name,week,stars:balance(db,id),
    style:one('SELECT style FROM players WHERE id=?',id).style,currentStyle:styleCode(JSON.parse(m.wallet)),
    recovery:!!p.recovery,joined:p.joined,testing:!!p.test};
@@ -596,8 +622,10 @@ export function createClub(db,find,derive){
    }else if(action==='buy'){
     change(id,'boutique',b.sku,v=>{
      check(Number.isInteger(b.price));
-     const result=purchase(v,'purchaseAvatar',b.sku,b.price);
+     const result=purchase(v,'purchaseAvatar',b.sku,b.price,id,b.quoteWeek,b.quoteWish);
      check(result.ok,409);
+     if(result.wishWeek!==undefined)check(b.rev===find(id).rev,409);
+     recordWishSale(id,result);
      Object.assign(v,result.value);
     });
    }else if(['entry','withdraw','vote','unvote'].includes(action))weekly(id,b);

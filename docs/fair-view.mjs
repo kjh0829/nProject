@@ -1,6 +1,8 @@
 import {guardDialog} from './dialog-back.mjs';
 import {readJourney} from './journey-saves.mjs';
 import {afterDaily} from './daily-route.mjs';
+import {resultMissions} from './result-missions.mjs';
+import {boxGoal,ribbonTokenPrice} from './theme-boxes.mjs';
 import {focusRetry} from './solo-goals.mjs';
 import {savedRound,rememberRound,clearRound,pauseRound} from './fair-session.mjs';
 import {language} from './locale.mjs';
@@ -30,6 +32,7 @@ confirmExit.setAttribute('aria-describedby','fair-exit-note');
 document.body.append(confirmExit);
 function release(){
  version++;
+ dialog.querySelector('.result-mission')?.remove();
  requestExit=null;
  stopWaiting?.();
  stopSummary?.();
@@ -247,10 +250,25 @@ function dailyGoal(goal,best,complete){
  function update(){
   const snapshot=member.tokenSummary;
   const personal=t('다음 목표 · '+score(best)+' 넘기','Next goal · Beat '+score(best));
-  if(member.testing||!snapshot||snapshot.rev!==member.rev||snapshot.frame||complete){
+  const box=boxGoal(member.value,member);
+  const wantRibbon=box?.unlocked&&!box.free&&box.need>box.freeReady&&
+   !member.value.ribbonWeeks?.includes(snapshot?.week);
+  if(member.testing||!snapshot||snapshot.rev!==member.rev||(!wantRibbon&&(snapshot.frame||complete))){
    goal.replaceChildren(make('b',personal));return;
   }
   const {stars}=snapshot;
+  if(wantRibbon){
+   const missing=ribbonTokenPrice-stars;
+   if(missing<=0){
+    goal.replaceChildren(button(t('리본 교환 보기 ›','View ribbon trade ›'),()=>window.dispatchEvent(new Event('teum-ribbon'))));
+   }else{
+    const bar=make('progress');
+    bar.max=ribbonTokenPrice;bar.value=stars;bar.setAttribute('aria-label',t('별 토큰','Star tokens'));
+    goal.replaceChildren(make('b',t('리본 교환까지 별 토큰 '+missing+'개',missing+' tokens to a ribbon')),
+     make('small',t('별 토큰 하루 1개 · 교환은 주 1회','1 token a day · Trade weekly')),bar);
+   }
+   return;
+  }
   if(stars>=5){
    goal.replaceChildren(button(t('달빛 테두리 교환 보기 ›','View moon frame ›'),()=>location.replace('#hub?tab=history&view=stars')));
    return;
@@ -285,15 +303,21 @@ function savedChallenge(mode,round,prior,result,hero,alert,actions){
    t('포인트와 토큰은 하루 한 번','Points & token once a day'))+' · '+xp;
   dailyGoal(goal,receipt.daily,receipt.pass>=targets.length);
   const progress=readJourney();
+  let refreshGoal;
   if(progress.writable){
-   const next=afterDaily(result.value,progress.value,window.runway.records);
+   let next;
    const go=button('',()=>{
     if(next.retry)focusRetry(next.retry);
     location.replace(next.href);
    },'gold-btn daily-next');
-   go.append(make('b',next.title+' ›'),make('small',next.note));
+   refreshGoal=()=>{
+    next=afterDaily(window.runway.value,progress.value,window.runway.records);
+    go.replaceChildren(make('b',next.title+' ›'),make('small',next.note));
+   };
+   refreshGoal();
    actions.append(go);
   }
+  resultMissions($('star-close'),refreshGoal);
   actions.append(button(t('내 기록에 도전','Beat my score'),again,
    progress.writable?'daily-replay':'daily-replay gold-btn'));
  }else{

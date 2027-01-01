@@ -73,8 +73,14 @@ const assert=require('node:assert/strict');
   await p.evaluate(async()=>{
    const store=await import('/avatar-store.mjs');
    if(!(await store.claimWardrobeRewards(['citrus-lane-shoe'])).ok)throw Error('shoe');
+   // The 300 P top now costs 240 P as this week's wish. Spend exactly
+   // the 60 P discount first so stage 3 still crosses the same threshold.
+   if(!(await store.purchaseAvatar('hat-beret')).ok)throw Error('beret');
    if(!(await store.toggleFavorite('rose-silk-top')).ok)throw Error('favorite');
    if(!(await store.setAvatarWish('rose-silk-top')).ok)throw Error('wish');
+   const {avatarBalance}=await import('/avatar-core.mjs');
+   const price=runway.pricing.list['rose-silk-top'],balance=avatarBalance(runway.value);
+   if(price!==240||balance>=price||balance+80<price)throw Error('wish price threshold');
   });
   await p.goto(origin+'/?lang=ko&gift=1#challenge?journey=3');
   const moves=await p.evaluate(async()=>{

@@ -73,13 +73,51 @@ export function boxState(v,progress,region,ledger=boxLedger(v)){
  const missing=pool.filter(i=>!v.owned.includes(i.id));
  const free=!ledger.opened.has(region);
  const available=m.complete&&!!missing.length;
- const draw=!available?[]:free?exclusive.filter(i=>!v.owned.includes(i.id)):missing.length===1?missing:pool;
- const key=JSON.stringify([region,ledger.turns,free,draw.map(i=>i.id),missing.map(i=>i.id)]);
- return {region,pool,missing,pending,draw,free,key,unlocked:m.complete,ribbons:ledger.ribbons,
+ // Do not reward postponing regional choices. A complete pool unlocks the
+ // final pair and one extra ticket for the member's active, unowned wish.
+ const complete=available&&!free&&!pending.length;
+ const choose=complete&&missing.length===2;
+ const wish=regularId(v.collection?.wish);
+ const boost=complete&&missing.length>=3&&missing.some(i=>i.id===wish)?wish:null;
+ // pool stays unique. draw contains either selectable pieces or the actual
+ // tickets used by both the random draw and the odds shown before spending.
+ const draw=!available?[]:free?exclusive.filter(i=>!v.owned.includes(i.id)):
+  choose||missing.length===1?missing:boost?pool.flatMap(i=>i.id===boost?[i,i]:[i]):pool;
+ const key=JSON.stringify(['box-v2',region,boxPrice,ribbonPrice,ledger.turns,ledger.ribbons,
+  free,choose,wish,draw.map(i=>i.id),missing.map(i=>i.id)]);
+ return {region,pool,missing,pending,draw,free,choose,boost,key,unlocked:m.complete,ribbons:ledger.ribbons,
   total:pool.length+pending.length,have:pool.length-missing.length,
   canPick:available&&!free&&ledger.ribbons>=ribbonPrice};
 }
-// Return the live draw denominator, never a probability for a future pool.
+
+// Worst reachable spend while the pool stays fixed and the player uses
+// five ribbons as soon as possible. A miss is either a new item (+1) or a
+// repeat (+3). Only the former shrinks the pool of unowned items.
+function ceiling(state,weight){
+ const {missing,pending,ribbons,free,draw}=state;
+ function paid(left,credit){
+  if(credit>=ribbonPrice)return 0;
+  if(left===1||left===2&&!pending.length)return boxPrice;
+  return boxPrice+Math.max(paid(left-1,credit+1),paid(left,credit+3));
+ }
+ if(!free)return paid(missing.length,ribbons);
+ // The free box can draw only unowned exclusives, never a duplicate.
+ return weight===draw.length?0:paid(missing.length-1,ribbons+1);
+}
+
+// Integer numerators over total. weight is for the individual thumbnail,
+// including an owned item. target / other / duplicate are disjoint.
+export function boxOdds(state,id){
+ const {draw,missing,choose}=state;
+ const key=regularId(id),eligible=missing.some(i=>i.id===key);
+ const total=choose?1:draw.length;
+ const weight=draw.filter(i=>i.id===key).length;
+ const target=eligible?weight:0;
+ const duplicate=draw.filter(i=>!missing.includes(i)).length;
+ return {weight,total,target,other:total-target-duplicate,duplicate,
+  maxCost:eligible&&total?ceiling(state,weight):null};
+}
+
 // Ribbons from unopened regions are potential, not spendable, credit.
 export function boxGoal(v,progress,itemId=v.collection?.wish){
  const item=itemById(regularId(itemId));
@@ -87,12 +125,13 @@ export function boxGoal(v,progress,itemId=v.collection?.wish){
  const region=item.box||item.edition,ledger=boxLedger(v);
  const state=boxState(v,progress,region,ledger);
  if(!state?.missing.some(i=>i.id===item.id))return null;
- const {free,unlocked,ribbons,canPick,draw}=state;
+ const {free,unlocked,ribbons,canPick,choose,boost}=state;
+ const odds=boxOdds(state,item.id);
  const available=boxThemes.filter(id=>id!==region&&!ledger.opened.has(id));
  const ready=available.filter(id=>milestones(id,progress)?.complete);
  return {item,region,free,unlocked,ribbons,canPick,need:Math.max(0,ribbonPrice-ribbons),
   freeReady:ready.length,freeLeft:available.length,freeRegion:ready[0],nextRegion:available[0],
-  chance:draw.some(i=>i.id===item.id)?draw.length:0};
+  choose,boost,odds,chance:odds.target?odds.total:0};
 }
 export function openBox(v,progress,action,random=Math.random){
  const fail=reason=>({ok:false,reason,value:v});
@@ -100,13 +139,15 @@ export function openBox(v,progress,action,random=Math.random){
  if(!state?.draw.length)return fail('locked');
  // The caller must confirm the exact pool, price and wallet revision shown.
  if(state.key!==action.key)return fail('stale');
- const {free,draw,missing,canPick}=state;
+ const {free,draw,missing,canPick,choose}=state;
  const picking=action.kind==='pick';
  if(!picking&&action.kind!==(free?'free':'points'))return fail('invalid');
- if(picking&&(!canPick||!missing.some(i=>i.id===action.id)))return fail('invalid');
+ if(picking&&!canPick)return fail('invalid');
+ const selected=picking||choose;
+ if(selected&&!missing.some(i=>i.id===action.id))return fail('invalid');
  const cost=free||picking?0:boxPrice;
  if(v.welcome+v.earned-v.spent<cost)return fail('funds');
- const item=picking?itemById(action.id):draw[Math.floor(random()*draw.length)];
+ const item=selected?itemById(action.id):draw[Math.floor(random()*draw.length)];
  if(!item)return fail('invalid');
  const id=item.id,duplicate=v.owned.includes(id);
  const entry=v.boxes?.[id]||{via:duplicate?'legacy':action.kind,repeats:0};

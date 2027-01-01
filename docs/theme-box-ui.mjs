@@ -2,7 +2,7 @@ import {prizeLight} from './prize-light.mjs';
 import {openEarnings,rememberBox} from './earn.mjs';
 import {language} from './locale.mjs';
 import {chapters} from './campaign.mjs';
-import {boxThemes,boxState,boxLedger,boxGoal,boxPrice,ribbonPrice,ribbonTokenPrice} from './theme-boxes.mjs';
+import {boxThemes,boxState,boxLedger,boxGoal,boxOdds,boxPrice,ribbonPrice,ribbonTokenPrice} from './theme-boxes.mjs';
 import {readAvatar,openThemeBox,switchModel,toggleFavorite,setAvatarWish} from './avatar-store.mjs';
 import {guardDialog} from './dialog-back.mjs';
 import {avatarBalance} from './avatar-core.mjs';
@@ -26,7 +26,9 @@ const dialog=el('dialog');
 dialog.id='theme-box';
 dialog.setAttribute('aria-labelledby','box-title');
 document.body.append(dialog);
-let busy=false,region,selected;
+let busy=false,region,selected,returnGoal;
+const percent=(n,d)=>Number((100*n/d).toFixed(1))+'%';
+const fraction=(n,d)=>!n?'0%':n===d?'100%':n+'/'+d;
 const home=document.getElementById('home-box');
 function refreshHome(){
  const {value:v,writable}=readAvatar(),journey=readJourney();
@@ -41,11 +43,12 @@ function refreshHome(){
  home.textContent=free.length?t('무료 상자 ','Free box ×')+free.length:t('선택 상자','Pick a gift');
 }
 let opening=0;
-async function open(regionId,id){
+async function open(regionId,id,from=null){
  if(busy||!boxThemes.includes(regionId))return;
  const ticket=++opening;
- region=regionId;selected=id;
+ region=regionId;selected=id;returnGoal=from;
  if(!dialog.open)dialog.showModal();
+ if(window.runway?.boxPending?.())return checkResult();
  // A return link is a destination, never authority to reuse a previous
  // draw. Reload this member before deriving a new pool and a new quote.
  if(window.runway&&new URLSearchParams(location.hash.split('?')[1]).has('boxReturn')){
@@ -76,12 +79,44 @@ for(const name of ['teum-avatar-changed','teum-journey-saved','teum-game-restore
 }
 refreshHome();
 
+// A check never resends the opening. A receipt from another region can
+// arrive after returning to the wardrobe or reopening this tab.
+async function checkResult(){
+ if(busy||!dialog.open)return;
+ busy=true;
+ const title=el('h2','',t('개봉 내역 확인','Check opening'));
+ title.id='box-title';
+ releaseAvatar(dialog);
+ dialog.replaceChildren(title,el('p','bx-note',t('받은 옷과 잔액 확인 중…','Checking your item and balance…')));
+ const outcome=await window.runway.checkBox();
+ busy=false;
+ if(!dialog.open)return;
+ if(outcome.ok)return reveal(outcome,selected);
+ if(!window.runway.boxPending()){
+  display(null,t('확인된 개봉이 없어요. 잔액을 확인해 주세요.','No opening found. Review your balance.'));
+  return;
+ }
+ const controls=el('div','bx-actions');
+ controls.append(button('bx-back',t('닫기','Close'),()=>dialog.close()),
+  button('bx-check',t('결과 확인','Check result'),checkResult));
+ dialog.replaceChildren(title,el('p','bx-note',t('연결이 끊겼어요. 결과를 확인한 뒤 다시 열 수 있어요.',
+  'Connection lost. Check the previous result before opening again.')),controls);
+}
+window.addEventListener('online',()=>{if(dialog.querySelector('.bx-check')&&window.runway?.boxPending?.())void checkResult()});
+function reveal(outcome,previous){
+ region=outcome.item.box||outcome.item.edition;
+ selected=outcome.item.id;
+ display(outcome,outcome.reconciled?t('개봉 결과와 잔액을 확인했어요.','Opening and balance verified.'):'',previous);
+}
+
 function display(result=null,message='',returnTo=null){
+ if(window.runway?.boxPending?.())return checkResult();
+ const shownRev=window.runway?.rev;
  const {value:v,writable}=readAvatar(),journey=readJourney();
  const progress=window.runway?{records:window.runway.records}:journey.value;
  const state=boxState(v,progress,region);
  if(!state){dialog.close();return;}
- const {free,unlocked,pool,missing,pending,draw,have,total,ribbons,canPick}=state;
+ const {free,unlocked,pool,missing,pending,draw,have,total,ribbons,canPick,choose,boost}=state;
  const chapter=chapters.find(c=>c.id===region);
  const favorites=v.collection?.favorites||[];
  const item=pool.find(i=>i.id===selected)||missing.find(i=>i.id===v.collection?.wish)||missing.find(i=>favorites.includes(i.id))||missing[0]||pool[0];
@@ -160,7 +195,8 @@ function display(result=null,message='',returnTo=null){
  const list=el('div','bx-list');
  const thumbnails=[];
  for(const it of pool){
-  const picked=v.owned.includes(it.id),chance=draw.includes(it)?'1/'+draw.length:'—';
+  const picked=v.owned.includes(it.id),odds=boxOdds(state,it.id);
+  const chance=!odds.weight?'—':choose?t('선택','Pick'):fraction(odds.weight,odds.total);
   const b=button('bx-item','',()=>{selected=it.id;display();});
   b.dataset.boxItem=it.id;
   b.setAttribute('aria-pressed',String(it.id===item.id));
@@ -168,37 +204,51 @@ function display(result=null,message='',returnTo=null){
   thumbnails.push([art,it]);
   b.title=it.name;
   b.append(art,el('span','bx-name',(favorites.includes(it.id)?'♥ ':'')+it.name),
-   el('small','',(picked?'✓ ':it.box?'✦ ':'')+(chance==='1/1'?'100%':chance)));
+   el('small','',(picked?'✓ ':it.id===boost?'★ ':it.box?'✦ ':'')+chance));
+  b.setAttribute('aria-label',it.name+' · '+(picked?t('보유 ','Owned '):'')+chance);
   list.append(b);
  }
  const info=el('div','bx-info');
- info.append(el('strong','',t('상자 수집 ','Collection ')+have+'/'+total),el('small','',t('✦ 전용　✓ 보유　·　개봉 확률','✦ Exclusive　✓ Owned · Odds')));
+ info.append(el('strong','',t('상자 수집 ','Collection ')+have+'/'+total),el('small','',boost?t('★ 목표 가중치 2배 · ✓ 보유','★ 2× weight · ✓ Owned'):
+  choose?t('미보유 두 벌 중 선택','Choose one of two'):t('✦ 전용　✓ 보유　·　개봉 확률','✦ Exclusive　✓ Owned · Odds')));
  const note=el('p','bx-rule',t('새 옷은 리본 1개, 중복은 리본 3개를 받아요. 리본 5개로 미보유 의상 하나를 고르세요.','New items give 1 ribbon, duplicates give 3. Pick an unowned piece for 5 ribbons.'));
  if(!unlocked)note.textContent=t('지역을 완주하면 첫 상자는 무료예요.','Complete this region for your free first box.');
  else if(!missing.length)note.textContent=pending.length?t('남은 클리어 보상을 선택하면 반대편 의상이 추가돼요.','Claim the remaining stage prizes to add their other styles.'):t('이 테마의 모든 아이템을 모았어요!','Collection complete!');
  else if(free)note.textContent=item.reward?t('전용 3종 중 무작위 1개 + 리본 1개. 이 옷은 개봉 후 리본 5개로 선택해요.','1 random exclusive + 1 ribbon. Pick this cut for 5 ribbons after opening.'):
   t('전용 3종 중 무작위 1개 + 리본 1개','1 of 3 exclusives at random + 1 ribbon');
+ else if(choose)note.textContent=t('남은 두 벌 중 선택한 한 벌을 확정으로 받아요.','Choose one of the two remaining pieces.');
  else if(missing.length===1)note.textContent=t('마지막 한 벌은 확정으로 받아요.','Your last available item is guaranteed.');
  if(goal&&unlocked){
-  const odds=goal.chance===1?'100%':goal.chance?'1/'+goal.chance:'0%';
-  const compare=el('span','bx-costs');
+  const {target,other,duplicate,total:den,maxCost}=goal.odds;
+  const compare=button('bx-costs','',()=>showRoutes(goal,2));
+  compare.setAttribute('aria-haspopup','dialog');
   function entry(title,value){
    const cell=el('span');
    cell.append(el('span','',title),el('b','',value));
    compare.append(cell);
   }
-  entry(t('첫 무료','First free'),free?odds:t('사용함','Used'));
-  entry(boxPrice+' P',free?t('개봉 후','After free'):odds);
-  entry(t('리본 5개','5 ribbons'),canPick?t('확정','Pick now'):
-   free?t('개봉 후','After free'):t(goal.need+'개 더',goal.need+' more'));
-  const advice=free?(goal.chance?t('전용 3종 중 하나 · 리본 +1','1 of 3 exclusives · +1 ribbon'):
-    t('다른 쪽 보상은 첫 무료 개봉 후에 나와요.','Other cuts unlock after your free box.')):
-   goal.chance===1?t('마지막 후보 확정 · 120 P로 받으면 리본 +1','Guaranteed last item · 120 P also earns 1 ribbon'):
-   t('새 옷 +1 · 중복 +3 리본','Ribbons · New +1 · Repeat +3');
+  entry(t('선택한 옷','This piece')+(target===0||target===den?'':' '+fraction(target,den)),percent(target,den));
+  entry(t('다른 새 옷','Other new'),percent(other,den));
+  entry(t('보유 중복 ›','Repeat ›'),percent(duplicate,den));
+  const rate=fraction(target,den);
+  const advice=free?(target?t('첫 무료 '+rate+' · 새 옷과 리본 +1','First free '+rate+' · New +1 ribbon'):
+    t('이 옷은 무료 개봉 후부터 나와요','This cut is available after the free draw')):
+   choose?t('두 벌 중 직접 선택 · 새 옷 +1 리본','Choose 1 of 2 · +1 ribbon'):
+   target===den?t('마지막 한 벌 확정 · 리본 +1','Guaranteed last piece · +1 ribbon'):
+   t('신규 +1 · 중복 +3 · 5리본 선택 시 최대 ','New +1 · Repeat +3 · Pick at 5 · Max ')+maxCost+' P';
   note.replaceChildren(compare,el('span','bx-advice',advice));
+  if(!free&&target!==den){
+   const bar=el('span','bx-strip');
+   bar.setAttribute('aria-hidden','true');
+   for(const weight of [target,other,duplicate]){
+    const part=el('i');part.style.flex=String(weight);part.hidden=!weight;bar.append(part);
+   }
+   note.prepend(bar);
+  }
  }
  const bottom=el('div','bx-actions');
- const main=button('bx-open',free?t('무료로 열기','Open free'):t(boxPrice+'P로 열기','Open · '+boxPrice+' P'),()=>free?commit('free'):confirm('points'));
+ const main=button('bx-open',free?t('무료로 열기','Open free'):choose||draw.length===1?
+  t(boxPrice+'P 확정 선택','Pick · '+boxPrice+' P'):t(boxPrice+'P로 열기','Open · '+boxPrice+' P'),()=>free?commit('free'):confirm('points'));
  main.disabled=!safe||!canPay;
  const pick=button('bx-pick',t('리본 5개로 선택','Pick · 5 ribbons'),()=>confirm('pick'));
  pick.disabled=!safe||owns;
@@ -207,19 +257,40 @@ function display(result=null,message='',returnTo=null){
   display();
  });
  main.classList.add('panel-icon');back.classList.add('panel-icon');
- if(result)bottom.append(back);
+ if(result&&returnGoal&&region!==returnGoal.region){
+  const dest=returnGoal;
+  const home=button('bx-return',t(dest.item.name+' · 목표로 돌아가기','Back to '+dest.item.name),()=>open(dest.region,dest.item.id));
+  bottom.append(home);
+ }else if(result)bottom.append(back);
  else if(!unlocked){
   const route=el('a','bx-route',t('스테이지로 이동','Go to region'));
   route.href='#journey?region='+region;
   route.onclick=()=>dialog.close();
   bottom.append(route);
- }else if(draw.length&&window.runway&&owns){
+ }else if(draw.length&&(window.runway||choose||draw.length===1)&&owns){
   // A different device may have obtained the requested cut while the
   // player was earning points. Never quote a different item in its place.
   note.textContent=t('이미 보유한 의상이에요.','Already in your closet.');
   bottom.append(button('bx-back',t('남은 의상 보기','View remaining items'),()=>{selected=null;display();}));
  }else if(draw.length){
   if(canPick&&!owns)bottom.append(pick);
+  else if(goal&&!free&&goal.freeReady>=goal.need){
+   const next=chapters.find(c=>c.id===goal.freeRegion);
+   const route=button('bx-free',t('무료 '+goal.need+'곳 → 선택','Pick after '+goal.need+' free'),()=>open(next.id,null,goal));
+   route.disabled=!safe;
+   route.setAttribute('aria-label',route.textContent+' · '+next.name+' · 0 P');
+   bottom.append(route);
+   note.querySelector('.bx-advice').textContent=t(next.name+'부터 무료 · 목표까지 0 P','Free at '+next.name+' · 0 P to pick');
+  }else if(goal&&!free&&!window.runway.testing&&goal.need===1){
+   // Do not substitute a new action under a finger while a quote loads.
+   const trade=button('bx-trade',t('리본 1개 더','1 more ribbon'),()=>showRoutes(goal));
+   bottom.append(trade);
+   ribbonRequest().then(q=>{
+    if(!trade.isConnected||q.rev!==shownRev||q.used||q.stars<ribbonTokenPrice)return;
+    trade.textContent=t('토큰으로 선택','Trade & pick');
+    trade.classList.add('ready');
+   }).catch(()=>{});
+  }
   if(!canPay&&safe){
    main.disabled=false;
    const need=boxPrice-avatarBalance(v);
@@ -230,6 +301,7 @@ function display(result=null,message='',returnTo=null){
    };
   }
   bottom.append(main);
+  if(bottom.childElementCount>1)main.classList.add('bx-secondary');
  }else bottom.append(button('bx-back',t('닫기','Close'),()=>dialog.close()));
  if(!safe)status.textContent=t('저장 상태를 확인해 주세요.','Check your save first.');
  const more=el('details','bx-more');
@@ -261,10 +333,10 @@ function display(result=null,message='',returnTo=null){
  }
  function confirm(kind){
   const choice=kind==='pick';
-  const question=choice?t('‘'+item.name+'’ 선택에 리본 5개를 쓸까요?', 'Spend 5 ribbons on '+item.name+'?'):
-    draw.length===1?t('‘'+draw[0].name+'’ 확정 획득에 '+boxPrice+'P를 쓸까요?', 'Spend '+boxPrice+' P for '+draw[0].name+'?'):
-    t(boxPrice+'P로 무작위 아이템 1개를 받을까요?', 'Spend '+boxPrice+' P for one random item?');
-  status.textContent=question;
+  const question=choice?t(item.name+' 선택 · 리본 '+ribbons+' → '+(ribbons-ribbonPrice)+'개','Pick '+item.name+' · Ribbons '+ribbons+' → '+(ribbons-ribbonPrice)):
+    choose||draw.length===1?t(item.name+' 확정 · '+boxPrice+' P · 리본 +1',item.name+' guaranteed · '+boxPrice+' P · +1 ribbon'):
+    t('무작위 1회 · '+boxPrice+' P 사용','Random draw · Spend '+boxPrice+' P');
+  status.textContent=question+' · '+(choice?'0 P':avatarBalance(v)+' → '+(avatarBalance(v)-boxPrice)+' P');
   bottom.replaceChildren(button('bx-back',t('취소','Cancel'),()=>display()),
     button('bx-confirm',t('확인','Confirm'),()=>commit(kind)));
   dialog.scrollTop=0;
@@ -273,14 +345,15 @@ function display(result=null,message='',returnTo=null){
   if(busy)return;
   busy=true;
   for(const b of dialog.querySelectorAll('button'))b.disabled=true;
-  const outcome=await openThemeBox({region,key:state.key,kind,id:item.id});
+  const outcome=await openThemeBox({region,key:state.key,kind,id:item.id},shownRev);
   busy=false;
   if(!dialog.open)return;
   if(!outcome.ok){
+   if(outcome.reason==='checking')return checkResult();
+   if(outcome.reason==='unconfirmed')return display(null,t('확인된 개봉이 없어요. 잔액을 확인해 주세요.','No opening found. Review your balance.'));
    display(null,outcome.reason==='stale'?t('보상 목록이 변경됐어요. 다시 확인해 주세요.','Rewards changed. Please review again.'):t('개봉 내역을 다시 확인해 주세요.','Please check your box history.'));return;
   }
-  selected=outcome.item.id;
-  display(outcome,'',item.id);
+  reveal(outcome,item.id);
  }
 }
 
@@ -307,7 +380,7 @@ async function ribbonRequest(quote){
   return await r.json();
  }finally{clearTimeout(timer)}
 }
-function showRoutes(goal){
+function showRoutes(goal,initial=goal?.free?1:0){
  const member=window.runway;
  if(!member||routes.open||busy)return;
  const opener=document.activeElement;
@@ -354,7 +427,7 @@ function showRoutes(goal){
    content.replaceChildren(line(t('보유 내역을 다시 확인해 주세요.','Check your collection again.')));
    return;
   }
-  const {unlocked,free,ribbons,need,freeReady,freeLeft,chance}=state;
+  const {unlocked,free,ribbons,need,freeReady,freeLeft}=state;
   const rule=line(t('리본은 모든 지역이 함께 써요. 개봉 시 새 옷 +1개, 중복 +3개예요.',
    'Ribbons work across regions. A new draw gives 1 ribbon, a duplicate gives 3.'));
   if(i===1){
@@ -373,19 +446,32 @@ function showRoutes(goal){
     const ready=!!state.freeRegion||free&&unlocked;
     const label=ready?t(name+' 무료 상자 보기','See '+name+' free box'):t(name+' 개봉 조건 보기','How to unlock '+name);
     content.append(action(label,()=>{
-     routes.close();open(next,next===state.region?state.item.id:undefined);
+     routes.close();
+     if(next===state.region)open(next,state.item.id);
+     else open(next,null,returnGoal||state);
     }));
    }
   }else{
-   const odds=chance===1?'100%':chance?'1/'+chance:'0%';
+   const {target,total,maxCost,duplicate}=state.odds;
+   const odds=fraction(target,total);
    content.replaceChildren(strong(!unlocked?t('지역 완주 후 열려요.','Clear this region first.'):
     (free?t('첫 무료','First free draw'):boxPrice+' P')+' · '+odds),rule);
+   if(!unlocked)return;
+   const {draw,missing}=boxState(member.value,{records:member.records},state.region);
+   const own=state.choose?Number(isFor(state.item,member.value.body)):
+    draw.filter(i=>missing.includes(i)&&isFor(i,member.value.body)).length;
+   content.append(line(t('내 모델 새 옷 ','New for my model ')+percent(own,total)+
+    t(' · 다른 모델 ',' · Other model ')+percent(total-duplicate-own,total)+
+    t(' · 중복 ',' · Repeat ')+percent(duplicate,total)));
    if(free)content.append(line(t('첫 무료 상자는 전용품 3종 중 하나예요. 반대 모델 보상은 다음부터 나와요.',
     'Your first free box contains one of 3 exclusives. The other model’s prize can only appear later.')));
-   else if(chance===1)content.append(line(t('미보유 마지막 한 벌은 확정이에요.','The last missing piece is guaranteed.')));
-   else if(need)content.append(line(t('리본을 아끼면 최대 '+need+'회 개봉('+boxPrice*need+' P) 후 직접 고를 수 있어요.',
-    'Save ribbons to pick after at most '+need+' draws ('+boxPrice*need+' P).')));
-   else content.append(line(t('리본 5개로 바로 고를 수 있어요.','Pick now for 5 ribbons.')));
+   else if(state.choose)content.append(line(t('두 벌 중 고른 옷을 확정으로 받아요.','Choose either of the remaining pieces.')));
+   else if(target===total)content.append(line(t('미보유 마지막 한 벌은 확정이에요.','The last missing piece is guaranteed.')));
+   else if(state.boost)content.append(line(t('내 목표 한 벌의 추첨 가중치가 2배예요.','Your pinned goal has double weight.')));
+   else if(!state.boost&&missing.length>=3)content.append(line(t('지역 보상을 모두 받고 목표를 지정하면 그 옷의 가중치가 2배예요.',
+    'Claim every regional reward and pin a goal to give it double weight.')));
+   content.append(line(t('이 상자에서 리본 5개가 모이면 바로 고를 때 최대 '+maxCost+' P',
+    'Same pool · Pick at 5 ribbons · Max '+maxCost+' P')));
   }
  }
  function recover(){
@@ -412,6 +498,10 @@ function showRoutes(goal){
    el('b','',t('리본 ','Ribbons ')+q.ribbons+(can?' → '+(q.ribbons+1):'')));
   const timing=t('주 1회 · 월요일 오전 9시 갱신 (한국)','Once a week · Mon 9 AM KST');
   content.replaceChildren(strong(status),money,line(timing));
+  if(goal)content.append(line(q.ribbons>=ribbonPrice?t('리본 5개로 선택 가능','Ready to pick for 5 ribbons'):
+   t('선택까지 리본 '+(ribbonPrice-q.ribbons)+'개 더 · 선택 시 −5',
+    (ribbonPrice-q.ribbons)+' more ribbons · Pick costs 5')));
+  if(can)content.append(line(t('별 토큰은 달빛 테두리에도 쓸 수 있어요.','Tokens can also buy the moonlit frame.')));
   if(!can){
    if(!q.used&&!allOwned)content.append(line(label+' · '+t('오늘의 퍼즐 하루 1개','1 token per daily puzzle')));
    content.append(action(t('확인','Done'),()=>routes.close()));
@@ -453,5 +543,5 @@ function showRoutes(goal){
    if(key===serial)for(const b of routes.querySelectorAll('button'))b.disabled=false;
   }
  }
- select(goal?.free?1:0);
+ select(initial);
 }

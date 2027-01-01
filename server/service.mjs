@@ -93,7 +93,15 @@ export function service({path,origin,cloud=false,env=process.env,login=providers
   const body=method==='POST'?JSON.parse(raw.toString()):null;
   if(method==='POST')requireOk(body&&typeof body==='object'&&!Array.isArray(body));
   if(member&&body&&['register','login','reset'].includes(route))return member.auth(route,body,sid,headers['user-agent'],headers);
-  if(member&&route==='profile'&&!body)return {body:{member:member.profile(uid)}};
+  if(member&&route==='profile'&&!body){
+   const profile={member:member.profile(uid)};
+   if(uid&&query.has('box')){
+    const request=query.get('box');
+    requireOk(/^[a-f0-9]{32}$/.test(request));
+    profile.box=one('SELECT rev,item,ribbons FROM box_receipts WHERE owner=? AND request=?',uid,request)??null;
+   }
+   return {body:profile};
+  }
   if(member&&body&&headers['x-player'])requireOk(headers['x-player']===uid,403);
   if(route==='metrics'&&body){
    requireOk(typeof body.id==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(body.id));

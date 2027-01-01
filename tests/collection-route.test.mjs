@@ -14,7 +14,7 @@ function chosen(){
 }
 function open(v,index=0){
  const {draw,key,free}=boxState(v,progress,region);
- const result=openBox(v,progress,{region,key,kind:free?'free':'points'},()=>(index+.1)/draw.length);
+ const result=openBox(v,progress,{region,key,id:draw[index].id,kind:free?'free':'points'},()=>(index+.1)/draw.length);
  assert.ok(result.ok);
  return result;
 }

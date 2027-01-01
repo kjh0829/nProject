@@ -11,7 +11,7 @@ import {readScore} from './score-saves.mjs';
 import {readJourney,unlockedLevel} from './journey-saves.mjs';
 import {order,stageNumber} from './campaign.mjs';
 import {stageEntry} from './stage-entry.mjs';
-import {boxPrice,boxState} from './theme-boxes.mjs';
+import {boxPrice,boxState,boxGoal} from './theme-boxes.mjs';
 
 // Carry only the intended item and the chosen activity. Never persist a
 // price, candidate list or authorisation to spend. Storage is member scoped.
@@ -37,7 +37,9 @@ export function boxTarget(value,progress,id){
  const state=boxState(value,progress,item.box||item.edition);
  if(!state?.pool.some(i=>i.id===item.id))return null;
  const owned=value.owned.includes(item.id);
- const cost=owned||state.free||!state.draw.length?0:boxPrice;
+ const goal=boxGoal(value,progress,id);
+ const freePath=goal&&goal.freeReady>=goal.need;
+ const cost=owned||state.free||!state.draw.length||state.canPick||freePath?0:boxPrice;
  return {item,owned,cost,shortage:Math.max(0,cost-avatarBalance(value)),
   href:'#avatar?boxGoal='+encodeURIComponent(item.id)+'&boxReturn=1'};
 }
@@ -70,6 +72,14 @@ export function recalledPreview(value){
 }
 export const freePlayLink=state=>'#challenge?mode=score'+(state?.status==='won'?'&round=new':'');
 const t=(ko,en)=>language==='en'?en:ko;
+// The repeatable 20-move game alone pays 40–80 P. No unopened boxes,
+// unconfirmed mission rewards or one-time bonuses are assumed here.
+export function freePlayRange(need){
+ if(!(need>0))return '';
+ const min=Math.ceil(need/80),max=Math.ceil(need/40);
+ const range=min===max?String(max):min+t('~','–')+max;
+ return range+t('판',max===1?' round':' rounds');
+}
 const firstClear=80;
 // Use stable level IDs, including playable extra stops in older regions.
 // A pending local win and a server receipt both exclude a new payout.

@@ -5,6 +5,29 @@ html body #avatar .avatar-shopping #avatar-item-detail:not([hidden]):has(#rack-h
  color:var(--rp-ink);font-size:14px;line-height:1.45;overflow-wrap:anywhere
 }
 #avatar .rack-panel #avatar-item-name .rack-price-line button {min-width:50px;min-height:44px;padding:4px 8px}
+#avatar #rack-detail #avatar-item-description:has(.wish-sale){max-width:none;margin:4px 0}
+#rack-detail .wish-sale{
+ display:grid;gap:5px;text-align:left;background:var(--rp-lilac);border-radius:14px;
+ font-size:14px;line-height:1.38;color:var(--rp-ink);padding:10px 12px
+}
+#rack-detail .wish-sale progress{
+ width:100%;min-width:0;height:8px;appearance:none;overflow:hidden;
+ border:0;border-radius:8px;background:#dfd4ee;accent-color:var(--rp-pink)
+}
+#rack-detail .wish-sale progress::-webkit-progress-bar{background:#dfd4ee}
+#rack-detail .wish-sale progress::-webkit-progress-value{background:var(--rp-pink);border-radius:8px}
+#rack-detail .wish-sale progress::-moz-progress-bar{background:var(--rp-pink);border-radius:8px}
+#rack-detail .wish-sale strong,#wear-checkout .wish-sale-applied{color:var(--rp-berry)}
+#rack-detail .wish-sale small,#wear-checkout .wish-sale-applied{display:block;font-size:12px;line-height:1.4}
+#avatar #rack-detail .rack-content:has(.wish-sale) #avatar-wish:not([aria-pressed=true]){
+ background:var(--rp-pink);color:white
+}
+@media(orientation:landscape) and (max-height:360px) and (min-width:520px){
+ #avatar #rack-detail .rack-content:has(.wish-sale){row-gap:2px}
+ #avatar #rack-detail .rack-content:has(.wish-sale) #avatar-wish{margin:0}
+ #avatar #rack-detail .wish-sale{gap:2px;padding:4px 8px}
+ #avatar #rack-detail .rack-content:has(.wish-sale) .compare-note{font-size:12px}
+}
 #wear-checkout[open]{
  display:flex;flex-direction:column;gap:12px;background:#fffcfa;color:var(--rp-ink);
  inset:auto var(--edge-r,0px) var(--edge-b,0px) var(--edge-l,0px);

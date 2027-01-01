@@ -8,6 +8,7 @@ import {readJourney} from './journey-saves.mjs';
 import {prizeLabels,milestones} from './stage-prizes.mjs';
 import {recalledPreview,recalledBox} from './earn.mjs';
 import {replayReceipt} from './replay-goals.mjs';
+import {boxReturnLabel,previewReturnLabel,resultMissions} from './result-missions.mjs';
 import {language,msg, formatLocale} from './locale.mjs';
 import {claimAvatarGame,readAvatar} from './avatar-store.mjs';
 import {avatarBalance} from './avatar-core.mjs';
@@ -119,6 +120,7 @@ export async function syncAvatarReward(game, containerId, beforeWin=null) {
   if(stars)delete stars.dataset.points;
   const epoch = (epochs.get(containerId) || 0) + 1;
   epochs.set(containerId, epoch);
+  container.closest('#puzzle-result')?.querySelector('.result-mission')?.remove();
   affordableSummary=null;
   if (game.state?.status !== 'won') {
     if(window.runway)for(const id of ['puzzle-next','puzzle-retry','puzzle-new-round'])document.getElementById(id)?.removeAttribute('aria-disabled');
@@ -142,12 +144,13 @@ export async function syncAvatarReward(game, containerId, beforeWin=null) {
       display.append(credit);
     }
     if(game.kind==='journey')replayReceipt(display,game.state,result);
+    if(result?.ok)resultMissions(display.closest('.round-sheet[open]')?.querySelector('.result-dismiss'));
     const box=result?.ok&&recalledBox();
     if(box){
       const back=document.createElement('a');
       back.className='round-box-return';
       back.href=box.href;
-      back.textContent=box.shortage?(en?'Box · '+box.shortage+' P short ›':'상자 · '+box.shortage+' P 부족 ›'):(en?'Box ›':'상자로 ›');
+      back.textContent=boxReturnLabel(box);
       back.setAttribute('aria-label',box.item.name+' · '+(en?'Back to box':'상자로 돌아가기'));
       display.append(back);
     }
@@ -230,7 +233,7 @@ function showOffers(game,container,prize,title,stars,result,beforeWin){
     const back=document.createElement('a');
     back.className='return-look';
     back.href='#avatar?resume=1';
-    back.textContent=preview.shortage>0?msg('코디로 돌아가기 · {0} P 부족',preview.shortage):msg('입어 본 코디로 돌아가기 →');
+    back.textContent=previewReturnLabel(preview);
     container.append(back);
   }
   const prizes=writable?chapterOffers(game,value):[];

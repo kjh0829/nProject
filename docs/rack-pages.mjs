@@ -207,7 +207,7 @@ export function mountRack(render,{clearFilter,weeklySale,toggleColor,toggleHeart
    heart.title=item.name+' · '+t('즐겨찾기','Favorite');
    heart.setAttribute('aria-label',heart.title);
   },
-  update({tab,theme,cost,count,shortage,comparison,pinnable}){
+  update({tab,theme,cost,count,shortage,comparison:nextOffer,pinnable,wishOffer}){
    info.textContent=pinnable?t('목표','Goal'):t('상세','Info');
    info.setAttribute('aria-label',pinnable?t('의상 상세와 목표 설정','Item details and goal'):t('상세','Info'));
    const promo=avatarThemes.find(x=>x.id===globalThis.runway?.pricing?.themeId);
@@ -222,15 +222,19 @@ export function mountRack(render,{clearFilter,weeklySale,toggleColor,toggleHeart
    }
    style.disabled=daily.disabled;
 
-   offer=comparison;
+   offer=nextOffer;
+   // A weekly goal can be chosen without scrolling past fitting tools.
+   const wish=$('avatar-wish');
+   if(wishOffer&&comparison.previousElementSibling!==wish)comparison.before(wish);
+   else if(!wishOffer&&comparison.previousElementSibling===wish)comparison.after(wish);
    if(actions.hidden)detail.close();
    else if(detail.open)paintComparison();
    const short=shortage>0;
    const total=cost?t(count+'벌 ',count+' · ')+cost+'P':t(count+'개',String(count));
    const deficit=short?t(shortage+'P 부족',shortage+'P short'):'';
-   const label=offer?t('비교','Compare'):t('상세','Info');
+   const label=wishOffer?t('할인','Offer'):offer?t('비교','Compare'):t('상세','Info');
    info.textContent=((count>1||short)?total+(short?' · '+deficit:'')+' ':'')+label+' ⌄';
-   info.setAttribute('aria-label',(offer?t('내 옷 비교 · ','Compare looks · '):'')+t('선택 내역 · '+count+'개','Selection · '+count+(count===1?' item':' items'))+(cost?' · '+cost+' P':'')+(short?' · '+deficit:''));
+   info.setAttribute('aria-label',(wishOffer?t('이번 주 한 벌 할인 · ','Weekly discount · '):'')+(offer?t('내 옷 비교 · ','Compare looks · '):'')+t('선택 내역 · '+count+'개','Selection · '+count+(count===1?' item':' items'))+(cost?' · '+cost+' P':'')+(short?' · '+deficit:''));
    actions.classList.toggle('rack-short',short);
    launch.classList.toggle('has-gift',!$('unclaimed').hidden);
    $('lookbook-open').textContent=t('도감','Sets');

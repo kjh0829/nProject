@@ -20,7 +20,8 @@ export function collectionGoal(wallet,progress){
   const {free,unlocked,canPick,ribbons}=box;
   const needed=t('리본 '+ribbons+'/'+ribbonPrice,'Ribbons '+ribbons+'/'+ribbonPrice);
   const action=!unlocked?t('지역 완주 필요','Clear region'):free?t('첫 상자 무료','Free box'):
-   canPick?t('확정 선택 가능','Pick now'):box.freeReady?t('무료 상자 '+box.freeReady+'곳',box.freeReady+' free') :t('테마 상자','Theme box');
+   canPick?t('확정 선택 가능','Pick now'):box.freeReady>=box.need?t('무료 '+box.need+'곳 후 선택','Pick after '+box.need+' free'):
+   box.choose?t('두 벌 중 선택','Choose 1 of 2'):box.freeReady?t('무료 상자 '+box.freeReady+'곳',box.freeReady+' free') :t('테마 상자','Theme box');
   return {item,label:item.name,href:'#avatar?boxGoal='+encodeURIComponent(item.id),
    caption:action,amount:needed,detail:action+' · '+needed,kind:'box'};
  }

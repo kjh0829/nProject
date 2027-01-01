@@ -99,13 +99,43 @@ body #avatar #rack-studio .studio-tools #rp-sets:has(+[hidden]){grid-column:1/-1
 #lookbook .album-owned button[aria-pressed=true]{background:#9d1446;color:white}
 #lookbook .album-info .album-piece-status{font-size:13px;line-height:1.2}
 #theme-box .bx-rule:has(.bx-costs){text-align:center;line-height:1.22;margin:6px 0 0}
-#theme-box .bx-costs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;font-size:12px}
+#theme-box .bx-rule button.bx-costs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;font-size:12px;
+ width:100%;min-height:44px;line-height:1.22;font-weight:600;background:none;padding:0;border:none;box-shadow:none}
 #theme-box .bx-costs>span{background:#f5eefa;color:#62317e;border-radius:10px;padding:5px 1px}
-#theme-box .bx-costs>span:first-child{color:#00635f;background:#dff8ef}
-#theme-box .bx-costs>span:nth-child(2){background:#fff0df;color:#853e10}
 #theme-box .bx-costs b{display:block;font-size:14px}
 #theme-box .bx-advice{display:block;font-size:12px;margin:4px 0 1px;color:#613855}
 #theme-box .bx-actions :is(.bx-open,.bx-pick){overflow-wrap:anywhere;word-break:keep-all}
+/* Keep the selected item, the other new items and repeats in the same
+   order across the meter and the three labelled cells. */
+#theme-box .bx-strip{height:7px;display:flex;gap:2px;border-radius:12px;overflow:hidden;margin-bottom:4px}
+#theme-box .bx-strip i:first-child{background:#ce205c}
+#theme-box .bx-strip i:nth-child(2){background:#0d9888}
+#theme-box .bx-strip i:last-child{background:#bba9c2}
+#theme-box .bx-costs>span:first-child{background:#ffe5ed;color:#a4104e}
+#theme-box .bx-costs>span:nth-child(2){background:#dcf8f1;color:#00635f}
+#theme-box .bx-actions button:is(.bx-free,.bx-return,.bx-trade.ready,.bx-check,.bx-pick){
+ background:#c91955;color:white;border-radius:16px;box-shadow:inset 0 2px 0 #ffffff38,inset 0 -3px 0 #8b123e;
+ min-width:0;overflow-wrap:anywhere;line-height:1.2
+}
+#theme-box .bx-actions button.bx-secondary{
+ background:#ffe8ed;color:#971841;box-shadow:inset 0 -2px 0 #f4c9d8;min-width:0;font-size:13px;flex:.8
+}
+#theme-box .bx-actions .bx-secondary::before{display:none}
+#theme-box .bx-meter .bx-dots .lit{background:#ce205c}
+#theme-box .bx-contents .bx-info small{text-align:right}
+#theme-box .bx-contents .bx-list:has(>:nth-child(9)){grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+#theme-box .bx-contents .bx-list:has(>:nth-child(9)) .bx-item small{font-size:11px}
+#theme-box .bx-caption,#theme-box .bx-caption strong{min-width:0}
+#theme-box .bx-caption strong{overflow-wrap:anywhere}
+#theme-box .bx-note{overflow-wrap:anywhere}
+@media(orientation:landscape) and (max-height:480px){
+ #theme-box .bx-strip{display:none}
+ #theme-box .bx-rule button.bx-costs{font-size:11px}
+ #ribbon-routes[open] .ribbon-body{gap:4px}
+ #ribbon-routes[open] .ribbon-money{padding:4px}
+ #ribbon-routes[open] .ribbon-body p{font-size:12px;line-height:1.25}
+ #ribbon-routes[open] .ribbon-body strong{font-size:15px}
+}
 #earn-dialog .sheet-content a.earn-box-back,#hub .reward-top h1 .reward-box-return{
  display:flex;min-height:44px;align-items:center;width:fit-content;margin:0;
  font-size:14px;line-height:1.2;font-weight:750;text-align:left;color:#8b164d;text-decoration:underline;
@@ -119,9 +149,10 @@ body #avatar #rack-studio .studio-tools #rp-sets:has(+[hidden]){grid-column:1/-1
  padding:3px 7px;text-align:center;line-height:1.2
 }
 @media(orientation:landscape) and (max-height:480px){
- #theme-box .bx-rule:has(.bx-costs){grid-column:1/-1;margin:2px 0}
+ #theme-box .bx-rule:has(.bx-costs){grid-column:1/-1;margin:2px 0;display:flex;align-items:center;gap:5px}
+ #theme-box .bx-rule button.bx-costs{flex:3;min-width:0}
+ #theme-box .bx-rule .bx-advice{flex:1;overflow-wrap:anywhere;margin:0}
  #theme-box .bx-costs>span{display:flex;justify-content:center;align-items:center;gap:5px;padding:3px}
  #theme-box .bx-costs b{font-size:13px}
- #theme-box .bx-advice{margin:2px 0 0}
  #lookbook.album-detail .album-piece-status{font-size:12px;padding:1px 0}
 }

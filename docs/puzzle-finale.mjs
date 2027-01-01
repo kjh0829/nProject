@@ -1,4 +1,5 @@
 import {guardDialog} from './dialog-back.mjs';
+import {resultMissions} from './result-missions.mjs';
 import {msg,language} from './locale.mjs';
 // The same result card serves as a modal for a fresh finish and as an inline record.
 export function createPuzzleFinale(section) {
@@ -163,6 +164,7 @@ export function createPuzzleFinale(section) {
     dialog.close();
     if (next.parentElement === card) retry.before(next);
     placeholder.after(card);
+    tools.querySelector('.result-mission')?.remove();
     tools.remove();
     skipAnimation();
     if (restoreFocus && !section.hidden && !reopen.hidden) {
@@ -187,6 +189,7 @@ export function createPuzzleFinale(section) {
     skip.hidden = !animate;
     dialog.classList.toggle('is-celebrating', animate);
     dialog.showModal();
+    if(compact&&card.querySelector('#round-payment[data-status="paid"]:not([hidden])'))resultMissions(close);
     if(compact)guardDialog(dialog,reopen);
     dialog.scrollTop = 0;
     title.focus({preventScroll: true});

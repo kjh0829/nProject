@@ -290,7 +290,7 @@ function amounts(points,stars){
  return [points&&'+'+num(points)+' P',stars&&'+'+num(stars)+t(' 토큰',' tokens')].filter(Boolean).join(' · ');
 }
 let collecting=false;
-async function collect(batch){
+async function collect(batch,inRound=false){
  if(collecting)return;
  collecting=true;
  const others=root.querySelectorAll('[data-claim]:enabled');
@@ -299,9 +299,10 @@ async function collect(batch){
   const receipt=await api('club',{action:'collect',refs:batch.map(q=>q.ref),partial:batch.length>1});
   const {points,stars,skipped}=receipt;
   lastReceipt=receipt.received?.length?receipt:null;
+  if(inRound)return receipt;
   await load(true);
   notice(amounts(points,stars)+t(' 받았어요',' claimed')+(skipped?t(' · 목록 갱신',' · List updated'):''));
- }catch(e){await load(true);throw e;}
+ }catch(e){if(!inRound)await load(true);throw e;}
  finally{
   collecting=false;
   for(const button of others)button.disabled=false;
@@ -1230,7 +1231,7 @@ async function readSummary(ticket){
  data=info;member.ranksHidden=info.ranksHidden;
  if(info.ranksHidden)setRanks(false);
  member.pricing=info.pricing;member.summary=info.summary;
- member.tokenSummary={rev:info.rev,stars:info.stars,frame:info.frame};
+ member.tokenSummary={rev:info.rev,stars:info.stars,frame:info.frame,week:info.week};
  member.replayWeek=info.replayWeek;
  member.nick=info.nick;member.title=info.title;
  document.body.classList.toggle('moon-frame',info.frame);
@@ -1246,11 +1247,17 @@ async function readSummary(ticket){
  window.dispatchEvent(new Event('runway-profile'));
  return true;
 }
-// The fitting sheet can suggest opening Rewards, but only the existing
-// collection action can credit the wallet. Star mail is not spendable P.
-export async function readyPoints(){
+// Only the existing collection action credits the wallet. Keep the exact
+// point-only batch shown to the player, excluding token mail and future goals.
+export async function readyMissions(){
  if(!navigator.onLine||!await summary(true)||summaryKey!==snapshotKey()||validUntil<=performance.now())return null;
- return data.missions.reduce((sum,q)=>sum+(!q.mail&&eligible(q)?q.amount:0),0);
+ const batch=data.missions.filter(q=>!q.mail&&eligible(q));
+ const key=summaryKey;
+ return {count:batch.length,points:batch.reduce((sum,q)=>sum+q.amount,0),
+  claim:()=>batch.length&&key===snapshotKey()?collect(batch,true):null};
+}
+export async function readyPoints(){
+ return (await readyMissions())?.points??null;
 }
 // A gift can arrive without changing the wallet revision. Refresh the open
 // reward panel from the same response as the badge, retaining its navigation.
