@@ -25,7 +25,12 @@ for(const b of document.querySelectorAll('[data-sheet]')){
  sheet.querySelector('.sheet-content').append(panel);
  b.onclick=()=>openPanel(key);
 }
-export function openPanel(key){
+export function openPanel(key,photo={}){
+ if(key!=='collection-looks'){
+  const tabs=sheet.querySelector('.look-modes');
+  if(tabs)tabs.hidden=true;
+  sheet.querySelector('.wear-notice')?.remove();
+ }
  for(const [id,{panel}] of sections){
   panel.hidden=id!==key;
   if(panel.matches('details'))panel.open=id===key;
@@ -44,7 +49,7 @@ export function openPanel(key){
  if(key==='outfit-export'){
   void import('./outfit-export.mjs').then(({openPhoto})=>{
     $('outfit-export-button').disabled=false;
-    if(sheet.open&&!sections.get(key).panel.hidden)openPhoto(closet?.currentSelection());
+    if(sheet.open&&!sections.get(key).panel.hidden)openPhoto(globalThis.runway?closet?.photoPreview?.():closet?.currentSelection(),photo);
    })
    .catch(()=>{$('fitting-message').textContent=msg('다시 시도해 주세요.');});
  }
@@ -291,13 +296,14 @@ $('welcome-look').removeAttribute('inert');
 export const initialWallet=window.runway?.value&&Number.isInteger(window.runway.rev)
  ?Promise.resolve({ok:true,value:readAvatar().value}):ensureAvatar();
 let closet,loading;
+export async function readyCloset(){return closet||import('./avatar.mjs?wardrobe=5');}
 async function enterCloset(){
  if(document.body.dataset.view!=='avatar'||closet||loading)return;
  loading=true;
  const panel=$('avatar-legacy');
  panel.inert=true;
  try{
-  closet=await import('./avatar.mjs?wardrobe=5');
+  closet=await readyCloset();
  }catch{
   // A failed module import stays cached until reload. Keep navigation usable.
   panel.hidden=true;

@@ -83,17 +83,19 @@ const {join}=require('node:path');
   await p.waitForSelector('#avatar-status.purchase-saved:not(:empty)');
   await shot('purchase');
   assert.equal(await p.locator('#star-banner:visible,.reward-runway:visible').count(),0);
-  await tap(item);
-  assert.equal(await p.locator('#avatar-status').textContent(),'');
+  // Save a model color on the purchased item, before previewing a second
+  // unowned top. The latter now accepts temporary colors only.
   await tap('#mix-dye');
   await tap('button[aria-label=체리]');
-  await tap('.mix-primary');
-  await p.waitForFunction(()=>runway.value.dyes?.top!==undefined);
+  await tap('.mix-global:enabled');await tap('#mix-confirm [value=ok]');
+  await p.waitForFunction(()=>runway.value.dyes?.top===5);
+  await tap(item);
+  assert.equal(await p.locator('#avatar-status').textContent(),'');
   await fit('single-short');
   await tap('[data-avatar-slot=bottom]');
   await tap(item);
   await fit('total');
-  const bill=p.locator('#avatar-item-detail button[aria-haspopup]');
+  const bill=p.locator('#avatar-item-detail button[aria-haspopup]:not(#rack-save-look)');
   // The weekly sale rotates. Nocturne bottoms have a higher base price.
   const sale=await p.evaluate(()=>runway.pricing.list[document.getElementById('rack-heart').dataset.favorite]);
   const total=60+sale;

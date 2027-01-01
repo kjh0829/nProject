@@ -150,12 +150,13 @@ function display(result=null,message='',returnTo=null){
  star.disabled=!safe;
  if(owns){
   const opposite=!isFor(item,v.body);
-  label.append(button('bx-try',opposite?t('모델 전환 후 입어보기','Switch & try on'):t('입어보기','Try on'),async()=>{
-   if(opposite&&!(await switchModel(item.body||'female')).ok){
+  const fitting=opposite&&!!globalThis.runway;
+  label.append(button('bx-try',opposite?t('다른 모델로 시착','Try on other model'):t('입어보기','Try on'),async()=>{
+   if(opposite&&!fitting&&!(await switchModel(item.body||'female')).ok){
     status.textContent=t('모델을 바꿀 수 없어요.','Could not switch model.');return;
    }
    dialog.close();document.getElementById('lookbook').close();
-   const dest='#avatar?item='+item.id;
+   const dest='#avatar?item='+item.id+(fitting?'&fitting=1':'');
    if(location.hash===dest)window.dispatchEvent(new Event('hashchange'));
    else location.hash=dest;
   }));

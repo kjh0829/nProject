@@ -2,7 +2,7 @@ import {guardDialog} from './dialog-back.mjs';
 import {language} from './locale.mjs';
 
 // Keep the caller's modal open and give focus back to its trigger on cancel.
-export function confirmAction(message,action,{id,acceptId,opener=document.activeElement,cancelLabel}={}){
+export function confirmAction(message,action,{id,acceptId,opener=document.activeElement,cancelLabel,content}={}){
  const dialog=document.createElement('dialog');
  dialog.className='action-confirm';
  if(id)dialog.id=id;
@@ -19,6 +19,7 @@ export function confirmAction(message,action,{id,acceptId,opener=document.active
   form.append(b);
  }
  dialog.append(question,form);
+ if(content)form.before(content);
  (document.fullscreenElement||document.body).append(dialog);
  const cancel=()=>dialog.close('cancel');
  window.addEventListener('hashchange',cancel);

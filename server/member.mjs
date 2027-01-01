@@ -8,6 +8,7 @@ import {privateDaily} from './account.mjs';
 import {authAdmission} from './member-access.mjs';
 import {transaction} from './database.mjs';
 
+import {saveStudioLook,loadStudioLook,fittingModel} from '../docs/studio-look.mjs';
 import * as store from '../docs/avatar-store.mjs';
 import {emptyAvatar,avatarBalance,validAvatar} from '../docs/avatar-core.mjs';
 import {emptyJourney,saveJourney,JOURNEY_KEY} from '../docs/journey-saves.mjs';
@@ -91,7 +92,10 @@ export function members(db,path,cookie,env={}){
  const timer=setInterval(tick,300000);
  timer.unref();
  function find(id){return one('SELECT owner,name,admin,wallet,journey,seed,rev FROM members WHERE owner=?',id);}
- const view=(m,p=club.profile(m.owner),now=Date.now(),value=JSON.parse(m.wallet))=>({production,serverTime:now,replayWeek:club.replayWeek(m.owner,now),ranksHidden:!!one('SELECT 1 FROM hidden_scores WHERE owner=?',m.owner),pricing:club.prices(now,m.owner,value),nick:p.nick,title:p.title,testing:!!p.test,testEpoch:p.epoch,owner:m.owner,name:m.name,admin:!!m.admin,value,records:JSON.parse(m.journey).records,seed:m.seed,rev:m.rev});
+ const acquired=db.prepare('SELECT sku,acquired FROM closet WHERE owner=?');
+ const view=(m,p=club.profile(m.owner),now=Date.now(),value=JSON.parse(m.wallet))=>({production,serverTime:now,
+  acquired:Object.fromEntries(acquired.all(m.owner).map(row=>[row.sku,row.acquired])),
+  replayWeek:club.replayWeek(m.owner,now),ranksHidden:!!one('SELECT 1 FROM hidden_scores WHERE owner=?',m.owner),pricing:club.prices(now,m.owner,value),nick:p.nick,title:p.title,testing:!!p.test,testEpoch:p.epoch,owner:m.owner,name:m.name,admin:!!m.admin,value,records:JSON.parse(m.journey).records,seed:m.seed,rev:m.rev});
  const seed=()=>'score-'+randomUUID();
  let backing=false;
  const admit=authAdmission();
@@ -154,7 +158,7 @@ export function members(db,path,cookie,env={}){
    return result;
   });
  }
- async function mutate(uid,sid,{action,args,rev,owner,quote,quoteWeek,quoteWish}){
+ async function mutate(uid,sid,{action,args,rev,owner,quote,quoteWeek,quoteWish,styling}){
   check(owner===uid,403);
   check(typeof action==='string'&&Object.hasOwn(actions,action)&&Array.isArray(args)&&args.length===actions[action]);
   const m=find(uid),before=JSON.parse(m.wallet);
@@ -179,8 +183,16 @@ export function members(db,path,cookie,env={}){
    args=[game];
   }
   const shopping=['purchaseAvatar','purchaseAndWearAvatar'].includes(action);
-  const result=shopping?club.purchase(before,action,args[0],quote,uid,quoteWeek,quoteWish):await store[action](...args,storage);
-  if(shopping&&result.ok){
+  let result;
+  if(styling!==undefined)check(styling&&['saveLook','loadLook','purchaseAndWearAvatar'].includes(action));
+  if(shopping){
+   const model=styling?fittingModel(before,styling):before;
+   check(!!model);
+   result=club.purchase(model,action,args[0],quote,uid,quoteWeek,quoteWish);
+  }else if(styling){
+   result=action==='saveLook'?saveStudioLook(before,...args,styling):loadStudioLook(before,args[0],styling.body);
+  }else result=await store[action](...args,storage);
+  if((shopping||styling)&&result.ok){
    check(validAvatar(result.value));
    storage.setItem(store.AVATAR_KEY,JSON.stringify(result.value));
   }

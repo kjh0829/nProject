@@ -10,6 +10,10 @@ import {language,msg} from './locale.mjs';
 
 export const catalog=[...avatarItems,...longHair,...editionItems,...nocturne,...runwayHair,...mensItems,...themePieces];
 export const wearables=[...catalog,...themedItems];
+// Shuffle and pinned styling use the same eligible clothes. Only a free
+// shuffle can opt in to shop items. Suggestions compare base cuts directly.
+export const mixPool=(value,withShop=false,items=wearables)=>items.filter(i=>
+ isFor(i,value.body)&&(owns(value.owned,i.id)||withShop&&!i.reward&&!i.box));
 // The short label shown on a phone must remain searchable, and must
 // never replace another garment's official name.
 const officialNames=new Set(wearables.map(i=>i.name));
@@ -87,8 +91,17 @@ export function rewardStatus(item,progress,value){
  return {ready:m[item.reward],region,
   label:m[item.reward]?(language==='en'?'Choose a style':'보상 선택'):target?'★ '+m.stars+'/'+target:msg('완주 {0}/{1}',cleared,region.levelIds.length)};
 }
-export function visibleItems({value,tab,slot,filter,group,favoritesOnly,query,sort,balance,themed=false}){
+// Shared hats and pins count in either model's slots. The alternate cut
+// and its base garment use the same ownership and acquisition record.
+export function savedPieces(value){
+ const looks=[...(value.collection?.looks||[]),...(value.partner?.looks||[])];
+ return new Set(looks.flatMap(look=>Object.values(look?.equipped||{}).filter(Boolean).map(regularId)));
+}
+export const hasRegionPin=(value,id)=>!!id&&themePieces.some(i=>
+ i.slot==='accessory'&&i.box===id&&value.owned.includes(i.id));
+export function visibleItems({value,tab,slot,filter,group,favoritesOnly,query,sort,balance,themed=false,acquired=globalThis.runway?.acquired}){
  const favorites=value.collection?.favorites||[];
+ const saved=tab==='wardrobe'&&sort==='unused'?savedPieces(value):null;
  const term=garmentQuery(query);
  // Keep a shared piece accessible when its set uses the original cut.
  const source=themed&&setSlots.includes(slot)&&group!=='classic'
@@ -97,12 +110,19 @@ export function visibleItems({value,tab,slot,filter,group,favoritesOnly,query,so
  const items=source.filter(i=>{
   if(tab==='shop'&&(i.box||salePrice(i)===null))return false;
   if(!isFor(i,value.body)||i.slot!==slot||owns(value.owned,i.id)!==(tab==='wardrobe'))return false;
-  if(group&&(i.edition||i.theme||'classic')!==group&&themeHair[group]!==i.id)return false;
+  if(group&&(i.edition||i.theme||i.box||'classic')!==group&&themeHair[group]!==i.id)return false;
+  if(saved?.has(regularId(i.id)))return false;
   if(favoritesOnly&&!favorites.includes(i.id))return false;
   if(tab==='shop'&&filter==='affordable'&&(i.reward||salePrice(i)>balance))return false;
   if(tab==='shop'&&filter==='rewards'&&!i.reward)return false;
   return matchesItem(i,term);
  });
+ // Missing timestamps stay at the end in catalogue order. In particular,
+ // a newly imported legacy wallet does not imply a new purchase today.
+ if(tab==='wardrobe'&&sort==='recent'){
+  const date=item=>acquired?.[regularId(item.id)]||0;
+  return items.sort((a,b)=>date(b)-date(a));
+ }
  // Challenge rewards cost no points but cannot be bought for 0 P.
  const byPrice=(a,b,direction)=>{
   if(tab==='shop'&&(a.reward||b.reward))return Number(!!a.reward)-Number(!!b.reward);

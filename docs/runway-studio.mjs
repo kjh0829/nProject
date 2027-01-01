@@ -6,6 +6,7 @@ import {openMix} from './mix-room.mjs';
 import {palette} from './atelier-color.mjs';
 import {scenery} from './landscape.mjs';
 import {memberNow} from './week-core.mjs';
+import {openStylePicks} from './style-picks.mjs';
 import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v20';
 const t=(ko,en)=>language==='en'?en:ko;
 const $=id=>document.getElementById(id);
@@ -116,6 +117,18 @@ async function sealHint(host){
  }catch{/* Offline or signed out: the local preview is still useful. */}
  finally{clearTimeout(timeout);}
 }
+// This handoff never issues a second stamp or changes a model-wide dye.
+// Keep the two colors even for first-week players who later changed outfits.
+function tryPalette(colors){
+ const button=el('button',t('내 옷에 입혀 보기','Try my clothes'),'day-style-picks');
+ button.setAttribute('aria-haspopup','dialog');
+ button.onclick=()=>{
+  const value=readAvatar().value;
+  if(!dressCode(value,memberNow()).complete){showChallenge();return;}
+  void openStylePicks({value,outfit:value.equipped,paint:colors()},button);
+ };
+ return button;
+}
 function choosePalette(v,code,model){
  const pairBox=el('div','','day-pairs');
  pairBox.setAttribute('role','group');pairBox.setAttribute('aria-label',t('배색 선택','Pick a palette'));
@@ -142,6 +155,15 @@ function choosePalette(v,code,model){
   pairBox.append(btn);return btn;
  });
  let selected,paint,busy=false,done=code.complete;
+ const picks=tryPalette(()=>paint);
+ const row=el('div','','day-finish');
+ row.append(claim);
+ function showFinish(){
+  if(!done)return;
+  if(!picks.parentNode)row.append(picks);
+  picks.disabled=selected===null;
+  claim.textContent=t('✓ 완료 · 10 P','✓ Done · 10 P');
+ }
  function preview(i){
   if(busy)return;
   selected=i;
@@ -150,6 +172,7 @@ function choosePalette(v,code,model){
   reset.disabled=i===null;
   claim.disabled=done||i===null;
   claim.textContent=done?t('✓ 오늘 완료','✓ Collected today'):t('이 배색으로 코디 완성','Finish with these colors');
+  showFinish();
   note.textContent=i===null?t('원래 코디예요. 배색을 골라 보세요.','Original look. Pick a palette.'):
    required+t(' 미리보기 · 기존 염색 유지',' preview · Dyes kept');
   renderAvatar(model,{...v,dyes:{...v.dyes,...paint}},{outfit:v.equipped,pose:'runway',floor:true});
@@ -166,13 +189,13 @@ function choosePalette(v,code,model){
   for(const b of [...choices,reset])b.disabled=false;
   claim.disabled=!!done;
   if(done){
-   claim.textContent=receipt.ok?t('✓ 코디 완성 · +10 P','✓ Look complete · +10 P'):t('✓ 오늘 완료','✓ Collected today');
+   showFinish();
    note.textContent=t('스탬프 '+readAvatar().value.stamps.total+'개 · 기존 염색 유지',readAvatar().value.stamps.total+' stamps · Dyes kept');
    weeklyRequest?.abort();sealHint(summary);
   }else if(dressCode(readAvatar().value,memberNow()).day!==code.day)showChallenge();
   else note.textContent=t('연결을 확인하고 다시 시도해 주세요.','Check your connection and retry.');
  };
- challenge.append(line,pairBox,note,summary,claim,footer);
+ challenge.append(line,pairBox,note,summary,row,footer);
  preview(done?v.stamps.palette??0:0);
  sealHint(summary);
 }
@@ -229,7 +252,11 @@ function showChallenge(message=''){
   const r=await earnStamp(code.day);
   if(challenge.open)showChallenge(r.ok?t('오늘의 코디 완성! +10 P','Look complete! +10 P'):t('저장 상태와 오늘의 테마를 확인해 주세요.','Check your save and today’s theme.'));
  };
- foot.append(el('span',t('코디 스탬프 ','Stamps ')+(v.stamps?.total||0)),stamp);
+ if(window.runway&&code.complete){
+  stamp.textContent=t('✓ 스탬프 '+v.stamps.total+'개','✓ '+v.stamps.total+' stamps');
+  foot.classList.add('day-finish');
+  foot.append(stamp,tryPalette(()=>Object.fromEntries(code.rules.map(({slot,index})=>[slot,index]))));
+ }else foot.append(el('span',t('코디 스탬프 ','Stamps ')+(v.stamps?.total||0)),stamp);
  const n=v.stamps?.total||0;
  challenge.append(el('small',n>=3?t('✓ 사진 내보내기에서 별밤 배경 사용 가능','✓ Night sky unlocked for photo export'):t('별밤 사진 배경까지 스탬프 '+(3-n)+'개',(3-n)+' more stamps for Night sky')));
  challenge.append(el('small',t('매일 오전 9시 갱신 (한국) · 구매 필요 없음','Daily at 9 AM KST · No purchase needed')),foot);

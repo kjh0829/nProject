@@ -70,7 +70,7 @@ export function mountAppearance(frame,save){
  dye.onclick=()=>{before=false;paint();openMix('dye',state.outfit,'eyes');};
  $('avatar-skins').append(dye);
  compare.onclick=()=>{before=!before;paint();};
- fabric.onchange=paint;
+ fabric.onchange=()=>{before=false;paint();};
  // A swipe and a direct tab press have identical effects. Native scroll
  // snapping also keeps keyboard focus on the page containing the button.
  let width;
@@ -114,24 +114,27 @@ export function mountAppearance(frame,save){
      {outfit,frame,thumbnail:true,decorative:true});
    }
   }
-  compare.hidden=cloth;daily.hidden=!cloth;
-  compare.textContent=before?t('현재 모습','Current look'):t('처음과 비교','Compare');
+  const sample=cloth&&fabric.dataset.fabric!==undefined;
+  compare.hidden=cloth&&!sample;daily.hidden=!cloth||sample;
+  compare.textContent=sample?(before?t('적용 후','After'):t('현재와 비교','Before')):
+   before?t('현재 모습','Current look'):t('처음과 비교','Compare');
   compare.setAttribute('aria-pressed',String(before));
   dye.disabled=!enabled;
   dye.style.setProperty('--iris',palette[v.dyes?.eyes]||(body==='male'?'#3e6880':'#a1516f'));
-  stamp.textContent=cloth?t('저장한 옷','Saved outfit'):before?t('변경 전','Before'):
+  stamp.textContent=cloth?(sample&&!before?t('원단 미리보기','Fabric preview'):t('현재 착용','Wearing')):before?t('변경 전','Before'):
    preview?t('의상 시착 중','Trying on'):t('현재 모습','Current look');
   name.textContent=cloth?t('의상 색상·원단','Colors & fabrics'):nameOf(studioFaces,model.face)+' · '+
    (key==='skin'?nameOf(studioSkins,model.skin):nameOf(eyeShapes,model.eyeShape));
   art.setAttribute('aria-label',stamp.textContent+' · '+name.textContent);
   if(cloth){
-   const {hair,tips,fade,eyes}=saved.dyes||{};
-   const style=Number(fabric.dataset.fabric??saved.fair?.style??0);
-   renderAvatar(art,{...saved,dyes:{hair,tips,fade,eyes},fair:{style}},{decorative:true});
+   const {top,bottom,shoes,...dyes}=saved.dyes||{};
+   const style=Number(fabric.dataset.fabric);
+   fabric.toggleAttribute('data-before',before);
+   renderAvatar(art,sample&&!before?{...saved,dyes,fair:{style}}:saved,{decorative:true});
   }else{
    renderAvatar(art,model,{outfit,frame:detailFrame('closeup',outfit),zoom:true,decorative:true});
   }
-  if(!status.textContent)status.textContent=cloth?t('저장된 옷에 적용돼요.','Applies to saved clothes.'):
+  if(!status.textContent)status.textContent=cloth?t('현재 입은 옷에 적용돼요.','Applies to what you’re wearing.'):
    closed?t('눈매 카드는 방긋 표정으로 보여요.','Eyes are shown with a smile on the cards.'):
    preview?t('외모만 저장해요. 상품은 구매하지 않아요.','Only your look is saved. No purchase.'):
    t('선택하면 캐릭터별로 바로 저장해요.','Changes save instantly for each model.');
@@ -143,6 +146,7 @@ export function mountAppearance(frame,save){
   if(!state){width=pages.clientWidth;pages.scrollLeft=0;}
   if(body!==state?.body){before=false;delete fabric.dataset.fabric;}
   state={v:{...v,eyeShape},outfit,enabled,preview,body,saved};
+  fabric.dispatchEvent(new Event('fabric-refresh'));
   paint();
  }
  function release(){

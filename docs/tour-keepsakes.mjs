@@ -4,9 +4,18 @@ import {order} from './campaign.mjs';
 import {setsFor,collectionCount} from './wardrobe-core.mjs';
 import {calendar} from './fair-core.mjs';
 import {memberNow} from './week-core.mjs';
-import {regionPrizes} from './collection-core.mjs';
-import {isFor} from './menswear.mjs';
+import {regionPrizes,validOutfit} from './collection-core.mjs';
+import {isFor,matchingOutfit} from './menswear.mjs';
+import {changeModel} from './runway-core.mjs';
 import {itemById} from './avatar-data.mjs';
+
+// The second model's free starter clothes need not yet be written into
+// the wallet. Use the same temporary entitlement as the dressing room.
+export function canPhotograph(wallet,look){
+ if(!look?.equipped)return false;
+ const model=changeModel(wallet,look.body);
+ return model.ok&&matchingOutfit(look.equipped,look.body)&&validOutfit(look.equipped,model.value.owned);
+}
 
 const completeSets=(wallet,body)=>setsFor({body}).filter(set=>collectionCount(set,wallet.owned)===3);
 export function tourMilestones(wallet,records={}){

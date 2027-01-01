@@ -53,7 +53,9 @@ function tipLengths(mask,w,h,y,density,root,back){
    const weight=radius+1-Math.abs(i-j);
    total+=ends[j]*weight;count+=weight;
   }
-  smooth[i]=Math.max(back?204:98,total/Math.max(count,1)-root);
+  // A short fringe often ends only 45–55 px below the crown. Using a full
+  // temple's length here puts the start of its gradient below the fringe.
+  smooth[i]=Math.max(back?204:48,total/Math.max(count,1)-root);
  }
  return smooth;
 }

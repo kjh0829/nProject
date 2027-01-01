@@ -7,6 +7,9 @@ import {period,updateWeek,currentWeek,trialOutfit,validRoutine} from '../docs/we
 import {dressCode,changeModel,stampOutfit} from '../docs/runway-core.mjs';
 import {validDyes} from '../docs/atelier-color.mjs';
 
+// This fixture spans Monday 08:59 to 09:00 KST. A local test running
+// in UTC would instead pass Sunday 23:59 to a wallet created on Monday.
+process.env.TZ='Asia/Seoul';
 const day=86400000;
 const start=Date.parse('2027-01-11T12:00:00+09:00');
 const dyesOf=pair=>Object.fromEntries(pair.map(({slot,index})=>[slot,index]));

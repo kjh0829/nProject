@@ -127,7 +127,13 @@ export const claimWeek=(action,storage)=>transact((v,exists)=>updateWeek(exists?
 export const saveFair=(action,storage)=>transact(v=>{
  const journey=readJourney(storage);
  if(!journey.writable)return {ok:false,reason:'storage',value:v};
+ // Tapping the selected swatch is never a request to erase custom colors.
+ if(action.type==='style'&&action.id===(v.fair?.style||0)&&action.restoreDyes===undefined)return {ok:true,value:v};
  const result=updateFair(v,action,journey.value.records);
+ if(result.ok&&action.type==='style'&&action.restoreDyes!==undefined){
+  result.value={...result.value,dyes:action.restoreDyes};
+  return result;
+ }
  if(result.ok&&action.type==='style'&&v.dyes){
   const {top,bottom,shoes,...dyes}=v.dyes;
   result.value={...result.value,dyes};

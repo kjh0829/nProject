@@ -1,0 +1,114 @@
+/* Use the unused corner opposite the daily shortcut. In the shortest
+   mirrors keep the existing tools and reach the same view from Studio. */
+#avatar #rack-style-picks{display:none}
+@container mirror (min-height:160px){
+ html.illustrated body #avatar:not(:has(#prize-continue)) .avatar-room:has(#rack-style-picks:not([hidden])) :is(#avatar-preview-label,#avatar-zoom,.fitting-tools){
+  --first:clamp(56px,calc(50cqh - var(--pin) + 12px),108px)
+ }
+ html.illustrated body #avatar:not(:has(#prize-continue)) .avatar-room #rack-style-picks:not([hidden]){
+  position:absolute;z-index:4;inset:6px 5px auto auto;display:grid;place-items:center;
+  min-height:44px;box-sizing:border-box;width:clamp(62px,24cqw,84px);margin:0;padding:3px;
+  font-size:13px;font-weight:750;line-height:1.15;white-space:normal;word-break:keep-all;
+  background:#ffedf4;color:#a21851;border:1px solid #f6bad1;border-radius:15px;
+  box-shadow:none;text-shadow:none
+ }
+}
+body #avatar #rack-studio #studio-style-picks:not([hidden]){background:#ffedf4;color:#a21851}
+body #avatar #rack-studio #studio-style-picks:not([hidden])+#rp-sets:has(+[hidden]){grid-column:auto}
+body #avatar #rack-filters #avatar-sort{width:100%;min-width:0;max-width:100%}
+/* The standard regional rack has three columns. A collected brooch adds
+   a fourth, with the same minimum touch width as the garments. */
+body #avatar .rack-parts #avatar-slots:has(button[hidden]):has([data-avatar-slot=accessory]:not([hidden])){
+ grid-template-columns:repeat(4,minmax(44px,1fr))
+}
+body #avatar .rack-parts:has(button[hidden]):has([data-avatar-slot=accessory]:not([hidden])) #rack-clear:not([hidden]){
+ max-width:min(44%,100% - 189px)
+}
+#dress-code .day-finish{display:flex;gap:6px;align-items:stretch}
+#dress-code .day-finish #claim-stamp{flex:1;min-width:0;width:auto;margin:0}
+#dress-code .day-finish:has(.day-style-picks) #claim-stamp{
+ font-size:13px;min-height:44px;padding:4px;background:#f0e9f7;color:#634073;opacity:1;
+ box-shadow:none;outline:0;border:0;line-height:1.25
+}
+#dress-code .day-finish:has(.day-style-picks) #claim-stamp::before{display:none}
+#dress-code .day-finish .day-style-picks{
+ min-height:44px;flex:1.45;min-width:0;white-space:normal;word-break:keep-all;
+ border-radius:14px;font-size:14px;line-height:1.25;font-weight:800;color:white;
+ background:#bf1853;outline:1px dashed #fff9;outline-offset:-5px;padding:4px;border:0
+}
+#style-picks[open]{
+ display:grid;gap:9px;box-sizing:border-box;width:min(95vw,400px);max-width:none;
+ max-height:95dvh;overscroll-behavior:contain;inset:0;margin:auto;padding:10px 13px 14px;
+ border:1px solid #f1dce5;border-radius:24px;background:#fffbf8;color:#3e2541;
+ box-shadow:0 10px 32px #451e3b32;letter-spacing:-.025em
+}
+#style-picks::backdrop{background:var(--rp-veil,#2d143870)}
+#style-picks :is(div,button,span){min-width:0;box-sizing:border-box}
+#style-picks button{
+ display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;
+ margin:0;width:auto;height:auto;border:1px solid #efdae4;border-radius:14px;background:#fff;
+ color:#592b4e;padding:5px;font-size:14px;font-weight:750;line-height:1.2;
+ box-shadow:none;letter-spacing:inherit;white-space:normal;word-break:keep-all
+}
+#style-picks .picks-head,#style-picks .picks-info{
+ display:flex;align-items:center;justify-content:space-between;gap:5px
+}
+#style-picks h2{
+ color:#a5164c;font-weight:850;font-size:19px;margin:0;line-height:1.25
+}
+#style-picks .picks-close{font-size:24px;color:#7d3054;background:#ffedf2}
+#style-picks .picks-mirror{
+ position:relative;isolation:isolate;overflow:hidden;border-radius:17px;
+ height:clamp(135px,calc(95dvh - 305px),330px);background:#f6ecfb;border:1px solid #efdee8
+}
+#style-picks .picks-mirror::before{
+ content:"";position:absolute;inset:auto 0 0;height:17%;background:#fce9df
+}
+#style-picks .picks-mirror::after{
+ content:"";position:absolute;inset:5% 20% 8%;background:#fffdfa;
+ border-radius:165px 165px 14px 14px;border:3px solid #f9d4dd;box-shadow:0 0 0 4px #fff
+}
+#style-picks .picks-art{position:absolute;inset:1.5% 0 1%;z-index:1}
+#style-picks canvas{width:100%;height:100%;max-width:100%;object-fit:contain;display:block}
+#style-picks .picks-pin,#style-picks .picks-compare{
+ padding:6px 8px;background:white;color:#a5164c;border-radius:12px;position:absolute;z-index:2;
+ left:7px;top:8px;display:flex;align-items:center;gap:3px;font-size:12px;font-weight:750;
+ box-shadow:0 1px 4px #69283d17
+}
+#style-picks .picks-pin i{display:block;width:14px;height:14px;border:1px solid #50203744;border-radius:50%}
+#style-picks .picks-compare{inset:auto 8px 8px auto}
+#style-picks .picks-compare[aria-pressed=true]{background:#e2fbf5;color:#005d57}
+#style-picks .picks-info strong{font-size:16px;line-height:1.22;overflow-wrap:anywhere}
+#style-picks .picks-info span{color:#006659;font-size:12px;font-weight:750;flex:none}
+#style-picks .picks-deck,#style-picks .picks-actions{display:flex;gap:6px}
+#style-picks .picks-choice{
+ flex:1;display:grid;grid-template-rows:clamp(48px,11dvh,79px) auto;gap:3px;
+ justify-content:stretch;position:relative;font-size:13px
+}
+#style-picks .picks-mini{height:100%;min-height:0}
+#style-picks .picks-choice[aria-pressed=true]{border-color:#cb1659;color:#ad134c;background:#ffebf1;box-shadow:inset 0 0 0 1px #cb1659}
+#style-picks .picks-choice[aria-pressed=true]::after{
+ content:"✓";display:grid;place-items:center;position:absolute;right:4px;top:4px;
+ margin:0;width:17px;height:17px;line-height:1;font-size:12px;font-weight:800;
+ color:white;background:#c21651;border-radius:50%
+}
+#style-picks .picks-actions button{flex:1;border:0;min-height:46px;font-size:14px}
+#style-picks .picks-actions .picks-preview{background:#d9f8ef;color:#005d57}
+#style-picks .picks-actions .picks-save{background:#ffe7ef;color:#aa154e}
+#style-picks .picks-actions .picks-dye{
+ color:white;background:#c71854;outline:1px dashed #fff9;outline-offset:-5px;box-shadow:0 2px #85113c
+}
+@media(max-width:359px){
+ #style-picks .picks-choice{padding-inline:2px;font-size:12px}
+ #style-picks .picks-actions button{font-size:13px}
+}
+@media(orientation:landscape) and (max-height:540px){
+ #style-picks[open]{
+  width:min(95vw,740px);grid-template-columns:37% minmax(0,1fr);
+  grid-template-rows:auto auto minmax(0,1fr) auto;gap:6px 10px;padding:7px 12px 10px
+ }
+ #style-picks .picks-mirror{grid-area:1/1/5/2;height:auto;min-height:190px}
+ #style-picks .picks-pin{padding:4px;max-width:35%;flex-wrap:wrap;justify-content:center}
+ #style-picks .picks-compare{padding:4px;max-width:33%}
+ #style-picks .picks-choice{grid-template-rows:clamp(44px,18dvh,76px) auto}
+}

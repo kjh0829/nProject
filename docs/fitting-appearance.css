@@ -96,6 +96,14 @@
 #avatar #fitting-sheet .appearance-actions .runway-day-inline{margin:0;min-height:44px;white-space:nowrap}
 #appearance-more #fabric-controls h3{display:none}
 #appearance-more #fabric-controls p{font-size:12px;margin:0 0 4px;text-align:center}
+#avatar #fitting-sheet #fabric-controls .star-choices{margin:0 0 5px}
+#avatar #fitting-sheet #fabric-controls .star-choices button{line-height:1.16;padding:3px 1px}
+#avatar #fabric-controls .fabric-actions{display:flex;gap:6px}
+#avatar #fabric-controls .fabric-actions button{
+ flex:1;min-height:44px;padding:4px;font-size:14px;line-height:1.25
+}
+#avatar #fabric-controls #fabric-apply{background:var(--ap-select);color:white}
+#avatar #fabric-controls[data-before] #fabric-apply{visibility:hidden}
 #avatar #fitting-sheet.appearance-on button:focus-visible{outline:2px solid #236e92;outline-offset:-3px}
 #first-dialog #first-face button:has(canvas){
  font-size:13px;flex-direction:column;gap:0;line-height:1.15;min-height:60px;

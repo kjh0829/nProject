@@ -8,7 +8,8 @@ import {confirmAction} from './confirm-action.mjs';
 import {language} from './locale.mjs';
 import {stageEntry} from './stage-entry.mjs';
 import {readJourney} from './journey-saves.mjs';
-import {tourMilestones,weeklyCover,coverTones,restyleOptions,restyledCover} from './tour-keepsakes.mjs';
+import {tourMilestones,weeklyCover,coverTones,restyleOptions,restyledCover,canPhotograph} from './tour-keepsakes.mjs';
+import {navigateTo} from './navigation.mjs';
 import {calendar} from './fair-core.mjs';
 import {memberNow} from './week-core.mjs';
 import {palette} from './atelier-color.mjs';
@@ -183,7 +184,7 @@ export function openAlbum(region,intent){
   }
   info.append(medals);
   const weekly=weeklyCover(covers);
-  if(weekly)info.append(button(t('이번 주 · ','This week · ')+weekly.name+t(' 다시 입기 ›',' remix ›'),'solo-weekly',()=>{
+  if(weekly)info.append(button(t('이번 주 · ','This week · ')+weekly.name+t(' 편집 ›',' edit ›'),'solo-weekly',()=>{
    page=Math.floor(regionPrizes.indexOf(weekly)/4);
    restyle(weekly);
   }));
@@ -203,13 +204,38 @@ export function openAlbum(region,intent){
   const tools=el('div','solo-tools'),actions=el('div','solo-buttons');
   actions.append(button(t('목록','Album'),'solo-secondary',gallery),
    button(t('다시 찍기','Retake'),'solo-secondary',()=>edit(prize)),
+   button(t('화보 편집','Edit'),'solo-secondary solo-restyle',()=>restyle(prize)),
    button(t('삭제','Delete'),'solo-delete',async()=>{
     if(await confirmAction(t('이 화보만 삭제할까요? 저장 코디는 그대로 남아요.','Delete just this cover? Saved looks will remain.'),t('삭제','Delete'))&&live())
      sync('delete',{region:prize.id,previous:saved.at},gallery);
    }));
   const stamp=new Date(saved.at).toLocaleDateString(language==='en'?'en-US':'ko-KR');
   const continueRow=el('div','solo-buttons');
-  continueRow.append(button(t('다시 입기','Restyle'),'solo-secondary solo-restyle',()=>restyle(prize)),nextTrip());
+  // The album also opens on home and results. Wait for the lazy closet
+  // before handing off a copy; no private look data goes in the route.
+  async function useCover(exportPhoto){
+   if(busy)return;
+   busy=true;body.inert=true;
+   try{
+    const {readyCloset,openPanel}=await import('./fitting-tools.mjs');
+    await readyCloset();
+    if(!live()||!tools.isConnected)return;
+    if(!canPhotograph(readAvatar().value,saved.look)){
+     note.textContent=t('옷장에 없는 의상이 포함돼 있어요.','Some of these clothes are no longer owned.');return;
+    }
+    dialog.close();
+    if(document.body.dataset.view!=='avatar')navigateTo('#avatar');
+    if(exportPhoto)openPanel('outfit-export',{cover:saved});
+    else window.dispatchEvent(new CustomEvent('teum-try-cover',{detail:structuredClone(saved.look)}));
+   }catch{
+    note.textContent=t('옷장을 열지 못했어요. 다시 시도해 주세요.','Could not open the closet. Please try again.');
+   }finally{busy=false;body.inert=false;}
+  }
+  const tryOn=button(t('입어 보기','Try on'),'solo-secondary solo-try',()=>useCover(false));
+  tryOn.setAttribute('aria-label',t('옷장에서 입어 보기','Try on in closet'));
+  const printPhoto=button(t('사진 저장','Export'),'solo-secondary solo-export',()=>useCover(true));
+  printPhoto.setAttribute('aria-label',t('지역 배경과 함께 사진 내보내기','Export photo with region background'));
+  continueRow.append(tryOn,printPhoto,nextTrip());
   tools.append(el('h3','',prompts[prize.id]),el('p','',stamp+' · '+poseLabel(saved.look,saved.pose)),actions,continueRow);
   body.append(print,tools);
   redraw=()=>paint(art,saved.look,saved.pose,false);
@@ -265,7 +291,7 @@ export function openAlbum(region,intent){
   option.onchange=()=>compare(false);
   fill();
   controls.append(category,option);
-  const colors=[t('기본','Base'),t('분홍','Pink'),t('보라','Violet'),t('파랑','Blue'),t('민트','Mint')];
+  const colors=[t('유지','Keep'),t('분홍','Pink'),t('보라','Violet'),t('파랑','Blue'),t('민트','Mint')];
   swatches.setAttribute('role','group');
   swatches.setAttribute('aria-label',t('화보 상의 염색','Cover top dye'));
   for(const [i,value] of coverTones.entries()){
@@ -303,6 +329,10 @@ export function openAlbum(region,intent){
   const {print,art}=preview(prize),tools=el('div','solo-tools'),looks=runwayLooks(readAvatar().value),rev=member.rev;
   const select=el('select','solo-looks');
   select.setAttribute('aria-label',t('촬영할 코디','Look for the cover'));
+  if(saved&&canPhotograph(readAvatar().value,saved.look)){
+   const original=el('option','',t('사진 속 원본','Original from cover'));
+   original.value='cover';select.append(original);
+  }
   for(const [index,look] of looks.entries()){
    const name=look.slot?'#'+look.slot+' '+look.name:t('현재 코디','Current look');
    const opt=el('option','',(look.body==='male'?t('남성','Men'):t('여성','Women'))+' · '+name);
@@ -312,7 +342,8 @@ export function openAlbum(region,intent){
   const bar=el('div','solo-buttons'),actions=el('div','solo-buttons');
   const save=button(t('표지 저장','Save cover'),'solo-primary',async()=>{
    if(saved&&!(await confirmAction(t('이 지역의 기존 표지를 교체할까요?','Replace this region’s cover?'),t('교체','Replace'))))return;
-   if(live()&&save.isConnected)sync('save',{region:prize.id,pose,index:Number(select.value),rev,previous:saved?.at||0},()=>detail(prize,true));
+   const choice=select.value==='cover'?{source:'cover'}:{index:Number(select.value)};
+   if(live()&&save.isConnected)sync('save',{region:prize.id,pose,...choice,rev,previous:saved?.at||0},()=>detail(prize,true));
   });
   for(const [key,label] of Object.entries(poses)){
    const b=button(label,'solo-secondary',()=>{pose=key;redraw();});
@@ -328,7 +359,7 @@ export function openAlbum(region,intent){
   redraw=()=>{
    for(const b of bar.children)b.setAttribute('aria-pressed',String(b.dataset.pose===pose));
    save.disabled=true;
-   paint(art,looks[Number(select.value)],pose,false,()=>{save.disabled=false;});
+   paint(art,select.value==='cover'?saved.look:looks[Number(select.value)],pose,false,()=>{save.disabled=false;});
   };
   redraw();
  }

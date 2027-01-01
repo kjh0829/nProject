@@ -1,0 +1,51 @@
+/* The six save targets share space with a single full preview. The load
+   list keeps its keyed canvases when a wallet response arrives. */
+#avatar #fitting-sheet #look-summary {
+ display:flex;align-items:center;gap:7px;min-height:56px;padding:3px 7px;border-radius:15px;
+ font-size:13px;font-weight:750;color:#64385d;background:#f8eefb
+}
+#look-summary .look-portrait {display:block;width:40px;height:52px;flex:none}
+#look-pair canvas,#look-summary canvas {display:block;width:100%;height:100%;object-fit:contain}
+#avatar #fitting-sheet :is(#look-color,#look-rename,#shoot-saved) {
+ font-size:13px;font-weight:750;line-height:1.3;min-height:44px;border-radius:13px;padding:6px 9px;
+ background:#dcf7f1;border:1px solid #aedfd4;color:#006659
+}
+#avatar #fitting-sheet #look-color {margin-left:auto;background:#fff;border-color:#f3c9da;color:#a6164a}
+#avatar #fitting-sheet #look-rename {margin-bottom:6px;width:100%}
+#avatar #fitting-sheet #shoot-saved {
+ flex:none;background:#c41955;color:white;box-shadow:0 2px #951244;border-color:#a11346;
+ outline:1px dashed #ffabc6;outline-offset:-5px;width:100%;font-size:15px
+}
+#avatar #fitting-sheet:not(:has(.look-modes:not([hidden]))) #shoot-saved {display:none}
+#avatar #fitting-sheet #collection-looks.saving-looks {
+ grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-items:stretch
+}
+#avatar #fitting-sheet .saving-looks .collection-look:not(.empty-look){
+ display:grid;position:relative;grid-column:auto;grid-template-columns:30px minmax(0,1fr);
+ gap:5px;padding:4px 5px;border:1px solid #e3d3e6;border-radius:14px;background:white;min-height:52px
+}
+#avatar #fitting-sheet .saving-looks .collection-look strong {font-size:12px;line-height:1.32}
+#avatar #fitting-sheet .saving-looks .collection-look .look-stamp {width:30px;height:48px}
+#avatar #fitting-sheet .saving-looks .collection-look:not(.empty-look) button {
+ position:absolute;inset:0;width:100%;height:100%;color:transparent;background:transparent;
+ border:0;box-shadow:none;border-radius:14px;min-height:44px;overflow:hidden;font-size:0
+}
+#avatar #fitting-sheet .saving-looks .collection-look:not(.empty-look) button:active {background:#dd1c5d17}
+#avatar #fitting-sheet .saving-looks .empty-look {display:flex}
+#avatar #fitting-sheet .saving-looks .empty-look button {width:100%;flex:1;min-height:52px}
+#avatar #fitting-sheet .saving-looks .empty-look:first-of-type button {background:#fee8ef;color:#a01448}
+#avatar #fitting-sheet #collection-look-name {font-size:16px}
+body #avatar .avatar-shopping #avatar-item-detail .collection-item-actions #rack-save-look {
+ background:#d7f7f3;color:#005e58;font-weight:750;border:1px solid #a1dcd6;
+ border-radius:13px;box-shadow:0 2px #9ddbd2;word-break:keep-all;text-shadow:none;line-height:1.22
+}
+#look-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 15px}
+#look-pair>div {background:#f3eafb;color:#663d64;font-size:13px;font-weight:750;text-align:center;padding:5px 0 8px;border-radius:16px}
+#look-pair>div+div {background:#ddf7ee;color:#00685c}
+#look-pair span {display:block;height:clamp(96px,33dvh,244px)}
+.action-confirm:has(#look-pair) {padding:14px;max-height:94dvh;overflow:auto}
+.action-confirm:has(#look-pair) h2 {font-size:16px;line-height:1.35;margin-bottom:10px}
+@media(orientation:landscape) and (min-width:535px) {
+ #avatar #fitting-sheet:has(.look-modes:not([hidden])) #shoot-saved {grid-column:1/-1;grid-row:4}
+ #avatar #fitting-sheet #collection-looks.saving-looks {grid-template-columns:repeat(3,minmax(0,1fr))}
+}

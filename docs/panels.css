@@ -515,3 +515,20 @@ body:not(.phone) #puzzle-new-round:not([hidden]){display:flex;align-items:center
  #fitting-sheet .photo-choices button{min-height:61px}
  #fitting-sheet .photo-choices canvas,#fitting-sheet .photo-choices[data-group=pose] canvas{height:39px}
 }
+
+/* The personal subject and duo toggle share a row. Opening duo replaces
+   the subject menu, leaving the two original model pickers full width. */
+#fitting-sheet .photo-subjects{display:flex;gap:7px;align-items:center;margin:5px 0 8px}
+#fitting-sheet .photo-subjects #duo-studio{margin:0;min-width:0;flex:1}
+#fitting-sheet .photo-subjects #photo-source{
+ flex:1 1 54%;width:0;min-width:0;height:44px;margin:0;padding:4px 7px;
+ color:#66375c;background:#fff;border:1px solid #d6bdcf;border-radius:12px;
+ font-size:16px;font-weight:620;letter-spacing:-.03em;text-overflow:ellipsis;
+}
+#fitting-sheet .photo-subjects:has(#duo-toggle[aria-pressed=true]) #photo-source{display:none}
+#fitting-sheet .photo-subjects:has(#photo-source:not([hidden])) #duo-studio:not(:has([aria-pressed=true])){flex:0 1 40%}
+#fitting-sheet .photo-subjects .duo-toggle{margin-block:0;font-size:14px;letter-spacing:-.045em}
+@media(max-height:620px){
+ #fitting-sheet .photo-subjects{margin-block:2px 5px}
+ #fitting-sheet .photo-subjects .duo-toggle{font-size:13px}
+}

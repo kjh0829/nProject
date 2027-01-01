@@ -62,6 +62,13 @@ const {join}=require('node:path');
   await back('#mix-room','#mix-dye');
   assert.equal(await p.evaluate(()=>runway.value.dyes?.top),undefined);
 
+  // Shop try-on colors must not start a wallet request. Leave the fitting
+  // before exercising the model-wide save and delayed acknowledgement.
+  await tap('#mix-dye');await tap('.mix-swatches [aria-label=체리]');
+  assert.equal(await p.locator('.mix-global').count(),0);
+  await tap('#mix-room .mix-primary:enabled');await settled();
+  assert.equal(await p.evaluate(()=>runway.value.dyes?.top),undefined);
+  await tap('#avatar-preview-cancel');
   // Keep the first response in transit while a second editor opens.
   let release,confirmed,calls=0;
   const untilRelease=new Promise(done=>release=done);
@@ -72,26 +79,30 @@ const {join}=require('node:path');
    confirmed();await untilRelease;
    await route.fulfill({response});
   });
-  await tap('#mix-dye');await tap('.mix-parts [data-part=top]');
-  await tap('.mix-swatches [aria-label=체리]');await tap('#mix-room .mix-primary:enabled');
+  await tap('#mix-dye');await tap('.mix-parts [data-part=eyes]');await tap('.mix-swatches [value="8"]');
+  await tap('.mix-parts [data-part=top]');await tap('.mix-swatches [aria-label=체리]');
+  await tap('.mix-global:enabled');await tap('#mix-confirm [value=ok]');
   try{
    await firstSaved;
    assert.match(await p.innerText('.mix-primary'),/저장 중/);
    assert(await p.isDisabled('.mix-primary'));
    await shot('saving');
    await tap('#mix-room .mix-head button');await settled();
-   await tap('#mix-dye');await tap('.mix-parts [data-part=top]');
+   await tap('#mix-dye');await tap('.mix-parts [data-part=eyes]');
+   assert.equal(await p.getAttribute('.mix-swatches [value="8"]','aria-pressed'),'true');
+   await tap('.mix-parts [data-part=top]');
    await tap('.mix-swatches [aria-label=라일락]');
   }finally{release();}
   await p.waitForFunction(()=>runway.value.dyes?.top===5);
   assert(await p.isVisible('#mix-room[open]'));
   assert.equal(await p.getAttribute('[aria-label=라일락]','aria-pressed'),'true');
   await shot('second');
-  await tap('#mix-room .mix-primary:enabled');
+  await tap('.mix-global:enabled');await tap('#mix-confirm [value=ok]');
   await p.waitForFunction(()=>runway.value.dyes?.top===6);
   await settled();assert.equal(calls,2);
   await p.reload();await p.waitForSelector('.avatar-item:enabled');
   assert.equal(await p.evaluate(()=>runway.value.dyes.top),6);
+  assert.equal(await p.evaluate(()=>runway.value.dyes.eyes),8);
   await tap('#rp-dock [href="#home"]');await tap('#home-prize');await tap('#mix-random');
   const note=await p.innerText('.mix-note');
   assert.match(note,/별 5개로 획득/);assert(!note.includes('0 P'));

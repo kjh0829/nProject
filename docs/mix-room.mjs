@@ -1,12 +1,12 @@
 import {guardDialog} from './dialog-back.mjs';
+import {confirmAction} from './confirm-action.mjs';
 import {garmentFrame} from './avatar-garment-fit.mjs?v=2';
 import {signature} from './showcase-core.mjs';
-import {isFor} from './menswear.mjs';
 import {owns,avatarSlots,itemById} from './avatar-data.mjs';
 import {palette,channels,roseGold} from './atelier-color.mjs';
 import {starTargets} from './stage-prizes.mjs';
 import {outfitPrice} from './collection-core.mjs';
-import {wearables,setsFor} from './wardrobe-core.mjs';
+import {mixPool,setsFor} from './wardrobe-core.mjs';
 import {readAvatar,setDyes} from './avatar-store.mjs';
 import {renderAvatar,releaseAvatar} from './avatar-runtime.mjs?canvas=studio-wrap-v20';
 import {language} from './locale.mjs';
@@ -28,6 +28,18 @@ const names=[
 ];
 const labels={hair:t('머리','Hair'),tips:t('끝 색','Tips'),eyes:t('눈','Eyes'),
  top:t('상의','Top'),bottom:t('하의','Bottom'),shoes:t('신발','Shoes')};
+
+// Lost acknowledgements are read back, never re-sent. Missing colors and
+// palette index 0 are distinct. A model switch cannot confirm another save.
+export const sameDyes=(a,b)=>[...channels,'fade'].every(k=>a?.[k]===b?.[k]);
+export async function verifyColors({body,dyes,style,owner}){
+ const member=globalThis.runway;
+ if(!member||owner!==member.owner)return false;
+ if(!await member.confirmWallet())return null;
+ const v=member.value;
+ return owner===member.owner&&(v.body||'female')===body&&sameDyes(v.dyes,dyes)&&
+  (style===undefined||(v.fair?.style||0)===style);
+}
 
 // Use native studio bounds so the full outfit still occludes the right layers.
 export function detailFrame(slot,outfit){
@@ -51,20 +63,26 @@ export function detailFrame(slot,outfit){
 const dialog=make('dialog','','action-sheet mix-room');
 dialog.id='mix-room';dialog.setAttribute('aria-labelledby','mix-title');
 document.body.append(dialog);
-let pendingDyes;
+let pendingDyes,previousDyes;
 dialog.addEventListener('close',()=>{if(!dialog.open)releaseAvatar(dialog);});
 window.addEventListener('hashchange',()=>dialog.close());
-export function openMix(mode,initial,part,accept){
+export function openMix(mode,initial,part,accept,options={}){
  dialog.oncancel=null;
  const resume=e=>{if(!e.detail?.target&&dialog.open&&model.isConnected)draw();};
  window.addEventListener('teum-avatar-art-ready',resume);
  dialog.addEventListener('close',()=>window.removeEventListener('teum-avatar-art-ready',resume),{once:true});
- const coloring=mode==='dye',v=readAvatar().value;
+ const coloring=mode==='dye',wallet=readAvatar().value,v=options.value||wallet;
+ const member=globalThis.runway,owner=member?.owner,body=v.body||'female';
+ const scoped=!!(coloring&&options.onDraft);
+ const owned=Object.values(initial).every(id=>!id||owns(wallet.owned,id));
+ const canSave=owned&&body===(wallet.body||'female')&&options.allowAll!==false;
  dialog.classList.toggle('rack-dye',coloring&&!!globalThis.runway);
  // A second editor may open while the first save is still in transit.
  // Carry the submitted colors forward so editing another part won't undo them.
- let saving=false;
- let outfit={...initial},dyes={...(pendingDyes||v.dyes)},channel=channels.includes(part)?part:'hair';
+ let saving=false,waiting=null,confirming=false;
+ const carried=pendingDyes?.owner===owner&&pendingDyes?.body===body&&sameDyes(wallet.dyes,v.dyes);
+ const start=carried?pendingDyes.dyes:v.dyes;
+ let outfit={...initial},dyes={...start},channel=channels.includes(part)?part:null;
  let full=!coloring,original=false,withShop=false;
  const locked=new Set();
  const title=make('h2',coloring?t('색상 공방','Color studio'):t('랜덤 코디','Style shuffle'));
@@ -75,36 +93,82 @@ export function openMix(mode,initial,part,accept){
  head.append(title,close);
  const preview=make('div','','mix-stage');
  const model=make('div','','mix-model');
+ const before=make('div','','mix-model mix-before');
  const choices=make('div','','mix-choices');
  const tools=make('div','','mix-tools');
  const foot=make('div','','mix-actions');
  const note=make('p','','mix-note');note.setAttribute('role','status');
- const apply=button(coloring?t('색상 저장','Save colors'):t('입어 보기','Try on'),async()=>{
+ const localText=t('이 코디에만','This look'),allText=t('모델 전체','Model');
+ const primaryText=scoped?localText:member?allText:t('색상 저장','Save colors');
+ const apply=button(coloring?primaryText:t('입어 보기','Try on'),async()=>{
   if(!coloring){dialog.close();accept(outfit);return;}
+  if(waiting||!member)return saveColors();
+  if(!scoped)return confirmColors(apply);
+  dialog.close();
+  options.onDraft({...dyes});
+ },'mix-primary');
+ const alternate=button(allText,()=>confirmColors(alternate),'mix-global');
+ if(coloring&&member&&!scoped)apply.classList.add('mix-global');
+ async function confirmColors(opener){
+  if(confirming||saving)return;
+  const current=readAvatar().value;
+  if((current.body||'female')!==body||owner!==member.owner)return dialog.close();
+  const stored=current.dyes;
+  const parts=channels.filter(k=>stored?.[k]!==dyes[k]||k==='tips'&&stored?.fade!==dyes.fade);
+  if(!parts.length){note.textContent=t('이미 같은 색이에요.','These colors are already saved.');return;}
+  const name=body==='male'?t('남성 모델','Male model'):t('여성 모델','Female model');
+  const changed=parts.map(k=>labels[k]).join(' · ');
+  confirming=true;
+  const ok=await confirmAction(name+' · '+changed+'\n'+t('옷을 바꿔도 이 색을 유지할까요?',
+   'Keep these colors across outfits?'),t('전체 적용','Apply to all'),{id:'mix-confirm',opener});
+  confirming=false;
+  if(ok&&dialog.open&&dialog.contains(opener)){
+   const latest=readAvatar().value;
+   if((latest.body||'female')!==body||!sameDyes(latest.dyes,stored)||member.owner!==owner){
+    note.textContent=t('기존 색이 바뀌었어요. 다시 확인해 주세요.','Colors changed. Check before saving.');return;
+   }
+   await saveColors();
+  }
+ }
+ async function saveColors(){
   if(saving)return;
-  const submitted=pendingDyes={...dyes};
+  const submitted=waiting||{owner,body,dyes:{...dyes},before:{...readAvatar().value.dyes}};
   setSaving(true);
-  note.textContent=t('색상을 저장하고 있어요.','Saving colors.');
-  let result;
-  try{result=await setDyes(submitted);}
-  catch{result=null;}
+  let ok=null;
+  if(!waiting){
+   note.textContent=t('색상을 저장하고 있어요.','Saving colors.');
+   pendingDyes=submitted;
+   try{
+    const result=await setDyes(submitted.dyes);
+    if(result.reason!=='pending')ok=result.ok;
+   }catch{}
+  }
+  if(ok===null){
+   note.textContent=t('저장 여부 확인 중…','Checking save…');
+   ok=await verifyColors(submitted);
+  }
   if(pendingDyes===submitted)pendingDyes=undefined;
+  if(ok&&member&&member.owner===owner&&sameDyes(member.value.dyes,submitted.dyes)){
+   previousDyes={...submitted,rev:member.rev};
+  }
   // The dialog is reused. Only a response belonging to this editor can
   // dismiss it or update its status, even after close and immediate reopen.
   if(!dialog.open||!dialog.contains(apply))return;
-  if(result?.ok){dialog.close();return;}
+  if(ok){dialog.close();options.onSaved?.();return;}
+  waiting=ok===null?submitted:null;
   setSaving(false);
-  note.textContent=t('색상을 저장하지 못했어요. 다시 시도해 주세요.','Could not save colors. Please try again.');
- },'mix-primary');
+  note.textContent=waiting?t('저장 여부 미확인 · 연결 후 다시 확인하세요.','Save unconfirmed. Reconnect to check.'):
+   t('색상을 저장하지 못했어요. 다시 확인해 주세요.','Colors not saved. Check your look.');
+ }
  function setSaving(active){
   saving=active;
-  apply.disabled=tools.inert=preview.inert=active;
-  apply.textContent=active?t('저장 중…','Saving…'):t('색상 저장','Save colors');
+  tools.inert=preview.inert=active||!!waiting;
+  apply.textContent=active?t('저장 중…','Saving…'):waiting?t('다시 확인','Check again'):primaryText;
   const reset=foot.querySelector('[aria-expanded]');
   if(reset?.getAttribute('aria-expanded')==='true')reset.click();
   for(const el of foot.children){
    if(el.classList.contains('mix-cancel'))el.textContent=active?t('닫기','Close'):t('취소','Cancel');
-   else if(el.tagName==='BUTTON')el.disabled=active;
+   else if(el.tagName==='BUTTON')el.disabled=active||(!!waiting&&el!==apply);
   }
  }
  const compare=button(t('원래 모습','Before'),()=>{original=!original;draw();},'mix-compare panel-icon');
@@ -112,17 +176,26 @@ export function openMix(mode,initial,part,accept){
  preview.append(model,compare);
  if(coloring)preview.append(focus);
  function draw(){
-  compare.textContent=original?t('다시 보기','After'):t('원래 모습','Before');
+  const pair=original&&coloring&&member;
+  compare.textContent=pair?t('크게 보기','Single'):original?t('다시 보기','After'):t('원래 모습','Before');
   compare.setAttribute('aria-pressed',String(original));
   focus.dataset.full=String(full);
   focus.textContent=full?t('자세히','Detail'):t('전신','Full');
-  apply.disabled=true;
+  apply.disabled=alternate.disabled=true;
   const look=original?initial:outfit;
   // Both sides of the dye comparison need visible irises. Never change
   // the wallet expression or the outfit preview outside this dialog.
   const face=coloring&&channel==='eyes'&&v.face==='calm'?'smile':v.face;
-  renderAvatar(model,{...v,face,dyes:original?v.dyes:dyes},{outfit:look,
-   frame:full?undefined:detailFrame(channel,look),onReady:()=>{apply.disabled=saving||original;}});
+  const frame=full||!channel?undefined:detailFrame(channel,look);
+  preview.classList.toggle('mix-pair',!!pair);
+  if(pair){
+   model.dataset.side=t('적용 후','After');
+   before.dataset.side=t('변경 전','Before');
+   preview.prepend(before);
+   renderAvatar(before,{...v,face,dyes:start},{outfit:look,frame,decorative:true});
+  }else if(before.isConnected){releaseAvatar(before);before.remove();}
+  renderAvatar(model,{...v,face,dyes:original&&!pair?start:dyes},{outfit:look,
+   frame,onReady:()=>{apply.disabled=alternate.disabled=saving||original||coloring&&!channel;}});
   if(!coloring){
    const cost=outfitPrice(v,outfit);
    const missing=Object.values(outfit).filter(id=>id&&!owns(v.owned,id)).map(itemById);
@@ -147,8 +220,15 @@ export function openMix(mode,initial,part,accept){
    for(const b of swatches.children)b.setAttribute('aria-pressed',String(b.value===String(dyes[channel]??-1)));
    fade.hidden=channel!=='tips'||dyes.tips===undefined;
    Array.from(fade.children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===(dyes.fade??0))));
-   current.textContent=labels[channel]+' · '+(names[dyes[channel]]||t('기본색','Original'));
-   note.textContent=channel==='tips'?t('머리색에서 끝 색으로 부드럽게 이어져요.','Blend hair color into a second shade at the tips.'):
+   current.textContent=channel?labels[channel]+' · '+(names[dyes[channel]]||t('기본색','Original')):
+    t('모자·소품은 염색할 수 없어요.','Hats and accessories cannot be dyed.');
+   swatches.inert=!channel;
+   const reset=foot.querySelector('[aria-expanded]');
+   if(reset)reset.disabled=!channel;
+   note.textContent=!channel?t('염색할 부위를 선택해 주세요.','Select a part to dye.'):
+    scoped?(!owned?t('미보유 의상 포함 · 시착만 가능해요.','Contains unowned items · Preview only.'):
+     t('이 코디에만 적용하면 다른 옷은 그대로예요.','This look keeps other outfits unchanged.')):
+    channel==='tips'?t('머리색에서 끝 색으로 부드럽게 이어져요.','Blend hair color into a second shade at the tips.'):
     channel==='eyes'&&v.face==='calm'?t('눈 색을 볼 때만 잠시 눈을 떠요.','Eyes open only for this color preview.'):
     t('색상만 무료로 저장해요. 옷을 바꿔도 유지돼요.','Colors are free and stay on when you change clothes.');
    original=false;draw();
@@ -175,6 +255,17 @@ export function openMix(mode,initial,part,accept){
    menu.hidden=true;
    menu.id='mix-reset-options';reset.setAttribute('aria-controls',menu.id);
    menu.append(partReset,allReset,back);
+   // Offer a one-step preview only for this account's last confirmed write.
+   // Reset, compare or cancel never submit a replacement.
+   const history=previousDyes;
+   if(canSave&&history?.owner===owner&&history?.rev===member.rev&&history?.body===body&&sameDyes(history.dyes,wallet.dyes)){
+    const undo=button(t('직전 염색 보기','Previous colors'),()=>{
+     dyes={...history.before};original=false;update();
+     note.textContent=t('직전 색을 미리 보고 있어요.','Previewing previous colors.');
+    },'mix-previous');
+    menu.append(undo);
+    reset.textContent=t('되돌리기 ▾','Undo ▾');
+   }
    function toggle(open){
     reset.setAttribute('aria-expanded',String(open));
     menu.hidden=!open;
@@ -189,6 +280,7 @@ export function openMix(mode,initial,part,accept){
   }else foot.append(partReset,allReset);
   tools.append(choices);
   dialog.replaceChildren(head,preview,tools,note,foot);
+  if(scoped&&canSave)foot.append(alternate);
   foot.append(apply);dialog.showModal();
   if(globalThis.runway)guardDialog(dialog,document.querySelector('#fitting-sheet[open] #appearance-dye')||document.getElementById('mix-dye'));
   update();return;
@@ -208,10 +300,10 @@ export function openMix(mode,initial,part,accept){
  const include=make('label');
  include.append(shop,t('상점 옷도 섞기','Include shop items'));
  const shuffle=button(t('섞기','Shuffle'),()=>{
+  const pool=mixPool(v,withShop);
   for(const {id} of avatarSlots){
    if(locked.has(id))continue;
-   const options=wearables.filter(i=>isFor(i,v.body)&&i.slot===id&&i.id!==outfit[id]&&
-    (owns(v.owned,i.id)||withShop&&!i.reward&&!i.box)).map(i=>i.id);
+   const options=pool.filter(i=>i.slot===id&&i.id!==outfit[id]).map(i=>i.id);
    if(['hat','accessory'].includes(id)&&outfit[id])options.push(null);
    if(options.length)outfit[id]=options[Math.floor(Math.random()*options.length)];
   }

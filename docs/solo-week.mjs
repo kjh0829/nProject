@@ -105,7 +105,7 @@ function personalBest(goal){
 function goalRow(goal,open,finished){
  const style='style-item goal-next';
  if(finished&&goal.score!==undefined)return personalBest(goal);
- if(goal.restyle)return action(t('이번 주 화보 · 다시 입기 ›','Restyle this week’s cover ›'),()=>open(undefined,'restyle'),style);
+ if(goal.restyle)return action(t('이번 주 화보 편집 ›','Edit this week’s cover ›'),()=>open(undefined,'restyle'),style);
  if(goal.boss)return action(t('주간 보스 · 남은 체력 ','Weekly boss · HP ')+goal.boss+' / '+bossHP+' ›',()=>runway.openEvent('boss'),style);
  if(goal.daily)return action(t('오늘 최고 ','Best today · ')+goal.daily.toLocaleString(en?'en':'ko')+t('점 넘기 ›',' pts · Retry ›'),()=>runway.openEvent('daily'),style);
  if(goal.wish){

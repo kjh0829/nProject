@@ -20,12 +20,12 @@ function enqueue(fn){
  tail=run.catch(()=>{});
  return run;
 }
-async function request(action,args,retry=true,displayedPrice){
+async function request(action,args,retry=true,displayedPrice,styling){
  const fail=reason=>({ok:false,value:m.value,reason});
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
  try{
   const r=await fetch('/api/wallet',{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,
-   body:JSON.stringify({owner:m.owner,rev:m.rev,action,args,
+   body:JSON.stringify({owner:m.owner,rev:m.rev,action,args,styling,
     quoteWeek:displayedPrice===undefined?undefined:m.pricing?.week,
     quoteWish:displayedPrice===undefined?undefined:m.pricing?.wishSale?.id,
     quote:displayedPrice??(action==='purchaseAvatar'?salePrice(itemById(args[0])):undefined)})});
@@ -38,6 +38,7 @@ async function request(action,args,retry=true,displayedPrice){
   const result=await r.json();
   syncServerClock(result.serverTime);
   if(result.pricing)m.pricing=result.pricing;
+  if(result.acquired&&result.rev>=m.rev)m.acquired=result.acquired;
   if(result.replayWeek&&result.rev>=m.rev)m.replayWeek=result.replayWeek;
   if(result.reason==='price')window.dispatchEvent(new Event('teum-avatar-changed'));
   if(result.rev!==m.rev){
@@ -249,7 +250,7 @@ m.checkPurchase=recheck;
 window.addEventListener('online',recheck);
 window.addEventListener('pageshow',recheck);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)recheck();});
-function purchase(action,args,cost){
+function purchase(action,args,cost,styling){
  const {rev,pricing}=m;
  return enqueue(async()=>{
   if(checkout)return unresolved();
@@ -257,7 +258,7 @@ function purchase(action,args,cost){
   // stays the same. Only send the quote the player actually confirmed.
   if(rev!==m.rev||pricing?.week!==m.pricing?.week||pricing?.wishSale?.id!==m.pricing?.wishSale?.id)
    return {ok:false,reason:'stale',value:m.value};
-  const result=await request(action,args,false,cost);
+  const result=await request(action,args,false,cost,styling);
   if(result.reason!=='pending'||cost===0)return result;
   const patch=action==='purchaseAndWearAvatar'?args[0]:null;
   const items=patch?Object.values(patch).filter(Boolean):[args[0]];
@@ -272,13 +273,18 @@ export const wearPrize=send('wearPrize',1);
 export const setDyes=send('setDyes',1);
 export const setAvatarLook=send('setAvatarLook',2);
 export const claimWardrobeRewards=send('claimWardrobeRewards',1);
-export const purchaseAndWearAvatar=(patch,displayedPrice=outfitPrice(m.value,patch))=>
- purchase('purchaseAndWearAvatar',[patch],displayedPrice);
+export const purchaseAndWearAvatar=(patch,displayedPrice=outfitPrice(m.value,patch),styling)=>
+ purchase('purchaseAndWearAvatar',[patch],displayedPrice,styling);
 export const toggleFavorite=send('toggleFavorite',1);
 export const setAvatarWish=send('setAvatarWish',1);
 export const setOutfitTarget=send('setOutfitTarget',1);
-export const saveLook=send('saveLook',3);
-export const loadLook=send('loadLook',1);
+// Do not apply an old slot selection after a queued change to the wallet.
+function editLook(action,args,styling){
+ const rev=m.rev;
+ return enqueue(()=>rev===m.rev?request(action,args,false,undefined,styling):{ok:false,reason:'stale',value:m.value});
+}
+export const saveLook=(index,name,patch,styling)=>editLook('saveLook',[index,name,patch],styling);
+export const loadLook=(index,styling)=>editLook('loadLook',[index],styling);
 export const setAvatarBackground=send('setAvatarBackground',1);
 export const saveFirstLook=send('saveFirstLook',1);
 export const skipFirstLook=send('skipFirstLook',0);

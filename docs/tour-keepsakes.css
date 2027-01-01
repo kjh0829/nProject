@@ -51,3 +51,12 @@
  #solo-album[data-mode=restyle] .solo-tools{gap:5px}
  #solo-album[data-mode=restyle] .solo-buttons button{font-size:14px}
 }
+
+/* Two rows on compact devices. Keep actions for the cover separate from
+   trying on or exporting its appearance. */
+#solo-album[data-mode=detail] .solo-buttons :is(button,a){padding-inline:4px;font-size:14px}
+#solo-album[data-mode=detail] .solo-try{color:#075d54;background:#d9f8ee;border:1px solid #a4e7d3}
+#solo-album[data-mode=detail] .solo-export{color:#fff;background:var(--rp-pink)}
+@media(max-width:359px){
+ #solo-album[data-mode=detail] .solo-buttons :is(button,a){font-size:13px;letter-spacing:-.045em;padding-inline:2px}
+}

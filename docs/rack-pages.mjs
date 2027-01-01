@@ -2,7 +2,8 @@ import {guardDialog} from './dialog-back.mjs';
 import {comparePanel} from './garment-compare.mjs';
 import {pageItems} from './pager.mjs';
 import {language} from './locale.mjs';
-import {avatarThemes} from './avatar-data.mjs';
+import {avatarThemes,itemById,owns} from './avatar-data.mjs';
+import {openStylePicks} from './style-picks.mjs';
 const t=(ko,en)=>language==='en'?en:ko;
 
 // Static tool pictograms, separate from the labels and their translations.
@@ -26,6 +27,10 @@ export function mountRack(render,{clearFilter,weeklySale,toggleColor,toggleHeart
  const rack=$('avatar-items'),shop=rack.closest('.avatar-shopping'),tabs=shop.querySelector('.avatar-tabs');
  rack.classList.add('rack-cards');
  const filter=$('rack-filters');
+ const order=$('avatar-sort');
+ const recent=new Option(t('최근 획득순','Newest first'),'recent');
+ const unused=new Option(t('저장 코디에 없는 옷','Not in saved looks'),'unused');
+ order.options[0].after(recent,unused);
  const bar=document.createElement('div'),controls=document.createElement('div');
  bar.className='rack-pages';
  bar.append(controls);
@@ -60,6 +65,12 @@ export function mountRack(render,{clearFilter,weeklySale,toggleColor,toggleHeart
  mirror.append(daily);
  const sale=button(mirror,'',weeklySale);
  sale.id='sale-link';sale.className='rack-quick';
+ let pick;
+ const suggest=event=>{if(pick)void openStylePicks(pick,event.currentTarget);};
+ const label=t('이 옷으로 코디','Style this');
+ const picks=button(mirror,label,suggest);
+ picks.id='rack-style-picks';picks.hidden=true;
+ picks.setAttribute('aria-haspopup','dialog');
  const studio=sheet(t('스튜디오','Studio'),'rack-studio'),tools=studio.lastElementChild;
  const detail=sheet(t('선택 내역','Selection'),'rack-detail'),summary=detail.lastElementChild;
  tabs.append($('lookbook-open'));
@@ -147,6 +158,10 @@ export function mountRack(render,{clearFilter,weeklySale,toggleColor,toggleHeart
  const rewards=document.createElement('a');
  rewards.id='rp-sets';rewards.href='#hub?tab=rewards&view=set';rewards.textContent=t('테마 수집 보상','Theme rewards');
  markTool(album,'album');markTool(style,'style');markTool(rewards,'theme');markTool($('unclaimed'),'gift');
+ const styleLink=button(group,label,suggest);
+ styleLink.id='studio-style-picks';styleLink.hidden=true;
+ styleLink.setAttribute('aria-haspopup','dialog');
+ markTool(styleLink,'save');
  group.append(rewards,$('unclaimed'));
  $('unclaimed').addEventListener('click',()=>studio.close());
  tools.append($('avatar-owned-count'));
@@ -173,6 +188,19 @@ export function mountRack(render,{clearFilter,weeklySale,toggleColor,toggleHeart
   if(previous!==count()&&document.body.dataset.view==='avatar')render();
  });
  return {
+  picks({value,outfit,focus,slot,enabled,tab}){
+   // The smaller mirror may have only two rows of touch targets. A second
+   // entry in Studio keeps the same action accessible in that case.
+   const piece=focus||itemById(outfit[slot]);
+   const available=tab==='wardrobe'&&piece&&owns(value.owned,piece.id);
+   pick=available?{value,outfit,part:piece.slot}:null;
+   for(const b of [picks,styleLink]){
+    b.hidden=!available;
+    b.disabled=!enabled;
+    if(available)b.setAttribute('aria-label',piece.name+' · '+label);
+   }
+   recent.hidden=unused.hidden=tab!=='wardrobe';
+  },
   slice(items,key,focus){
    previous=count();
    rack.style.setProperty('--rack-count',previous);
@@ -183,17 +211,17 @@ export function mountRack(render,{clearFilter,weeklySale,toggleColor,toggleHeart
    clear.title=t('필터 해제','Clear filter')+(label?' · '+label:'');
    clear.setAttribute('aria-label',clear.title);
    const tag=document.createElement('span');
-   tag.textContent=label;
+   tag.textContent=label===unused.text?t('미저장','Unused'):label===recent.text?t('최근','New'):label;
    clear.replaceChildren(tag,'×');
    const holder=narrow?parts:tabs;
    if(clear.parentElement!==holder)holder.append(clear);
   },
-  color(visible,original,disabled){
+  color(visible,original,disabled,trial){
    color.hidden=!visible;
    color.disabled=disabled;
-   color.textContent=original?t('원래 색 ⇄','Base ⇄'):t('내 염색 ⇄','Dye ⇄');
+   color.textContent=original?t('원래 색 ⇄','Base ⇄'):trial?t('시착 색 ⇄','Trial ⇄'):t('내 염색 ⇄','Dye ⇄');
    color.setAttribute('aria-pressed',String(original));
-   color.setAttribute('aria-label',original?t('원래 색 표시 중 · 내 염색 보기','Original colors · Show my dyes'):t('내 염색 표시 중 · 원래 색 보기','My dyes · Show original colors'));
+   color.setAttribute('aria-label',trial?(original?t('원래 색 표시 중 · 시착 색 보기','Original colors · Show trial colors'):t('시착 색 표시 중 · 원래 색 보기','Trial colors · Show original colors')):original?t('원래 색 표시 중 · 내 염색 보기','Original colors · Show my dyes'):t('내 염색 표시 중 · 원래 색 보기','My dyes · Show original colors'));
   },
   heart(item,saved,disabled,preview){
    heart.hidden=!item;
