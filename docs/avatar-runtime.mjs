@@ -15,11 +15,30 @@ function notice(){
  box.append(copy,retry);document.querySelector('header')?.after(box);
 }
 const fallback=(target,state)=>{const el=document.createElement('span');el.className='avatar-render-fallback';el.dataset.avatarRenderState=state;el.textContent=state==='failed'?msg('미리보기를 불러오지 못했어요.'):msg('캐릭터를 불러오는 중…');target.replaceChildren(el);};
-function release(record){
- if(records.get(record.target)!==record)return;
- record.play?.dispose();
+function drop(canvas){if(canvas)canvas.width=canvas.height=0;}
+function release(record,retain=false){
+ const {target}=record;
+ if(records.get(target)!==record)return;
+ record.play?.dispose(false);
  record.idle?.dispose();
- records.delete(record.target);if(record.canvas)record.canvas.width=record.canvas.height=0;record.target.replaceChildren();
+ records.delete(target);
+ const still=record.canvas||record.still;
+ // Keep one last painted frame on the mirror while the next garment loads.
+ // Its markers and accessible name must never represent the new selection.
+ if(retain&&still?.width&&target.contains(still)){
+  still.dataset.avatarRenderState='previous';
+  still.setAttribute('aria-hidden','true');
+  still.replaceChildren();
+  return still;
+ }
+ drop(still);
+ if(record.still)target.removeAttribute('aria-busy');
+ target.replaceChildren();
+}
+function retireStill(record){
+ if(!record.still)return;
+ drop(record.still);record.still=null;
+ record.target.removeAttribute('aria-busy');
 }
 export function releaseAvatar(container){for(const record of records.values())if(record.target===container||container.contains(record.target))release(record);container.replaceChildren();}
 export const isAvatarArtReady=()=>!!renderer&&!failed;
@@ -30,7 +49,7 @@ export function ensureAvatarArt(){
  return pending;
 }
 export async function createAvatarImage(value,options={}){try{const module=await ensureAvatarArt();return await module.renderAvatarCanvas(value,options);}catch(error){throw Error(msg('캐릭터 미리보기를 다시 불러온 뒤 시도해 주세요.'),{cause:error});}}
-export const avatarPreviewStats=()=>({activePreviews:records.size,motionPixels:[...records.values()].reduce((n,r)=>n+(r.idle?.pixels||0)+(r.play?.pixels||0),0),canvasPixels:[...records.values()].reduce((n,r)=>n+(r.canvas?.width||0)*(r.canvas?.height||0),0)});
+export const avatarPreviewStats=()=>({activePreviews:records.size,motionPixels:[...records.values()].reduce((n,r)=>n+(r.idle?.pixels||0)+(r.play?.pixels||0),0),canvasPixels:[...records.values()].reduce((n,r)=>{const c=r.canvas||r.still;return n+(c?.width||0)*(c?.height||0)},0)});
 export function renderAvatar(target,value={},options={}){
  if(suspended)return;
  if(!options.outfit&&value.routine?.trial&&value.routine.week===period().week&&
@@ -44,18 +63,23 @@ export function renderAvatar(target,value={},options={}){
  }
  const framing=options.framing||'full';
  const size=options.thumbnail?{width:192,height:192}:options.mini?{width:152,height:280}:framing==='slot'?{width:420,height:420}:framing==='portrait'?{width:400,height:650}:options.zoom?{width:656,height:1536}:{width:560,height:1312};
- const key=JSON.stringify([value.body,value.skin,value.eyeShape||'classic',value.face,options.pose||'idle',value.dyes,options.frame,!!options.upperBody,!!options.floor,!!options.fitting,!!options.mini,value.fair?.style,value.equipped,options.outfit,framing,options.focusSlot,!!options.zoom,!!options.thumbnail]);
+ const key=JSON.stringify([value.body,value.skin,value.eyeShape||'classic',value.face,options.pose||'idle',options.replay,value.dyes,options.frame,!!options.upperBody,!!options.floor,!!options.fitting,!!options.mini,value.fair?.style,value.equipped,options.outfit,framing,options.focusSlot,!!options.zoom,!!options.thumbnail]);
  const previous=records.get(target);if(previous?.key===key){if(previous.canvas)options.onReady?.();return;}
  let gesture;
- if(target.matches('[data-home-avatar],#result-player,.catwalk .mix-model,.reward-lineup>div,.bx-model')&&['wave','victory','runway'].includes(options.pose)){
+ if((target.matches('[data-home-avatar],#result-player,.catwalk .mix-model,.reward-lineup>div,.bx-model')||
+    (target.id==='avatar-zoom-stage'&&!options.frame&&options.replay))&&['wave','victory','runway'].includes(options.pose)){
   gesture=options.pose;
  }else if(target.id==='avatar-stage'&&previous&&(!options.frame||options.fitting)&&options.pose==='idle'){
   const before=previous.options.outfit||previous.value.equipped,after=options.outfit||value.equipped;
   if(after?.shoes!==before?.shoes)gesture='shoes';
   else if(after?.top!==before?.top||after?.bottom!==before?.bottom)gesture='fit';
  }
- if(previous)release(previous);
- const record={target,key,canvas:null,value,options};records.set(target,record);fallback(target,'loading');
+ const mirror=target.id==='avatar-stage'||target.id==='avatar-zoom-stage';
+ const still=previous&&release(previous,mirror);
+ const record={target,key,canvas:null,still,value,options};
+ records.set(target,record);
+ if(still)target.setAttribute('aria-busy','true');
+ else fallback(target,'loading');
  const isCurrent=()=>records.get(target)===record&&target.isConnected&&!target.closest('[hidden]');
  void (async()=>{
   const module=await ensureAvatarArt();if(!isCurrent())return;
@@ -66,7 +90,7 @@ export function renderAvatar(target,value={},options={}){
   if(!isCurrent()){rig?.close();image.width=image.height=0;return;}
   image.className='avatar-sprite avatar-raster';image.dataset.avatarRenderState='ready';
   if(options.decorative)image.setAttribute('aria-hidden','true');else{image.setAttribute('role','img');image.setAttribute('aria-label',msg('내 캐릭터 · ')+[...image.children].map(el=>el.dataset.item).join(', '));}
-  record.canvas=image;target.replaceChildren(image);
+  record.canvas=image;target.replaceChildren(image);retireStill(record);
   if(rig)record.play=playGesture(image,gesture,rig,isCurrent);
   options.onReady?.();signal(target);
   if(target.matches('[data-home-avatar],#avatar-stage,#avatar-zoom-stage') && isCurrent()){
@@ -77,7 +101,7 @@ export function renderAvatar(target,value={},options={}){
     }));
    }).catch(()=>{});
   }
- })().catch(error=>{if(error.name==='AbortError'||!isCurrent())return;fallback(target,'failed');notice();signal(target);});
+ })().catch(error=>{if(error.name==='AbortError'||!isCurrent())return;retireStill(record);fallback(target,'failed');notice();signal(target);});
 }
 // The result may first request a costume sheet while the device is offline.
 if(window.runway)window.addEventListener('online',()=>{

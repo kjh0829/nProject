@@ -38,6 +38,7 @@ const $=id=>document.getElementById(id);
 const picker=$('edition-picker'), grid=$('avatar-items');
 let tab='wardrobe',slot='top',draft={},selected=null,pose='idle',busy=false,ready=false;
 let comparing=false,detail=false,themed=false,zoomView='full';
+let mirrorPose='idle',replay=0;
 // Keep an explicit camera choice while comparing items of the same type.
 let manualCamera=null;
 let albumOrigin=null,originalColors=false;
@@ -1134,7 +1135,13 @@ function render(){
   zoomHat.setAttribute('aria-pressed',String(bareHead));
   zoomHat.textContent=bareHead?labels('모자 보기','Show hat'):labels('모자 숨김','Hide hat');
   const zoomOutfit=bareHead?{...displayed,hat:null}:displayed;
-  renderAvatar($('avatar-zoom-stage'),model,{outfit:zoomOutfit,pose,zoom:true,fitting:zoomView==='part'&&['shoes','top','bottom'].includes(slot),floor:zoomView==='full'||zoomView==='part'&&slot==='shoes',
+  const full=zoomView==='full';
+  if(pages){
+   poseBar.hidden=!full;
+   for(const b of poseBar.children)b.setAttribute('aria-pressed',String(b.dataset.mirrorPose===mirrorPose));
+  }
+  renderAvatar($('avatar-zoom-stage'),model,{outfit:zoomOutfit,pose:pages&&full?mirrorPose:pose,
+   replay:pages&&full?replay:0,zoom:true,fitting:zoomView==='part'&&['shoes','top','bottom'].includes(slot),floor:zoomView==='full'||zoomView==='part'&&slot==='shoes',
    frame:zoomView==='full'?undefined:detailFrame(zoomView==='hair'?'closeup':slot,zoomOutfit)});
  }
  const enabled=writable&&exists&&ready&&!busy&&hasAvatarPreview($('avatar-stage'));
@@ -1797,8 +1804,28 @@ zoomHat.type='button';
 zoomHat.onclick=()=>{bareHead=!bareHead;render();};
 zoomModes.append(zoomHat);
 $('avatar-zoom-stage').before(zoomModes);
+// An isolated full-body fitting. Re-tapping a pose plays it again without
+// changing the outfit, the original mirror, or the photo editor's selection.
+const poseBar=document.createElement('div');
+if(pages){
+ poseBar.id='mirror-poses';
+ poseBar.setAttribute('role','group');
+ poseBar.setAttribute('aria-label',labels('전신 동작 미리보기','Preview full-body poses'));
+ for(const [id,title] of [['idle',labels('기본','Rest')],['runway',labels('걷기','Walk')],
+   ['wave',labels('인사','Wave')],['victory',labels('승리','Win')]]){
+  const button=document.createElement('button');
+  button.type='button';button.dataset.mirrorPose=id;button.textContent=title;
+  button.onclick=()=>{
+   if(id==='idle'&&mirrorPose==='idle')return;
+   mirrorPose=id;replay++;render();
+  };
+  poseBar.append(button);
+ }
+ $('avatar-zoom-stage').after(poseBar);
+ $('avatar-zoom-dialog').querySelector('p').textContent=labels('포즈를 바꿔도 착용과 저장은 그대로예요.','Poses keep your worn and saved outfits unchanged.');
+}
 $('avatar-zoom').onclick=()=>{
- bareHead=false;
+ bareHead=false;mirrorPose='idle';replay=0;
  zoomView=detail?'part':'full';
  const dialog=$('avatar-zoom-dialog');
  dialog.showModal();

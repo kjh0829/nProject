@@ -11,7 +11,15 @@ module.exports=async function motionTest(browser,base){
   await page.waitForSelector(home+'.greeting');
   const stats=()=>page.evaluate(async()=>(await import('./avatar-runtime.mjs?canvas=studio-wrap-v20')).avatarPreviewStats());
   assert((await stats()).motionPixels>0);
+  // The greeting class also disappears between natural blinks. Wait for
+  // the browser to dispatch the actual preference change before reading
+  // the buffer count, even if that quiet interval has already started.
+  await page.evaluate(()=>{
+   const preference=matchMedia('(prefers-reduced-motion: reduce)');
+   preference.addEventListener('change',event=>{window.motionReduced=event.matches},{once:true});
+  });
   await page.emulateMedia({reducedMotion:'reduce'});
+  await page.waitForFunction(()=>window.motionReduced);
   await page.waitForSelector('.greeting',{state:'detached'});
   assert.equal((await stats()).motionPixels,0);
   await page.click('header nav a[href="#avatar"]');

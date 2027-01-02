@@ -1,6 +1,6 @@
 import {runwayArm} from './studio-pose-swing.mjs';
 import {raisedHand,forearm} from './studio-pose-hands.mjs';
-import {dolman,hoodieShoulder,hoodCuff} from './studio-sleeves.mjs';
+import {dolman,hoodieShoulder,hoodCuff,turnedCuff,capeWing} from './studio-sleeves.mjs';
 
 // Separate left and right registrations are needed: the near elbow is
 // visible in full while the opposite sleeve passes behind the rib cage.
@@ -48,12 +48,19 @@ function rightCut(male,fit,{id,trim}){
  if(id==='m-top-night')return 'M379 250Q406 264 403 307Q404 342 405 377Q405 426 417 468L419 486L431 504'+end;
  if(id==='m-deep-sea-top')return 'M424 252L425 293L408 316Q410 350 405 377Q405 426 410 468L419 486L431 504'+end;
  if(id==='m-prism-light-top')return 'M437 250L440 331L405 314L405 377Q405 426 410 468L419 486L431 504'+end;
+ // Open the armhole above the resting shoulder. Closing it diagonally
+ // through the jacket used to leave a spur or a detached epaulette.
  // The near bead on a scalloped mantle belongs to the moving sleeve.
- if(male&&trim==='mantle-2')return 'M403 266Q400 341 398 377Q405 426 417 468L419 486L431 504'+end;
- if(male)return 'M403 266Q404 342 405 377Q405 426 417 468L419 486L431 504'+end;
+ if(male&&trim==='mantle-2')return 'M383 243Q403 273 400 309L398 377Q405 426 417 468L419 486L431 504'+end;
+ if(male){
+  // Higher undercollars need an upright cut. Elsewhere the sloping seam
+  // keeps the stitched chain attached to the upper edge of the jacket.
+  const shoulder=id==='m-melon-market-gold'||id==='m-aurora-top'?'M385 205V241':'M385 241';
+  return shoulder+'Q404 264 404 307L405 377Q405 426 417 468L419 486L431 504'+end;
+ }
  if(fit.upper.type==='blouse')return 'M405 291Q410 341 395 392Q401 423 420 462L423 486L429 505'+end;
  if(fit.upper.type==='open-coat')return 'M398 300Q420 334 405 373Q397 404 418 453L424 484L440 506'+end;
- return 'M396 300Q424 338 408 375Q397 405 419 450L427 482L432 504'+end;
+ return 'M381 255Q383 289 397 309Q424 338 408 375Q397 405 419 450L427 482L432 504'+end;
 }
 function local(ctx,a,b,fn){
  ctx.save();ctx.translate(...a);ctx.rotate(angle(a,b)+Math.PI/2);
@@ -75,7 +82,12 @@ function sampled(source,[u,v]){
  return color;
 }
 
-const mirrorSleeves=new Set(['top-stripe','deep-sea-top','kite-field-couture','m-top-night']);
+// The near sleeve is fully exposed on the photographed sweaters and
+// jackets. Keep asymmetrical trims and epaulettes on their own side.
+const mirrorSleeves=new Set(['top-stripe','top-mint','top-coral','top-night',
+ 'top-blossom','top-coast','top-starlit','top-forest','top-cafe',
+ 'deep-sea-top','kite-field-couture','m-top-night','m-rose-silk-top',
+ 'm-top-stripe','m-top-mint','m-top-coral','m-top-nocturne']);
 
 function topPanel(ctx,source,joint,male,right,bare){
  const {s,e,elbow}=joint;
@@ -144,12 +156,20 @@ function sleeve(ctx,source,joint,male,right,bare){
    return;
   }
   const start=-d*length;
+  const cropped=length<1;
+  const lip=source.garment.id==='deep-sea-top'?17:source.garment.id==='ice-crystal-top'?26:24;
+  // The elbow-length hems flare at the opening. Keep every control point
+  // below the cuff plane. The long-sleeve curve at -39 used to reverse
+  // direction on a -29 cuff and form a spike along the bare forearm.
   const mask=new Path2D(lantern?
     `M-19 ${start}l-4 12C-51 -99 -55 -17 -21 1Q0 30 24 4C47 -15 49 -79 23 ${start+14}L19 ${start}Z`:
+    cropped?
+    `M-${lip} ${start}Q-${r+1} ${start*.38} -${r} 3Q-${r-2} ${r} 0 ${r}
+     Q${r} ${r} ${r} 4Q${r+1} ${start*.38} ${lip} ${start}Q0 ${start+4} -${lip} ${start}Z`:
     `M-${u} ${start}Q-${r+3} -${d*.55} -${r+1} -39
     Q-${r+3} -19 -${r} 3Q-${r-2} ${r} 0 ${r}Q${r} ${r} ${r} 4
     Q${r+4} -34 ${u} ${start}Q0 ${start+2} -${u} ${start}Z`);
-  ctx.fillStyle=sampled(source,[(e[0]+w[0])/2,(e[1]+w[1])/2]);ctx.fill(mask);
+  ctx.fillStyle=sampled(source,[e[0]+(w[0]-e[0])*length/2,e[1]+(w[1]-e[1])*length/2]);ctx.fill(mask);
   ctx.save();ctx.clip(mask);
   ctx.save();
   ctx.rotate(-angle(e,w)-Math.PI/2);ctx.translate(-e[0],-e[1]);source.print(ctx);
@@ -159,6 +179,7 @@ function sleeve(ctx,source,joint,male,right,bare){
   beam.addColorStop(.37,'#fff5e825');beam.addColorStop(.68,'#ffe9c800');beam.addColorStop(1,'#4c1e3555');
   ctx.fillStyle=beam;ctx.fill(mask);
   if(source.garment.id==='m-top-mint')hoodCuff(ctx,source.garment.color,start);
+  if(cropped)turnedCuff(ctx,source.garment.id,start,lip);
   if(lantern){
    ctx.strokeStyle='#ffdc95';ctx.lineWidth=3;
    ctx.stroke(new Path2D('M-24 '+(start+8)+'h48'));
@@ -178,21 +199,30 @@ export function gesture(source,pose,male,fit){
  const right=pose==='wave',raised=right||pose==='victory';
  const joint=raised?raisedArm(male,right,source.motion,source.hair):null;
  const {id,color}=source.garment;
- const remove=raised?new Path2D(right?rightCut(male,fit,source.garment):leftCut(male,id)):null;
+ const cape=raised&&capeWing(source,joint,right);
+ const remove=raised?new Path2D(cape?.cut||(right?rightCut(male,fit,source.garment):leftCut(male,id))):null;
  const prism=id==='prism-workshop-top';
- const bare=fit.upper.type==='tee'||short.has(id)||puffs.has(id);
+ const bare=!!cape||fit.upper.type==='tee'||short.has(id)||puffs.has(id)||id==='lemon-fair-couture-theme';
  let swing;
+ function upper(ctx){
+  if(cape){
+   // The arm is visible beneath the cape, never cut from its embroidery.
+   const {s,elbow}=joint;
+   local(ctx,elbow,s,()=>forearm(ctx,source.skin,dist(s,elbow),false));
+  }else if(!prism)topPanel(ctx,source,joint,male,right,bare);
+ }
  return {
-  behind(ctx){if(right&&!prism)topPanel(ctx,source,joint,male,true,bare)},
+  behind(ctx){if(right)upper(ctx)},
   cut(path){
    if(raised){path.addPath(remove);return}
-   if(pose!=='runway')return;
+   if(pose!=='runway'||source.motion?.step===0)return;
    if(source.armCut===undefined)source.armCut=runwayArm(source,male,fit);
    swing=source.armCut;
    if(swing)path.addPath(swing.mask);
   },
   front(ctx){
-   if(raised&&!right&&!prism)topPanel(ctx,source,joint,male,false,bare);
+   if(raised&&!right)upper(ctx);
+   if(cape)cape.draw(ctx);
    swing?.draw(ctx);
   },
   finish(ctx){

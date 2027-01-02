@@ -77,12 +77,10 @@ function measure(source,male,fit){
    sole.push([x-390,y+526-ankle]);break;
   }
  }
- const toe=contact(sole,heelAngle);
- const floor=male?1008:1007;
- // At full pitch aim to keep the rear toe close to the shadow. The
- // profile and maximum lift stay fixed for the lifetime of this outfit.
- const lift=30-Math.min(10,Math.max(0,(floor+9-toe.y)*1.35));
- return {hip,near:cut(true),far:cut(false),cuff,knee,sole,lift,shaft:fit.bootHeight||0};
+ // The camera may put a high heel several pixels above or below the
+ // canvas sneaker. Ground the roll on that shoe's own resting profile.
+ const floor=sole.length?contact(sole,0).y:male?1008:1007;
+ return {hip,near:cut(true),far:cut(false),cuff,knee,sole,floor,shaft:fit.bootHeight||0};
 }
 
 function station(joints,y,n){
@@ -111,18 +109,22 @@ function progress(cut,step,trial){
  const heel=trial?0:smooth(unit((step-.46)/.54));
  const rise=trial?38*step:24*Math.sin(Math.PI*swing)**2;
  const advance=trial?step*1.34:smooth(swing);
- return {span,advance,heel,rise};
+ const transfer=trial?0:smooth(unit((step-.76)/.24));
+ return {span,advance,heel,rise,transfer};
 }
 
 function legTrack(cut,male,front,joy,motion){
  const {hip,knee,shaft}=cut;
- const {span,advance,heel,rise}=motion;
+ const {span,advance,heel,rise,transfer}=motion;
  const joints=stations[male?1:0],n=front?1:2;
  const origin=station(joints,hip,n),range=station(joints,ankle,n)-origin;
  const width=unit((932-hip)/(male?336:309));
  const bend=Math.max(hip,690);
- const reach=front?36+advance*(male?42:48)*span:-18-heel*(male?21:24)*span;
+ // The heel travels around the forefoot. Counter the ankle rotation
+ // during support, leaving a short foreshortened roll after transfer.
+ const reach=front?36+advance*(male?42:48)*span:-18+heel*8-13*transfer*span;
  const pitch=width*(front?(.205-.045*shaft)*joy:heelAngle*heel);
+ const rearLift=!front&&pitch&&cut.sole.length?contact(cut.sole,pitch).y-cut.floor:0;
  // A long dress can hide the shin past the normal pivot. Keep the
  // shared hem horizontal all the way to its last solid row.
  const pivot=Math.max(748,hip),turn=Math.min(151,ankle-pivot);
@@ -133,11 +135,13 @@ function legTrack(cut,male,front,joy,motion){
   const t=unit((y-bend)/(ankle-bend)),flex=t*t*(2-t);
   const rest=reach*k;
   const cheer=front?-34*flex:-29*travel;
-  const bendOut=(front?-1:1)*knee*6*(front?advance:heel);
+  // A padded knee needs clearance only near the joint. Let the ankle
+  // return to its normal path before the heel starts to roll.
+  const bendOut=(front?-1:1)*knee*6*(front?advance:heel)*(1-smooth(unit((y-780)/110)));
   const lead=front?(7-4*shaft)*rise/24:0;
   const dx=width*(rest+(cheer-rest)*joy+(lead+bendOut)*Math.sin(Math.PI*travel));
-  const lift=width*(front?45*joy*flex+rise*smooth(unit(travel*1.28)):
-                    cut.lift*heel*smooth(travel));
+  const lift=front?width*(45*joy*flex+rise*smooth(unit(travel*1.28))):
+                    rearLift*smooth(travel);
   const angle=pitch*unit((y-pivot)/turn);
   result.push({y,dx,lift,angle});
  }
@@ -200,6 +204,12 @@ export function stepPlan(source,pose,male,fit){
  const motion=progress(cut,step,source.motion?.pose==='idle');
  const leading=legTrack(cut,male,true,joy,motion);
  const trailing=legTrack(cut,male,false,joy,motion);
+ // Keep both thighs attached to a swaying short hem. Ease to zero
+ // above the ankle, leaving the contact point of each shoe unchanged.
+ const drift=source.hemDrift?.(hip)||0;
+ if(drift)for(const track of [leading,trailing])for(const joint of track){
+  joint.dx+=drift*(1-smooth(unit((joint.y-hip)/Math.min(155,ankle-hip))));
+ }
  function sole(x,y){
   const front=x<310;
   const {dx,lift,angle}=(front?leading:trailing).at(-1);
@@ -207,9 +217,9 @@ export function stepPlan(source,pose,male,fit){
   if(!angle||!cut.sole.length)return [x+dx,y,1];
   const toe=contact(cut.sole,angle);
   const roll=angle/heelAngle;
-  return [x+dx+(toe.x-x)*roll,Math.min(y-lift*.5,toe.y-lift+2),1-lift*.009];
+  return [x+dx+(toe.x-x)*roll,y+(toe.y-lift+2-y)*roll,1-lift*.009];
  }
- return {hip,sole,draw(ctx){
+ return {hip,drift,sole,draw(ctx){
   limb(ctx,source,far,trailing,390);
   limb(ctx,source,near,leading,224);
  }};

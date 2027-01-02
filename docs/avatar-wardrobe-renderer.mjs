@@ -193,21 +193,25 @@ function pinPosition(pin,outfit,male,fit,coat){
   // These front locks reach the left chest. Place the pin just inside
   // their ends, clear of the hood cords and above the kangaroo pocket.
   // The photographed ribbon and the enamel pins use different origins.
-  const sideLock=!male&&hood&&long&&[
+  const sideLock=!male&&long&&[
     'hair-chocolate','hair-ebony','hair-mist','hair-low','hair-ribbon','hair-plait'
   ].includes(outfit.hair);
   const brass=!male && itemById(outfit.top)?.edition==='brass-tower';
   if(pin?.style==='brooch'){
     if(brass)return [41,49];
     if(male)return hood?[-19,20]:[-6,6];
-    if(sideLock)return [21,44];
+    if(hood&&sideLock)return [21,44];
     if(long)return hood?[15,34]:[35,15];
+    if(!hood&&(outfit.hair==='hair-lilac'||outfit.hair==='hair-silver'))return [14,17];
     return hood?[-9,19]:[0,0];
   }
   if(pin?.style!=='pin')return [0,0];
   if(brass)return [6,33];
   if(male)return hood?[23,9]:[19,0];
-  if(sideLock)return [-45,26];
+  if(sideLock&&hood)return [-45,26];
+  // On an open coat the outer lapel passes under the braid. Fasten the
+  // pin to the exposed knit instead, clear of both the lock and the buttons.
+  if(sideLock&&(coat||fit.upper.type==='split-jacket'))return [-10,13];
   if(hood)return long?[-60,18]:[-54,-9];
   return [fit.upper.type==='split-jacket'?9:coat?21:long?-17:0,0];
 }

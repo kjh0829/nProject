@@ -175,9 +175,28 @@ function hemTravel(motion){
   if(motion?.pose==='idle'&&motion.step<1)return .32*motion.step;
   return 0;
 }
+// The shin lifts the leading fold first. Loose linings keep moving
+// through the last part of the step. Static cards have neither signal.
+export function foldTravel(frame,lining=false){
+  const t=hemTravel(frame);
+  if(lining)return Math.max(0,t+Math.min(0,frame?.trail||0)*4);
+  return frame?.pose==='runway'?t*(1.6-.6*t):t;
+}
+// Draw only the loose fabric in front of the legs. The fitted portion
+// stays under jackets and the leg split starts at the opaque knee panel.
+export function movingHem(c,motion,pivot,paint,joint=700){
+  motion.drape.pivot=pivot;
+  motion.drape.front=(ctx,frame)=>{
+    ctx.save();
+    ctx.beginPath();ctx.rect(133,joint-2,404,959-joint);ctx.clip();
+    paint(ctx,frame);
+    ctx.restore();
+  };
+  c.beginPath();c.rect(133,420,404,joint-420);c.clip();
+}
 function roseBack(c,b,motion){
   // The trail eases out after the foot lands. Delay only the lining.
-  const t=Math.max(0,hemTravel(motion)+Math.min(0,motion?.trail||0)*4);
+  const t=foldTravel(motion,true);
   const lining=`M${197-6*t} ${857-16*t}
     Q${174+32*t} ${921-49*t} ${271-22*t} ${923-47*t}
     Q${314-10*t} ${954-70*t} ${355+11*t} ${926+3*t}
@@ -486,10 +505,13 @@ function brass(c,b,band){
   for(let j=0;j<9;j++)bead(392+Math.cos(j*.56)*6,516+j*9,2.5,honey);
   clockDial(c,b,399,614,27);
 }
-function nocturneBack(c,b){
+function nocturneBack(c,b,motion){
+  const travel=foldTravel(motion,true);
   const {p,g,l,star,inside}=b;
   for(const [x,s] of [[344,1],[339,-1]]){
     c.save();c.translate(x,0);c.scale(s,1);
+    const t=travel*(s<0?1:-.37);
+    c.transform(1,0,t*.02,1-.04*t,-.02*t*516,.04*t*516);
     const d='M-38 461L62 453Q101 593 120 743Q125 853 178 919Q87 933 35 864Q69 783 8 699Z';
     p(d,g(13,642,149,847,-.77,-.5,-.22,-.63,-.41,.13,-.63));
     inside(d,()=>{
@@ -499,7 +521,7 @@ function nocturneBack(c,b){
     piping(b,'M35 864Q90 931 178 919',3,lilac);c.restore();
   }
 }
-function nocturne(c,b,band){
+function nocturne(c,b,band,motion){
   const {p,g,l,bead,inside}=b;
   const d='M292 438L406 446Q415 530 455 677Q353 803 221 710Q275 557 292 438Z';
   p(d,g(238,574,437,630,-.52,.18,-.36,-.52,.07,.35,-.44));
@@ -512,40 +534,50 @@ function nocturne(c,b,band){
   // Paired opera panels open at the knees and split into separate tails.
   for(const [x,sign] of [[346,1],[342,-1]]){
     c.save();c.translate(x,0);c.scale(sign,1);
-    const panel='M0 455L62 445Q126 665 164 859Q131 875 91 808Q81 686 22 611Q7 551 0 455Z';
+    // Opening the two tails by different amounts reveals the near boot.
+    const t=foldTravel(motion)*(sign<0?1:-.44);
+    const edge=`${164+12*t} ${859-29*t}`,inner=`${91+13*t} ${808-21*t}`;
+    // Split the original quadratic curves at the join. Changes below
+    // the knee cannot leave a step in the piping above it.
+    const panel=`M0 455L62 445Q100.4 577 129.44 699.64Q148.8 781.4 ${edge}
+      Q${131+9*t} ${875-24*t} ${inner}Q86 747 68.75 697.75Q51.5 648.5 22 611Q7 551 0 455Z`;
     p(panel,g(24,681,127,634,-.67,-.18,.27,-.24,-.61),-.58);
-    piping(b,'M0 466Q7 551 22 611Q81 686 91 808Q131 875 164 859',4,lilac);
-    l('M54 469Q59 573 134 826',.48,2.5,.77);c.restore();
+    piping(b,`M0 466Q7 551 22 611Q51.5 648.5 68.75 697.75Q86 747 ${inner}Q${131+9*t} ${875-24*t} ${edge}`,4,lilac);
+    l(`M54 469Q57.65 544.92 98.60 700.24Q113.75 757.69 ${134+11*t} ${826-24*t}`,.48,2.5,.77);c.restore();
   }
+  if(!band)return;
   band(b);
   const chain='M273 511Q341 564 418 501';
   piping(b,chain,3);
   p('M354 522C318 500 302 561 349 566Q363 567 374 552C341 565 327 532 354 522Z',g(327,515,363,564,pearl,honey,bronze),-.6,1);
   b.star(354,536,11);bead(337,573,4,pearl);
 }
-function pendulumBack(c,b){
-  b.p('M300 574L431 518L487 833Q398 892 300 806Q245 757 196 797Z',
+function pendulumBack(c,b,motion){
+  const t=foldTravel(motion,true);
+  b.p(`M300 574L431 518L${487+6*t} ${833+11*t}Q398 892 300 ${806-24*t}Q245 ${757-13*t} 196 ${797-30*t}Z`,
     b.g(190,787,471,744,-.64,-.28,-.54,-.11,-.61,.14,-.53));
 }
-function pendulum(c,b,band){
+function pendulum(c,b,band,motion){
+  const t=foldTravel(motion);
   const {p,g,l,shade,bead}=b;
-  const d='M291 436L408 444L444 578Q477 679 470 800Q421 839 284 798L223 765Q254 503 291 436Z';
+  const d=`M291 436L408 444L444 578Q477 679 470 ${800+8*t}Q421 839 284 ${798-23*t}L223 ${765-20*t}Q254 503 291 436Z`;
   p(d,g(224,621,457,662,-.43,.21,-.36,.19,-.48));
   drape(b,d,343,[[226,825,31],[291,832,48],[371,859,32],[429,855,39],[467,836,27]]);
   // The lower spiral winds beneath the higher binding at each return.
   for(const [x,y,s] of [[230,677,1.1],[245,586,1],[251,500,.87]]){
     c.save();c.translate(x,y);c.scale(s,s);
+    if(y===677)c.transform(1,.09*t,0,1-.1*t,0,-17*t);
     const spiral='M0 -5Q62 -28 171 18Q235 43 243 133Q218 109 180 121Q100 111 4 39Q-19 24 0 -5Z';
     p(spiral,g(70,-16,43,88,-.43,.02,.38,-.24,-.46),-.64);
     shade('M9 4Q76 -10 184 46Q98 16 9 4ZM132 77Q196 119 237 120L222 114Q210 80 190 78Z',.38);
     piping(b,'M4 39Q100 111 180 121Q218 109 243 133',3.3);
     l('M2 32Q97 103 177 114Q212 103 239 124',.54,2.1);c.restore();
   }
-  band(b);
+  if(band)band(b);
   const chain='M296 470Q295 560 405 472Q384 541 423 595L416 699';
   piping(b,chain,5);
   for(let n=0;n<10;n++)bead(422-n*.65,600+n*10,3.8,honey);
-  clockDial(c,b,411,553,23);
+  if(band)clockDial(c,b,411,553,23);
   p('M418 675L437 716L415 759L393 716Z',g(395,710,435,710,bronze,honey,pearl,honey,bronze),-.67,2.8);
   p('M418 688L415 746L431 715Z',bronze,bronze,1);b.star(403,715,9);
 }
@@ -576,25 +608,16 @@ export function womensHems(item,{atelier,band}){
   return {bounds,overBoot:front===mermaid||front===nocturne||front===pendulum,
     back:train&&((c,dye,skin,card,rim,motion)=>{
       const color=dye||tone;
-      if(train===roseBack&&!card&&motion?.drape){
+      if((train===roseBack||train===nocturneBack||train===pendulumBack)&&!card&&motion?.drape){
         motion.drape.lining=(ctx,frame)=>train(ctx,atelier(ctx,color),frame);
       }else train(c,atelier(c,color),card?null:motion);
     }),
     draw(c,dye,skin,card,rim,motion){
       const color=dye||tone;
-      if(front===mermaid&&!card&&motion?.drape){
-        // Keep the waist under jackets. Below the knee redraw only the
-        // silk, never the legs or shoes. The opaque panel hides both shins
-        // down to y=820 even when its leading edge is fully raised.
-        motion.drape.pivot=820;
-        motion.drape.front=(ctx,frame)=>{
-          ctx.save();
-          ctx.beginPath();ctx.rect(154,698,370,254);ctx.clip();
-          mermaid(ctx,atelier(ctx,color),null,frame,rim);
-          ctx.restore();
-        };
-        c.beginPath();c.rect(154,420,370,280);c.clip();
+      const pivot=front===mermaid?820:front===nocturne?731:front===pendulum?749:0;
+      if(pivot&&!card&&motion?.drape){
+        movingHem(c,motion,pivot,(ctx,frame)=>front(ctx,atelier(ctx,color),null,frame,rim),front===pendulum?635:700);
       }
-      front(c,atelier(c,color),band,card?null:motion,rim);
+      front(c,atelier(c,color),band,card||motion?.drape?.pivot?null:motion,rim);
     }};
 }

@@ -53,6 +53,9 @@ export function greet(canvas,prepare){
   frame=requestAnimationFrame(tick);
  }
  async function build(){
+  // A late gesture can still own the eyes and hair on slow devices.
+  // Read the stable photograph only after that animation has settled.
+  if(canvas.dataset.gesture&&allowed()){timer=setTimeout(build,120);return;}
   const token=generation;
   try{
    const ready=await prepare(()=>token===generation&&allowed());

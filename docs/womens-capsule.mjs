@@ -1,5 +1,5 @@
 import {womensBlouses} from './womens-blouses.mjs';
-import {womensHems} from './womens-hems.mjs';
+import {womensHems,foldTravel,movingHem} from './womens-hems.mjs';
 import {womensFootwear} from './womens-footwear.mjs';
 import {womensRunway} from './womens-runway.mjs';
 // The studio camera uses 680 × 1060 units. Paths are in those coordinates
@@ -245,14 +245,27 @@ function frostSkirt(c,color){
  l(fold,-.62,1.5);band(b);
  snow(c,b,359,458,8);
 }
-const tail='M213 759Q203 802 218 830Q238 862 289 844Q339 886 366 863Q444 891 465 816L416 727L326 710Z';
-function tideTrain(c,color){
+function tideTrain(c,color,skin,card,rim,motion){
+ if(!card&&motion?.drape){
+  motion.drape.lining=(ctx,frame)=>tideLining(ctx,color,foldTravel(frame,true));
+  return;
+ }
+ tideLining(c,color,0);
+}
+function tideLining(c,color,t){
  const {p,g}=atelier(c,color||'#196079');
+ const tail=`M213 759Q203 ${802-21*t} 218 ${830-30*t}Q238 ${862-33*t} 289 ${844-21*t}Q339 886 366 ${863+4*t}Q444 ${891+8*t} 465 816L416 727L326 710Z`;
  p(tail,g(216,824,445,836,-.66,-.22,-.69,-.37,-.7,-.25,-.61));
 }
-function tideSkirt(c,color){
+function tideSkirt(c,color,skin,card,rim,motion){
+ if(!card&&motion?.drape){
+  movingHem(c,motion,781,(ctx,frame)=>tidePanel(ctx,color,.59*foldTravel(frame)),680);
+ }
+ tidePanel(c,color,0);
+}
+function tidePanel(c,color,t){
  const b=atelier(c,color||'#196079'),{p,l,g,glint,shade,inside}=b;
- const d='M291 435L408 441Q441 495 420 611Q404 692 454 761Q510 832 439 839C409 844 420 816 378 822C347 824 353 852 317 841C284 828 312 799 264 811C222 832 182 832 193 784C203 743 279 748 269 616Q257 504 291 435Z';
+ const d=`M291 435L408 441Q441 495 420 611Q404 692 454 761Q510 ${832+10*t} 439 ${839+9*t}C409 ${844+10*t} 420 816 378 822C347 824 353 ${852-14*t} 317 ${841-14*t}C284 ${828-18*t} 312 ${799-26*t} 264 ${811-26*t}C222 ${832-25*t} 182 ${832-26*t} 193 ${784-22*t}C203 ${743-8*t} 279 748 269 616Q257 504 291 435Z`;
  p(d,g(264,568,427,578,-.53,-.21,.02,.18,-.12,-.31,-.57,.17,-.36,-.61));
  inside(d,()=>{
   shade('M274 502Q350 487 396 441L341 469L320 468L340 470ZM280 660Q319 620 390 502Q346 614 280 682ZM370 534Q301 617 291 620ZM368 477Q307 529 269 548L279 556Q331 525 368 477ZM402 493L418 541L408 634Z');
@@ -261,7 +274,7 @@ function tideSkirt(c,color){
   shade('M230 849L329 708L267 800L290 844ZM323 838L379 654L360 830ZM404 853L403 675L449 799Z',.39);
   glint('M257 842Q299 783 351 700Q302 796 295 844ZM336 855L385 690L356 853ZM419 832Q416 717 404 662L415 707L431 835Z',.24);
  });
- const wave='M394 453C449 492 427 542 409 599Q370 682 298 715C260 735 184 751 193 794C199 818 212 766 238 780C273 796 259 824 296 815C330 803 274 750 336 736C377 723 386 743 364 773C349 798 394 827 420 801C438 781 461 780 474 808Q470 774 447 742C415 694 419 646 427 562Q438 486 394 453Z';
+ const wave=`M394 453C449 492 427 542 409 599Q370 682 298 715C260 735 184 ${751-11*t} 193 ${794-22*t}C199 ${818-22*t} 212 ${766-19*t} 238 ${780-22*t}C273 ${796-23*t} 259 ${824-24*t} 296 ${815-23*t}C330 ${803-21*t} 274 750 336 736C377 723 386 743 364 773C349 798 394 ${827+5*t} 420 ${801+6*t}C438 ${781+7*t} 461 ${780+7*t} 474 ${808+8*t}Q470 774 447 742C415 694 419 646 427 562Q438 486 394 453Z`;
  p(wave,g(231,728,428,813,.21,.55,.08,-.31,.29,.51,-.14,-.37,.14,.42,-.09));
  inside(wave,()=>{
   glint('M224 777C340 708 364 689 407 588Q382 689 254 792ZM283 791Q324 720 370 693L318 738ZM354 782Q398 702 410 640Q407 715 372 814ZM429 808L408 673L415 758L449 796Z',.48);

@@ -9,7 +9,7 @@ const renderer='**/avatar-wardrobe-renderer.mjs?v=44';
  const wallet=await require('./avatar-visit.cjs')(dressAvatar(emptyAvatar(),{hat:'hat-beret'}).value);
  const progress={version:1,records:{},slots:{}};
  const saved={'teum-avatar-v1':JSON.stringify(wallet),'teum-journey-v1':JSON.stringify(progress),'teum-fire-quick-v1':'{"test":"untouched"}'};
- const browser=await chromium.launch({headless:true});
+ const browser=await chromium.launch({headless:true,executablePath:process.env.BROWSER_PATH||undefined});
  async function open(width){
   const context=await browser.newContext({viewport:{width,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
   const page=await context.newPage(),errors=[];

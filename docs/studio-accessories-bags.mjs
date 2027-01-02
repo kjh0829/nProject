@@ -11,7 +11,7 @@ const styles={
 
 // The hanging strap goes over the actual garment silhouette. Its return
 // disappears into the shoulder; the lower end stays free of the shirt mask.
-function strap(b,male,x,y,base,rim,moving){
+function strap(b,male,x,y,base,rim){
  const {c,line,fill,linear,metal,wire,stitch,stud,at}=b;
  const path=male?'M388 216Q387 263 385 296C382 343 344 404 '+x+' '+y:
   'M381 215Q380 259 378 295C375 339 342 397 '+x+' '+y;
@@ -35,7 +35,9 @@ function strap(b,male,x,y,base,rim,moving){
   wire('M-9 0H9M0 -7V2',gold,2.1);stud(0,13,2.6);
  });
  // A swivelling snap closes over the right bail of the short handle.
- const swivel=moving?Math.atan2((male?344:342)-x,y-(male?404:397)):-.46;
+ // Keep the snap tangent to the final Bézier segment even at rest.
+ // A fixed angle here used to flip the clasp on the first moving frame.
+ const swivel=Math.atan2((male?344:342)-x,y-(male?404:397));
  at(x,y,swivel,1,()=>{
   wire('M0 -6C-15 -6 -10 8 0 7Q13 7 9 -3L5 -12',metal(-8,-4,9,4),3.62);
   fill('M-7 -21H8V-6L0 -2L-7 -6Z',linear(-7,0,7,0,rim,base,rim,base),ink);
@@ -313,11 +315,14 @@ function barrel(b){
 // hip, allowing soft bags to travel a little farther than the bound book
 // and the stiff trail case. The near wrist passes the broadest cases first.
 function carry(id,male,motion){
- if(!motion)return;
- const {pose,tilt=0,wave=0,joy=1,step=1}=motion;
+ const {pose='idle',tilt=0,wave=0,joy=1,step=1,trail=0}=motion||{};
  const travel=id==='acc-forest'||id==='acc-starlit'?.64:1;
  const wide=id==='acc-forest'||id==='acc-cafe';
- const clearance=id==='acc-bag'?0:(male?13:9)+(wide?6:0);
+ const satchel=id==='acc-bag';
+ const clearance=satchel?0:(male?13:9)+(wide?6:0);
+ // The case flap and barrel bow pass beside the wrist even at rest.
+ // The cut-out satchel is narrower and already clears both sets of fingers.
+ const rest=satchel?0:wide?(male?15:11):(male?7:3);
  let dx,roll,lift;
  if(pose==='wave'){
   dx=clearance+2+wave*travel*2;
@@ -328,14 +333,22 @@ function carry(id,male,motion){
   roll=-.043*travel*joy;
   lift=4*joy;
  }else if(pose==='runway'){
-  // On the first step the wide satchels brush the resting hand. Keep
-  // them a little closer to the hip until the wrist swings out.
-  const start=!male&&wide?6:0;
-  dx=start+(clearance+6*travel-start)*step;
-  roll=-.043*travel*step;
-  lift=3*step;
- }else return;
- // Moving towards the shoulder lets out a little more vertical strap.
+  // A heavy bag follows the hip a little after the foot lands. Use
+  // the same settling interval as the hem, with zero lag at both ends.
+  const swing=Math.max(0,step+trail*(travel===1?4:6));
+  dx=rest+(clearance+6*travel-rest)*swing;
+  roll=-.043*travel*swing;
+  lift=.38*rest*(1-step)+3*step;
+ }else{
+  if(satchel&&!tilt)return;
+  // During a fitting, keep the buckle on the shoulder but let the bag
+  // hang from the lower ring instead of rotating with the whole torso.
+  dx=rest+tilt*115*travel;
+  roll=tilt*.18;
+  lift=.38*rest+tilt*24;
+ }
+ // Keep the fitted height at rest. Lateral motion towards the shoulder
+ // lets out a little more vertical strap.
  return {dx,dy:dx*.38-lift,angle:roll-tilt};
 }
 
@@ -347,7 +360,7 @@ export function handbag(pen,id,male,card,motion){
  if(!card){
   // The strap ends at the rotating handle ring, not the bag centre.
   const a=Math.cos(angle),b=Math.sin(angle);
-  strap(pen,male,x+u*a-y*b,Y+u*b+y*a,base,rim,move);
+  strap(pen,male,x+u*a-y*b,Y+u*b+y*a,base,rim);
  }
  pen.at(x,Y,angle,1,()=>{
   handle(pen,u,y,peak,base,rim);

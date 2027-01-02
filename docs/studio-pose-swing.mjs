@@ -67,7 +67,7 @@ function bend(source,mask,rows,pivot,range,join){
  return {mask,draw(ctx){
   const step=source.motion?.step??1;
   const turn=range*step;
-  const overlap=.75+join*step;
+  const overlap=(.75+join)*step;
   for(let i=0;i<rows.length;i++){
    const [y,dx,dy,phi]=rows[i],angle=phi*turn;
    const next=rows[i+1];
@@ -125,8 +125,11 @@ export function runwayArm(source,male,fit){
  const px=male?235:259;
  const py=365;
  return {mask,draw(ctx){
-  const excursion=.087*room*(.28+.72*(source.motion?.step??1));
-  ctx.save();ctx.translate(px,py-4);ctx.rotate(excursion);
+  // Start in the exact resting socket. Lift the cuff as the arm swings,
+  // so the first sample cannot jump to an already raised wrist.
+  const step=source.motion?.step??1;
+  const excursion=.087*room*step;
+  ctx.save();ctx.translate(px,py-4*step);ctx.rotate(excursion);
   ctx.translate(-px,-py);ctx.clip(mask);source.print(ctx);
   ctx.restore();
  }};

@@ -41,7 +41,18 @@ function torso(ctx,source,legs,arms,angle){
   }
  }
  const from=angle?526:0;
- ctx.beginPath();ctx.rect(0,from,680,legs.hip+1-from);
+ // A short, closed skirt follows the pelvis, then catches up with
+ // the leading leg. Only the free part below the fingertips moves.
+ const shift=legs.drift||0;
+ const root=shift?Math.max(587,legs.hip-134):legs.hip;
+ if(shift){
+  ctx.save();
+  ctx.translate(0,root);
+  ctx.transform(1,0,shift/(legs.hip-root),1,0,0);
+  ctx.beginPath();ctx.rect(0,0,680,legs.hip+1-root);ctx.clip();
+  ctx.translate(0,-root);print();ctx.restore();
+ }
+ ctx.beginPath();ctx.rect(0,from,680,root+1-from);
  if(legs.hip<587){
   ctx.rect(0,legs.hip,221,587-legs.hip);
   ctx.rect(435,legs.hip,246,587-legs.hip);
@@ -65,6 +76,18 @@ export function poseStage(ctx,motion,male,skin,fit,garment,ground,receive,hair){
  const source={c,x,y,density,skin,garment,hair,motion,print(target){
   target.drawImage(c,x,y,c.width/density,c.height/density);
  }};
+ if(!male&&(fit.lower.skirt||fit.lower.type==='skirt')){
+  source.hemDrift=hip=>{
+   // Independent linings and trains already have their own cloth pass.
+   if(drape.pivot||hip<=595)return 0;
+   const {step,pose,trail,joy}=source.motion;
+   const length=Math.min(1,(hip-595)/85);
+   const drive=pose==='runway'?Math.sin(Math.PI*step)*4.4+trail*43:
+    pose==='victory'?-Math.sin(Math.PI*joy)*3.8:
+    pose==='idle'?(step<1?step*6:trail*155):0;
+   return Math.abs(drive)<.001?0:length*drive;
+  };
+ }
  turn(ctx,motion.tilt);
  const screen=ctx.getTransform();
  let bag,bagCut,front,back,assembled=false,handedOff=false,closed=false;
