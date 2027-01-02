@@ -23,12 +23,12 @@ export const accessoryCuts={
  'starlight-station-jewel':pin(42,58),
  'aurora-jewel':pin(52,44)
 };
-export function drawAccessory(ctx,id,male,card,motion){
+export function drawAccessory(ctx,id,male,card,motion,sash){
  if(!Object.hasOwn(accessoryCuts,id))return;
  ctx.save();
  try{
   const pen=atelier(ctx);
   if(id.endsWith('-jewel'))brooch(pen,id);
-  else handbag(pen,id,male,card,motion);
+  else handbag(pen,id,male,card,motion,sash);
  }finally{ctx.restore()}
 }

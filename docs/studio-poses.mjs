@@ -1,4 +1,5 @@
 import {gesture} from './studio-pose-arms.mjs';
+import {movingHair} from './studio-hair-motion.mjs';
 import {stepPlan} from './studio-pose-step.mjs';
 
 export function studioPose(options){
@@ -62,7 +63,7 @@ function torso(ctx,source,legs,arms,angle){
 
 // A live stage can replay a short gesture from the same dressed plate.
 // Still exports and wardrobe cards never retain these buffers.
-export function poseStage(ctx,motion,male,skin,fit,garment,ground,receive,hair){
+export function poseStage(ctx,motion,male,skin,fit,garment,ground,receive,hair,head){
  const pose=motion.pose==='idle'?'stance':motion.pose;
  // A free hem can straddle the legs without baking either end pose
  // into the static body and back plates. Stills use the same passes.
@@ -90,7 +91,8 @@ export function poseStage(ctx,motion,male,skin,fit,garment,ground,receive,hair){
  }
  turn(ctx,motion.tilt);
  const screen=ctx.getTransform();
- let bag,bagCut,front,back,assembled=false,handedOff=false,closed=false;
+ const locks=receive&&head?movingHair(ctx,screen,head):null;
+ let bag,bagCut,ornament,front,back,assembled=false,handedOff=false,closed=false;
  if(receive){
   front=buffer(ctx.canvas.width,ctx.canvas.height).getContext('2d');
   front.setTransform(screen);
@@ -136,13 +138,23 @@ export function poseStage(ctx,motion,male,skin,fit,garment,ground,receive,hair){
   }finally{ctx.restore()}
  }
  function draw(frame){
+  if(locks){
+   ctx.save();
+   ctx.setTransform(camera);
+   turn(ctx,frame.tilt);
+   locks.behind(frame);
+   ctx.restore();
+  }
   const arms=dressed(frame);
   ctx.save();
   try{
    ctx.setTransform(camera);
    turn(ctx,frame.tilt);
    bag?.(ctx,frame);
+   if(locks?.perched)locks.ahead(frame);
    project(front.canvas,frame,false);
+   if(locks&&!locks.perched)locks.ahead(frame);
+   ornament?.(ctx,frame);
    arms.finish(ctx);
   }finally{ctx.restore()}
  }
@@ -162,17 +174,19 @@ export function poseStage(ctx,motion,male,skin,fit,garment,ground,receive,hair){
  function dispose(){
   if(closed)return;
   closed=true;
+  locks?.close();
   for(const part of [c,back,front?.canvas,bagCut])if(part)part.width=part.height=0;
  }
  return {
-  body:layer,front:front||ctx,assemble,
+  body:layer,front:front||ctx,assemble,headLayer:locks?.layer,
+  setOrnament:front?paint=>{ornament=paint}:null,
   setBag:front?(paint,cut)=>{bag=paint;bagCut=cut}:null,
   finish(){
    assemble();
    if(!front){arms.finish(ctx);return;}
    draw(motion);
    receive({
-    pixels:c.width*c.height+back.width*back.height*2+(bagCut?bagCut.width*bagCut.height:0),
+    pixels:(locks?.pixels||0)+c.width*c.height+back.width*back.height*2+(bagCut?bagCut.width*bagCut.height:0),
     draw(frame=motion){
      if(closed)return;
      ctx.save();ctx.resetTransform();ctx.clearRect(0,0,ctx.canvas.width,ctx.canvas.height);

@@ -59,11 +59,11 @@ export function repairWizard(c,[,x,y,,,w,h],density,mask){
 // The original fitting sheets store the visible locks as a separate dye
 // stencil. Subtract that contribution at native density to reuse both the
 // moving seam and the lace, embroidery and metalwork of a fitted crown.
-async function front(ctx,hat,hair,male,layers,texture,density){
+async function front(ctx,hat,hair,male,layers,texture,density,fit){
  const key=hair+'_'+hat,tag=density===2?'@2':'';
  const plate=layers[key+tag],stencil=layers[key+'-dye'+tag];
  if(!plate||!stencil){
-  if(density===2)return front(ctx,hat,hair,male,layers,texture,1);
+  if(density===2)return front(ctx,hat,hair,male,layers,texture,1,fit);
   throw Error('Missing hat exposure '+key);
  }
  const [file,x,y,u,v,w,h]=plate;
@@ -80,8 +80,53 @@ async function front(ctx,hat,hair,male,layers,texture,density){
   const pixels=c.getImageData(0,0,w,h),data=pixels.data;
   for(let i=3;i<data.length;i+=4)data[i]-=mask[i];
   c.putImageData(pixels,0,0);
+  fitHeadpiece(c,plate,density,hat,hair,fit);
   ctx.drawImage(surface,x,y,w/density,h/density);
  }finally{surface.width=surface.height=0;}
+}
+
+// Apply after finishing the fitted or separate textile, in the same
+// camera as its dye mask. Sample only the relevant part of the exposure.
+// No re-positioning of the lenses or face, even during a blink.
+export function fitHeadpiece(c,[,x,y,,,w,h],d,hat,hair,fit){
+ const bow=fit==='collar'&&hat==='hat-sprout';
+ const knit=fit==='glasses'&&hat==='hat-cafe'&&hair==='hair-cloud';
+ const lock=fit==='glasses'&&hat==='hat-beret'&&hair==='hair-hush';
+ if(!bow&&!knit&&!lock)return;
+ const [l,t,r,b]=bow?[297,228,384,288]:[257,118,355,226];
+ const left=Math.max(0,(l-x)*d),top=Math.max(0,(t-y)*d);
+ const width=Math.min(w-left,(r-l)*d),height=Math.min(h-top,(b-t)*d);
+ if(width<=0||height<=0)return;
+ const original=c.getImageData(left,top,width,height),src=original.data;
+ const result=c.createImageData(width,height),dst=result.data;
+ const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
+ // Inverse displacement with smooth falloff and premultiplied alpha.
+ for(let row=0;row<height;row++){
+  const v=y+(top+row)/d;
+  const lift=bow?ease((v-228)/22)*(1-ease((v-255)/33)):
+   ease((v-(knit?140:125))/(knit?28:33))*(1-ease((v-186)/40));
+  for(let col=0;col<width;col++){
+   const u=x+(left+col)/d;
+   const local=lift*(bow?ease((u-297)/19)*ease((384-u)/20):
+    ease((u-257)/40)*ease((355-u)/36));
+   // Fold only the hanging tails of the bonnet below the knot.
+   // Pull the coffee charms or loose fringe away from the near rim.
+   const sx=col+d*(bow?0:knit?14:9)*local;
+   const sy=row+d*(bow?10:knit?3:11)*local;
+   const j=(row*width+col)*4;
+   if(sx<0||sy<0||sx>=width||sy>=height)continue;
+   const a=Math.floor(sx),b=Math.floor(sy),fx=sx-a,fy=sy-b;
+   const h=(b*width+a)*4,k=a+1<width?h+4:h,step=b+1<height?width*4:0;
+   const tl=src[h+3]*(1-fx)*(1-fy),tr=src[k+3]*fx*(1-fy);
+   const bl=src[h+step+3]*(1-fx)*fy,br=src[k+step+3]*fx*fy;
+   const alpha=tl+tr+bl+br;
+   if(!alpha)continue;
+   dst[j+3]=alpha;
+   for(let n=0;n<3;n++)
+    dst[j+n]=(src[h+n]*tl+src[k+n]*tr+src[h+step+n]*bl+src[k+step+n]*br)/alpha;
+  }
+ }
+ c.putImageData(result,left,top);
 }
 
 // Small front details are made in camera space. No intermediate texture or
@@ -164,7 +209,7 @@ function cherry(c,b,x,y,r,turn){
  }
  o(0,0,2.2,2.2,'#fff6cd','#b85a2e',.79);c.restore();
 }
-function blossom(c,b){
+function blossom(c,b,register){
  const {p,g,l,o}=b;
  const edge='#864730',red='#852f40';
  c.save();c.translate(332,111);c.rotate(-.168);c.translate(-332,-111);
@@ -192,11 +237,17 @@ function blossom(c,b){
  l('M267 103C285 123 368 124 394 106M266 125Q277 139 315 140','#fff3ddd9',1.18);
  p('M283 119Q310 123 315 139L298 136Z','#ffedcc72',null);
  c.restore();
+ pendant(c,b,register,10,blossomTie);
+}
+function blossomTie(c,b,angle){
+ const {p,g,l}=b,red='#852f40';
+ c.save();c.translate(378,120);c.rotate(angle);c.translate(-378,-120);
  p('M379 119Q418 123 439 162L425 159L419 175Q414 143 378 125Z',
   g(429,138,406,153,'#9e3a55','#ffc2b4','#ec7680','#9a364e'),red,1.3);
  p('M377 119C392 126 416 147 408 187L398 178L388 185Q396 141 377 119Z',
   g(389,158,411,154,'#ab405b','#ffbdaf','#eb808a','#b94b64'),red,1.3);
  l('M385 124Q425 140 435 157M390 181Q398 149 383 130M391 181L398 175L407 183','#ffe3cb',1);
+ c.restore();
  for(const [x,y,t] of [[373,113,-.92],[391,104,-.31],[394,108,1.67],[373,118,-2.15],[370,121,-2.55]]){
   c.save();c.translate(x,y);c.rotate(t);
   p('M0 0Q-9 -9 -1 -26Q10 -11 0 0Z',g(-6,-12,6,-12,'#444923','#a5a34e','#62631e'),brown,1);
@@ -222,7 +273,23 @@ function laurel(c,b,x,y,turn,side=1,size=1){
  }
  c.restore();
 }
-function starlit(c,b){
+// Only the loose ends move. The brim, knot, clip and face keep the
+// studio registration. The wave hand is nearest on the negative swing.
+function pendant(c,b,register,lift,paint){
+ if(!register){paint(c,b,0);return;}
+ register((ctx,frame)=>{
+  const t=frame.time;
+  const active=t>0&&t<1&&frame.pose!=='idle';
+  const amplitude=frame.pose==='wave'?.041:frame.pose==='victory'?.098:.078;
+  const angle=active?amplitude*Math.sin(Math.PI*2.45*t)*Math.sin(Math.PI*t)**1.28:0;
+  ctx.save();
+  ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.translate(0,-lift);
+  paint(ctx,tools(ctx),angle);
+  ctx.restore();
+ });
+}
+function starlit(c,b,register){
  const {p,g,l,o,metal,jewel,star}=b;
  const night='#201831';
  // A fitted skullcap, the book block and the foiled front cover are
@@ -266,6 +333,11 @@ function starlit(c,b){
  }
  // A brass clip over the fore edge and a faceted eight-pointed star.
  metal('M402 64Q421 64 421 76L421 91Q419 96 417 96',4.7);
+ pendant(c,b,register,0,tassel);
+}
+function tassel(c,b,angle){
+ const {p,g,l,o,jewel,metal,star}=b;
+ c.save();c.translate(417,94);c.rotate(angle);c.translate(-417,-94);
  for(let k=0;k<5;k++){
   o(417,95+k*4,k%2?1.1:2.1,3,g(415,92,419,92,brown,gold,light,'#b26724'),brown,.65);
  }
@@ -278,7 +350,7 @@ function starlit(c,b){
   g(400,173,428,178,'#2a1c40','#796795','#26213f','#54426e','#1d142f'),ink,1.3);
  l('M415 153Q414 169 397 183M416 154Q417 175 402 185M417 154Q421 175 411 188M419 153Q427 171 420 181',ink,1.1);
  l('M411 158L395 179M417 157Q419 174 410 184M419 154Q423 161 423 170','#c2abd8ad',1.24);
- jewel(417,148,6);metal('M411 152Q416 154 423 152',2.6);
+ jewel(417,148,6);metal('M411 152Q416 154 423 152',2.6);c.restore();
 }
 function coast(c,b){
  const {p,g,l,o,metal,jewel}=b;
@@ -332,14 +404,14 @@ function coast(c,b){
 }
 const tailored={'hat-blossom':blossom,'hat-starlit':starlit,'hat-coast':coast};
 
-export async function drawHat(ctx,hat,hair,male,layers,texture,hd){
+export async function drawHat(ctx,hat,hair,male,layers,texture,hd,register,fit){
  const shape=tailored[hat];
  if(!shape){
   if(hd){
-   try{return await front(ctx,hat,hair,male,layers,texture,2)}
+   try{return await front(ctx,hat,hair,male,layers,texture,2,fit)}
    catch(error){if(error.name==='AbortError')throw error}
   }
-  return front(ctx,hat,hair,male,layers,texture,1);
+  return front(ctx,hat,hair,male,layers,texture,1,fit);
  }
  ctx.save();
  try{
@@ -349,6 +421,6 @@ export async function drawHat(ctx,hat,hair,male,layers,texture,hd){
    ctx.stroke(new Path2D('M242 175C241 149 261 158 275 130'));
   }
   ctx.translate(0,-(hatCuts[hat].lift||0));
-  shape(ctx,tools(ctx));
+  shape(ctx,tools(ctx),register);
  }finally{ctx.restore()}
 }

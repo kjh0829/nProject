@@ -3,6 +3,16 @@ const bottom=rect=>rect[2]+rect[6];
 const clamp=t=>Math.max(0,Math.min(1,t));
 function drop(canvas){canvas.width=canvas.height=0;}
 
+// The near and far ear sit under different edges of the same hat. These
+// are the first free rows below the fitted brim, ties or tassel in the
+// portrait camera. The bonnet covers both ears down to its chin ribbons.
+const temples={
+ 'hat-beret':[215,149], 'hat-sprout':[232,232],
+ 'hat-wizard':[180,194], 'hat-blossom':[159,181],
+ 'hat-coast':[196,155], 'hat-starlit':[151,192],
+ 'hat-forest':[190,188], 'hat-cafe':[197,157]
+};
+
 // Short-lived crops share the exact pixel grid of the visible canvas. Build
 // them once on the serial studio queue, never decode or repaint clothes at
 // animation frame rate.
@@ -46,12 +56,28 @@ export async function prepareMotion(canvas,render,layers,outfit){
   // The fitted ribbon can hang below the loose hat's card. The cropped
   // cut includes that drop, without including a long wave in the anchor.
   const band=outfit.hat?bottom(layers['hair-cocoa_'+outfit.hat])+5:0;
-  const root=Math.max(short?174:197,band,outfit.accessory==='acc-glasses'?193:0);
+  const fixed=Math.max(short?174:197,outfit.accessory==='acc-glasses'?193:0);
+  const sides=!back&&(short||hair==='hair-peach')&&temples[outfit.hat]?.map(y=>Math.max(y,fixed));
+  const root=sides?Math.min(...sides):Math.max(fixed,band);
   const moving=end-root>8;
   const start=moving?Math.min(root,back?225:root):225;
   const lowest=Math.max(moving?end:0,back?bottom(back):0);
-  const tips=lowest>start && area(Math.min(front[1],back?.[1]??Infinity)-10,start,
-    short?302:Math.max(front[1]+front[5],back?back[1]+back[5]:0)+10,lowest+3);
+  const leftEdge=Math.min(front[1],back?.[1]??Infinity)-10;
+  const rightEdge=short&&!sides?302:Math.max(front[1]+front[5],back?back[1]+back[5]:0)+10;
+  const tips=lowest>start&&area(leftEdge,start,rightEdge,lowest+3);
+  // Clip each temple outside the lenses on the rotated screen. Do not
+  // redraw a covered side, the bridge, or the ribbon crossing the chin.
+  const locks=[];
+  if(tips&&sides){
+   for(const [i,y] of sides.entries()){
+    const edge=Math.round((i?383:300)*a+e+(i?Math.max:Math.min)(skew*start,skew*lowest));
+    const l=i?Math.max(edge,tips.left):tips.left;
+    const r=i?tips.left+tips.width:Math.min(edge,tips.left+tips.width);
+    const x=turn<0?(i?383:leftEdge):(i?rightEdge:300);
+    const top=Math.ceil(y*d+f+turn*x);
+    if(end-y>8&&r>l&&top<tips.top+tips.height)locks.push({l,r,top,x,y});
+   }
+  }
   let body;
   const parts={};
   if(tips){
@@ -62,8 +88,11 @@ export async function prepareMotion(canvas,render,layers,outfit){
     if(!role)return base;
     const part=document.createElement('canvas');
     part.width=tips.width;
-    const edge=role==='rear'?bottom(back):role==='front'?bottom(front):bottom(layers[key]);
-    part.height=Math.min(tips.height,Math.max(1,Math.ceil(edge*d+f)-tips.top+1));
+    // A victory pose rotates the crop. Project the lower corners just
+    // like area() does. A combined crown can also extend past the hair.
+    const edge=role==='rear'?bottom(back):role==='front'?Math.max(bottom(front),band):bottom(layers[key]);
+    const last=Math.ceil(edge*d+f+Math.max(turn*leftEdge,turn*rightEdge));
+    part.height=Math.min(tips.height,Math.max(1,last-tips.top+2));
     buffers.push(part);
     parts[role]=part;
     const c=part.getContext('2d');
@@ -91,9 +120,9 @@ export async function prepareMotion(canvas,render,layers,outfit){
    for(const patch of patches)patch.restore();
    previousLid=0;
   };
-  function swing(part,from,to,amplitude,t,lag){
+  function swing(part,from,to,amplitude,t,lag,anchorX=335){
    // A damped wave travels from the free lock's anchor to its tip.
-   const anchor=from*d+f+turn*335-tips.top,length=(to-from)*d;
+   const anchor=from*d+f+turn*anchorX-tips.top,length=(to-from)*d;
    const steps=Math.min(part.height,16,Math.max(3,Math.ceil(part.height/22)));
    const offset=y=>{
     const u=clamp((y-anchor)/length);
@@ -108,25 +137,32 @@ export async function prepareMotion(canvas,render,layers,outfit){
     ctx.drawImage(part,0,y,part.width,b-y,0,0,part.width,b-y);
    }
   }
-  function draw(t,lid){
+  function paintTips(t,lock){
    ctx.save();
    try{
-    if(tips){
      const {left,top,width,height}=tips;
      ctx.resetTransform();
-     ctx.beginPath();ctx.rect(left,top,width,height);ctx.clip();
+     ctx.beginPath();
+     if(lock)ctx.rect(lock.l,lock.top,lock.r-lock.l,height);
+     else ctx.rect(left,top,width,height);
+     ctx.clip();
      ctx.clearRect(left,top,width,height);
      if(parts.rear)swing(parts.rear,225,bottom(back),7,t,.18);
      ctx.resetTransform();
      ctx.drawImage(body,left,top);
      if(parts.front){
-      if(moving)swing(parts.front,root,end,short?1.6:end<250?2.8:5,t,.09);
+      if(moving)swing(parts.front,lock?.y??root,end,short?1.6:end<250?2.8:5,t,.09,lock?.x);
       else ctx.drawImage(parts.front,left,top);
      }
      ctx.resetTransform();
      if(parts.bird)ctx.drawImage(parts.bird,left,top);
-    }
    }finally{ctx.restore();}
+  }
+  function draw(t,lid){
+   if(tips){
+    if(sides){for(const lock of locks)paintTips(t,lock);}
+    else paintTips(t);
+   }
    if(eyes && lid!==previousLid){
     previousLid=lid;
     if(!lid)eyes.restore();

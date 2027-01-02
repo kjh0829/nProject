@@ -1,4 +1,4 @@
-import {ink,bronze,gold,cream,light} from './studio-accessories-paint.mjs';
+import {atelier,ink,bronze,gold,cream,light} from './studio-accessories-paint.mjs';
 
 const gum='#c48a58',corkThread='#f8d7ab',navy='#292036',leather='#773f2f';
 const styles={
@@ -11,23 +11,25 @@ const styles={
 
 // The hanging strap goes over the actual garment silhouette. Its return
 // disappears into the shoulder; the lower end stays free of the shirt mask.
-function strap(b,male,x,y,base,rim){
+function strap(b,male,x,y,base,rim,sash){
  const {c,line,fill,linear,metal,wire,stitch,stud,at}=b;
- const path=male?'M388 216Q387 263 385 296C382 343 344 404 '+x+' '+y:
+ // Keep both the shoulder return and buckle outside a diagonal dress sash.
+ const path=sash?'M252 224Q252 272 250 302C248 353 249 406 '+x+' '+y:
+  male?'M388 216Q387 263 385 296C382 343 344 404 '+x+' '+y:
   'M381 215Q380 259 378 295C375 339 342 397 '+x+' '+y;
  function webbing(){
   line(path,ink,18.2);line(path,rim,15.3);line(path,base,12.9);
-  line(path,linear(359,257,395,267,'#36141f',rim,cream,base,rim),9.1,.45);
+  line(path,linear(sash?240:359,257,sash?264:395,267,'#36141f',rim,cream,base,rim),9.1,.45);
   for(const side of [-1,1]){
    c.save();c.translate(side*5.7,side*1.74);
    stitch(path,'#ebbd87',.75);c.restore();
   }
   c.save();c.translate(-3,0);line(path,cream,2,.27);c.restore();
  }
- c.save();c.beginPath();c.rect(320,199,110,81);c.clip();
+ c.save();c.beginPath();c.rect(sash?190:320,199,110,81);c.clip();
  c.globalCompositeOperation='source-atop';webbing();c.restore();
- c.save();c.beginPath();c.rect(265,279,163,230);c.clip();webbing();c.restore();
- at(male?377:372,325,male?.301:.274,1,()=>{
+ c.save();c.beginPath();c.rect(sash?190:265,279,163,230);c.clip();webbing();c.restore();
+ at(sash?249:male?377:372,325,sash?.02:male?.301:.274,1,()=>{
   const buckle='M-10 -13Q-10 -15 -8 -15H8Q10 -15 10 -13V12Q10 15 7 15H-7Q-10 15 -10 11Z';
   wire(buckle,metal(-9,-16,9,12),2.8);
   fill('M-8 3L8 3L8 19L0 28L-8 19Z',linear(-8,0,8,0,rim,base,rim,base),ink,1.1);
@@ -37,7 +39,7 @@ function strap(b,male,x,y,base,rim){
  // A swivelling snap closes over the right bail of the short handle.
  // Keep the snap tangent to the final Bézier segment even at rest.
  // A fixed angle here used to flip the clasp on the first moving frame.
- const swivel=Math.atan2((male?344:342)-x,y-(male?404:397));
+ const swivel=Math.atan2((sash?249:male?344:342)-x,y-(sash?406:male?404:397));
  at(x,y,swivel,1,()=>{
   wire('M0 -6C-15 -6 -10 8 0 7Q13 7 9 -3L5 -12',metal(-8,-4,9,4),3.62);
   fill('M-7 -21H8V-6L0 -2L-7 -6Z',linear(-7,0,7,0,rim,base,rim,base),ink);
@@ -352,15 +354,15 @@ function carry(id,male,motion){
  return {dx,dy:dx*.38-lift,angle:roll-tilt};
 }
 
-export function handbag(pen,id,male,card,motion){
+export function handbag(pen,id,male,card,motion,sash){
  const [paint,u,y,peak,base,rim]=styles[id];
  const move=!card&&carry(id,male,motion);
  const {dx,dy,angle}=move||{dx:0,dy:0,angle:0};
  const x=269+dx,Y=501+dy;
  if(!card){
   // The strap ends at the rotating handle ring, not the bag centre.
-  const a=Math.cos(angle),b=Math.sin(angle);
-  strap(pen,male,x+u*a-y*b,Y+u*b+y*a,base,rim);
+  const a=Math.cos(angle),b=Math.sin(angle),ring=sash?-u:u;
+  strap(pen,male,x+ring*a-y*b,Y+ring*b+y*a,base,rim,sash);
  }
  pen.at(x,Y,angle,1,()=>{
   handle(pen,u,y,peak,base,rim);
@@ -371,13 +373,29 @@ export function handbag(pen,id,male,card,motion){
 // The original post satchel is a single photographed layer. Its shoulder
 // return has already been clipped to the shirt. Articulate only the loose
 // webbing between the buckle (y=352) and the brass snap (x=331,y=426).
-export function drawSatchel(ctx,cut,x,y,w,h,male,motion){
+export function drawSatchel(ctx,cut,x,y,w,h,male,motion,sash){
  const move=carry('acc-bag',male,motion);
- if(!move)return ctx.drawImage(cut,x,y,w,h);
- const {dx,dy,angle}=move;
+ if(!move&&!sash)return ctx.drawImage(cut,x,y,w,h);
+ const {dx,dy,angle}=move||{dx:0,dy:0,angle:0};
  const buckle=352,snap=426,length=snap-buckle;
  const slice=(from,to)=>ctx.drawImage(cut,0,(from-y)*cut.height/h,cut.width,
   (to-from)*cut.height/h,x,from,w,to-from);
+ if(sash){
+  // Preserve the photographed bag and chain below the bail. Only its
+  // stitched-in diagonal strap is replaced. The bail follows the hip.
+  ctx.save();
+  ctx.translate(331+dx,snap+dy);
+  ctx.rotate(angle);
+  ctx.translate(-331,-snap);
+  ctx.clip(new Path2D('M211 447H290V476H330V580H211Z'));
+  slice(447,y+h);
+  ctx.restore();
+  const a=Math.cos(angle),b=Math.sin(angle);
+  ctx.save();
+  strap(atelier(ctx),male,331+dx-30*a-51*b,snap+dy-30*b+51*a,'#713e32','#b4774d',true);
+  ctx.restore();
+  return;
+ }
  // Overlap the opaque webbing by a few camera units at both joints for
  // low resolution avatars and for the sloping top edge of the snap.
  slice(y,buckle+2);

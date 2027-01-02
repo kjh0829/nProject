@@ -904,6 +904,7 @@
     "studio-capsules.mjs",
     "studio-face.mjs",
     "studio-fringes.mjs",
+    "studio-hair-motion.mjs",
     "studio-hair-women.mjs",
     "studio-hats.mjs",
     "studio-look.mjs",

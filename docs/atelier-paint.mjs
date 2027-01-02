@@ -1,5 +1,5 @@
 import {rgb} from './atelier-color.mjs';
-import {repairWizard} from './studio-hats.mjs';
+import {repairWizard,fitHeadpiece} from './studio-hats.mjs';
 import {shapeFringe} from './studio-fringes.mjs';
 import {finishHat} from './hat-details.mjs';
 
@@ -194,7 +194,7 @@ function lightLocks(data,mask,w,h,y,density,hair,back,male,dyes){
 
 // A single, short-lived plate at source resolution. The hat stencil comes
 // from the exact fitted front panel, including the shadow below the band.
-export async function finishHair(ctx,bitmap,sprite,stencil,texture,dyes,back,density=1,hair,hat,male){
+export async function finishHair(ctx,bitmap,sprite,stencil,texture,dyes,back,density=1,hair,hat,male,fit){
  const [,x,y,sx,sy,w,h]=sprite;
  const cut=document.createElement('canvas');
  cut.width=w;cut.height=h;
@@ -217,6 +217,7 @@ export async function finishHair(ctx,bitmap,sprite,stencil,texture,dyes,back,den
   if(back&&tieSeats[hat]&&(hair==='hair-moon'||hair==='hair-ribbon'))tuckKnot(c,tieSeats[hat],x,y,density);
   if(density===2&&!male&&!hat&&!back&&!portraits.has(hair))fringePlanes(c,hair,x,y);
   if(!back&&hat&&mask)finishHat(c,hat,hair,sprite,density,mask,male,pixels);
+  if(fit&&!back)fitHeadpiece(c,sprite,density,hat,hair,fit);
   if(hat==='hat-wizard'&&!back&&mask)repairWizard(c,sprite,density,mask);
   ctx.drawImage(cut,x,y,w/density,h/density);
  }finally{cut.width=cut.height=0;}

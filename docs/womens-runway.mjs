@@ -52,7 +52,7 @@ function highCape(c,b,k){
   b.l('M178 491Q195 572 234 542Q245 596 282 578M391 575Q438 594 441 539Q493 549 497 477',ice,4);
  }
 }
-function shoulders(c,b,k){
+function shoulders(c,b,k,replaceClasp){
  const {g,p,l,glint,shade,bead,star}=b;
  const shell=k==='shell'||k==='pearl-fan';
  const jacket=k==='comet'||k==='maestro';
@@ -131,7 +131,7 @@ function shoulders(c,b,k){
   p('M302 241Q236 205 232 297L209 363L244 349L252 391L298 352L321 397L351 337L388 386L403 339L439 366L445 318Q426 254 368 230L352 246L335 311Z',g(243,279,436,329,-.45,.12,-.31,.03,.32,-.39));
   l('M246 326L256 377L295 341L319 384L352 328L386 373L401 329L433 357',gold,2.1);
   p('M240 272Q229 207 307 233L337 268L360 221Q416 200 431 283Q407 244 368 253L338 317Q277 252 240 272Z',g(305,226,281,289,-.71,.15,.31,-.35));
-  medallion(c,b,341,312,21,'leaf');
+  if(!replaceClasp)medallion(c,b,341,312,21,'leaf');
  }else if(k==='gardenia'){
   p('M227 327Q252 256 300 242L342 290L361 243Q415 260 434 329L403 358Q321 395 227 327Z',g(271,249,295,359,.49,.25,.82,-.27,.21));
   for(let i=0;i<12;i++){
@@ -597,7 +597,7 @@ export function womensRunway(item,{atelier,band,litSkin}){
    const train=['pearl-fan','fir','comet','cascade'].includes(k);
    return {
     bounds:train?[151,200,365,496]:[177,208,314,275],
-    draw:(c,color)=>shoulders(c,swatch(c,color),k),
+    draw:(c,color,skin,card,rim,motion)=>shoulders(c,swatch(c,color),k,motion?.replaceClasp),
     back:train?(c,color)=>highCape(c,swatch(c,color),k):undefined
    };
   }

@@ -166,6 +166,8 @@ function headFrame(outfit,options,layers){
       if(options.pose==='victory')return [93,y-24,402,461-y];
       return [150,y-12,370,492-y];
     }
+    // The far edge of the woven brim swings right at full shoulder tilt.
+    if(outfit.hat==='hat-blossom'&&options.pose==='victory')return [210,y,268,392-y];
     return [202,y,268,392-y];
   }
   if(options.focusSlot==='hat'||options.thumbnail){
@@ -188,7 +190,24 @@ function propFrame(id){
   return [x-pad,y-pad,w+2*pad,h+2*pad];
 }
 
+// The guard cuts share two mirrored dress sashes. Position ornaments
+// below the fringe on the uncovered half of each jacket.
+const guardMounts=new Map([
+  ['m-brass-tower-gold',[293,353]],['m-meteor-gold',[293,353]],
+  ['m-starlight-station-gold',[380,361]],['m-kite-field-gold',[380,361]]
+]);
 function pinPosition(pin,outfit,male,fit,coat){
+  // The enamel collection and the original photographed brooches have
+  // different centres. Fit both on exposed cloth, clear of shoulder fringe,
+  // the dress sash and the pocket square. The cape has one shared clasp.
+  if(pin?.style==='pin'||pin?.style==='brooch'){
+    const mount=outfit.top==='evergreen-couture'?[341,312]:
+      outfit.top==='m-top-night'?[289,340]:guardMounts.get(outfit.top);
+    if(mount){
+      const [x,y]=pin.style==='pin'?[365,308]:[303,291];
+      return [mount[0]-x,mount[1]-y];
+    }
+  }
   const hood=fit.upper.type==='hoodie',long=itemById(outfit.hair)?.style==='long';
   // These front locks reach the left chest. Place the pin just inside
   // their ends, clear of the hood cords and above the kangaroo pocket.
@@ -297,17 +316,25 @@ function costume(outfit, skin, expression, options, male, fit) {
   ].filter(Boolean);
 }
 
-// A little leaf clasp bridges the long locks to the shoulder. Both claws
-// grip the same arc, regardless of which way the braid falls.
-function shoulderClasp(ctx){
+// A thick plait occupies the old perch. Move the feet with the rail and
+// fasten its inner end to the sleeve, rather than the moving lock.
+const outerPerch=hair=>hair==='hair-plait'||hair==='hair-ribbon';
+function shoulderClasp(ctx,outer){
   ctx.save();
   ctx.lineCap='round';
-  const stem=new Path2D('M262 278Q278 273 297 278L307 284');
+  const stem=new Path2D(outer?'M219 287Q240 282 256 291L267 298':'M262 278Q278 273 297 278L307 284');
   for(const [color,width] of [['#743e31',4],['#ffc472',2]]){
     ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke(stem);
   }
   ctx.lineWidth=1;
   ctx.fillStyle='#f8bf61';
+  if(outer){
+    ctx.strokeStyle='#81452d';
+    ctx.beginPath();ctx.arc(267,298,4.6,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#fff1ae';ctx.beginPath();ctx.arc(266,297,2,0,Math.PI*2);ctx.fill();
+    ctx.restore();
+    return;
+  }
   const leaves=new Path2D('M293 277Q295 269 304 271Q301 278 293 277 M300 280Q309 276 315 282Q307 285 300 280 M300 280Q293 281 294 288Q300 287 300 280');
   ctx.strokeStyle='#81452d';
   ctx.fill(leaves);ctx.stroke(leaves);
@@ -316,7 +343,7 @@ function shoulderClasp(ctx){
   ctx.restore();
 }
 
-async function drawShoulderAccessory(ctx, bitmap, sprite, surface, perched, density=1, finish, scale=1, male, motion, setBag) {
+async function drawShoulderAccessory(ctx, bitmap, sprite, surface, perched, density=1, finish, scale=1, male, motion, setBag, sash) {
   const [,x,y,sx,sy,w,h] = sprite;
   const [sheet,px,py,tx,ty,pw,ph] = surface;
   const cut = document.createElement('canvas');
@@ -347,9 +374,9 @@ async function drawShoulderAccessory(ctx, bitmap, sprite, surface, perched, dens
     c.drawImage(await texture(sheet),tx,ty,pw,ph,px-x,py-y,pw/density,ph/density);
     if(perched)ctx.drawImage(cut,x,y,w,h);
     else if(setBag){
-      setBag((target,frame)=>drawSatchel(target,cut,x,y,w,h,male,frame),cut);
+      setBag((target,frame)=>drawSatchel(target,cut,x,y,w,h,male,frame,sash),cut);
       retained=true;
-    }else drawSatchel(ctx,cut,x,y,w,h,male,motion);
+    }else drawSatchel(ctx,cut,x,y,w,h,male,motion,sash);
   } finally { if(!retained)cut.width=cut.height=0; }
 }
 
@@ -648,10 +675,13 @@ async function paint(value, options) {
     if(pin?.box)tailored[pin.id]=pin;
     const studio=ctx;
     const motion=poseFrame(pose,options.movement);
+    const sash=guardMounts.has(equipped.top);
+    motion.replaceClasp=!card&&equipped.top==='evergreen-couture'&&(pin?.style==='pin'||pin?.style==='brooch');
     if(full||pose!=='idle'){
       const dyed=fabric.top?.custom||fabric.top?.fair;
       stage=poseStage(studio,motion,male,skin,fit,dyed?{...items.top,color:fabric.top.color}:items.top,
-        options.floor?step=>groundShoes(studio,male,step):null,crop?null:options.onPoseRig,equipped.hair);
+        options.floor?step=>groundShoes(studio,male,step):null,crop?null:options.onPoseRig,equipped.hair,
+        {hair:outfit.hair,hat:outfit.hat,accessory:pin?.style,key:wornHair(outfit),layers});
     }
     const fittedDenim=outfit.bottom==='bottom-denim' && ['tee','knit'].includes(fit.upper.type);
     const waist=(fittedDenim && layers['fitted-denim-waist']) || layers[outfit.top+'-waist'];
@@ -667,6 +697,9 @@ async function paint(value, options) {
     const paired=!male && order.includes(joint);
     let shoulderHD;
     const separate=separateHat(outfit);
+    const hatFit=outfit.hat==='hat-sprout' ?
+      (fit.upper.type==='hoodie'||male&&['jacket','uniform'].includes(fit.upper.type))?'collar':null :
+      outfit.accessory==='acc-glasses'?'glasses':null;
     const [dx,dy]=propCard?[0,0]:pinPosition(pin,equipped,male,fit,coat);
     const hdHead=options.zoom || options.highResolution || options.frame && scale>1.22;
     function resolveLayer(key){
@@ -703,9 +736,9 @@ async function paint(value, options) {
     for (const key of order) {
       const foreground=key===wornHair(outfit)||key===outfit.accessory;
       if(foreground)stage?.assemble();
-      const base=stage&&foreground?stage.front:!stage||key===outfit.hair+'-back'||key.includes('-face-')||key===train||
+      const base=stage?.headLayer?.(key)||(stage&&foreground?stage.front:!stage||key===outfit.hair+'-back'||key.includes('-face-')||key===train||
         key===cuts.top?.back||key==='pattern-top-back'||key==='pattern-bottom-back'
-        ?studio:stage.body;
+        ?studio:stage.body);
       if(custom[key]){
         current();
         drawPart(base,custom[key],fabric,skinColor,card,rim,motion);
@@ -715,7 +748,7 @@ async function paint(value, options) {
       const piece=key===outfit.accessory && accessoryCuts[key];
       if(piece&&stage?.setBag&&pin?.style==='bag'){
         // The upper strap uses source-atop against the actual shoulder.
-        stage.setBag((target,frame)=>drawAccessory(target,key,male,false,frame));
+        stage.setBag((target,frame)=>drawAccessory(target,key,male,false,frame,sash));
         continue;
       }
       const offset=key===outfit.accessory?dx:0,lift=key===outfit.accessory?dy:0;
@@ -725,13 +758,13 @@ async function paint(value, options) {
         layer.save();
         if(piece){
           layer.translate(offset,lift);
-          drawAccessory(layer,key,male,propCard,motion);
+          drawAccessory(layer,key,male,propCard,motion,sash);
         }else{
           if(separate)clipCrown(layer,outfit.hat,outfit.hair,male);
           drawWomenHair(layer,outfit.hair,rear,value.dyes||{},outfit.hat);
         }
         layer.restore();
-        if(head&&separate)await drawHat(layer,outfit.hat,outfit.hair,male,layers,texture,hdHead);
+        if(head&&separate)await drawHat(layer,outfit.hat,outfit.hair,male,layers,texture,hdHead,stage?.setOrnament,hatFit);
         current();
         continue;
       }
@@ -824,12 +857,12 @@ async function paint(value, options) {
           if(high)ctx.drawImage(bitmap,hd[3],hd[4],hd[5],hd[6],left,top,width,height);
           else ctx.drawImage(bitmap,sx,sy,width,height,left,top,width,height);
         }else{
-          await finishHair(ctx,bitmap,high?hd:layers[key],stencil,texture,value.dyes,rear,high?2:1,outfit.hair,capped||rear?outfit.hat:null,male);
+          await finishHair(ctx,bitmap,high?hd:layers[key],stencil,texture,value.dyes,rear,high?2:1,outfit.hair,capped||rear?outfit.hat:null,male,capped?hatFit:null);
           current();
         }
         ctx.restore();
         if(head&&separate){
-          await drawHat(ctx,outfit.hat,outfit.hair,male,layers,texture,hdHead);
+          await drawHat(ctx,outfit.hat,outfit.hair,male,layers,texture,hdHead,stage?.setOrnament,hatFit);
           current();
         }
       }else if(portrait||hands||sourceSkin!==skin&&key.startsWith(sourceSkin+'-')){
@@ -868,14 +901,17 @@ async function paint(value, options) {
         }
         const perched=propStyle==='bird';
         if(perched && itemById(outfit.hair)?.style==='long'){
-          shoulderClasp(ctx);
+          const outer=outerPerch(outfit.hair);
+          shoulderClasp(ctx,outer);
+          if(outer){ctx.save();ctx.translate(-27,8);}
           drawSmallAccessory(ctx,bitmap,plate,propFinish,scale);
+          if(outer)ctx.restore();
           continue;
         }
         const surface=perched ? wornHair(outfit) : male?outfit.top:outfit.top+'_'+outfit.bottom;
         // Clip the strap against the same shoulder that actually loaded.
         const hdSurface=!perched && shoulderHD;
-        await drawShoulderAccessory(ctx, bitmap, plate, hdSurface || layers[surface], perched, hdSurface?2:1, propFinish, scale, male, motion, stage?.setBag);
+        await drawShoulderAccessory(ctx, bitmap, plate, hdSurface || layers[surface], perched, hdSurface?2:1, propFinish, scale, male, motion, stage?.setBag,sash);
         current();
       } else if(high) {
         ctx.drawImage(bitmap,hd[3],hd[4],hd[5],hd[6],left,top,width,height);
@@ -936,7 +972,8 @@ export async function prepareAvatarMotion(canvas,value,options){
     }
     if(leafClasp){
       const [,x,y,,,w,h]=layers['acc-bird'];
-      bounds['acc-bird']=box([x,y,Math.max(w,317-x),Math.max(h,290-y)]);
+      bounds['acc-bird']=box(outerPerch(outfit.hair)?[x-27,y+8,Math.max(w,300-x),Math.max(h,296-y)]:
+        [x,y,Math.max(w,317-x),Math.max(h,290-y)]);
     }
     if(outfit.hat)bounds[outfit.hair+'_'+outfit.hat]=bounds[outfit.hair];
   }

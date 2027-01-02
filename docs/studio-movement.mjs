@@ -1,9 +1,9 @@
 // All poses are presentation state. The photograph and the member's
 // wardrobe keep the final pose, even when a transition is interrupted.
-export function poseFrame(pose,{wave=0,joy=1,step=1,sway=0,trail=0}={}){
+export function poseFrame(pose,{wave=0,joy=1,step=1,sway=0,trail=0,time=1}={}){
  const tilt=pose==='victory'?.071*joy:pose==='runway'?-.029*step:
   pose==='wave'?-.035+.008*wave:sway;
- return {pose,tilt,wave,joy,step,trail};
+ return {pose,tilt,wave,joy,step,trail,time};
 }
 const ease=t=>t*t*(3-2*t);
 const bound=t=>Math.min(1,Math.max(0,t));
@@ -11,19 +11,19 @@ export function gestureSample(kind,t){
  t=bound(t);
  const pulse=t>0&&t<1?Math.sin(Math.PI*t)**2:0;
  switch(kind){
-  case 'wave':return poseFrame(kind,{wave:Math.sin(3*Math.PI*t)*pulse});
-  case 'victory':return poseFrame(kind,{joy:.19+.81*ease(bound(t/.59))-.12*Math.sin(Math.PI*bound((t-.59)/.41))**2});
+  case 'wave':return poseFrame(kind,{time:t,wave:Math.sin(3*Math.PI*t)*pulse});
+  case 'victory':return poseFrame(kind,{time:t,joy:.19+.81*ease(bound(t/.59))-.12*Math.sin(Math.PI*bound((t-.59)/.41))**2});
   case 'runway':{
    // The shoe arrives first. The back panel settles a little later.
    const step=ease(bound(t/.76));
    const trail=(ease(bound((t-.13)/.87))-step)*.09;
    // Shift the shoulders over the supporting leg before landing.
-   const frame=poseFrame(kind,{step,trail});
+   const frame=poseFrame(kind,{time:t,step,trail});
    if(step<1)frame.tilt+=.019*Math.sin(Math.PI*step);
    return frame;
   }
-  case 'shoes':return poseFrame('idle',{step:.42*pulse,sway:.018*pulse});
-  default:return poseFrame('idle',{sway:.024*pulse,trail:-.018*pulse});
+  case 'shoes':return poseFrame('idle',{time:t,step:.42*pulse,sway:.018*pulse});
+  default:return poseFrame('idle',{time:t,sway:.024*pulse,trail:-.018*pulse});
  }
 }
 export function motionAllowed(){
